@@ -63,6 +63,7 @@ new_team_offset = 0
 # Tuned on 2025-26 (1,312 games), tested on 2026-27 to Nov 27 (414 games):
 #   v2-dev without lineup:                 2025-26 0.68459   2026-27 0.67004
 #   weight 0.8, start_regression 1, k 6:   2025-26 0.67771   2026-27 0.66005  (picks 60.1%)
+#   (with playoff-game lineups added later: 2025-26 0.67680, 2026-27 0.66011, picks 59.9%)
 #   weight 0.7 / 0.9 (k 6):                0.67774 / 0.67789
 #   k 0 (lineup + home ice only) / 2 / 4:  0.67896 / 0.67827 / 0.67783  (weight 0.8)
 #   start_regression 0 / 0.5 / 0.8 (k 6):  worse (team ratings would count the players twice)

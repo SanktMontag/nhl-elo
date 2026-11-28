@@ -352,9 +352,11 @@ players don't explain, with K 6. Upcoming games use each team's typical lineup (
 |---|---|---|---|---|
 | v1 | 0.67293 | 0.68916 | 0.67376 | 56.8% |
 | v2-dev without lineup | 0.67101 | 0.68459 | 0.67004 | 56.8% |
-| **v2-dev lineup-aware** | **0.67036** | **0.67771** | **0.66006** | **60.1%** |
+| **v2-dev lineup-aware** | **0.67030** | **0.67680** | **0.66011** | **59.9%** |
 
-2026-27 test, lineup-aware minus without: −0.0100 (95% CI −0.0172 to −0.0027, paired bootstrap of 414 games).
+2026-27 test, lineup-aware minus without: −0.0099 (95% CI −0.0171 to −0.0028, paired bootstrap of 414 games).
+Playoff games get lineups too (ratings still from regular-season stints); on the 82 games of the 2025-26 playoffs the
+lineup-aware version was slightly worse (0.672 vs 0.666) — a small sample, but worth watching.
 A plain logistic on the lineup difference alone also beats the ELO (leave-one-month-out over 2025-26 and 2026-27,
 1,723 games: 0.6738 vs 0.6820); fitted freely together, the ELO term gets almost no weight. The starting goalie alone
 adds little: over 2022-23 to 2026-27 (5,600 games), ELO + goalie −0.0005 (CI −0.0016 to +0.0006).
@@ -365,11 +367,11 @@ scoring it against what happened (Brier, lower is better):
 
 | from | playoffs: v1 | v2-dev no lineup | **lineup-aware** | division: v1 | no lineup | **lineup-aware** |
 |---|---|---|---|---|---|---|
-| Nov 28 | 0.193 | 0.183 | **0.158** | 0.073 | 0.061 | **0.059** |
+| Nov 28 | 0.193 | 0.183 | **0.159** | 0.073 | 0.061 | **0.059** |
 | Jan 1 | 0.179 | 0.166 | **0.146** | 0.062 | 0.052 | **0.044** |
 | Mar 1 | 0.117 | 0.100 | **0.098** | 0.054 | 0.054 | 0.058 |
 
-(One season, so treat it as a sanity check; Cup log-loss was worse with lineups, 2.31 vs 2.06 from Nov 28, which with
+(One season, so treat it as a sanity check; Cup log-loss was worse with lineups, 2.21 vs 2.06 from Nov 28, which with
 one Cup winner is mostly noise.)
 
 **Rebuilding: `nhl xg lineups`** (needs `pip install -e .[xg]`). Downloads any missing play-by-play (from 2016-17, for

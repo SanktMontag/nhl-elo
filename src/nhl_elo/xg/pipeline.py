@@ -123,7 +123,8 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     ev["date"], pp["date"] = ev["game_id"].map(dates), pp["game_id"].map(dates)
     lap(f"stints: {len(ev):,} 5v5 rows, {len(pp):,} 5-on-4 rows")
 
-    L = LU.game_lineups(reg, load_pbp, shots)
+    # lineups for playoff games too (ratings and usage still come from regular-season stints)
+    L = LU.game_lineups(final_games(FIRST_SHOT_SEASON), load_pbp, shots)
     use = LU.usage(ev, pp, dates)
     snaps = LU.snapshots(_seasons(FIRST_LINEUP_SEASON, current), L, shots, ev, pp, use, stint_seasons)
     first = min(snaps)
