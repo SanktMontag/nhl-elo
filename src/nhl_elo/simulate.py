@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .config import OUTPUT_DIR, Settings, load_settings, season_label
-from .engine import replay
+from .engine import replay, typical_lineup
 from .fetch import load_divisions, load_games, load_teams
 from .methods import Method, get_method
 
@@ -80,6 +80,7 @@ class SeasonState:
     playoffs: pd.DataFrame          # playoff games (any state): rnd, ser, a, h, final, home_won
     through: str | None             # date of the last played game
     neutral_playoffs: bool = False
+    lineup: np.ndarray | None = None  # typical lineup strength per team (goals/game), lineup-aware methods only
 
     @property
     def n(self) -> int:
@@ -87,7 +88,9 @@ class SeasonState:
 
 
 def season_state(games: pd.DataFrame, season: int, ratings: dict[int, float], divisions: pd.DataFrame,
-                 teams: pd.DataFrame, settings: Settings | None = None) -> SeasonState:
+                 teams: pd.DataFrame, settings: Settings | None = None,
+                 lineup: dict[int, float] | None = None) -> SeasonState:
+    """lineup: team_id -> typical lineup strength; teams without one count as average (0)."""
     settings = settings or load_settings()
     sg = games.loc[games["season"] == season].sort_values(["date", "start_et", "game_id"], kind="stable")
     side = pd.concat([sg[["date", "away_franchise", "away_team_id"]].set_axis(["d", "f", "t"], axis=1),
@@ -145,6 +148,7 @@ def season_state(games: pd.DataFrame, season: int, ratings: dict[int, float], di
         gp=gp, pts=pts, w=w, otl=otl, rw=rw, row=row, gd=gd, remaining=remaining, playoffs=playoffs,
         through=last.max().strftime("%Y-%m-%d") if len(last) else None,
         neutral_playoffs=settings.is_neutral(season, 3),
+        lineup=None if lineup is None else np.array([lineup.get(int(latest[f]), 0.0) for f in fr], dtype=float),
     )
 
 
@@ -159,12 +163,15 @@ class SimResult:
 
 
 def _play(R, method: Method, rows, a, h, neutral: bool, playoff: bool, rng, rates: Rates, hot: bool,
-          margin=None):
+          margin=None, lineup=None):
     """One game in every sim listed in `rows` (a, h: team index per row, or scalars). Returns
     (home_won, extra, shootout, margin) arrays and updates R in place when hot."""
     n = len(rows)
     ra, rh = R[rows, a], R[rows, h]
     e = method.home_expected(ra, rh, neutral)
+    if lineup is not None:   # lineup-aware method: shift E by the typical lineup gap, as in the real update
+        z = np.log(e / (1 - e)) + method.lineup_weight * (lineup[h] - lineup[a])
+        e = 1 / (1 + np.exp(-z))
     hw = rng.random(n) < e
     extra = rng.random(n) < (rates.p_extra_po if playoff else rates.p_extra)
     so = extra & (rng.random(n) < rates.p_so) if not playoff else np.zeros(n, dtype=bool)
@@ -175,14 +182,17 @@ def _play(R, method: Method, rows, a, h, neutral: bool, playoff: bool, rng, rate
         sw = np.where(so, method.so_win, np.where(extra, method.ot_win, 1.0))
         s = np.where(hw, sw, 1.0 - sw)
         edge = rh + (0.0 if neutral else method.home_ice) - ra
-        k = method.k * (method.playoff_k if playoff else 1.0)
+        # Simulated games have no xG, so only the result part of an xG method's update applies.
+        k = method.k * (method.playoff_k if playoff else 1.0) * method.result_weight
+        if lineup is not None:
+            k *= method.lineup_k / method.k
         delta = k * method.gd_multiplier_vec(margin, np.where(hw, edge, -edge)) * (s - e)
         R[rows, h] = rh + delta
         R[rows, a] = ra - delta
     return hw, extra, so, margin
 
 
-def _series(R, method, hi, lo, whi, wlo, neutral, rng, rates, hot):
+def _series(R, method, hi, lo, whi, wlo, neutral, rng, rates, hot, lineup=None):
     """Best-of-7 between hi (home ice) and lo, per sim, from the given series score. Returns the winner."""
     S = len(hi)
     rows_all = np.arange(S)
@@ -196,7 +206,7 @@ def _series(R, method, hi, lo, whi, wlo, neutral, rng, rates, hot):
         hi_home = np.isin(game_no, HOME_GAMES)
         h = np.where(hi_home, hi[active], lo[active])
         a = np.where(hi_home, lo[active], hi[active])
-        hw, *_ = _play(R, method, rows, a, h, neutral, True, rng, rates, hot)
+        hw, *_ = _play(R, method, rows, a, h, neutral, True, rng, rates, hot, lineup=lineup)
         hi_won = hw == hi_home
         whi[active] += hi_won
         wlo[active] += ~hi_won
@@ -263,7 +273,8 @@ def simulate(st: SeasonState, method: Method, rates: Rates, sims: int = 10000, s
     if len(rem):
         margins = rng.choice(rates.margins, p=rates.margin_p, size=(len(rem), S))
         for i, (a, h, neu) in enumerate(zip(rem["a"], rem["h"], rem["neutral"])):
-            hw, extra, so, margin = _play(R, method, rows, a, h, bool(neu), False, rng, rates, hot, margins[i])
+            hw, extra, so, margin = _play(R, method, rows, a, h, bool(neu), False, rng, rates, hot, margins[i],
+                                          lineup=st.lineup)
             aw = ~hw
             pts[:, h] += np.where(hw, 2, extra)
             pts[:, a] += np.where(aw, 2, extra)
@@ -313,7 +324,7 @@ def simulate(st: SeasonState, method: Method, rates: Rates, sims: int = 10000, s
                 if m.any():
                     whi[m] = np.where(hi[m] == x, wins[x], wins[y])
                     wlo[m] = np.where(hi[m] == x, wins[y], wins[x])
-            winners.append(_series(R, method, hi, lo, whi, wlo, st.neutral_playoffs, rng, rates, hot))
+            winners.append(_series(R, method, hi, lo, whi, wlo, st.neutral_playoffs, rng, rates, hot, st.lineup))
         current = [np.stack([winners[i], winners[i + 1]], axis=1) for i in range(0, len(winners), 2)] \
             if len(winners) > 1 else []
         if len(winners) == 1:
@@ -406,7 +417,11 @@ class Simulator:
         season = season or self.current
         g = truncate(self.games, season, as_of) if as_of else self.games.loc[self.games["season"] <= season]
         rr = replay(g, self.method, light=True)
-        return season_state(g, season, rr.final, self.divisions, self.teams, self.settings)
+        lineup = None
+        if getattr(self.method, "uses_lineup", False) and season >= self.method.lineup_from:
+            last = g.loc[(g["season"] == season) & (g["state"] == "final"), "date"]
+            lineup = typical_lineup(before=last.max() + pd.Timedelta(days=1) if len(last) else None)
+        return season_state(g, season, rr.final, self.divisions, self.teams, self.settings, lineup)
 
     def run(self, season: int | None = None, as_of: str | None = None, sims: int | None = None,
             seed: int | None = None, hot: bool | None = None) -> SimResult:

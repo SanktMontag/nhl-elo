@@ -1,0 +1,140 @@
+"""`nhl xg lineups`: rebuild the lineup-strength files the lineup-aware ELO reads.
+
+    1. play-by-play for every final game from FIRST_SHOT_SEASON − 5 (training windows) on      (data/cache/pbp)
+    2. shot xG per season from FIRST_SHOT_SEASON, each from its own rolling model        (data/cache/xg/shots_xg_<s>.parquet)
+    3. shift charts for regular-season games from FIRST_STINT_SEASON                      (data/cache/shifts)
+    4. 5v5 and 5-on-4 stints per season                                                    (data/cache/xg/stints_<ev|pp>_<s>.pkl)
+    5. lineups, usage, rating snapshots, strengths     -> output/xg/lineup_strength.csv, team_lineup_strength.csv
+
+Finished seasons are cached at steps 2 and 4 and never recomputed; the current season is redone each run.
+A first run downloads about 10,000 play-by-play files and 3,000+ shift charts (≈ 40 min at 3 workers).
+"""
+
+from __future__ import annotations
+
+import pickle
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import pandas as pd
+
+from ..config import CACHE_DIR, OUTPUT_DIR
+from ..fetch import load_games
+from . import lineup as LU
+from . import model as M
+from . import rapm as R
+from .build import game_totals, parse_all
+from .pbp import fetch_pbp, final_games, load_pbp
+from .player import SHIFTS_DIR, load_shifts
+from .players import add_handedness, fetch_players
+from .rink import adjust
+
+FIRST_SHOT_SEASON = 20212022     # finishing and goalie ratings start here
+FIRST_STINT_SEASON = 20242025    # RAPM chain start (needs no prior); lineups use RAPM from the next season
+FIRST_LINEUP_SEASON = 20222023   # first season with strength rows (goalie + finishing only until RAPM exists)
+XG_CACHE = CACHE_DIR / "xg"
+XG_OUT = OUTPUT_DIR / "xg"
+
+
+def _seasons(first: int, last: int) -> list[int]:
+    return [s for s in range(first, last + 1, 10001) if s // 10000 + 1 == s % 10000]
+
+
+def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
+    path = XG_CACHE / f"shots_xg_{season}.parquet"
+    if path.exists() and season < current:
+        return pd.read_parquet(path)
+    games = final_games(season - 5 * 10001)
+    games = games[games["season"] <= season]
+    shots = parse_all(games, workers)
+    fetch_players(shots["shooter"].dropna().unique())
+    shots = adjust(add_handedness(shots))
+    u = M.rolling_xg(shots, seasons_to_score=[season], with_baseline=False)
+    u = u.loc[u["season"] == season].copy()
+    u["xg_flurry"] = M.flurry_adjust(u, "xg")
+    XG_CACHE.mkdir(parents=True, exist_ok=True)
+    u.to_parquet(path)
+    if season == current:
+        update_game_xg(season, u, shots.loc[shots["season"] == season])
+    return u
+
+
+def update_game_xg(season: int, u: pd.DataFrame, all_shots: pd.DataFrame) -> int:
+    """Replace `season`'s rows of output/xg/game_xg.csv (the ELO's xG input) with fresh team totals."""
+    path = XG_OUT / "game_xg.csv"
+    new = game_totals(u, all_shots).round(4)
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=new.columns)
+    # stable sort by game only, so rows of other seasons keep their order and the diff stays small
+    out = pd.concat([old.loc[old["season"] != season], new[old.columns if len(old.columns) else new.columns]],
+                    ignore_index=True).sort_values("game_id", kind="stable")
+    out.to_csv(path, index=False)
+    return len(new)
+
+
+def fetch_shifts(games: pd.DataFrame, workers: int = 3) -> int:
+    from ..api import Client
+
+    todo = [int(g) for g in games["game_id"] if not (SHIFTS_DIR / f"{int(g)}.json.gz").exists()]
+    local = threading.local()
+
+    def one(gid):
+        if not hasattr(local, "c"):
+            local.c = Client()
+        return len(load_shifts(gid, local.c))
+
+    with ThreadPoolExecutor(workers) as ex:
+        return sum(n == 0 for n in ex.map(one, todo))
+
+
+def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    path = XG_CACHE / f"stints_{season}.pkl"
+    if path.exists() and season < current:
+        return pickle.load(open(path, "rb"))
+    ev = R.season_stints(season, shots, strengths=R.EV)
+    pp = R.season_stints(season, shots, strengths=R.PP)
+    out = (R.design_rows(ev), R.design_rows(pp, powerplay=True))
+    pickle.dump(out, open(path, "wb"))
+    return out
+
+
+def build_lineups(workers: int = 3, log=print) -> dict:
+    t0 = time.time()
+    lap = lambda msg: log(f"{msg}  ({time.time() - t0:.0f}s)")
+    games = load_games()
+    current = int(games["season"].max())
+    res = fetch_pbp(final_games(FIRST_SHOT_SEASON - 5 * 10001), workers=workers)
+    lap(f"play-by-play: {res['downloaded']} new, {len(res['failed'])} failed")
+
+    seasons = _seasons(FIRST_SHOT_SEASON, current)
+    shots = pd.concat([scored_shots(s, current) for s in seasons], ignore_index=True)
+    lap(f"shot xG {seasons[0]}..{seasons[-1]}: {len(shots):,} unblocked shots")
+    dates = games.set_index("game_id")["date"]
+    shots["date"] = shots["game_id"].map(dates)
+
+    reg = final_games(FIRST_SHOT_SEASON)
+    reg = reg[reg["game_type"] == 2]
+    empty = fetch_shifts(reg[reg["season"] >= FIRST_STINT_SEASON], workers)
+    lap(f"shift charts: {empty} games still without one")
+
+    stint_seasons = _seasons(FIRST_STINT_SEASON, current)
+    ev, pp = zip(*(season_stints(s, current, shots) for s in stint_seasons))
+    ev, pp = pd.concat(ev, ignore_index=True), pd.concat(pp, ignore_index=True)
+    ev["date"], pp["date"] = ev["game_id"].map(dates), pp["game_id"].map(dates)
+    lap(f"stints: {len(ev):,} 5v5 rows, {len(pp):,} 5-on-4 rows")
+
+    # lineups for playoff games too (ratings and usage still come from regular-season stints)
+    L = LU.game_lineups(final_games(FIRST_SHOT_SEASON), load_pbp, shots)
+    use = LU.usage(ev, pp, dates)
+    snaps = LU.snapshots(_seasons(FIRST_LINEUP_SEASON, current), L, shots, ev, pp, use, stint_seasons)
+    first = min(snaps)
+    in_era = shots["game_id"].isin(L.loc[L["date"] >= first, "game_id"])
+    xga = shots.loc[in_era & (shots["state"] != "EN") & shots["goalie"].notna(), "xg"].sum() / \
+        (2 * L.loc[L["date"] >= first, "game_id"].nunique())
+    T, G = LU.game_strengths(L, snaps, xga)
+    XG_OUT.mkdir(parents=True, exist_ok=True)
+    G.round(5).to_csv(XG_OUT / "lineup_strength.csv", index=False)
+    T[["game_id", "team", "side", "date", "season", "ev", "pp", "pk", "fin", "gk", "total", "typ_total"]] \
+        .round(5).to_csv(XG_OUT / "team_lineup_strength.csv", index=False)
+    lap(f"lineup strength: {len(G):,} games, {len(snaps)} snapshots, league xGA/team-game {xga:.3f}")
+    return {"games": len(G), "snapshots": len(snaps)}

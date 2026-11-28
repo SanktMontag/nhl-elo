@@ -1,0 +1,220 @@
+"""Player xG: individual, on-ice and goalie numbers per game, and season totals.
+
+Inputs per game: the scored shots (rolling_xg output with xg / xg_flurry), the shift chart
+(api.nhle.com/stats/rest/en/shiftcharts) and the box score (positions, names, total TOI).
+
+Skaters
+    ixG        individual xG: raw xG of the player's own unblocked attempts (every shot he took counts)
+    G − ixG    finishing above expected
+    on-ice     flurry-adjusted xG for / against while he was on the ice, all situations and 5v5
+               (5v5 = the shot's own strength state, as in the team tables). Needs a shift chart.
+    rel        his on-ice 5v5 xGF% minus the team's 5v5 xGF% with him off the ice
+Goalies
+    xGA        raw xG of unblocked shots on him (empty-net shots excluded)
+    GSAx       xGA − GA (positive = saved more than expected)
+
+A player is on the ice for an event at time t if his shift has start < t ≤ end (a goal at the end of a shift
+counts for the players coming off; players starting a shift at the faceoff that follows don't).
+"""
+
+from __future__ import annotations
+
+import gzip
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ..config import CACHE_DIR
+
+SHIFTS_DIR = CACHE_DIR / "shifts"
+BOX_DIR = CACHE_DIR / "box"
+SHIFT_URL = "https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}"
+BOX_URL = "https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore"
+
+
+# ---------------------------------------------------------------- fetch / load
+
+def _cached(path: Path, url: str, client=None) -> dict:
+    if path.exists():
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return json.load(f)
+    from ..api import Client
+
+    data = (client or Client())._download(url)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
+    return data
+
+
+def load_box(gid: int, client=None) -> dict:
+    return _cached(BOX_DIR / f"{gid}.json.gz", BOX_URL.format(gid=gid), client)
+
+
+def load_shifts(gid: int, client=None) -> pd.DataFrame:
+    """Shifts as (player_id, team, period, start, end) in game seconds; empty if the NHL has no chart."""
+    p = SHIFTS_DIR / f"{gid}.json.gz"
+    data = _cached(p, SHIFT_URL.format(gid=gid), client)
+    rows = [r for r in data.get("data", []) if r.get("typeCode") == 517 and r.get("startTime") and r.get("endTime")]
+    if not rows:
+        p.unlink(missing_ok=True)   # often posted late: try again next time
+        return pd.DataFrame(columns=["player_id", "team", "period", "start", "end"])
+
+    def sec(per, mmss):
+        m, s = mmss.split(":")
+        return (per - 1) * 1200 + int(m) * 60 + int(s)
+
+    return pd.DataFrame({
+        "player_id": [r["playerId"] for r in rows], "team": [r["teamId"] for r in rows],
+        "period": [r["period"] for r in rows],
+        "start": [sec(r["period"], r["startTime"]) for r in rows],
+        "end": [sec(r["period"], r["endTime"]) for r in rows],
+    })
+
+
+def _toi(mmss: str | None) -> float:
+    if not mmss:
+        return 0.0
+    m, s = mmss.split(":")
+    return int(m) + int(s) / 60
+
+
+def box_players(box: dict) -> pd.DataFrame:
+    rows = []
+    for side in ("awayTeam", "homeTeam"):
+        team = box[side]["id"]
+        for grp in ("forwards", "defense", "goalies"):
+            for p in box.get("playerByGameStats", {}).get(side, {}).get(grp, []):
+                rows.append({"player_id": p["playerId"], "team": team, "name": p["name"]["default"],
+                             "pos": p["position"], "toi": _toi(p.get("toi"))})
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------- one game
+
+def _five_on_five_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int) -> np.ndarray:
+    """Boolean per game second t (index t, counting seconds (t−1, t]): both teams 5 skaters + a goalie."""
+    n = end_t + 1
+    sk = {t: np.zeros(n, int) for t in teams}
+    gk = {t: np.zeros(n, int) for t in teams}
+    for r in shifts.itertuples(index=False):
+        if r.team not in sk or r.end <= r.start:
+            continue
+        arr = gk[r.team] if r.player_id in goalies else sk[r.team]
+        arr[r.start + 1: r.end + 1] += 1
+    a, b = teams
+    return (sk[a] == 5) & (sk[b] == 5) & (gk[a] >= 1) & (gk[b] >= 1)
+
+
+def game_players(gid: int, u: pd.DataFrame, client=None) -> pd.DataFrame:
+    """One row per player in game `gid` (both teams). u: scored unblocked shots of this game."""
+    box = load_box(gid, client)
+    pl = box_players(box)
+    shifts = load_shifts(gid, client)
+    has_shifts = not shifts.empty
+    home, away = box["homeTeam"]["id"], box["awayTeam"]["id"]
+    goalies = set(pl.loc[pl["pos"] == "G", "player_id"])
+
+    s = u.loc[u["game_id"] == gid].copy()
+    s["ev5"] = (s["state"] == "EV") & (s["own_sk"] == 5) & (s["opp_sk"] == 5)
+    team_name = {home: box["homeTeam"]["abbrev"], away: box["awayTeam"]["abbrev"]}
+
+    out = pl.copy()
+    out["game_id"] = gid
+    out["date"] = box.get("gameDate")
+    out["team_abbrev"] = out["team"].map(team_name)
+    out["opp_abbrev"] = out["team"].map({home: team_name[away], away: team_name[home]})
+    out["has_shifts"] = has_shifts
+
+    # individual
+    ind = s.groupby("shooter").agg(iff=("goal", "size"), g=("goal", "sum"), ixg=("xg", "sum"),
+                                   isog=("event", lambda e: int(e.isin(["shot-on-goal", "goal"]).sum())))
+    ind5 = s.loc[s["ev5"]].groupby("shooter").agg(g_5v5=("goal", "sum"), ixg_5v5=("xg", "sum"))
+    out = out.merge(ind, left_on="player_id", right_index=True, how="left")
+    out = out.merge(ind5, left_on="player_id", right_index=True, how="left")
+
+    # goalie
+    faced = s.loc[s["goalie"].notna()]
+    gk = faced.groupby("goalie").agg(sa_unblocked=("goal", "size"), ga=("goal", "sum"), xga_faced=("xg", "sum"))
+    out = out.merge(gk, left_on="player_id", right_index=True, how="left")
+
+    # on-ice
+    on_cols = ["oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "toi_5v5"]
+    if has_shifts:
+        end_t = int(max(shifts["end"].max(), s["t"].max() if len(s) else 0))
+        five = _five_on_five_seconds(shifts, goalies, (home, away), end_t)
+        acc = {pid: dict.fromkeys(on_cols, 0.0) for pid in out["player_id"]}
+        for r in shifts.itertuples(index=False):
+            if r.player_id in acc and r.end > r.start:
+                acc[r.player_id]["toi_5v5"] += five[r.start + 1: r.end + 1].sum() / 60
+        sh = shifts[~shifts["player_id"].isin(goalies)]
+        st, en, sp, stm = sh["start"].to_numpy(), sh["end"].to_numpy(), sh["player_id"].to_numpy(), sh["team"].to_numpy()
+        for shot in s.itertuples(index=False):
+            on = (st < shot.t) & (shot.t <= en)
+            for pid, tm in set(zip(sp[on], stm[on])):
+                a = acc.get(pid)
+                if a is None:
+                    continue
+                f = "f" if tm == shot.team else "a"
+                a[f"oi_xg{f}"] += shot.xg_flurry
+                a[f"oi_g{f}"] += shot.goal
+                if shot.ev5:
+                    a[f"oi_xg{f}_5v5"] += shot.xg_flurry
+                    a[f"oi_g{f}_5v5"] += shot.goal
+        out = out.merge(pd.DataFrame.from_dict(acc, orient="index"), left_on="player_id", right_index=True, how="left")
+    else:
+        for c in on_cols:
+            out[c] = np.nan
+
+    fill0 = ["iff", "g", "ixg", "isog", "g_5v5", "ixg_5v5"]
+    out[fill0] = out[fill0].fillna(0)
+    is_g = out["pos"] == "G"
+    out.loc[is_g, fill0] = np.nan
+    for c in ("sa_unblocked", "ga", "xga_faced"):
+        out.loc[is_g, c] = out.loc[is_g, c].fillna(0)
+        out.loc[~is_g, c] = np.nan
+    out["gsax"] = out["xga_faced"] - out["ga"]
+    out.loc[is_g, on_cols[:-1]] = np.nan
+
+    # team 5v5 totals for the relative numbers (computed at season level)
+    t5 = s.loc[s["ev5"]].groupby("team")["xg_flurry"].sum()
+    out["team_xgf_5v5"] = out["team"].map(t5).fillna(0)
+    out["team_xga_5v5"] = out["team"].map({home: t5.get(away, 0.0), away: t5.get(home, 0.0)})
+    return out
+
+
+# ---------------------------------------------------------------- season
+
+SUM = ["toi", "toi_5v5", "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
+       "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
+       "sa_unblocked", "ga", "xga_faced", "gsax"]
+
+
+def season_players(pg: pd.DataFrame) -> pd.DataFrame:
+    """Season totals per player and team from game_players rows. On-ice numbers use shift games only."""
+    pg = pg.loc[pg["toi"] > 0].copy()          # dressed but didn't play (backup goalies, scratches)
+    on = [c for c in SUM if c.startswith("oi_") or c in ("toi_5v5", "team_xgf_5v5", "team_xga_5v5")]
+    pg.loc[~pg["has_shifts"], on] = np.nan
+    pg["toi_shift_games"] = pg["toi"].where(pg["has_shifts"])
+    keys = ["player_id", "name", "pos", "team_abbrev"]
+    agg = pg.groupby(keys, dropna=False).agg(
+        gp=("game_id", "nunique"), gp_shifts=("has_shifts", "sum"), toi_shift_games=("toi_shift_games", "sum"),
+        **{c: (c, lambda x: x.sum(min_count=1)) for c in SUM}).reset_index()
+    return add_rates(agg)
+
+
+def add_rates(d: pd.DataFrame) -> pd.DataFrame:
+    d = d.copy()
+    d["g_minus_ixg"] = d["g"] - d["ixg"]
+    d["ixg_per60"] = 60 * d["ixg"] / d["toi"]
+    d["oi_xgf_pct_5v5"] = d["oi_xgf_5v5"] / (d["oi_xgf_5v5"] + d["oi_xga_5v5"])
+    off_f = d["team_xgf_5v5"] - d["oi_xgf_5v5"]
+    off_a = d["team_xga_5v5"] - d["oi_xga_5v5"]
+    d["off_xgf_pct_5v5"] = off_f / (off_f + off_a)
+    d["rel_xgf_pct_5v5"] = d["oi_xgf_pct_5v5"] - d["off_xgf_pct_5v5"]
+    d["oi_xgf_per60_5v5"] = 60 * d["oi_xgf_5v5"] / d["toi_5v5"]
+    d["oi_xga_per60_5v5"] = 60 * d["oi_xga_5v5"] / d["toi_5v5"]
+    d["oi_xg_pm_per60_5v5"] = d["oi_xgf_per60_5v5"] - d["oi_xga_per60_5v5"]
+    return d
