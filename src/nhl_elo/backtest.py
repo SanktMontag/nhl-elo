@@ -40,7 +40,7 @@ def evaluate(method_name: str, overrides: dict | None = None, games: pd.DataFram
     return score(sc), sc
 
 
-def parse_grid(specs: list[str]) -> dict[str, list[float]]:
+def parse_grid(specs: list[str]) -> dict[str, list[float | str]]:
     """['k=6,8,10', 'xg.form=share,poisson'] -> {'k': [6, 8, 10], 'xg.form': ['share', 'poisson']}
 
     Values that aren't numbers are kept as strings (for options such as xg.source or gd.style)."""
@@ -60,7 +60,7 @@ def _num(v: str) -> float | str:
         return v
 
 
-def grid_search(method_name: str, grid: dict[str, list[float]], seasons: tuple[int, int] | None = None,
+def grid_search(method_name: str, grid: dict[str, list[float | str]], seasons: tuple[int, int] | None = None,
                 progress=None) -> pd.DataFrame:
     games = _games()
     keys = list(grid)

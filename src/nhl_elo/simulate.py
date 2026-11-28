@@ -400,6 +400,16 @@ def truncate(games: pd.DataFrame, season: int, as_of: str) -> pd.DataFrame:
     return g
 
 
+def lineup_cutoff(g: pd.DataFrame, season: int) -> pd.Timestamp | None:
+    """Date before which lineups may be used for `season`'s odds: the day after its last final game, or, before any
+    game is final, its first scheduled date (so the typical lineups come from earlier seasons, never later ones)."""
+    sg = g.loc[g["season"] == season]
+    last = sg.loc[sg["state"] == "final", "date"]
+    if len(last):
+        return pd.Timestamp(last.max()) + pd.Timedelta(days=1)
+    return pd.Timestamp(sg["date"].min()) if len(sg) else None
+
+
 class Simulator:
     """Holds the loaded data so many simulations (backfill, backtest) don't reload it."""
 
@@ -419,8 +429,7 @@ class Simulator:
         rr = replay(g, self.method, light=True)
         lineup = None
         if getattr(self.method, "uses_lineup", False) and season >= self.method.lineup_from:
-            last = g.loc[(g["season"] == season) & (g["state"] == "final"), "date"]
-            lineup = typical_lineup(before=last.max() + pd.Timedelta(days=1) if len(last) else None)
+            lineup = typical_lineup(before=lineup_cutoff(g, season))
         return season_state(g, season, rr.final, self.divisions, self.teams, self.settings, lineup)
 
     def run(self, season: int | None = None, as_of: str | None = None, sims: int | None = None,
