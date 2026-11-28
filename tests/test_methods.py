@@ -79,3 +79,50 @@ def test_deep_merge_dotted_and_nested():
     out = deep_merge(base, {"gd.cap": 2, "k": 5})
     assert out == {"k": 5, "gd": {"cap": 2, "step": 0.1}}
     assert base["gd"]["cap"] == 3  # not mutated
+
+
+# --- v2-dev: xG blend ---
+
+def _xg(h, a, src="fxgf"):
+    return {"xg": {f"home_{src}": h, f"away_{src}": a}}
+
+
+def test_xg_blend_moves_rating_toward_shots():
+    m = get_method("v2-dev")
+    g = Game(3, 2)                                   # home lost
+    no_xg = m.update(1500, 1500, g).home_delta
+    dominated = m.update(1500, 1500, g, _xg(4.0, 1.5)).home_delta
+    outshot = m.update(1500, 1500, g, _xg(1.0, 4.0)).home_delta
+    assert outshot < no_xg < 0                       # missing xG: result only
+    assert dominated > no_xg                         # out-chanced the winner: loses less, or gains
+    u = m.update(1580, 1420, g, _xg(4.0, 1.5))
+    assert u.home_delta + u.away_delta == pytest.approx(0)
+
+
+def test_xg_weight_zero_ignores_xg():
+    m = get_method("v2-dev", {"xg.weight": 0.0})
+    g = Game(1, 4)
+    assert not m.uses_xg and m.result_weight == 1.0
+    assert m.update(1500, 1500, g, _xg(0.5, 5.0)).home_delta == pytest.approx(m.update(1500, 1500, g).home_delta)
+
+
+def test_xg_result_forms():
+    from nhl_elo.methods.v2_dev import poisson_win
+
+    share = get_method("v2-dev", {"xg.form": "share", "xg.exponent": 1.0})
+    assert share.xg_result(3.0, 1.0) == pytest.approx(0.75)
+    assert share.xg_result(0.0, 0.0) is None
+    assert poisson_win(2.5, 2.5) == pytest.approx(0.5)
+    assert 0.5 < poisson_win(3.0, 2.0) < 1
+    with pytest.raises(ValueError):
+        get_method("v2-dev", {"xg.form": "nope"})
+
+
+def test_load_game_xg(tmp_path):
+    from nhl_elo.engine import load_game_xg
+
+    p = tmp_path / "game_xg.csv"
+    p.write_text("game_id,is_home,xgf,fxgf,xgf_5v5,fxgf_5v5\n1,True,3.0,2.8,2.0,1.9\n1,False,1.0,1.0,0.8,0.8\n")
+    x = load_game_xg(p)
+    assert x[1]["home_fxgf"] == 2.8 and x[1]["away_xgf"] == 1.0
+    assert load_game_xg(tmp_path / "missing.csv") == {}

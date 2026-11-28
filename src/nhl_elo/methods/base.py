@@ -91,6 +91,14 @@ class Method:
             out[i] = self.gd_multiplier(Game(0, int(m)), float(e))
         return out
 
+    uses_xg = False
+
+    @property
+    def result_weight(self) -> float:
+        """Share of the update driven by the game result (1 − xG weight). Used for simulated games,
+        which have a result but no xG."""
+        return 1.0
+
     def k_factor(self, g: Game) -> float:
         return self.k * (self.playoff_k if g.playoff else 1.0)
 

@@ -175,7 +175,8 @@ def _play(R, method: Method, rows, a, h, neutral: bool, playoff: bool, rng, rate
         sw = np.where(so, method.so_win, np.where(extra, method.ot_win, 1.0))
         s = np.where(hw, sw, 1.0 - sw)
         edge = rh + (0.0 if neutral else method.home_ice) - ra
-        k = method.k * (method.playoff_k if playoff else 1.0)
+        # Simulated games have no xG, so only the result part of an xG method's update applies.
+        k = method.k * (method.playoff_k if playoff else 1.0) * method.result_weight
         delta = k * method.gd_multiplier_vec(margin, np.where(hw, edge, -edge)) * (s - e)
         R[rows, h] = rh + delta
         R[rows, a] = ra - delta

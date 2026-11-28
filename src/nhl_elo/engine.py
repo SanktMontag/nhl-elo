@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import GAMES_CSV, OUTPUT_DIR, load_settings, season_label
+from .config import GAME_XG_CSV, GAMES_CSV, OUTPUT_DIR, load_settings, season_label
 from .fetch import load_divisions, load_games, load_teams
 from .methods import Game, Method, get_method
 
@@ -36,14 +36,45 @@ class ChainResult:
     scored: pd.DataFrame           # one row per played game: season, game_type, e, s, home_win
 
 
+XG_COLS = ("xgf", "fxgf", "xgf_5v5", "fxgf_5v5")
+
+
+def load_game_xg(path: Path = GAME_XG_CSV) -> dict[int, dict[str, float]]:
+    """game_id -> {"home_fxgf": .., "away_fxgf": .., ...} from output/xg/game_xg.csv (`nhl xg build`).
+
+    Empty if the file is missing; methods then fall back to the result alone."""
+    if not path.exists():
+        return {}
+    x = pd.read_csv(path, usecols=["game_id", "is_home", *XG_COLS])
+    h = x.loc[x["is_home"]].set_index("game_id")[list(XG_COLS)].add_prefix("home_")
+    a = x.loc[~x["is_home"]].set_index("game_id")[list(XG_COLS)].add_prefix("away_")
+    both = h.join(a, how="inner")
+    return {int(k): v for k, v in zip(both.index, both.to_dict("records"))}
+
+
+_XG_CACHE: dict[int, dict[str, float]] | None = None
+
+
+def _game_xg() -> dict[int, dict[str, float]]:
+    global _XG_CACHE
+    if _XG_CACHE is None:
+        _XG_CACHE = load_game_xg()
+    return _XG_CACHE
+
+
 def replay(games: pd.DataFrame, method: Method, light: bool = False,
-           names: dict[int, str] | None = None) -> ChainResult:
+           names: dict[int, str] | None = None, xg: dict[int, dict[str, float]] | None = None) -> ChainResult:
     """Apply `method` to every final game in date order, season by season.
 
     games: GAME_COLS rows (see fetch.py), any order; non-final rows only register teams for their season.
     names: team_id -> display name (light=False only).
+    xg: game_id -> per-game xG (load_game_xg). Loaded automatically when the method uses xG; passed to
+        method.update as ctx["xg"] (None for games without xG, e.g. before 2009-10).
     """
     names = names or {}
+    if xg is None and getattr(method, "uses_xg", False):
+        xg = _game_xg()
+    xg = xg or {}
     games = games.sort_values(["date", "start_et", "game_id"], kind="stable")
     ratings: dict[int, float] = {}
     season_start: dict[int, dict[int, float]] = {}
@@ -66,7 +97,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
         for af, hf, asc, hsc, oc, gt, neu, gid, d, at, ht in cols:
             g = Game(int(asc), int(hsc), oc, gt == 3, bool(neu))
             ra, rh = ratings[af], ratings[hf]
-            u = method.update(ra, rh, g)
+            u = method.update(ra, rh, g, {"xg": xg.get(int(gid))} if xg else None)
             ratings[af] = ra + u.away_delta
             ratings[hf] = rh + u.home_delta
             sc_season.append(season)

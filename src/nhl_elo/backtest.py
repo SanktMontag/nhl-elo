@@ -41,14 +41,23 @@ def evaluate(method_name: str, overrides: dict | None = None, games: pd.DataFram
 
 
 def parse_grid(specs: list[str]) -> dict[str, list[float]]:
-    """['k=6,8,10', 'result.ot_win=0.6,1'] -> {'k': [6, 8, 10], 'result.ot_win': [0.6, 1.0]}"""
+    """['k=6,8,10', 'xg.form=share,poisson'] -> {'k': [6, 8, 10], 'xg.form': ['share', 'poisson']}
+
+    Values that aren't numbers are kept as strings (for options such as xg.source or gd.style)."""
     grid = {}
     for spec in specs:
         if "=" not in spec:
             raise ValueError(f"grid spec {spec!r} must look like name=v1,v2,...")
         key, vals = spec.split("=", 1)
-        grid[key.strip()] = [float(v) for v in vals.split(",") if v.strip()]
+        grid[key.strip()] = [_num(v.strip()) for v in vals.split(",") if v.strip()]
     return grid
+
+
+def _num(v: str) -> float | str:
+    try:
+        return float(v)
+    except ValueError:
+        return v
 
 
 def grid_search(method_name: str, grid: dict[str, list[float]], seasons: tuple[int, int] | None = None,

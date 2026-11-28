@@ -147,12 +147,30 @@ To change a setting: edit `config/methods/v1.toml`, note the evidence there, the
 
 ## 5. Testing method changes (v2-dev)
 
-`v2-dev` is a sandbox (`config/methods/v2-dev.toml`, `src/nhl_elo/methods/v2_dev.py`). It currently tries
-a log goal-difference multiplier with an autocorrelation correction. So far it ties v1 (0.67367 vs 0.67365).
+`v2-dev` is a sandbox (`config/methods/v2-dev.toml`, `src/nhl_elo/methods/v2_dev.py`). It currently adds
+expected goals (section 9) to the rating update:
+
+    Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ],   X = xh^a / (xh^a + xa^a)
+
+with flurry-adjusted xG for (xh) and against (xa), w = 0.6, a = 4.5, K = 12, and the log goal-difference
+multiplier with autocorrelation correction. Games without xG (before 2009-10) use the result alone, and so do
+simulated games (`nhl simulate` scales K by 1 − w for them). It reads `output/xg/game_xg.csv`.
+
+Scored on the same 20,994 games (2010-11 on, the first season with a full prior season of xG):
+
+| | log-loss | brier | picks |
+|---|---|---|---|
+| v1 | 0.67286 | 0.2401 | 57.6% |
+| v2-dev | **0.67094** | **0.2392** | **58.1%** |
+
+It beats v1 in 16 of 17 seasons. Tuned on 2010-11 to 2017-18 only and scored on 2018-19 on, it still wins
+(0.66749 vs 0.66963). Using xG alone and ignoring the result (w = 1) already matches v1 (0.67273). The
+optimum is flat; see the comments in `v2-dev.toml` for each setting. Compare on matching seasons:
 
 ```powershell
 nhl run --method v2-dev                 # writes output/v2-dev/, never touches v1
-nhl backtest --method v1 v2-dev
+nhl backtest --method v1 v2-dev --from 20102011
+nhl backtest --method v2-dev --from 20102011 --grid xg.weight=0.4,0.6 xg.form=share,poisson
 ```
 
 ## 6. The NHL API
