@@ -324,3 +324,13 @@ Unshrunk career G/ixG is far worse than ixG alone (−2,573 over four seasons).
 
 **Total value** = 5v5 net xG/60 × 5v5 TOI + PP xGF/60 × PP TOI + PK xGA/60 × PK TOI + (f − 1) × ixG, in goals above an
 average skater.
+
+**Goaltending** (`src/nhl_elo/xg/goalies.py`). GA ~ Poisson(q × xGA), q ~ Gamma(k, k), unblocked non-empty-net shots,
+2021-22 on: q = (500 + ΣGA) / (500 + ΣxGA), seasons weighted equally (k 300/500/800, decay 0.6/0.8/1.0 tested on
+next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.9; 2026-27 held out +3.6). Talent varies
+±3 goals per 100 xGA between goalies; one season's GSAx/100 xGA varies ±17. Year-to-year r of GSAx/xGA: 0.15.
+
+- Goalies who change teams: past GSAx predicts nothing (gain −0.5, 95% CI −7 to +7, vs +34.5 [10, 60] for goalies who
+  stay). A joint goalie + team Poisson ridge (`fit_joint`) does not help (+30.05 vs +29.88): team terms don't carry over
+  to a new goalie either.
+- Shooter-adjusted xGA (each shot × its shooter's prior-season finishing, normalized per season): no gain (+29.46 vs +29.89).

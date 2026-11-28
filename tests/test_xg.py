@@ -186,3 +186,26 @@ def test_finishing_shrinkage_and_decay():
     assert e.loc[1, "f"] == pytest.approx((50 + 20 + 10) / (50 + 10 + 5))     # last season full, one before half
     assert e.loc[2, "f"] == pytest.approx(53 / 51)                             # tiny sample stays near 1
     assert poisson_deviance(pd.Series([2.0]).to_numpy(), pd.Series([2.0]).to_numpy()) == pytest.approx(0)
+
+
+def test_goalie_seasons_and_joint_fit():
+    import numpy as np
+    import pandas as pd
+    from nhl_elo.xg.goalies import fit_joint, goalie_seasons, goalie_team_seasons
+
+    u = pd.DataFrame({"state": ["EV", "EV", "EN", "PP"], "goalie": [30.0, 30.0, np.nan, 31.0], "season": [20262027] * 4,
+                      "goal": [1, 0, 1, 0], "xg": [0.3, 0.1, 0.9, 0.2], "shooter": [1, 2, 3, 1], "opp": [5, 5, 5, 6]})
+    gs = goalie_seasons(u).set_index("player_id")
+    assert gs.loc[30, "g"] == 1 and gs.loc[30, "ixg"] == pytest.approx(0.4) and 31 in gs.index   # EN shot dropped
+    adj = goalie_seasons(u, {20262027: pd.Series({1: 2.0})})
+    assert adj["ixg"].sum() == pytest.approx(gs["ixg"].sum())        # adjustment keeps the season total
+    # joint fit: goalie 1 allows 1.5× expected on two teams, goalie 2 average on team A
+    gts = pd.DataFrame({"player_id": [1, 1, 2], "team": [10, 11, 10], "season": [20252026] * 3,
+                        "g": [150.0, 150.0, 100.0], "ixg": [100.0, 100.0, 100.0], "shots": [1000] * 3})
+    f = fit_joint(gts, 20252026, lam_g=1.0, lam_t=1e6)
+    assert np.exp(f["gamma"][1]) == pytest.approx(1.5, rel=0.02) and abs(f["gamma"][2]) < 0.02
+    assert gt_cols_ok(goalie_team_seasons(u))
+
+
+def gt_cols_ok(df):
+    return {"player_id", "team", "season", "g", "ixg"} <= set(df.columns)
