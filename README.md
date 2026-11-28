@@ -311,3 +311,16 @@ Out-of-sample checks (gain in stint-level weighted MSE over a model with context
 Predicting 2025-26 from 2024-25 alone: RAPM +0.153 vs raw on-ice +0.136 (+0.147 vs +0.135 for stints with a
 team-changer). Raw numbers correlate better year to year for players who stay put (they carry team effects), but
 predict new games worse.
+
+**Power play and penalty kill.** The same model on 5-on-4 stints only: one row per stint with the team that has
+the extra skater on offense, so it estimates PP offense and PK defense (`game_stints(..., strengths=PP)`,
+`design_rows(..., powerplay=True)`; λ 15,000, full previous-season prior). Gain over context-only: 2025-26
+H1 → H2 +0.92 (raw PP/PK on-ice −1.19), early 2026-27 +0.70 (raw −1.84), 2024-25 → 2025-26 +0.97 (raw +0.87).
+
+**Finishing** (`src/nhl_elo/xg/finishing.py`). Goals ~ Poisson(f × ixG), f ~ Gamma(k, k): f = (k + Σ aG) / (k + Σ a·ixG)
+with a = 0.8^(seasons ago), empty-net shots excluded, k = 50 (needs shot xG from 2021-22, i.e. play-by-play from
+2016-17). Next-season goal deviance gain over ixG alone, 2022-23 … 2026-27: +35.9, +48.7, +45.7, +32.8, +21.1.
+Unshrunk career G/ixG is far worse than ixG alone (−2,573 over four seasons).
+
+**Total value** = 5v5 net xG/60 × 5v5 TOI + PP xGF/60 × PP TOI + PK xGA/60 × PK TOI + (f − 1) × ixG, in goals above an
+average skater.

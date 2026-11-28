@@ -32,8 +32,13 @@ CONTEXT = ["home", "trail2", "trail1", "lead1", "lead2", "oz_start", "dz_start"]
 
 # ---------------------------------------------------------------- stints
 
-def game_stints(pbp: dict, shifts: pd.DataFrame, shots: pd.DataFrame) -> pd.DataFrame:
-    """5v5 stints of one game. shots: scored unblocked shots of the game (t, team, xg_flurry, goal)."""
+EV = frozenset({(5, 5)})
+PP = frozenset({(5, 4), (4, 5)})
+
+
+def game_stints(pbp: dict, shifts: pd.DataFrame, shots: pd.DataFrame, strengths=EV) -> pd.DataFrame:
+    """Stints of one game at the given (home skaters, away skaters) strengths, both goalies in.
+    shots: scored unblocked shots of the game (t, team, xg_flurry, goal)."""
     if shifts.empty:
         return pd.DataFrame()
     home, away = pbp["homeTeam"]["id"], pbp["awayTeam"]["id"]
@@ -84,11 +89,11 @@ def game_stints(pbp: dict, shifts: pd.DataFrame, shots: pd.DataFrame) -> pd.Data
         ask = sorted(p for p in on[away] if p not in goalies)
         hg = any(p in goalies for p in on[home])
         ag = any(p in goalies for p in on[away])
-        if len(hsk) == 5 and len(ask) == 5 and hg and ag:
-            rows.append((a, b, tuple(hsk), tuple(ask), hs - as_, faceoffs.get(a)))
+        if (len(hsk), len(ask)) in strengths and hg and ag:
+            rows.append((a, b, tuple(hsk), tuple(ask), len(hsk), len(ask), hs - as_, faceoffs.get(a)))
     if not rows:
         return pd.DataFrame()
-    st = pd.DataFrame(rows, columns=["a", "b", "home_sk", "away_sk", "home_lead", "home_zone"])
+    st = pd.DataFrame(rows, columns=["a", "b", "home_sk", "away_sk", "home_n", "away_n", "home_lead", "home_zone"])
     st["dur"] = st["b"] - st["a"]
 
     # shots at time t belong to the stint with a < t <= b
@@ -110,11 +115,14 @@ def game_stints(pbp: dict, shifts: pd.DataFrame, shots: pd.DataFrame) -> pd.Data
     return st
 
 
-def design_rows(st: pd.DataFrame) -> pd.DataFrame:
-    """Two regression rows per stint (home on offense, away on offense)."""
+def design_rows(st: pd.DataFrame, powerplay: bool = False) -> pd.DataFrame:
+    """Regression rows. Even strength: two per stint (home on offense, away on offense).
+    powerplay=True: one per stint, the team with the extra skater on offense (PP offense vs PK defense)."""
     out = []
     for side in ("h", "a"):
         is_home = side == "h"
+        if powerplay:
+            st_all, st = st, st[(st["home_n"] > st["away_n"]) == is_home]
         lead = st["home_lead"] if is_home else -st["home_lead"]
         zone = st["home_zone"] if is_home else st["home_zone"].map({"O": "D", "D": "O", "N": "N"})
         out.append(pd.DataFrame({
@@ -129,6 +137,8 @@ def design_rows(st: pd.DataFrame) -> pd.DataFrame:
             "oz_start": (zone == "O").astype(float).to_numpy(), "dz_start": (zone == "D").astype(float).to_numpy(),
             "xg": (st[f"xg_{side}"]).to_numpy(), "g": st[f"g_{side}"].to_numpy(), "w": st["dur"].to_numpy().astype(float),
         }))
+        if powerplay:
+            st = st_all
     d = pd.concat(out, ignore_index=True)
     d["y"] = d["xg"] * 3600 / d["w"]
     return d
@@ -137,7 +147,8 @@ def design_rows(st: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------- fit
 
 def player_index(rows: pd.DataFrame) -> list[int]:
-    return sorted(set(np.array(rows["off"].tolist()).ravel().tolist()))
+    return sorted(set(np.array(rows["off"].tolist()).ravel().tolist())
+                  | set(np.array(rows["def"].tolist()).ravel().tolist()))
 
 
 def build_x(rows: pd.DataFrame, players: list[int]) -> sp.csr_matrix:
@@ -180,13 +191,15 @@ def fit_ridge(rows: pd.DataFrame, lam: float, players: list[int] | None = None,
     rhs = XtW @ y + pen * b0
     Ainv = np.linalg.inv(A)
     beta = Ainv @ rhs
-    toi = np.asarray(X[:, k0:k0 + P].T @ w).ravel() / 60     # 5v5 minutes on offense = on ice
+    toi = np.asarray(X[:, k0:k0 + P].T @ w).ravel() / 60     # minutes on offense (5v5: = on ice)
+    toi_def = np.asarray(X[:, k0 + P:].T @ w).ravel() / 60
     # Bayesian ridge: y ~ N(Xβ, σ²/w) with prior β ~ N(β₀, σ²/λ) gives cov(β) = σ² A⁻¹
     resid = y - X @ beta
     sigma2 = float(np.sum(w * resid ** 2) / len(y))
     io, idf = k0 + np.arange(P), k0 + P + np.arange(P)
     se_net = np.sqrt(sigma2 * (Ainv[io, io] + Ainv[idf, idf] + 2 * Ainv[io, idf]))
-    return {"beta": beta, "players": players, "k0": k0, "toi": toi, "lam": lam, "se_net": se_net}
+    return {"beta": beta, "players": players, "k0": k0, "toi": toi, "toi_def": toi_def, "lam": lam,
+            "se_net": se_net, "se_off": np.sqrt(sigma2 * Ainv[io, io]), "se_def": np.sqrt(sigma2 * Ainv[idf, idf])}
 
 
 def predict(fit: dict, rows: pd.DataFrame) -> np.ndarray:
@@ -198,11 +211,12 @@ def predict(fit: dict, rows: pd.DataFrame) -> np.ndarray:
 def ratings(fit: dict) -> pd.DataFrame:
     k0, P, b = fit["k0"], len(fit["players"]), fit["beta"]
     off, dfn = b[k0:k0 + P], b[k0 + P:]
-    r = pd.DataFrame({"player_id": fit["players"], "toi_5v5": fit["toi"],
+    r = pd.DataFrame({"player_id": fit["players"], "toi_5v5": fit["toi"], "toi_def": fit.get("toi_def"),
                       "off_xgf60": off, "def_xga60": -dfn})
     r["net_xg60"] = r["off_xgf60"] + r["def_xga60"]
     if "se_net" in fit:
         r["net_se"] = fit["se_net"]
+        r["off_se"], r["def_se"] = fit["se_off"], fit["se_def"]
     r["net_xg"] = r["net_xg60"] * r["toi_5v5"] / 60
     return r
 
@@ -230,9 +244,15 @@ def wmse(rows: pd.DataFrame, pred: np.ndarray) -> float:
 LAMBDA_FIRST = 30_000
 LAMBDA_PRIOR = 80_000
 PRIOR_SHRINK = 0.75
+# 5v4 power play (PP offense vs PK defense), same CV:
+#   first season: λ 3k 160.139 · 10k 159.656 · 15k 159.623 · 20k 159.629 · 30k 159.670 · 100k 159.929
+#   with prior:   λ 15k: shrink 0 195.895 · 0.5 195.796 · 0.75 195.773 · 1.0 195.769 · 1.25 195.783
+#                 λ 8k 1.0: 195.884;  λ 30k 1.0: 195.818;  λ 60k 1.0: 195.953
+LAMBDA_PP = 15_000
+PRIOR_SHRINK_PP = 1.0
 
 
-def season_stints(season: int, shots_u: pd.DataFrame, game_type: int = 2) -> pd.DataFrame:
+def season_stints(season: int, shots_u: pd.DataFrame, game_type: int = 2, strengths=EV) -> pd.DataFrame:
     """Stints for every final game of a season that has a shift chart (cached by player.load_shifts)."""
     from .pbp import final_games, load_pbp
     from .player import SHIFTS_DIR, load_shifts
@@ -245,7 +265,7 @@ def season_stints(season: int, shots_u: pd.DataFrame, game_type: int = 2) -> pd.
     for gid in g["game_id"].astype(int):
         if not (SHIFTS_DIR / f"{gid}.json.gz").exists():
             continue
-        st = game_stints(load_pbp(gid, season), load_shifts(gid), by_game.get(gid, empty))
+        st = game_stints(load_pbp(gid, season), load_shifts(gid), by_game.get(gid, empty), strengths)
         if len(st):
             out.append(st)
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()

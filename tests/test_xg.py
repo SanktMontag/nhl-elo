@@ -1,3 +1,4 @@
+import pytest
 """xG pipeline: shot parsing, rink adjustment, flurry adjustment."""
 
 import math
@@ -157,3 +158,31 @@ def test_ridge_recovers_effects_and_prior():
     assert abs(r.loc[0, "off_xgf60"] - 0.5) < 0.05 and r.drop(0)["off_xgf60"].abs().max() < 0.05
     pulled = ratings(fit_ridge(rows, 1e9, prior={1: (1.0, 0.0)})).set_index("player_id")
     assert abs(pulled.loc[1, "off_xgf60"] - 1.0) < 1e-3          # huge λ: stays at its prior
+
+
+def test_powerplay_stints_and_rows():
+    import pandas as pd
+    from nhl_elo.xg.rapm import PP, design_rows, game_stints
+
+    sh = [(p, 1, 1, 0, 60) for p in (1, 2, 3, 4, 5, 100)]
+    sh += [(p, 2, 1, 0, 60) for p in (11, 12, 13, 14, 200)] + [(15, 2, 1, 0, 20)]      # away loses a skater at 0:20
+    shifts = pd.DataFrame(sh, columns=["player_id", "team", "period", "start", "end"])
+    shots = pd.DataFrame({"t": [10, 40], "team": [1, 1], "xg_flurry": [0.05, 0.2], "goal": [0, 0]})
+    pbp = _toy_pbp(); pbp["plays"] = []
+    assert game_stints(pbp, shifts, shots).pipe(lambda s: list(zip(s.a, s.b))) == [(0, 20)]   # 5v5 only
+    st = game_stints(pbp, shifts, shots, PP)
+    assert list(zip(st.a, st.b, st.home_n, st.away_n)) == [(20, 60, 5, 4)]
+    d = design_rows(st, powerplay=True)
+    assert len(d) == 1 and d.home.iloc[0] == 1.0 and len(d["def"].iloc[0]) == 4 and abs(d.xg.iloc[0] - 0.2) < 1e-12
+
+
+def test_finishing_shrinkage_and_decay():
+    import pandas as pd
+    from nhl_elo.xg.finishing import estimate, poisson_deviance
+
+    ss = pd.DataFrame({"player_id": [1, 1, 2], "season": [20242025, 20252026, 20252026],
+                       "shots": [100, 100, 10], "g": [20, 20, 3], "ixg": [10.0, 10.0, 1.0]})
+    e = estimate(ss, 20252026, k=50, decay=0.5).set_index("player_id")
+    assert e.loc[1, "f"] == pytest.approx((50 + 20 + 10) / (50 + 10 + 5))     # last season full, one before half
+    assert e.loc[2, "f"] == pytest.approx(53 / 51)                             # tiny sample stays near 1
+    assert poisson_deviance(pd.Series([2.0]).to_numpy(), pd.Series([2.0]).to_numpy()) == pytest.approx(0)
