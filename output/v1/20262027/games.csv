@@ -402,3 +402,14 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020401,2026-11-27,REG,Calgary Flames,New Jersey Devils,3,5,REG,False,1459,1513,61.9,2.9,1456,1516,21,23
 2026020402,2026-11-27,REG,Utah Mammoth,Nashville Predators,6,5,SO,False,1505,1502,53.9,-1.7,1506,1500,40,34
 2026020403,2026-11-27,REG,Dallas Stars,St. Louis Blues,3,5,REG,False,1535,1515,51.3,3.6,1532,1518,15,18
+2026020404,2026-11-27,REG,Ottawa Senators,Tampa Bay Lightning,6,2,REG,False,1535,1553,56.9,-6.4,1541,1547,30,31
+2026020405,2026-11-27,REG,Vancouver Canucks,Philadelphia Flyers,2,5,REG,False,1381,1474,67.0,3.5,1378,1478,20,16
+2026020406,2026-11-27,REG,Florida Panthers,Washington Capitals,3,2,REG,False,1516,1506,53.0,-3.2,1519,1503,33,24
+2026020407,2026-11-27,REG,Detroit Red Wings,Columbus Blue Jackets,2,0,REG,False,1471,1472,54.5,-4.1,1475,1468,12,36
+2026020408,2026-11-27,REG,Colorado Avalanche,Minnesota Wild,4,3,SO,False,1580,1570,53.0,-1.7,1581,1569,27,37
+2026020409,2026-11-27,REG,Los Angeles Kings,Anaheim Ducks,5,3,REG,False,1468,1475,55.3,-4.1,1472,1470,14,32
+2026020410,2026-11-27,REG,Vegas Golden Knights,San Jose Sharks,1,4,REG,False,1538,1425,38.3,6.5,1532,1431,38,29
+2026020411,2026-11-27,REG,New York Rangers,Chicago Blackhawks,1,2,REG,False,1493,1419,43.7,3.4,1490,1423,10,11
+2026020412,2026-11-27,REG,Winnipeg Jets,New York Islanders,3,1,REG,False,1497,1491,53.5,-4.0,1501,1487,35,22
+2026020413,2026-11-27,REG,Pittsburgh Penguins,Buffalo Sabres,6,3,REG,False,1466,1526,62.7,-6.6,1473,1520,17,19
+2026020414,2026-11-27,REG,Seattle Kraken,Edmonton Oilers,4,2,REG,False,1461,1536,64.8,-4.9,1466,1532,39,25
