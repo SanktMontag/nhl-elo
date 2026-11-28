@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import GAME_XG_CSV, GAMES_CSV, OUTPUT_DIR, load_settings, season_label
+from .config import GAME_LINEUP_CSV, GAME_XG_CSV, GAMES_CSV, OUTPUT_DIR, load_settings, season_label
 from .fetch import load_divisions, load_games, load_teams
 from .methods import Game, Method, get_method
 
@@ -53,6 +53,22 @@ def load_game_xg(path: Path = GAME_XG_CSV) -> dict[int, dict[str, float]]:
 
 
 _XG_CACHE: dict[int, dict[str, float]] | None = None
+_LINEUP_CACHE: dict[int, float] | None = None
+
+
+def load_game_lineup(path: Path = GAME_LINEUP_CSV) -> dict[int, float]:
+    """game_id -> lineup strength difference, home minus away, in goals per game (output/xg/lineup_strength.csv)."""
+    if not path.exists():
+        return {}
+    x = pd.read_csv(path, usecols=["game_id", "d_total"])
+    return dict(zip(x["game_id"].astype(int), x["d_total"].astype(float)))
+
+
+def _game_lineup() -> dict[int, float]:
+    global _LINEUP_CACHE
+    if _LINEUP_CACHE is None:
+        _LINEUP_CACHE = load_game_lineup()
+    return _LINEUP_CACHE
 
 
 def _game_xg() -> dict[int, dict[str, float]]:
@@ -60,6 +76,15 @@ def _game_xg() -> dict[int, dict[str, float]]:
     if _XG_CACHE is None:
         _XG_CACHE = load_game_xg()
     return _XG_CACHE
+
+
+def typical_lineup(n: int = 10) -> dict[int, float]:
+    """team_id -> mean lineup strength over its last n games (output/xg/team_lineup_strength.csv)."""
+    path = GAME_LINEUP_CSV.with_name("team_lineup_strength.csv")
+    if not path.exists():
+        return {}
+    t = pd.read_csv(path, usecols=["team", "date", "game_id", "total"]).sort_values(["date", "game_id"])
+    return t.groupby("team")["total"].apply(lambda x: x.tail(n).mean()).to_dict()
 
 
 def replay(games: pd.DataFrame, method: Method, light: bool = False,
@@ -75,16 +100,17 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
     if xg is None and getattr(method, "uses_xg", False):
         xg = _game_xg()
     xg = xg or {}
+    lineup = _game_lineup() if getattr(method, "uses_lineup", False) else {}
     games = games.sort_values(["date", "start_et", "game_id"], kind="stable")
     ratings: dict[int, float] = {}
     season_start: dict[int, dict[int, float]] = {}
     season_end: dict[int, dict[int, float]] = {}
     tg_rows, game_rows = [], []
-    sc_season, sc_type, sc_e, sc_s, sc_win = [], [], [], [], []
+    sc_season, sc_type, sc_e, sc_s, sc_win, sc_gid = [], [], [], [], [], []
 
     for season, sg in games.groupby("season", sort=True):
         for f in ratings:
-            ratings[f] = method.season_start(ratings[f])
+            ratings[f] = method.season_start(ratings[f], season)
         in_season = set(sg["away_franchise"]) | set(sg["home_franchise"])
         for f in sorted(in_season - set(ratings)):
             ratings[f] = method.new_team_rating()
@@ -97,7 +123,10 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
         for af, hf, asc, hsc, oc, gt, neu, gid, d, at, ht in cols:
             g = Game(int(asc), int(hsc), oc, gt == 3, bool(neu))
             ra, rh = ratings[af], ratings[hf]
-            u = method.update(ra, rh, g, {"xg": xg.get(int(gid))} if xg else None)
+            ctx = None
+            if xg or lineup:
+                ctx = {"xg": xg.get(int(gid)), "lineup": lineup.get(int(gid)), "season": int(season)}
+            u = method.update(ra, rh, g, ctx)
             ratings[af] = ra + u.away_delta
             ratings[hf] = rh + u.home_delta
             sc_season.append(season)
@@ -105,6 +134,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
             sc_e.append(u.home_expected)
             sc_s.append(u.home_score)
             sc_win.append(1.0 if hsc > asc else 0.0 if hsc < asc else 0.5)
+            sc_gid.append(int(gid))
             if light:
                 continue
             ds = d.strftime("%Y-%m-%d")
@@ -132,7 +162,8 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
                 })
         season_end[season] = {f: ratings[f] for f in in_season}
 
-    scored = pd.DataFrame({"season": sc_season, "game_type": sc_type, "e": sc_e, "s": sc_s, "home_win": sc_win})
+    scored = pd.DataFrame({"season": sc_season, "game_type": sc_type, "e": sc_e, "s": sc_s, "home_win": sc_win,
+                           "game_id": sc_gid})
     return ChainResult(pd.DataFrame(tg_rows), pd.DataFrame(game_rows), season_start, season_end,
                        dict(ratings), scored)
 
@@ -242,10 +273,15 @@ def run(method_name: str = "v1", write: bool = True) -> RunResult:
         preds = pd.DataFrame()
         if season == current:
             up = sg.loc[sg["state"] != "final"]
+            typical = typical_lineup() if getattr(method, "uses_lineup", False) else {}
             prow = []
             for g in up.itertuples(index=False):
                 ra, rh = rr.final[g.away_franchise], rr.final[g.home_franchise]
                 e = method.home_expected(ra, rh, bool(g.neutral))
+                if typical:   # the lineup isn't known yet: use each team's typical lineup strength
+                    th, ta = typical.get(g.home_team_id), typical.get(g.away_team_id)
+                    if th is not None and ta is not None:
+                        e = method.expected_with_lineup(e, {"lineup": th - ta, "season": season})
                 prow.append({"Date": g.date.strftime("%Y-%m-%d"), "Game Type": GAME_TYPE.get(g.game_type),
                              "Away": names[g.away_team_id], "Home": names[g.home_team_id],
                              "Away ELO": round(ra), "Home ELO": round(rh),

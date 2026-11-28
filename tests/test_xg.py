@@ -209,3 +209,21 @@ def test_goalie_seasons_and_joint_fit():
 
 def gt_cols_ok(df):
     return {"player_id", "team", "season", "g", "ixg"} <= set(df.columns)
+
+
+def test_team_strength_components():
+    import pandas as pd
+    from nhl_elo.xg.lineup import EV_MIN, PP_MIN, team_strength
+
+    sk = list(range(1, 19))
+    use = pd.DataFrame({"ev5": [13.5] * 18, "pp": [1.0] * 5 + [0.0] * 13, "pk": [0.0] * 14 + [1.0] * 4}, index=sk)
+    s = {"use": use, "ev": pd.Series({1: 0.6}), "pp": pd.Series({1: 1.2}), "pk": pd.Series({15: 0.5}),
+         "fin": pd.Series({1: 1.2}), "ixg_pg": pd.Series({1: 0.5}), "q": pd.Series({99: 0.9})}
+    t = team_strength(s, sk, 99, xga_pg=3.0)
+    assert t["ev"] == pytest.approx(0.6 * (5 * EV_MIN / 18) / 60)      # 18 equal shares of 5 × 48.5 min
+    assert t["pp"] == pytest.approx(1.2 * PP_MIN / 60)                   # 5 PP skaters share 5 × 2.15 min
+    assert t["pk"] == pytest.approx(0.5 * PP_MIN / 60)
+    assert t["fin"] == pytest.approx(0.1) and t["gk"] == pytest.approx(0.3)
+    assert t["total"] == pytest.approx(t["ev"] + t["pp"] + t["pk"] + t["fin"] + t["gk"])
+    s["ev_prior"] = pd.Series({2: 0.3})                                   # no current rating: prior is used
+    assert team_strength(s, sk, 99, 3.0)["ev"] > t["ev"]

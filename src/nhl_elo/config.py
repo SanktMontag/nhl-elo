@@ -27,6 +27,7 @@ TEAMS_CSV = DATA_DIR / "teams.csv"
 DIVISIONS_CSV = DATA_DIR / "divisions.csv"
 SEASONS_CSV = DATA_DIR / "seasons.csv"
 GAME_XG_CSV = OUTPUT_DIR / "xg" / "game_xg.csv"
+GAME_LINEUP_CSV = OUTPUT_DIR / "xg" / "lineup_strength.csv"
 
 
 @dataclass(frozen=True)

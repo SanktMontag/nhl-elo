@@ -156,7 +156,7 @@ with flurry-adjusted xG for (xh) and against (xa), w = 0.6, a = 4.5, K = 12, and
 multiplier with autocorrelation correction. Games without xG (before 2009-10) use the result alone, and so do
 simulated games (`nhl simulate` scales K by 1 − w for them). It reads `output/xg/game_xg.csv`.
 
-Scored on the same 20,994 games (2010-11 on, the first season with a full prior season of xG):
+Scored on the same 20,994 games (2010-11 on, the first season with a full prior season of xG), before lineups were added:
 
 | | log-loss | brier | picks |
 |---|---|---|---|
@@ -327,10 +327,37 @@ average skater.
 
 **Goaltending** (`src/nhl_elo/xg/goalies.py`). GA ~ Poisson(q × xGA), q ~ Gamma(k, k), unblocked non-empty-net shots,
 2021-22 on: q = (500 + ΣGA) / (500 + ΣxGA), seasons weighted equally (k 300/500/800, decay 0.6/0.8/1.0 tested on
-next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.9; 2026-27 held out +3.6). Talent varies
+next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.9; 2026-27 held out +4.1). Talent varies
 ±3 goals per 100 xGA between goalies; one season's GSAx/100 xGA varies ±17. Year-to-year r of GSAx/xGA: 0.15.
 
 - Goalies who change teams: past GSAx predicts nothing (gain −0.5, 95% CI −7 to +7, vs +34.5 [10, 60] for goalies who
   stay). A joint goalie + team Poisson ridge (`fit_joint`) does not help (+30.05 vs +29.88): team terms don't carry over
   to a new goalie either.
 - Shooter-adjusted xGA (each shot × its shooter's prior-season finishing, normalized per season): no gain (+29.46 vs +29.89).
+
+
+### Lineup-aware ELO (v2-dev, from 2025-26)
+
+`src/nhl_elo/xg/lineup.py` turns the player ratings into a strength for each team's lineup in each game, in goals per
+game vs an average lineup: the dressed skaters' 5v5, PP and PK RAPM × their expected ice time, their finishing × expected
+ixG, and the starting goalie's talent × league xGA per game. Every input is fitted only on games before the game, in
+snapshots every 14 days (`snapshots`, `game_strengths`); the results are in `output/xg/lineup_strength.csv` (per game,
+home − away) and `output/xg/team_lineup_strength.csv` (per team-game).
+
+v2-dev adds the lineup to its expectation, `E' = 1 / (1 + exp(−(logit E + 0.8 × L)))`, and uses E' in the update, so
+from 2025-26 (when every team restarts at 1500, `lineup.start_regression = 1`) the team rating learns only what the
+players don't explain, with K 6. Upcoming games use each team's typical lineup (mean of its last 10).
+
+| | 2010-11 on | 2025-26 (tuning) | 2026-27 to Nov 27 (test) | picks 2026-27 |
+|---|---|---|---|---|
+| v1 | 0.67293 | 0.68916 | 0.67376 | 56.8% |
+| v2-dev without lineup | 0.67101 | 0.68459 | 0.67004 | 56.8% |
+| **v2-dev lineup-aware** | **0.67036** | **0.67771** | **0.66006** | **60.1%** |
+
+2026-27 test, lineup-aware minus without: −0.0100 (95% CI −0.0172 to −0.0027, paired bootstrap of 414 games).
+A plain logistic on the lineup difference alone also beats the ELO (leave-one-month-out over 2025-26 and 2026-27,
+1,723 games: 0.6738 vs 0.6820); fitted freely together, the ELO term gets almost no weight. The starting goalie alone
+adds little: over 2022-23 to 2026-27 (5,600 games), ELO + goalie −0.0005 (CI −0.0016 to +0.0006).
+
+Not yet lineup-aware: `nhl simulate` (simulated games use team ratings only, which in the lineup era are just the
+part the players don't explain). Rebuilding the lineup file needs the cached play-by-play, shift charts and shot xG.

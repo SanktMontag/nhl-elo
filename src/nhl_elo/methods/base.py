@@ -109,7 +109,7 @@ class Method:
         delta = self.k_factor(g) * self.gd_multiplier(g, edge) * (s - e)
         return GameUpdate(e, s, delta, -delta)
 
-    def season_start(self, rating: float) -> float:
+    def season_start(self, rating: float, season: int | None = None) -> float:
         return rating + self.offseason_regression * (self.mean - rating)
 
     def new_team_rating(self) -> float:

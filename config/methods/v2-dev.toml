@@ -1,5 +1,5 @@
 name = "v2-dev"
-description = "Sandbox: v1 + flurry-adjusted xG blended into the result, log GD multiplier with autocorrelation"
+description = "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)"
 
 # Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ],  X = xh^a / (xh^a + xa^a)
 # (see src/nhl_elo/methods/v2_dev.py). xG comes from output/xg/game_xg.csv (`nhl xg build`); games
@@ -52,3 +52,23 @@ exponent = 4.5
 mean = 1500
 offseason_regression = 0.33   # 0.2 / 0.33 / 0.45: 0.67102 / 0.67094 / worse
 new_team_offset = 0
+
+[lineup]
+# Lineup-aware expectation (from 2025-26, the first season with honest player ratings):
+#   E' = 1 / (1 + exp(−(logit E + weight × L)))
+# L = home minus away lineup strength in goals per game: dressed skaters' 5v5 / PP / PK RAPM × expected ice
+# time + finishing × expected ixG, plus the starting goalie's talent × league xGA per game, all from ratings fitted
+# before the game (output/xg/lineup_strength.csv). E' is used both to predict and in the update, so the team
+# rating learns only what the lineup doesn't explain.
+# Tuned on 2025-26 (1,312 games), tested on 2026-27 to Nov 27 (414 games):
+#   v2-dev without lineup:                 2025-26 0.68459   2026-27 0.67004
+#   weight 0.8, start_regression 1, k 6:   2025-26 0.67771   2026-27 0.66005  (picks 60.1%)
+#   weight 0.7 / 0.9 (k 6):                0.67774 / 0.67789
+#   k 0 (lineup + home ice only) / 2 / 4:  0.67896 / 0.67827 / 0.67783  (weight 0.8)
+#   start_regression 0 / 0.5 / 0.8 (k 6):  worse (team ratings would count the players twice)
+weight = 0.8
+from_season = 20252026
+# Extra pull to the mean at the start of from_season. 1 = every team restarts at 1500: from then on the team
+# rating is only the part of team strength the players' ratings don't explain.
+start_regression = 1.0
+k = 6

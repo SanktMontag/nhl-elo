@@ -126,3 +126,27 @@ def test_load_game_xg(tmp_path):
     x = load_game_xg(p)
     assert x[1]["home_fxgf"] == 2.8 and x[1]["away_xgf"] == 1.0
     assert load_game_xg(tmp_path / "missing.csv") == {}
+
+
+# --- v2-dev: lineup-aware expectation ---
+
+def test_lineup_shifts_expectation_only_in_lineup_era():
+    m = get_method("v2-dev")
+    g = Game(2, 3)
+    ctx_on = {"xg": None, "lineup": 0.5, "season": m.lineup_from}
+    ctx_off = {"xg": None, "lineup": 0.5, "season": m.lineup_from - 10001}
+    e0 = m.update(1500, 1500, g).home_expected
+    e_on = m.update(1500, 1500, g, ctx_on).home_expected
+    assert m.update(1500, 1500, g, ctx_off).home_expected == pytest.approx(e0)
+    import math
+    assert math.log(e_on / (1 - e_on)) - math.log(e0 / (1 - e0)) == pytest.approx(m.lineup_weight * 0.5)
+    # a stronger lineup that wins as expected moves the team rating less
+    assert m.update(1500, 1500, g, ctx_on).home_delta < m.update(1500, 1500, g).home_delta
+
+
+def test_lineup_era_reset_and_k():
+    m = get_method("v2-dev", {"lineup.start_regression": 1.0, "season.offseason_regression": 0.0})
+    assert m.season_start(1600, m.lineup_from) == pytest.approx(m.mean)
+    assert m.season_start(1600, m.lineup_from + 10001) == pytest.approx(1600)
+    off = get_method("v2-dev", {"lineup.weight": 0.0})
+    assert not off.uses_lineup and off.season_start(1600, off.lineup_from) == off.season_start(1600)

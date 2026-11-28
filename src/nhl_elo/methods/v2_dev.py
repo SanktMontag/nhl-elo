@@ -50,12 +50,38 @@ class V2Dev(V1):
         self.xg_source = xg.get("source", "fxgf")
         self.xg_form = xg.get("form", "share")
         self.xg_exponent = float(xg.get("exponent", 1.0))
+        lu = cfg.get("lineup", {})
+        self.lineup_weight = float(lu.get("weight", 0.0))          # logit per goal/game of lineup edge
+        self.lineup_from = int(lu.get("from_season", 20252026))
+        self.lineup_reset = float(lu.get("start_regression", 0.0))  # extra pull to the mean when lineups start
+        self.lineup_k = float(lu.get("k", self.k))                   # K once lineups are in
         if self.xg_form not in ("share", "poisson"):
             raise ValueError(f"xg.form must be 'share' or 'poisson', not {self.xg_form!r}")
 
     @property
     def uses_xg(self) -> bool:
         return self.xg_weight > 0
+
+    @property
+    def uses_lineup(self) -> bool:
+        return self.lineup_weight != 0
+
+    def season_start(self, rating: float, season: int | None = None) -> float:
+        r = super().season_start(rating, season)
+        if self.uses_lineup and season == self.lineup_from:
+            # from here on the lineup carries the players' strength, so the team rating keeps only the rest
+            r += self.lineup_reset * (self.mean - r)
+        return r
+
+    def in_lineup_era(self, ctx: dict | None) -> bool:
+        return self.uses_lineup and (ctx or {}).get("season", 0) >= self.lineup_from
+
+    def expected_with_lineup(self, e: float, ctx: dict | None) -> float:
+        d = (ctx or {}).get("lineup")
+        if not self.in_lineup_era(ctx) or d is None:
+            return e
+        z = math.log(e / (1 - e)) + self.lineup_weight * d
+        return 1 / (1 + math.exp(-z))
 
     @property
     def result_weight(self) -> float:
@@ -85,10 +111,12 @@ class V2Dev(V1):
         return xh ** a / (xh ** a + xa ** a)
 
     def update(self, r_away: float, r_home: float, g: Game, ctx: dict | None = None) -> GameUpdate:
-        e = self.home_expected(r_away, r_home, g.neutral)
+        e = self.expected_with_lineup(self.home_expected(r_away, r_home, g.neutral), ctx)
         s = self.home_result(g)
         edge = r_home + (0.0 if g.neutral else self.home_ice) - r_away
         k = self.k_factor(g)
+        if self.in_lineup_era(ctx):
+            k *= self.lineup_k / self.k
         x = None
         rec = (ctx or {}).get("xg")
         if self.xg_weight > 0 and rec:
