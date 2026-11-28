@@ -227,3 +227,34 @@ def test_team_strength_components():
     assert t["total"] == pytest.approx(t["ev"] + t["pp"] + t["pk"] + t["fin"] + t["gk"])
     s["ev_prior"] = pd.Series({2: 0.3})                                   # no current rating: prior is used
     assert team_strength(s, sk, 99, 3.0)["ev"] > t["ev"]
+
+
+def test_pipeline_seasons_and_game_xg_merge(tmp_path, monkeypatch):
+    import pandas as pd
+    from nhl_elo.xg import pipeline as PL
+
+    assert PL._seasons(20212022, 20242025) == [20212022, 20222023, 20232024, 20242025]
+    monkeypatch.setattr(PL, "XG_OUT", tmp_path)
+    cols = ["game_id", "season", "game_type", "team", "opp", "is_home", "cf", "xgf"]
+    pd.DataFrame([[1, 20252026, 2, 10, 11, True, 50, 2.0], [2, 20262027, 2, 10, 11, True, 40, 9.9]], columns=cols) \
+        .to_csv(tmp_path / "game_xg.csv", index=False)
+    new = pd.DataFrame([[2, 20262027, 2, 10, 11, True, 41, 2.5], [3, 20262027, 2, 11, 10, False, 30, 1.5]], columns=cols)
+    monkeypatch.setattr(PL, "game_totals", lambda u, s: new)
+    PL.update_game_xg(20262027, None, None)
+    out = pd.read_csv(tmp_path / "game_xg.csv")
+    assert out["game_id"].tolist() == [1, 2, 3] and out.loc[out.game_id == 2, "xgf"].item() == 2.5
+
+
+def test_simulation_uses_lineup():
+    import numpy as np
+    from nhl_elo.methods import get_method
+    from nhl_elo.simulate import Rates, _play
+
+    m = get_method("v2-dev")
+    rates = Rates(p_extra=0.0, p_so=0.0, p_extra_po=0.0, margins=np.array([1]), margin_p=np.array([1.0]),
+                  **{k: 0 for k in Rates.__dataclass_fields__ if k not in ("p_extra", "p_so", "p_extra_po", "margins", "margin_p")})
+    R = np.full((20000, 2), 1500.0)
+    hw0, *_ = _play(R.copy(), m, np.arange(20000), 0, 1, False, False, np.random.default_rng(0), rates, False)
+    hw1, *_ = _play(R.copy(), m, np.arange(20000), 0, 1, False, False, np.random.default_rng(0), rates, False,
+                    lineup=np.array([0.0, 0.5]))
+    assert hw1.mean() > hw0.mean() + 0.05            # home lineup +0.5 goals/game: clearly more home wins

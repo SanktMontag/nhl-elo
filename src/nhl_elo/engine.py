@@ -78,12 +78,15 @@ def _game_xg() -> dict[int, dict[str, float]]:
     return _XG_CACHE
 
 
-def typical_lineup(n: int = 10) -> dict[int, float]:
-    """team_id -> mean lineup strength over its last n games (output/xg/team_lineup_strength.csv)."""
+def typical_lineup(n: int = 10, before=None) -> dict[int, float]:
+    """team_id -> mean lineup strength over its last n games (output/xg/team_lineup_strength.csv),
+    counting only games before `before` (a date) if given — so a backtest sees no later lineups."""
     path = GAME_LINEUP_CSV.with_name("team_lineup_strength.csv")
     if not path.exists():
         return {}
-    t = pd.read_csv(path, usecols=["team", "date", "game_id", "total"]).sort_values(["date", "game_id"])
+    t = pd.read_csv(path, usecols=["team", "date", "game_id", "total"], parse_dates=["date"]).sort_values(["date", "game_id"])
+    if before is not None:
+        t = t[t["date"] < pd.Timestamp(before)]
     return t.groupby("team")["total"].apply(lambda x: x.tail(n).mean()).to_dict()
 
 

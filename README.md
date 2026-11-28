@@ -359,5 +359,24 @@ A plain logistic on the lineup difference alone also beats the ELO (leave-one-mo
 1,723 games: 0.6738 vs 0.6820); fitted freely together, the ELO term gets almost no weight. The starting goalie alone
 adds little: over 2022-23 to 2026-27 (5,600 games), ELO + goalie −0.0005 (CI −0.0016 to +0.0006).
 
-Not yet lineup-aware: `nhl simulate` (simulated games use team ratings only, which in the lineup era are just the
-part the players don't explain). Rebuilding the lineup file needs the cached play-by-play, shift charts and shot xG.
+`nhl simulate --method v2-dev` is lineup-aware too: each simulated game shifts E by the two teams' typical lineup gap
+(last 10 games before the simulation date) and uses K 6 for the hot rating updates. Simulating the rest of 2025-26 and
+scoring it against what happened (Brier, lower is better):
+
+| from | playoffs: v1 | v2-dev no lineup | **lineup-aware** | division: v1 | no lineup | **lineup-aware** |
+|---|---|---|---|---|---|---|
+| Nov 28 | 0.193 | 0.183 | **0.158** | 0.073 | 0.061 | **0.059** |
+| Jan 1 | 0.179 | 0.166 | **0.146** | 0.062 | 0.052 | **0.044** |
+| Mar 1 | 0.117 | 0.100 | **0.098** | 0.054 | 0.054 | 0.058 |
+
+(One season, so treat it as a sanity check; Cup log-loss was worse with lineups, 2.31 vs 2.06 from Nov 28, which with
+one Cup winner is mostly noise.)
+
+**Rebuilding: `nhl xg lineups`** (needs `pip install -e .[xg]`). Downloads any missing play-by-play (from 2016-17, for
+the shot models' training windows) and shift charts (from 2024-25), scores shot xG per season from 2021-22, builds
+stints, refits the snapshots and rewrites `lineup_strength.csv` and `team_lineup_strength.csv`. It also refreshes the
+current season's rows of `game_xg.csv`, so the xG blend keeps up without a full `nhl xg build` (this fast rebuild trains
+only on the last five seasons; against the full build it differs by 0.009 xG per team-game on average, r 0.9996, and the
+backtest is unchanged). Finished seasons are cached in `data/cache/xg/`; a normal run takes about 3 minutes, a first run
+about 40 minutes of downloads. The nightly workflow runs it, then `nhl run`/`nhl simulate --method v2-dev`, in a step that
+can fail or time out without blocking the v1 update.

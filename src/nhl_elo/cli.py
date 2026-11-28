@@ -162,6 +162,11 @@ def cmd_backtest(a) -> int:
 
 
 def cmd_xg(a) -> int:
+    if a.action == "lineups":
+        from .xg.pipeline import build_lineups
+
+        build_lineups(workers=a.workers)
+        return 0
     from .xg import build as B
     from .xg.evaluate import predictive_table
     from .xg.pbp import fetch_pbp
@@ -230,7 +235,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     x = sub.add_parser("xg", help="expected goals: download play-by-play, build shot models, evaluate")
-    x.add_argument("action", choices=["fetch", "build", "evaluate", "all"])
+    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups"],
+                   help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2-dev")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
     return p
