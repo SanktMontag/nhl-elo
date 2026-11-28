@@ -95,3 +95,14 @@ def test_train_window_is_earlier_seasons():
     assert M.train_window(seasons, 20152016) == seasons[1:6]
     assert M.train_window(seasons, 20102011) == [20092010]
     assert M.train_window(seasons, 20092010) == seasons[1:6]   # first season: trained on later ones
+
+
+def test_five_on_five_seconds():
+    import pandas as pd
+    from nhl_elo.xg.player import _five_on_five_seconds
+
+    rows = [(i, 1, 1, 0, 60) for i in range(5)] + [(99, 1, 1, 0, 60)]           # team 1: 5 skaters + goalie
+    rows += [(10 + i, 2, 1, 0, 60) for i in range(5)] + [(98, 2, 1, 0, 30)]     # team 2: goalie pulled at 30 s
+    sh = pd.DataFrame(rows, columns=["player_id", "team", "period", "start", "end"])
+    five = _five_on_five_seconds(sh, {98, 99}, (1, 2), 60)
+    assert five[1:31].all() and not five[31:61].any() and not five[0]
