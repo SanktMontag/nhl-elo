@@ -33,8 +33,9 @@ jobs:
 
       # Finished seasons never change, so keep the downloaded API responses between runs.
       # The current season is still re-downloaded each night (its cache entry expires after an hour).
+      # Restore and save are separate steps so the cache is saved even when a later step fails (see the end).
       - name: Restore NHL API cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: data/cache
           key: nhl-api-${{ github.run_id }}
@@ -81,6 +82,14 @@ jobs:
           through=$(python -c "import json; print(json.load(open('output/v1/run_meta.json'))['last_game'])")
           git commit -m "Nightly update through ${through}"
           git push
+
+      # Always, so downloads from a failed or timed-out run aren't lost and the next night carries on.
+      - name: Save NHL API cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/cache
+          key: nhl-api-${{ github.run_id }}
 
       # v1 results are committed above either way; this makes a failed or timed-out v2-dev step visible
       # (red run, GitHub's failure email) instead of passing silently.

@@ -87,3 +87,31 @@ def test_one_argument_season_start_override_still_works():
     m.__dict__.update(base.__dict__)
     assert _season_start_fn(m)(1500.0, 20252026) == 1501.0
     assert _season_start_fn(base)(1500.0, 20252026) == base.season_start(1500.0, 20252026)
+
+
+def test_update_game_xg_keeps_complete_rows_over_one_sided_new(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "XG_OUT", tmp_path)
+    old = pd.DataFrame({"game_id": [5, 5], "season": [2025, 2025], "team": [1, 2], "xg": [1.0, 2.0]})
+    io.write_csv(old, tmp_path / "game_xg.csv")
+    monkeypatch.setattr(P, "game_totals",
+                        lambda u, s: pd.DataFrame({"game_id": [5], "season": [2025], "team": [1], "xg": [9.0]}))
+    P.update_game_xg(2025, None, None)
+    out = pd.read_csv(tmp_path / "game_xg.csv")
+    assert out["xg"].tolist() == [1.0, 2.0]                   # one-sided totals don't replace a complete game
+
+
+def test_cached_empty_shift_chart_is_refetched(tmp_path, monkeypatch):
+    monkeypatch.setattr(PL, "SHIFTS_DIR", tmp_path)
+    io.write_json_gz({"data": []}, tmp_path / "4.json.gz")    # left by an older version
+    full = {"data": [{"typeCode": 517, "startTime": "00:00", "endTime": "00:45", "playerId": 7, "teamId": 1,
+                      "period": 1}]}
+    assert len(PL.load_shifts(4, _Client(full))) == 1
+    assert len(PL.load_shifts(4, _Client({"data": []}))) == 1  # now cached
+
+
+def test_marker_records_parsed_games_so_parse_failures_stay_stale(tmp_path):
+    path = tmp_path / "s.parquet"
+    io.write_parquet(pd.DataFrame({"a": [1]}), path)
+    P._mark(path, P._fingerprint([1, 2]))                     # game 3's file exists but didn't parse
+    assert not P._fresh(path, P._fingerprint([1, 2, 3]))
+    assert P._marked(path) == P._fingerprint([1, 2])

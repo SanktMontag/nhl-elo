@@ -41,10 +41,13 @@ def _cached(path: Path, url: str, client=None, keep=None) -> dict:
     """The cached response at `path`, else download it; cache it only if `keep(data)` (default: always).
 
     The write is atomic, and a response that isn't kept is never written, so nothing is ever deleted here:
-    a concurrent run that did get a full response keeps its file."""
+    a concurrent run that did get a full response keeps its file. A cached file that fails `keep` is refetched."""
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        if keep is None or keep(data):
+            return data
+        # cached by an older version that kept empty responses: ask again, and overwrite only if now kept
     from ..api import Client
 
     data = (client or Client())._download(url)

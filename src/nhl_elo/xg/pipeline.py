@@ -56,15 +56,17 @@ def _sidecar(path: Path) -> Path:
     return path.with_name(path.name + ".inputs.json")
 
 
-def _fresh(path, fp: str) -> bool:
-    """True if the cache at `path` exists and was built from exactly the inputs `fp` describes."""
-    side = _sidecar(path)
-    if not (path.exists() and side.exists()):
-        return False
+def _marked(path: Path) -> str | None:
+    """The input fingerprint recorded for the cache at `path`, or None."""
     try:
-        return json.loads(side.read_text()).get("inputs") == fp
+        return json.loads(_sidecar(path).read_text()).get("inputs")
     except (OSError, ValueError):
-        return False
+        return None
+
+
+def _fresh(path: Path, fp: str) -> bool:
+    """True if the cache at `path` exists and was built from exactly the inputs `fp` describes."""
+    return path.exists() and _marked(path) == fp
 
 
 def _mark(path, fp: str) -> None:
@@ -82,6 +84,7 @@ def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     fp = _pbp_inputs(games)
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
+    previous = _marked(path)
     shots = parse_all(games, workers)
     fetch_players(shots["shooter"].dropna().unique())
     shots = adjust(add_handedness(shots))
@@ -89,8 +92,12 @@ def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     u = u.loc[u["season"] == season].copy()
     u["xg_flurry"] = M.flurry_adjust(u, "xg")
     write_parquet(u, path)
-    _mark(path, fp)
-    if season == current:
+    # Record the games that actually parsed, not the files present: a file that failed to parse leaves the
+    # cache stale, so the next run tries again rather than keeping the gap.
+    _mark(path, _fingerprint(shots["game_id"].unique()))
+    # The current season always refreshes its game_xg.csv rows; a finished season only when it was rebuilt
+    # because its inputs changed (a recovered game), not on a first build, so its existing rows stay as they are.
+    if season == current or (previous is not None and previous != fp):
         update_game_xg(season, u, shots.loc[shots["season"] == season])
     return u
 
@@ -98,12 +105,16 @@ def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
 def update_game_xg(season: int, u: pd.DataFrame, all_shots: pd.DataFrame) -> int:
     """Replace `season`'s rows of output/xg/game_xg.csv (the ELO's xG input) with fresh team totals.
 
-    Games of `season` that are in the file but not in the fresh shots (e.g. their play-by-play failed to download
-    this run) keep their existing rows rather than disappearing."""
+    A game's existing rows are replaced only when the fresh totals cover at least as many of its teams; otherwise
+    (play-by-play missing or incomplete this run) they are kept rather than lost — load_game_xg needs both sides."""
     path = XG_OUT / "game_xg.csv"
     new = game_totals(u, all_shots).round(4)
     old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=new.columns)
     cols = old.columns if len(old.columns) else new.columns
+    # a game's rows are replaced only if the fresh totals cover at least as many teams as the stored ones
+    n_new = new.groupby("game_id")["team"].nunique()
+    n_old = old.loc[old["season"] == season].groupby("game_id")["team"].nunique().reindex(n_new.index, fill_value=0)
+    new = new.loc[new["game_id"].isin(n_new.index[n_new >= n_old])]
     keep = old.loc[(old["season"] != season) | ~old["game_id"].isin(new["game_id"])]
     # stable sort by game only, so rows of other seasons keep their order and the diff stays small
     out = pd.concat([keep, new[cols]], ignore_index=True).sort_values("game_id", kind="stable")
@@ -130,8 +141,10 @@ def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.Da
     path = XG_CACHE / f"stints_{season}.pkl"
     g = final_games(season)
     g = g[g["season"] == season]
+    # stint rows carry shot xG, so the season's scored-shot generation is part of the inputs
     fp = _fingerprint(x.game_id for x in g.itertuples()
-                      if (SHIFTS_DIR / f"{int(x.game_id)}.json.gz").exists() and pbp_path(x.game_id, x.season).exists())
+                      if (SHIFTS_DIR / f"{int(x.game_id)}.json.gz").exists() and pbp_path(x.game_id, x.season).exists()) \
+        + "|shots:" + str(_marked(XG_CACHE / f"shots_xg_{season}.parquet"))
     if season < current and _fresh(path, fp):
         with open(path, "rb") as f:
             return pickle.load(f)
