@@ -8,6 +8,7 @@ expansion franchises start at mean + new_team_offset.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import json
 import shutil
 from dataclasses import dataclass
@@ -90,6 +91,19 @@ def typical_lineup(n: int = 10, before=None) -> dict[int, float]:
     return t.groupby("team")["total"].apply(lambda x: x.tail(n).mean()).to_dict()
 
 
+def _season_start_fn(method: Method):
+    """method.season_start as f(rating, season). Methods written before season_start took a season
+    (`season_start(self, rating)`) still work: they are called without it."""
+    try:
+        params = inspect.signature(method.season_start).parameters.values()
+    except (TypeError, ValueError):
+        return method.season_start
+    positional = [p for p in params if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
+    if len(positional) >= 2 or any(p.kind == p.VAR_POSITIONAL for p in params):
+        return method.season_start
+    return lambda rating, season: method.season_start(rating)
+
+
 def replay(games: pd.DataFrame, method: Method, light: bool = False,
            names: dict[int, str] | None = None, xg: dict[int, dict[str, float]] | None = None) -> ChainResult:
     """Apply `method` to every final game in date order, season by season.
@@ -111,9 +125,10 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
     tg_rows, game_rows = [], []
     sc_season, sc_type, sc_e, sc_s, sc_win, sc_gid = [], [], [], [], [], []
 
+    start = _season_start_fn(method)
     for season, sg in games.groupby("season", sort=True):
         for f in ratings:
-            ratings[f] = method.season_start(ratings[f], season)
+            ratings[f] = start(ratings[f], season)
         in_season = set(sg["away_franchise"]) | set(sg["home_franchise"])
         for f in sorted(in_season - set(ratings)):
             ratings[f] = method.new_team_rating()

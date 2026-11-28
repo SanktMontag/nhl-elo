@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import CACHE_DIR
+from .io import write_json_gz
 
 SHIFTS_DIR = CACHE_DIR / "shifts"
 BOX_DIR = CACHE_DIR / "box"
@@ -36,16 +37,19 @@ BOX_URL = "https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore"
 
 # ---------------------------------------------------------------- fetch / load
 
-def _cached(path: Path, url: str, client=None) -> dict:
+def _cached(path: Path, url: str, client=None, keep=None) -> dict:
+    """The cached response at `path`, else download it; cache it only if `keep(data)` (default: always).
+
+    The write is atomic, and a response that isn't kept is never written, so nothing is ever deleted here:
+    a concurrent run that did get a full response keeps its file."""
     if path.exists():
         with gzip.open(path, "rt", encoding="utf-8") as f:
             return json.load(f)
     from ..api import Client
 
     data = (client or Client())._download(url)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(path, "wt", encoding="utf-8") as f:
-        json.dump(data, f, separators=(",", ":"))
+    if keep is None or keep(data):
+        write_json_gz(data, path)
     return data
 
 
@@ -53,13 +57,16 @@ def load_box(gid: int, client=None) -> dict:
     return _cached(BOX_DIR / f"{gid}.json.gz", BOX_URL.format(gid=gid), client)
 
 
+def _shift_rows(data: dict) -> list[dict]:
+    return [r for r in data.get("data", []) if r.get("typeCode") == 517 and r.get("startTime") and r.get("endTime")]
+
+
 def load_shifts(gid: int, client=None) -> pd.DataFrame:
     """Shifts as (player_id, team, period, start, end) in game seconds; empty if the NHL has no chart."""
     p = SHIFTS_DIR / f"{gid}.json.gz"
-    data = _cached(p, SHIFT_URL.format(gid=gid), client)
-    rows = [r for r in data.get("data", []) if r.get("typeCode") == 517 and r.get("startTime") and r.get("endTime")]
-    if not rows:
-        p.unlink(missing_ok=True)   # often posted late: try again next time
+    data = _cached(p, SHIFT_URL.format(gid=gid), client, keep=lambda d: bool(_shift_rows(d)))
+    rows = _shift_rows(data)
+    if not rows:   # often posted late: not cached, so the next run asks again
         return pd.DataFrame(columns=["player_id", "team", "period", "start", "end"])
 
     def sec(per, mmss):
