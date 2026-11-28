@@ -13,6 +13,7 @@ from the NHL's public API, so there are no exports to import and no team names t
 6. [The NHL API](#6-the-nhl-api)
 7. [Command reference](#7-command-reference)
 8. [Project layout](#8-project-layout)
+9. [Expected goals (xG)](#9-expected-goals-xg)
 
 ---
 
@@ -146,12 +147,30 @@ To change a setting: edit `config/methods/v1.toml`, note the evidence there, the
 
 ## 5. Testing method changes (v2-dev)
 
-`v2-dev` is a sandbox (`config/methods/v2-dev.toml`, `src/nhl_elo/methods/v2_dev.py`). It currently tries
-a log goal-difference multiplier with an autocorrelation correction. So far it ties v1 (0.67367 vs 0.67365).
+`v2-dev` is a sandbox (`config/methods/v2-dev.toml`, `src/nhl_elo/methods/v2_dev.py`). It currently adds
+expected goals (section 9) to the rating update:
+
+    Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ],   X = xh^a / (xh^a + xa^a)
+
+with flurry-adjusted xG for (xh) and against (xa), w = 0.6, a = 4.5, K = 12, and the log goal-difference
+multiplier with autocorrelation correction. Games without xG (before 2009-10) use the result alone, and so do
+simulated games (`nhl simulate` scales K by 1 − w for them). It reads `output/xg/game_xg.csv`.
+
+Scored on the same 20,994 games (2010-11 on, the first season with a full prior season of xG), before lineups were added:
+
+| | log-loss | brier | picks |
+|---|---|---|---|
+| v1 | 0.67286 | 0.2401 | 57.6% |
+| v2-dev | **0.67094** | **0.2392** | **58.1%** |
+
+It beats v1 in 16 of 17 seasons. Tuned on 2010-11 to 2017-18 only and scored on 2018-19 on, it still wins
+(0.66749 vs 0.66963). Using xG alone and ignoring the result (w = 1) already matches v1 (0.67273). The
+optimum is flat; see the comments in `v2-dev.toml` for each setting. Compare on matching seasons:
 
 ```powershell
 nhl run --method v2-dev                 # writes output/v2-dev/, never touches v1
-nhl backtest --method v1 v2-dev
+nhl backtest --method v1 v2-dev --from 20102011
+nhl backtest --method v2-dev --from 20102011 --grid xg.weight=0.4,0.6 xg.form=share,poisson
 ```
 
 ## 6. The NHL API
@@ -213,6 +232,153 @@ output/<method>/
   run_meta.json           settings, counts and overall score of the last run
 src/nhl_elo/              api.py, fetch.py, engine.py, backtest.py, simulate.py, checkpoints.py,
                           methods/, cli.py
+src/nhl_elo/xg/           pbp.py, shots.py, players.py, rink.py, model.py, build.py, evaluate.py
+data/players.csv          shooter handedness and position (for the off-wing feature)
+output/xg/                game_xg.csv (team xG per game), shot_scores.csv, rink_bias.csv, predictive_*.csv
 app/                      Streamlit site (streamlit_app.py + pages/)
 tests/                    pytest suite
 ```
+
+## 9. Expected goals (xG)
+
+A talent-free shot model: the chance that an average shooter scores against an average goalie from a
+given situation. Shooter and goalie talent go in a separate layer later (that's the player-rating input).
+
+```powershell
+.venv\Scripts\pip install -e .[xg]   # lightgbm, scikit-learn, pyarrow
+nhl xg fetch      # play-by-play for every final game since 2009-10 (first run ~1 hour, then only new games)
+nhl xg build      # shots -> rink adjustment -> rolling models -> output/xg/ (~10 minutes)
+nhl xg evaluate   # how well xG predicts future goals, vs goals, shots and shot attempts
+```
+
+Not part of the nightly Action yet: the play-by-play cache (~270 MB) isn't committed.
+
+**Data.** `gamecenter/{id}/play-by-play`, 22,313 games. Shot coordinates start in 2009-10. Unblocked
+attempts only (blocked shots are recorded where the block happened). Shootouts and penalty shots are left out.
+
+**Model.**
+- One LightGBM model per strength state: EV (5v5, 4v4), PP (incl. extra attacker and 3-on-3 OT), SH, EN.
+- Rolling: each season is predicted by a model trained on the 5 seasons before it, so every value is out of
+  sample. 2009-10 has no earlier data and uses the 5 seasons after it.
+- Features: distance and angle (rink-adjusted), x/|y|, shot type, off-wing, previous event (type, team,
+  seconds, distance, zone), rebound + angle change, rush, off a turnover, score state, period, skaters.
+- **Rink bias**: each rink's road-team shot distances are quantile-matched to road-team shots everywhere else
+  (Schuckers & Curro). MSG records shots ~2.4 ft too close, Minnesota ~2.5 ft too far. The spread has shrunk
+  from ~1.9 ft to ~0.7 ft since tracking arrived in 2023-24 (`rink_bias.csv`).
+- **Flurry adjustment**: shot n in a quick sequence is worth xG × Π(1 − earlier xG), so a flurry is worth at
+  most one goal. Team ratings should use `fxgf`/`fxga`.
+
+**Recording changes the model has to live with.** Rebound-like follow-ups doubled from 2019-20 on and score
+about half as often as they used to; "snap" took over from "wrist" in 2024-25; bat/poke/between-legs appear
+in 2022-23; a missing shot type appears almost only on goals in recent seasons (a leak if used). Fixes: merged
+shot-type groups, recent seasons weighted 0.7^age, and the season as a feature so a new season is treated like
+the latest one. That cut the rebound over-prediction from 1.25-1.5× to 1.0-1.3× and season totals are within
+±4% except 2019-20 (+10%, the first season after the change). An in-season recalibration was tried and
+didn't help (log-loss 0.20872 vs 0.20879), so it isn't used.
+
+**Accuracy** (2010-11 to now, 1.79M shots): log-loss 0.2089, AUC 0.787, total xG 1.01× goals.
+Logistic baseline (distance, angle, type, rebound, rush, state): 0.2173, AUC 0.761.
+
+**Does it tell us more than goals?** Each team's share in the first half of a season vs its goal share in the
+second half (524 team-seasons):
+
+| | GF% | SF% | CF% | FF% | xGF% | flurry xGF% |
+|---|---|---|---|---|---|---|
+| All situations | 0.523 | 0.484 | 0.472 | 0.490 | 0.543 | **0.546** |
+| 5v5 | 0.414 | 0.416 | 0.412 | 0.417 | 0.450 | **0.454** |
+
+Leaving score state out made no difference per shot but was worse here (0.534), so it stays in.
+
+
+### Adjusted player ratings (RAPM)
+
+`src/nhl_elo/xg/rapm.py` rates skaters by their 5v5 xG impact after removing teammates, opponents, zone
+starts, score and home ice. Each 5v5 stint (same 10 skaters, score and faceoff) is one observation per team on
+offense; xG/60 is regressed on offense and defense terms for every skater plus context, by weighted ridge
+(weight = stint length). Each season is shrunk toward 75% of the previous season's estimates (λ 30,000 for the
+first season, 80,000 after; 5-fold CV by game). Shift charts come from `api.nhle.com/stats/rest/en/shiftcharts`
+(cached in `data/cache/shifts/`; about 5% of games since 2024-25 have none).
+
+Out-of-sample checks (gain in stint-level weighted MSE over a model with context only):
+
+| | 2025-26 H1 → H2 | 2026-27 to Nov 7 → after |
+|---|---|---|
+| teams + context | +0.053 | −0.057 |
+| raw on-ice + context | +0.122 | −0.249 |
+| RAPM, no prior | +0.177 | +0.096 |
+| **RAPM, prior** | **+0.208** | **+0.187** |
+
+Predicting 2025-26 from 2024-25 alone: RAPM +0.153 vs raw on-ice +0.136 (+0.147 vs +0.135 for stints with a
+team-changer). Raw numbers correlate better year to year for players who stay put (they carry team effects), but
+predict new games worse.
+
+**Power play and penalty kill.** The same model on 5-on-4 stints only: one row per stint with the team that has
+the extra skater on offense, so it estimates PP offense and PK defense (`game_stints(..., strengths=PP)`,
+`design_rows(..., powerplay=True)`; λ 15,000, full previous-season prior). Gain over context-only: 2025-26
+H1 → H2 +0.92 (raw PP/PK on-ice −1.19), early 2026-27 +0.70 (raw −1.84), 2024-25 → 2025-26 +0.97 (raw +0.87).
+
+**Finishing** (`src/nhl_elo/xg/finishing.py`). Goals ~ Poisson(f × ixG), f ~ Gamma(k, k): f = (k + Σ aG) / (k + Σ a·ixG)
+with a = 0.8^(seasons ago), empty-net shots excluded, k = 50 (needs shot xG from 2021-22, i.e. play-by-play from
+2016-17). Next-season goal deviance gain over ixG alone, 2022-23 … 2026-27: +35.9, +48.7, +45.7, +32.8, +21.1.
+Unshrunk career G/ixG is far worse than ixG alone (−2,573 over four seasons).
+
+**Total value** = 5v5 net xG/60 × 5v5 TOI + PP xGF/60 × PP TOI + PK xGA/60 × PK TOI + (f − 1) × ixG, in goals above an
+average skater.
+
+**Goaltending** (`src/nhl_elo/xg/goalies.py`). GA ~ Poisson(q × xGA), q ~ Gamma(k, k), unblocked non-empty-net shots,
+2021-22 on: q = (500 + ΣGA) / (500 + ΣxGA), seasons weighted equally (k 300/500/800, decay 0.6/0.8/1.0 tested on
+next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.9; 2026-27 held out +4.1). Talent varies
+±3 goals per 100 xGA between goalies; one season's GSAx/100 xGA varies ±17. Year-to-year r of GSAx/xGA: 0.15.
+
+- Goalies who change teams: past GSAx predicts nothing (gain −0.5, 95% CI −7 to +7, vs +34.5 [10, 60] for goalies who
+  stay). A joint goalie + team Poisson ridge (`fit_joint`) does not help (+30.05 vs +29.88): team terms don't carry over
+  to a new goalie either.
+- Shooter-adjusted xGA (each shot × its shooter's prior-season finishing, normalized per season): no gain (+29.46 vs +29.89).
+
+
+### Lineup-aware ELO (v2-dev, from 2025-26)
+
+`src/nhl_elo/xg/lineup.py` turns the player ratings into a strength for each team's lineup in each game, in goals per
+game vs an average lineup: the dressed skaters' 5v5, PP and PK RAPM × their expected ice time, their finishing × expected
+ixG, and the starting goalie's talent × league xGA per game. Every input is fitted only on games before the game, in
+snapshots every 14 days (`snapshots`, `game_strengths`); the results are in `output/xg/lineup_strength.csv` (per game,
+home − away) and `output/xg/team_lineup_strength.csv` (per team-game).
+
+v2-dev adds the lineup to its expectation, `E' = 1 / (1 + exp(−(logit E + 0.8 × L)))`, and uses E' in the update, so
+from 2025-26 (when every team restarts at 1500, `lineup.start_regression = 1`) the team rating learns only what the
+players don't explain, with K 6. Upcoming games use each team's typical lineup (mean of its last 10).
+
+| | 2010-11 on | 2025-26 (tuning) | 2026-27 to Nov 27 (test) | picks 2026-27 |
+|---|---|---|---|---|
+| v1 | 0.67293 | 0.68916 | 0.67376 | 56.8% |
+| v2-dev without lineup | 0.67101 | 0.68459 | 0.67004 | 56.8% |
+| **v2-dev lineup-aware** | **0.67030** | **0.67680** | **0.66011** | **59.9%** |
+
+2026-27 test, lineup-aware minus without: −0.0099 (95% CI −0.0171 to −0.0028, paired bootstrap of 414 games).
+Playoff games get lineups too (ratings still from regular-season stints); on the 82 games of the 2025-26 playoffs the
+lineup-aware version was slightly worse (0.672 vs 0.666) — a small sample, but worth watching.
+A plain logistic on the lineup difference alone also beats the ELO (leave-one-month-out over 2025-26 and 2026-27,
+1,723 games: 0.6738 vs 0.6820); fitted freely together, the ELO term gets almost no weight. The starting goalie alone
+adds little: over 2022-23 to 2026-27 (5,600 games), ELO + goalie −0.0005 (CI −0.0016 to +0.0006).
+
+`nhl simulate --method v2-dev` is lineup-aware too: each simulated game shifts E by the two teams' typical lineup gap
+(last 10 games before the simulation date) and uses K 6 for the hot rating updates. Simulating the rest of 2025-26 and
+scoring it against what happened (Brier, lower is better):
+
+| from | playoffs: v1 | v2-dev no lineup | **lineup-aware** | division: v1 | no lineup | **lineup-aware** |
+|---|---|---|---|---|---|---|
+| Nov 28 | 0.193 | 0.183 | **0.159** | 0.073 | 0.061 | **0.059** |
+| Jan 1 | 0.179 | 0.166 | **0.146** | 0.062 | 0.052 | **0.044** |
+| Mar 1 | 0.117 | 0.100 | **0.098** | 0.054 | 0.054 | 0.058 |
+
+(One season, so treat it as a sanity check; Cup log-loss was worse with lineups, 2.21 vs 2.06 from Nov 28, which with
+one Cup winner is mostly noise.)
+
+**Rebuilding: `nhl xg lineups`** (needs `pip install -e .[xg]`). Downloads any missing play-by-play (from 2016-17, for
+the shot models' training windows) and shift charts (from 2024-25), scores shot xG per season from 2021-22, builds
+stints, refits the snapshots and rewrites `lineup_strength.csv` and `team_lineup_strength.csv`. It also refreshes the
+current season's rows of `game_xg.csv`, so the xG blend keeps up without a full `nhl xg build` (this fast rebuild trains
+only on the last five seasons; against the full build it differs by 0.009 xG per team-game on average, r 0.9996, and the
+backtest is unchanged). Finished seasons are cached in `data/cache/xg/`; a normal run takes about 3 minutes, a first run
+about 40 minutes of downloads. The nightly workflow runs it, then `nhl run`/`nhl simulate --method v2-dev`, in a step that
+can fail or time out without blocking the v1 update.

@@ -1,0 +1,197 @@
+"""`nhl xg lineups`: rebuild the lineup-strength files the lineup-aware ELO reads.
+
+    1. play-by-play for every final game from FIRST_SHOT_SEASON − 5 (training windows) on      (data/cache/pbp)
+    2. shot xG per season from FIRST_SHOT_SEASON, each from its own rolling model        (data/cache/xg/shots_xg_<s>.parquet)
+    3. shift charts for regular-season games from FIRST_STINT_SEASON                      (data/cache/shifts)
+    4. 5v5 and 5-on-4 stints per season                                                    (data/cache/xg/stints_<ev|pp>_<s>.pkl)
+    5. lineups, usage, rating snapshots, strengths     -> output/xg/lineup_strength.csv, team_lineup_strength.csv
+
+Finished seasons are cached at steps 2 and 4; each cache records which games' play-by-play / shift charts it was
+built from and is rebuilt when that set changes (a download that failed or a chart posted late), so a recovered
+game is never left out. The current season is redone each run. All writes are atomic (xg/io.py).
+A first run downloads about 10,000 play-by-play files and 3,000+ shift charts (≈ 40 min at 3 workers).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import pickle
+import threading
+import time
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+import pandas as pd
+
+from ..config import CACHE_DIR, OUTPUT_DIR
+from ..fetch import load_games
+from . import lineup as LU
+from . import model as M
+from . import rapm as R
+from .build import game_totals, parse_all
+from .io import write_csv, write_json, write_parquet, write_pickle
+from .pbp import fetch_pbp, final_games, load_pbp, pbp_path
+from .player import SHIFTS_DIR, load_shifts
+from .players import add_handedness, fetch_players
+from .rink import adjust
+
+FIRST_SHOT_SEASON = 20212022     # finishing and goalie ratings start here
+FIRST_STINT_SEASON = 20242025    # RAPM chain start (needs no prior); lineups use RAPM from the next season
+FIRST_LINEUP_SEASON = 20222023   # first season with strength rows (goalie + finishing only until RAPM exists)
+XG_CACHE = CACHE_DIR / "xg"
+XG_OUT = OUTPUT_DIR / "xg"
+
+
+def _seasons(first: int, last: int) -> list[int]:
+    return [s for s in range(first, last + 1, 10001) if s // 10000 + 1 == s % 10000]
+
+
+def _fingerprint(game_ids) -> str:
+    ids = sorted(int(g) for g in game_ids)
+    return f"{len(ids)}:" + hashlib.sha1(",".join(map(str, ids)).encode()).hexdigest()[:16]
+
+
+def _sidecar(path: Path) -> Path:
+    return path.with_name(path.name + ".inputs.json")
+
+
+def _marked(path: Path) -> str | None:
+    """The input fingerprint recorded for the cache at `path`, or None."""
+    try:
+        return json.loads(_sidecar(path).read_text()).get("inputs")
+    except (OSError, ValueError):
+        return None
+
+
+def _fresh(path: Path, fp: str) -> bool:
+    """True if the cache at `path` exists and was built from exactly the inputs `fp` describes."""
+    return path.exists() and _marked(path) == fp
+
+
+def _mark(path, fp: str) -> None:
+    write_json({"inputs": fp}, _sidecar(path))
+
+
+def _pbp_inputs(games: pd.DataFrame) -> str:
+    return _fingerprint(g.game_id for g in games.itertuples() if pbp_path(g.game_id, g.season).exists())
+
+
+def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
+    path = XG_CACHE / f"shots_xg_{season}.parquet"
+    games = final_games(season - 5 * 10001)
+    games = games[games["season"] <= season]
+    fp = _pbp_inputs(games)
+    if season < current and _fresh(path, fp):
+        return pd.read_parquet(path)
+    previous = _marked(path)
+    shots = parse_all(games, workers)
+    fetch_players(shots["shooter"].dropna().unique())
+    shots = adjust(add_handedness(shots))
+    u = M.rolling_xg(shots, seasons_to_score=[season], with_baseline=False)
+    u = u.loc[u["season"] == season].copy()
+    u["xg_flurry"] = M.flurry_adjust(u, "xg")
+    write_parquet(u, path)
+    # Record the games that actually parsed, not the files present: a file that failed to parse leaves the
+    # cache stale, so the next run tries again rather than keeping the gap.
+    _mark(path, _fingerprint(shots["game_id"].unique()))
+    # The current season always refreshes its game_xg.csv rows; a finished season only when it was rebuilt
+    # because its inputs changed (a recovered game), not on a first build, so its existing rows stay as they are.
+    if season == current or (previous is not None and previous != fp):
+        update_game_xg(season, u, shots.loc[shots["season"] == season])
+    return u
+
+
+def update_game_xg(season: int, u: pd.DataFrame, all_shots: pd.DataFrame) -> int:
+    """Replace `season`'s rows of output/xg/game_xg.csv (the ELO's xG input) with fresh team totals.
+
+    A game's existing rows are replaced only when the fresh totals cover at least as many of its teams; otherwise
+    (play-by-play missing or incomplete this run) they are kept rather than lost — load_game_xg needs both sides."""
+    path = XG_OUT / "game_xg.csv"
+    new = game_totals(u, all_shots).round(4)
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=new.columns)
+    cols = old.columns if len(old.columns) else new.columns
+    # a game's rows are replaced only if the fresh totals cover at least as many teams as the stored ones
+    n_new = new.groupby("game_id")["team"].nunique()
+    n_old = old.loc[old["season"] == season].groupby("game_id")["team"].nunique().reindex(n_new.index, fill_value=0)
+    new = new.loc[new["game_id"].isin(n_new.index[n_new >= n_old])]
+    keep = old.loc[(old["season"] != season) | ~old["game_id"].isin(new["game_id"])]
+    # stable sort by game only, so rows of other seasons keep their order and the diff stays small
+    out = pd.concat([keep, new[cols]], ignore_index=True).sort_values("game_id", kind="stable")
+    write_csv(out, path)
+    return len(new)
+
+
+def fetch_shifts(games: pd.DataFrame, workers: int = 3) -> int:
+    from ..api import Client
+
+    todo = [int(g) for g in games["game_id"] if not (SHIFTS_DIR / f"{int(g)}.json.gz").exists()]
+    local = threading.local()
+
+    def one(gid):
+        if not hasattr(local, "c"):
+            local.c = Client()
+        return len(load_shifts(gid, local.c))
+
+    with ThreadPoolExecutor(workers) as ex:
+        return sum(n == 0 for n in ex.map(one, todo))
+
+
+def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    path = XG_CACHE / f"stints_{season}.pkl"
+    g = final_games(season)
+    g = g[g["season"] == season]
+    # stint rows carry shot xG, so the season's scored-shot generation is part of the inputs
+    fp = _fingerprint(x.game_id for x in g.itertuples()
+                      if (SHIFTS_DIR / f"{int(x.game_id)}.json.gz").exists() and pbp_path(x.game_id, x.season).exists()) \
+        + "|shots:" + str(_marked(XG_CACHE / f"shots_xg_{season}.parquet"))
+    if season < current and _fresh(path, fp):
+        with open(path, "rb") as f:
+            return pickle.load(f)
+    ev = R.season_stints(season, shots, strengths=R.EV)
+    pp = R.season_stints(season, shots, strengths=R.PP)
+    out = (R.design_rows(ev), R.design_rows(pp, powerplay=True))
+    write_pickle(out, path)
+    _mark(path, fp)
+    return out
+
+
+def build_lineups(workers: int = 3, log=print) -> dict:
+    t0 = time.time()
+    lap = lambda msg: log(f"{msg}  ({time.time() - t0:.0f}s)")
+    games = load_games()
+    current = int(games["season"].max())
+    res = fetch_pbp(final_games(FIRST_SHOT_SEASON - 5 * 10001), workers=workers)
+    lap(f"play-by-play: {res['downloaded']} new, {len(res['failed'])} failed")
+
+    seasons = _seasons(FIRST_SHOT_SEASON, current)
+    shots = pd.concat([scored_shots(s, current) for s in seasons], ignore_index=True)
+    lap(f"shot xG {seasons[0]}..{seasons[-1]}: {len(shots):,} unblocked shots")
+    dates = games.set_index("game_id")["date"]
+    shots["date"] = shots["game_id"].map(dates)
+
+    reg = final_games(FIRST_SHOT_SEASON)
+    reg = reg[reg["game_type"] == 2]
+    empty = fetch_shifts(reg[reg["season"] >= FIRST_STINT_SEASON], workers)
+    lap(f"shift charts: {empty} games still without one")
+
+    stint_seasons = _seasons(FIRST_STINT_SEASON, current)
+    ev, pp = zip(*(season_stints(s, current, shots) for s in stint_seasons))
+    ev, pp = pd.concat(ev, ignore_index=True), pd.concat(pp, ignore_index=True)
+    ev["date"], pp["date"] = ev["game_id"].map(dates), pp["game_id"].map(dates)
+    lap(f"stints: {len(ev):,} 5v5 rows, {len(pp):,} 5-on-4 rows")
+
+    # lineups for playoff games too (ratings and usage still come from regular-season stints)
+    L = LU.game_lineups(final_games(FIRST_SHOT_SEASON), load_pbp, shots)
+    use = LU.usage(ev, pp, dates)
+    snaps = LU.snapshots(_seasons(FIRST_LINEUP_SEASON, current), L, shots, ev, pp, use, stint_seasons)
+    first = min(snaps)
+    in_era = shots["game_id"].isin(L.loc[L["date"] >= first, "game_id"])
+    xga = shots.loc[in_era & (shots["state"] != "EN") & shots["goalie"].notna(), "xg"].sum() / \
+        (2 * L.loc[L["date"] >= first, "game_id"].nunique())
+    T, G = LU.game_strengths(L, snaps, xga)
+    write_csv(G.round(5), XG_OUT / "lineup_strength.csv")
+    write_csv(T[["game_id", "team", "side", "date", "season", "ev", "pp", "pk", "fin", "gk", "total", "typ_total"]]
+              .round(5), XG_OUT / "team_lineup_strength.csv")
+    lap(f"lineup strength: {len(G):,} games, {len(snaps)} snapshots, league xGA/team-game {xga:.3f}")
+    return {"games": len(G), "snapshots": len(snaps)}
