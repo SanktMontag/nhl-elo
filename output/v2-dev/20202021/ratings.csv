@@ -1,0 +1,32 @@
+Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO L,Start ELO,Peak ELO,Season +/-
+1,27,Colorado Avalanche,COL,,Honda West,1626,56,39,13,4,82,197,133,6,4,1546,1640,80
+2,38,Vegas Golden Knights,VGK,,Honda West,1608,56,40,14,2,82,191,124,10,9,1558,1623,50
+3,31,Tampa Bay Lightning,TBL,,Discover Central,1583,56,36,17,3,75,181,147,16,7,1558,1587,25
+4,5,Toronto Maple Leafs,TOR,,Scotia North,1566,56,35,14,7,77,187,148,3,4,1517,1577,49
+5,6,Boston Bruins,BOS,,MassMutual East,1563,56,33,16,7,73,168,136,6,5,1548,1577,15
+6,26,Carolina Hurricanes,CAR,,Discover Central,1562,56,36,12,8,80,179,136,5,6,1528,1584,34
+7,33,Florida Panthers,FLA,,Discover Central,1557,56,37,14,5,79,189,153,2,4,1492,1563,65
+8,22,New York Islanders,NYI,,MassMutual East,1547,56,32,17,7,71,156,128,11,8,1525,1564,22
+9,17,Pittsburgh Penguins,PIT,,MassMutual East,1541,56,37,16,3,77,196,156,2,4,1520,1548,21
+10,24,Washington Capitals,WSH,,MassMutual East,1532,56,36,15,5,77,191,163,1,4,1508,1543,24
+11,25,Edmonton Oilers,EDM,,Scotia North,1528,56,35,19,2,72,183,154,0,4,1498,1538,30
+12,37,Minnesota Wild,MIN,,Honda West,1522,56,35,16,5,75,181,160,3,4,1511,1549,11
+13,15,Dallas Stars,DAL,,Discover Central,1515,56,23,19,14,60,158,154,0,0,1515,1527,-1
+14,21,Calgary Flames,CGY,,Scotia North,1512,56,26,27,3,55,156,161,0,0,1512,1520,0
+15,1,Montréal Canadiens,MTL,,Scotia North,1509,56,24,21,11,59,159,168,13,9,1513,1539,-4
+16,10,New York Rangers,NYR,,MassMutual East,1500,56,27,23,6,60,177,157,0,0,1477,1531,23
+17,34,Nashville Predators,NSH,,Discover Central,1498,56,31,23,2,64,156,154,2,4,1500,1505,-1
+18,16,Philadelphia Flyers,PHI,,MassMutual East,1479,56,25,23,8,58,163,201,0,0,1517,1522,-38
+19,18,St. Louis Blues,STL,,Honda West,1477,56,27,20,9,63,169,170,0,4,1509,1516,-32
+20,30,Ottawa Senators,OTT,,Scotia North,1469,56,23,28,5,51,157,190,0,0,1456,1471,13
+21,35,Winnipeg Jets,WPG,,Scotia North,1466,56,30,23,3,63,170,154,4,4,1491,1507,-26
+22,40,Arizona Coyotes,ARI,,Honda West,1461,56,24,26,6,54,153,176,0,0,1481,1488,-20
+23,29,San Jose Sharks,SJS,,Honda West,1450,56,21,28,7,49,151,199,0,0,1480,1479,-30
+24,14,Los Angeles Kings,LAK,,Honda West,1448,56,21,28,7,49,143,170,0,0,1482,1496,-35
+25,11,Chicago Blackhawks,CHI,,Discover Central,1438,56,24,25,7,55,161,186,0,0,1473,1483,-35
+26,23,New Jersey Devils,NJD,,MassMutual East,1438,56,19,30,7,45,145,194,0,0,1470,1478,-32
+27,36,Columbus Blue Jackets,CBJ,,Discover Central,1427,56,18,26,12,48,137,187,0,0,1512,1511,-86
+28,20,Vancouver Canucks,VAN,,Scotia North,1424,56,23,29,4,50,151,188,0,0,1484,1487,-60
+29,32,Anaheim Ducks,ANA,,Honda West,1420,56,17,30,9,43,126,179,0,0,1460,1460,-40
+30,19,Buffalo Sabres,BUF,,MassMutual East,1420,56,15,34,7,37,138,199,0,0,1461,1475,-41
+31,12,Detroit Red Wings,DET,,Discover Central,1415,56,19,27,10,48,127,171,0,0,1399,1420,16

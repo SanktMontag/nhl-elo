@@ -1,0 +1,80 @@
+{
+  "method": "v2-dev",
+  "method_description": "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
+  "params": {
+    "name": "v2-dev",
+    "description": "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
+    "scale": 400,
+    "k": 12,
+    "home_ice": 30,
+    "playoff_k": 1.0,
+    "result": {
+      "ot_win": 0.75,
+      "so_win": 0.75
+    },
+    "gd": {
+      "style": "log",
+      "autocorrelation": 2.2
+    },
+    "xg": {
+      "weight": 0.6,
+      "source": "fxgf",
+      "form": "share",
+      "exponent": 4.5
+    },
+    "season": {
+      "mean": 1500,
+      "offseason_regression": 0.33,
+      "new_team_offset": 0
+    },
+    "lineup": {
+      "weight": 0.8,
+      "from_season": 20252026,
+      "start_regression": 1.0,
+      "k": 6
+    }
+  },
+  "params_hash": "c286da1f4c7b",
+  "first_season": 20052006,
+  "current_season": 20262027,
+  "current_season_label": "2026-27",
+  "seasons": [
+    20052006,
+    20062007,
+    20072008,
+    20082009,
+    20092010,
+    20102011,
+    20112012,
+    20122013,
+    20132014,
+    20142015,
+    20152016,
+    20162017,
+    20172018,
+    20182019,
+    20192020,
+    20202021,
+    20212022,
+    20222023,
+    20232024,
+    20242025,
+    20252026,
+    20262027
+  ],
+  "games_played": 27580,
+  "games_played_current": 414,
+  "games_upcoming": 930,
+  "last_game": "2026-11-27",
+  "score": {
+    "games": 26267,
+    "logloss": 0.6716402921290269,
+    "brier": 0.23948069795123642,
+    "pick_pct": 0.5811474473674192,
+    "home_win_pred": 0.5413827568274259,
+    "home_win_actual": 0.5423915940153043
+  },
+  "score_from": 20062007,
+  "games_sha256": "c38076065a694ea4",
+  "generated_at": "2026-11-28T19:49:06"
+}
