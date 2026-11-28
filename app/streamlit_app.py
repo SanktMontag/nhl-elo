@@ -11,6 +11,10 @@ if str(APP_DIR) not in sys.path:
 
 st.set_page_config(page_title="NHL ELO", layout="wide")
 
+from data import model_picker  # noqa: E402  (needs APP_DIR on sys.path)
+
+model_picker()   # sidebar "Model" choice, shared by every page
+
 pg = st.navigation([
     st.Page(APP_DIR / "pages" / "rankings.py", title="NHL ELO", icon=":material/line_axis:", default=True),
     st.Page(APP_DIR / "pages" / "outlook.py", title="Season Outlook", icon=":material/emoji_events:"),

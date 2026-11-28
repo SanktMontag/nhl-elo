@@ -1,14 +1,18 @@
 import streamlit as st
 
-from data import METHOD, accuracy, calibration, meta
+from data import DEFAULT_METHOD, accuracy, calibration, meta, method
 from nhl_elo.config import season_label
 from nhl_elo.methods import Game, get_method
 
-m = get_method(METHOD)
+m = get_method(method())
 info = meta()
 K, SCALE, HFA = m.k, int(m.scale), int(m.home_ice)
 
 st.title("What is ELO?")
+if method() != DEFAULT_METHOD:
+    st.info(f"You're viewing the experimental **{method()}** model. This page explains the basic ELO that both "
+            f"models share; {method()} also uses expected goals (xG) and the strength of each game's lineup. "
+            "The README describes it in full.")
 st.markdown(
     """
 ELO is a rating system originally developed to rank chess players. It's named for its creator, Arpad Elo,

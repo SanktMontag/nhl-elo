@@ -1,4 +1,7 @@
-"""Cached loaders for the Streamlit app. Reads only the generated files in output/<method>/."""
+"""Cached loaders for the Streamlit app. Reads only the generated files in output/<method>/.
+
+The method shown is picked in the sidebar (model_picker) and kept in the URL as ?model=<method>, so a view of
+another method can be shared; without it the site shows settings.default_method."""
 
 from __future__ import annotations
 
@@ -12,8 +15,7 @@ import streamlit as st
 from nhl_elo.config import OUTPUT_DIR, load_settings, season_label
 
 _SETTINGS = load_settings()
-METHOD = _SETTINGS.default_method
-OUT = OUTPUT_DIR / METHOD
+DEFAULT_METHOD = _SETTINGS.default_method
 FAV_TEAM = _SETTINGS.site.get("favorite_team", "")          # tricode, e.g. "SEA"
 FAV_DIVISION = _SETTINGS.site.get("favorite_division", "")  # e.g. "Pacific"
 MAX_SERIES = 8  # more lines than this on one chart can't be told apart
@@ -22,26 +24,65 @@ MAX_SERIES = 8  # more lines than this on one chart can't be told apart
 ELO_RANGE = (1300, 1700)
 
 
+# ---- which method's results to show
+
+def available_methods() -> list[str]:
+    """Methods with generated results, the default first."""
+    found = sorted(p.parent.name for p in OUTPUT_DIR.glob("*/run_meta.json") if p.parent.name != DEFAULT_METHOD)
+    return [DEFAULT_METHOD] + found
+
+
+def method_label(m: str) -> str:
+    return m if m == DEFAULT_METHOD else f"{m} (experimental)"
+
+
+def method() -> str:
+    """The method being shown: the sidebar choice, else ?model= in the URL, else the default."""
+    options = available_methods()
+    m = st.session_state.get("model") or st.query_params.get("model") or DEFAULT_METHOD
+    return m if m in options else DEFAULT_METHOD
+
+
+def model_picker() -> str:
+    """Sidebar model selector shared by all pages; mirrors the choice into ?model= (absent for the default)."""
+    options = available_methods()
+    if len(options) > 1:
+        current = method()
+        st.sidebar.selectbox("Model", options, index=options.index(current), format_func=method_label, key="model",
+                             help="v1 is the site's model. Experimental models are under development: their "
+                                  "ratings and odds can change as they're tuned.")
+    m = method()
+    if m == DEFAULT_METHOD:
+        st.query_params.pop("model", None)
+    else:
+        st.query_params["model"] = m
+    return m
+
+
+def _out(m: str | None = None):
+    return OUTPUT_DIR / (m or method())
+
+
 def _mtime() -> float:
-    p = OUT / "run_meta.json"
+    p = _out() / "run_meta.json"
     return p.stat().st_mtime if p.exists() else 0.0
 
 
 @st.cache_data(show_spinner=False)
-def _meta(_key: float) -> dict:
-    return json.loads((OUT / "run_meta.json").read_text())
+def _meta(m: str, _key: float) -> dict:
+    return json.loads((_out(m) / "run_meta.json").read_text())
 
 
 def meta() -> dict:
-    if not (OUT / "run_meta.json").exists():
+    if not (_out() / "run_meta.json").exists():
         st.error("No ratings yet. Run `nhl update` first.")
         st.stop()
-    return _meta(_mtime())
+    return _meta(method(), _mtime())
 
 
 @st.cache_data(show_spinner=False)
-def _season(season: int, _key: float) -> dict:
-    d = OUT / str(season)
+def _season(m: str, season: int, _key: float) -> dict:
+    d = _out(m) / str(season)
     tg = pd.read_csv(d / "team_games.csv", parse_dates=["Date"])
     preds = pd.read_csv(d / "predictions.csv", parse_dates=["Date"]) if (d / "predictions.csv").exists() \
         else pd.DataFrame()
@@ -50,36 +91,36 @@ def _season(season: int, _key: float) -> dict:
 
 
 def season_data(season: int) -> dict:
-    return _season(season, _mtime())
+    return _season(method(), season, _mtime())
 
 
 @st.cache_data(show_spinner=False)
-def _table(name: str, _key: float) -> pd.DataFrame:
-    return pd.read_csv(OUT / f"{name}.csv")
+def _table(m: str, name: str, _key: float) -> pd.DataFrame:
+    return pd.read_csv(_out(m) / f"{name}.csv")
 
 
 def history() -> pd.DataFrame:
-    return _table("history", _mtime())
+    return _table(method(), "history", _mtime())
 
 
 def accuracy() -> pd.DataFrame:
-    return _table("accuracy", _mtime())
+    return _table(method(), "accuracy", _mtime())
 
 
 def calibration() -> pd.DataFrame:
-    return _table("calibration", _mtime())
+    return _table(method(), "calibration", _mtime())
 
 
 # ---- season simulation (written by `nhl simulate`)
 
 def _sim_mtime(season: int) -> float:
-    p = OUT / str(season) / "simulation_meta.json"
+    p = _out() / str(season) / "simulation_meta.json"
     return p.stat().st_mtime if p.exists() else 0.0
 
 
 @st.cache_data(show_spinner=False)
-def _simulation(season: int, _key: float) -> dict | None:
-    d = OUT / str(season)
+def _simulation(m: str, season: int, _key: float) -> dict | None:
+    d = _out(m) / str(season)
     if not (d / "simulation.csv").exists():
         return None
     hist = d / "simulation_history.csv"
@@ -92,29 +133,30 @@ def _simulation(season: int, _key: float) -> dict | None:
 
 
 def simulation(season: int) -> dict | None:
-    return _simulation(season, _sim_mtime(season))
+    return _simulation(method(), season, _sim_mtime(season))
 
 
 @st.cache_data(show_spinner=False)
-def _checkpoints(_key: float) -> pd.DataFrame:
-    return pd.read_csv(OUT / "checkpoints.csv")
+def _checkpoints(m: str, _key: float) -> pd.DataFrame:
+    return pd.read_csv(_out(m) / "checkpoints.csv")
 
 
 def checkpoints() -> pd.DataFrame | None:
     """Past predictions at fixed points of each season (written by `nhl simulate --checkpoints`)."""
-    p = OUT / "checkpoints.csv"
-    return _checkpoints(p.stat().st_mtime) if p.exists() else None
+    p = _out() / "checkpoints.csv"
+    return _checkpoints(method(), p.stat().st_mtime) if p.exists() else None
 
 
 @st.cache_data(show_spinner=False)
-def _all_games(_key: float) -> pd.DataFrame:
-    frames = [pd.read_csv(OUT / str(s) / "team_games.csv", parse_dates=["Date"]).assign(Season=season_label(s))
-              for s in _meta(_key)["seasons"] if (OUT / str(s) / "team_games.csv").exists()]
+def _all_games(m: str, _key: float) -> pd.DataFrame:
+    d = _out(m)
+    frames = [pd.read_csv(d / str(s) / "team_games.csv", parse_dates=["Date"]).assign(Season=season_label(s))
+              for s in _meta(m, _key)["seasons"] if (d / str(s) / "team_games.csv").exists()]
     return pd.concat(frames, ignore_index=True)
 
 
 def all_team_games() -> pd.DataFrame:
-    return _all_games(_mtime())
+    return _all_games(method(), _mtime())
 
 
 def season_picker() -> int:
