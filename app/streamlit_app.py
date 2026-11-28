@@ -11,9 +11,16 @@ if str(APP_DIR) not in sys.path:
 
 st.set_page_config(page_title="NHL ELO", layout="wide")
 
-from data import model_picker  # noqa: E402  (needs APP_DIR on sys.path)
+# Streamlit Cloud pulls new code into a running app without restarting Python, so `data` can still be the module
+# imported before the update (or another module named `data`). Load this directory's data.py afresh in that case.
+import importlib  # noqa: E402
 
-model_picker()   # sidebar "Model" choice, shared by every page
+_data = sys.modules.get("data")
+if _data is not None and (Path(getattr(_data, "__file__", None) or "") != APP_DIR / "data.py"
+                          or not hasattr(_data, "model_picker")):
+    del sys.modules["data"]
+_data = importlib.import_module("data")
+_data.model_picker()   # sidebar "Model" choice, shared by every page
 
 pg = st.navigation([
     st.Page(APP_DIR / "pages" / "rankings.py", title="NHL ELO", icon=":material/line_axis:", default=True),
