@@ -106,3 +106,54 @@ def test_five_on_five_seconds():
     sh = pd.DataFrame(rows, columns=["player_id", "team", "period", "start", "end"])
     five = _five_on_five_seconds(sh, {98, 99}, (1, 2), 60)
     assert five[1:31].all() and not five[31:61].any() and not five[0]
+
+
+def _toy_pbp(home=1, away=2):
+    roster = [{"playerId": p, "teamId": home, "positionCode": "C"} for p in range(1, 6)]
+    roster += [{"playerId": p, "teamId": away, "positionCode": "C"} for p in range(11, 16)]
+    roster += [{"playerId": 100, "teamId": home, "positionCode": "G"}, {"playerId": 200, "teamId": away, "positionCode": "G"}]
+    plays = [{"typeDescKey": "faceoff", "timeInPeriod": "00:30", "periodDescriptor": {"number": 1},
+              "details": {"zoneCode": "O", "eventOwnerTeamId": away}},
+             {"typeDescKey": "goal", "timeInPeriod": "00:50", "periodDescriptor": {"number": 1},
+              "details": {"eventOwnerTeamId": home}}]
+    return {"id": 1, "season": 20262027, "homeTeam": {"id": home}, "awayTeam": {"id": away}, "rosterSpots": roster, "plays": plays}
+
+
+def test_game_stints_splits_on_faceoff_goal_and_change():
+    import pandas as pd
+    from nhl_elo.xg.rapm import design_rows, game_stints
+
+    sh = [(p, 1, 1, 0, 60) for p in (1, 2, 3, 4, 100)] + [(5, 1, 1, 0, 40), (6, 1, 1, 40, 60)]
+    sh += [(p, 2, 1, 0, 60) for p in (11, 12, 13, 14, 15, 200)]
+    shifts = pd.DataFrame(sh, columns=["player_id", "team", "period", "start", "end"])
+    shots = pd.DataFrame({"t": [20, 50], "team": [1, 2], "xg_flurry": [0.1, 0.3], "goal": [0, 0]})
+    st = game_stints(_toy_pbp(), shifts, shots)
+    assert list(zip(st.a, st.b)) == [(0, 30), (30, 40), (40, 50), (50, 60)]
+    assert st.home_zone.tolist()[1] == "D"            # away won an offensive-zone draw: home D-zone start
+    assert st.home_lead.tolist() == [0, 0, 0, 1]       # goal at 0:50 counts from the next stint
+    assert 6 in st.home_sk.iloc[2] and 5 not in st.home_sk.iloc[2]
+    assert st.xg_h.sum() == 0.1 and st.xg_a.iloc[2] == 0.3
+    d = design_rows(st)
+    assert len(d) == 8 and d.loc[(d.home == 0) & (d.oz_start == 1)].shape[0] == 1
+
+
+def test_ridge_recovers_effects_and_prior():
+    import numpy as np
+    import pandas as pd
+    from nhl_elo.xg.rapm import fit_ridge, ratings
+
+    rng = np.random.default_rng(0)
+    players = list(range(40))
+    true = {p: (0.5 if p == 0 else 0.0, 0.0) for p in players}
+    rows = []
+    for _ in range(4000):
+        pl = rng.choice(players, 10, replace=False)
+        o, d = tuple(sorted(pl[:5])), tuple(sorted(pl[5:]))
+        y = 2.0 + sum(true[p][0] for p in o) + rng.normal(0, 0.3)
+        rows.append({"off": o, "def": d, "y": y, "w": 60.0, "home": 0.0, "trail2": 0.0, "trail1": 0.0, "lead1": 0.0,
+                     "lead2": 0.0, "oz_start": 0.0, "dz_start": 0.0})
+    rows = pd.DataFrame(rows)
+    r = ratings(fit_ridge(rows, 1.0)).set_index("player_id")
+    assert abs(r.loc[0, "off_xgf60"] - 0.5) < 0.05 and r.drop(0)["off_xgf60"].abs().max() < 0.05
+    pulled = ratings(fit_ridge(rows, 1e9, prior={1: (1.0, 0.0)})).set_index("player_id")
+    assert abs(pulled.loc[1, "off_xgf60"] - 1.0) < 1e-3          # huge λ: stays at its prior

@@ -289,3 +289,25 @@ second half (524 team-seasons):
 
 Leaving score state out made no difference per shot but was worse here (0.534), so it stays in.
 
+
+### Adjusted player ratings (RAPM)
+
+`src/nhl_elo/xg/rapm.py` rates skaters by their 5v5 xG impact after removing teammates, opponents, zone
+starts, score and home ice. Each 5v5 stint (same 10 skaters, score and faceoff) is one observation per team on
+offense; xG/60 is regressed on offense and defense terms for every skater plus context, by weighted ridge
+(weight = stint length). Each season is shrunk toward 75% of the previous season's estimates (λ 30,000 for the
+first season, 80,000 after; 5-fold CV by game). Shift charts come from `api.nhle.com/stats/rest/en/shiftcharts`
+(cached in `data/cache/shifts/`; about 5% of games since 2024-25 have none).
+
+Out-of-sample checks (gain in stint-level weighted MSE over a model with context only):
+
+| | 2025-26 H1 → H2 | 2026-27 to Nov 7 → after |
+|---|---|---|
+| teams + context | +0.053 | −0.057 |
+| raw on-ice + context | +0.122 | −0.249 |
+| RAPM, no prior | +0.177 | +0.096 |
+| **RAPM, prior** | **+0.208** | **+0.187** |
+
+Predicting 2025-26 from 2024-25 alone: RAPM +0.153 vs raw on-ice +0.136 (+0.147 vs +0.135 for stints with a
+team-changer). Raw numbers correlate better year to year for players who stay put (they carry team effects), but
+predict new games worse.
