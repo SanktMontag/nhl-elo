@@ -1,0 +1,66 @@
+name: Deploy site
+
+# Publishes the new static site to Cloudflare Pages (project "nhl-elo") with Direct Upload.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+#   - push to main / manual run / after a nightly update -> production (https://nhl-elo.pages.dev or similar)
+#   - pull request -> a preview deployment with its own URL, posted in the run summary
+# For now it deploys web/placeholder/; phase 2 of the site rebuild replaces that with the built React app.
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/deploy-site.yml"]
+  pull_request:
+    paths: ["web/**", ".github/workflows/deploy-site.yml"]
+  workflow_run:
+    workflows: ["Nightly update"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: nhl-elo
+  SITE_DIR: web/placeholder
+
+jobs:
+  deploy:
+    # Skip PRs from forks (no secrets there) and nightly runs that failed before committing anything.
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
+
+      # Creates the Pages project the first time; on later runs it already exists and this step is skipped over.
+      - name: Create Pages project (first run only)
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ env.PROJECT }} --production-branch=main
+
+      - name: Deploy
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: >-
+            pages deploy ${{ env.SITE_DIR }} --project-name=${{ env.PROJECT }}
+            --branch=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+            --commit-dirty=true
+
+      - name: Summary
+        run: |
+          echo "Deployed to: ${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed to: ${{ steps.deploy.outputs.deployment-url }}"
