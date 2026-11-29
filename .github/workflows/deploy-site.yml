@@ -19,9 +19,11 @@ on:
 permissions:
   contents: read
 
+# Runs queue instead of cancelling: a cancelled job can leave a half-finished upload that Cloudflare completes later,
+# putting an older site back live.
 concurrency:
   group: deploy-site-${{ github.event.pull_request.number || 'main' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   PROJECT: nhl-elo
@@ -29,10 +31,14 @@ env:
 
 jobs:
   deploy:
-    # Skip PRs from forks (no secrets there) and nightly runs that failed before committing anything.
+    # PR previews run the PR's own copy of this workflow with the Cloudflare secrets, so only for PRs opened by the
+    # repo owner from this repo (not forks, not other collaborators). Nightly-triggered deploys only after a
+    # successful nightly run.
     if: >-
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled')
+      (github.event_name != 'pull_request' ||
+        (github.event.pull_request.head.repo.full_name == github.repository &&
+         github.event.pull_request.user.login == github.repository_owner)) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -74,6 +80,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages project create ${{ env.PROJECT }} --production-branch=main
 
+      # Previews deploy under "pr-<number>", never "main" (Cloudflare's production branch), whatever the PR's branch is called.
       - name: Deploy
         id: deploy
         uses: cloudflare/wrangler-action@v3
@@ -82,7 +89,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: >-
             pages deploy ${{ env.SITE_DIR }} --project-name=${{ env.PROJECT }}
-            --branch=${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+            --branch=${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
             --commit-dirty=true
 
       - name: Summary
