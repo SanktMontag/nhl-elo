@@ -227,9 +227,10 @@ class RunResult:
     meta: dict
 
 
-def run(method_name: str = "v1", write: bool = True) -> RunResult:
+def run(method_name: str | None = None, write: bool = True) -> RunResult:
+    """Recompute every season with method_name (default: settings.default_method) into output/<method>/."""
     settings = load_settings()
-    method = get_method(method_name)
+    method = get_method(method_name or settings.default_method)
     games = load_games()
     games = games.loc[games["season"] >= settings.first_season]
     teams = load_teams()
@@ -242,7 +243,7 @@ def run(method_name: str = "v1", write: bool = True) -> RunResult:
     seasons = sorted(games["season"].unique())
     current = int(seasons[-1])
 
-    out = OUTPUT_DIR / method_name
+    out = OUTPUT_DIR / method.name
     tables: dict[int, dict[str, pd.DataFrame]] = {}
     history, accuracy = [], []
     for season in seasons:

@@ -2,6 +2,6 @@
   "sims": 5000,
   "seed": 2026,
   "hot": true,
-  "method": "v2-dev",
+  "method": "v2",
   "params_hash": "c286da1f4c7b"
 }

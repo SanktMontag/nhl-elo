@@ -19,7 +19,7 @@ import pandas as pd
 from .config import deep_merge, load_method_config, load_settings
 from .engine import calibration, replay, score
 from .fetch import load_games
-from .methods import REGISTRY
+from .methods import REGISTRY, resolve
 
 
 def _games() -> pd.DataFrame:
@@ -33,6 +33,7 @@ def evaluate(method_name: str, overrides: dict | None = None, games: pd.DataFram
     """Score one parameter set. seasons=(from, to) limits which seasons are scored (default: score_from on)."""
     settings = load_settings()
     games = _games() if games is None else games
+    method_name = resolve(method_name)
     cfg = deep_merge(load_method_config(method_name), overrides or {})
     rr = replay(games, REGISTRY[method_name](cfg), light=True)
     lo, hi = seasons or (settings.score_from, 99999999)

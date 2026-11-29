@@ -8,6 +8,7 @@ import sys
 import pandas as pd
 
 from .config import load_settings, season_label
+from .methods import resolve
 
 
 def _print(df: pd.DataFrame, n: int | None = None) -> None:
@@ -31,7 +32,7 @@ def cmd_fetch(a) -> int:
 def cmd_run(a) -> int:
     from .engine import run
 
-    method = getattr(a, "method", None) or load_settings().default_method
+    method = resolve(getattr(a, "method", None) or load_settings().default_method)
     res = run(method)
     m = res.meta
     print(f"{method}: {m['games_played']} games through {m['last_game']} "
@@ -199,7 +200,7 @@ def build_parser() -> argparse.ArgumentParser:
     f.set_defaults(func=cmd_fetch)
 
     r = sub.add_parser("run", help="compute ratings into output/<method>/")
-    r.add_argument("--method", default=None, help="v1 (default) or v2-dev")
+    r.add_argument("--method", default=None, help="v2 (default) or v1")
     r.add_argument("--top", type=int, default=10, help="rows of the ratings table to print")
     r.set_defaults(func=cmd_run)
 
@@ -225,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_simulate)
 
     b = sub.add_parser("backtest", help="score predictions; compare methods or grid-search parameters")
-    b.add_argument("--method", nargs="+", default=["v1"])
+    b.add_argument("--method", nargs="+", default=["v2"])
     b.add_argument("--grid", nargs="+", metavar="NAME=V1,V2",
                    help="e.g. k=6,8,10 home_ice=20,30 result.ot_win=0.6,1 season.offseason_regression=0.2,0.3")
     b.add_argument("--from", dest="from_season", type=int, help="first scored season, e.g. 20152016")
@@ -236,7 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     x = sub.add_parser("xg", help="expected goals: download play-by-play, build shot models, evaluate")
     x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups"],
-                   help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2-dev")
+                   help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
     return p

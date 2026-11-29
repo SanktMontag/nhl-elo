@@ -7,7 +7,7 @@ score_from = 20062007
 # NHL game types kept: 2 = regular season, 3 = playoffs. (1 = preseason, 19/20 = 4 Nations / All-Star.)
 game_types = [2, 3]
 # Method whose output the website shows.
-default_method = "v1"
+default_method = "v2"
 
 [api]
 user_agent = "nhl-elo-tracker"

@@ -1,18 +1,18 @@
-name = "v2-dev"
-description = "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)"
+name = "v2"
+description = "Site model: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)"
 
 # Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ],  X = xh^a / (xh^a + xa^a)
-# (see src/nhl_elo/methods/v2_dev.py). xG comes from output/xg/game_xg.csv (`nhl xg build`); games
+# (see src/nhl_elo/methods/v2.py). xG comes from output/xg/game_xg.csv (`nhl xg build`); games
 # without xG (before 2009-10) use the result alone.
 #
 # Tuned 2026-11-27 with `nhl backtest --grid`, scoring 20,994 games from 2010-11 to 2026-11-26
 # (xG starts 2009-10, so both models are scored on the same seasons). Lower log-loss is better.
 #   v1 (tuned config):                               0.67286, picks 57.6%
-#   v2-dev, w = 0 (no xG, log GD, k=8):              0.67293
-#   v2-dev, these values:                            0.67094, brier 0.2392, picks 58.1%
+#   v2, w = 0 (no xG, log GD, k=8):              0.67293
+#   v2, these values:                            0.67094, brier 0.2392, picks 58.1%
 # Better than v1 in 16 of 17 seasons (2017-18 the exception, +0.0019).
 # Split check: tuned on 2010-11..2017-18 only (best w 0.5, a 5, k 10), then scored on 2018-19 on:
-#   v1 0.66963 vs v2-dev 0.66749 — the gain holds out of sample.
+#   v1 0.66963 vs v2 0.66749 — the gain holds out of sample.
 # The optimum is flat: w 0.5-0.7, a 4-6, k 12-14 all within ~0.0001 of the best.
 
 scale = 400
@@ -61,7 +61,7 @@ new_team_offset = 0
 # before the game (output/xg/lineup_strength.csv). E' is used both to predict and in the update, so the team
 # rating learns only what the lineup doesn't explain.
 # Tuned on 2025-26 (1,312 games), tested on 2026-27 to Nov 27 (414 games):
-#   v2-dev without lineup:                 2025-26 0.68459   2026-27 0.67004
+#   v2 without lineup:                 2025-26 0.68459   2026-27 0.67004
 #   weight 0.8, start_regression 1, k 6:   2025-26 0.67771   2026-27 0.66005  (picks 60.1%)
 #   (with playoff-game lineups added later: 2025-26 0.67680, 2026-27 0.66011, picks 59.9%)
 #   weight 0.7 / 0.9 (k 6):                0.67774 / 0.67789
