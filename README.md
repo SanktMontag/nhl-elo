@@ -9,7 +9,7 @@ from the NHL's public API, so there are no exports to import and no team names t
 2. [Updating](#2-updating)
 3. [How the ratings work](#3-how-the-ratings-work)
 4. [Once a season: check and tune the model](#4-once-a-season-check-and-tune-the-model)
-5. [Testing method changes (v2-dev)](#5-testing-method-changes-v2-dev)
+5. [v2: expected goals and lineups (the site's model)](#5-v2-expected-goals-and-lineups-the-sites-model)
 6. [The NHL API](#6-the-nhl-api)
 7. [Command reference](#7-command-reference)
 8. [Project layout](#8-project-layout)
@@ -34,7 +34,8 @@ Every session after that: `.venv\Scripts\Activate.ps1`, and `nhl` is available (
 ## 2. Updating
 
 ### Automatic (nightly)
-A GitHub Action (`.github/workflows/nightly.yml`) runs `nhl update` every day at 11:23 UTC (3:23am Pacific in
+A GitHub Action (`.github/workflows/nightly.yml`) runs `nhl update --method v1`, then the v2 step (`nhl xg lineups`,
+`nhl run`/`nhl simulate --method v2`, see [section 9](#lineup-aware-elo-v2-from-2025-26)) every day at 11:23 UTC (3:23am Pacific in
 winter, 4:23am in summer), with a backup run at 14:53 UTC (6:53am / 7:53am) because GitHub sometimes skips
 scheduled runs. It commits the new results to `main`, and Streamlit Cloud then redeploys the site.
 Nights with no new games make no commit. To run it immediately, use **Actions → Nightly update → Run
@@ -45,7 +46,8 @@ Because the Action pushes to `main`, run **`git pull` before working locally**.
 ### Manual
 ```powershell
 git pull
-nhl update                       # download new results, recompute, simulate, print the top 10
+nhl update                       # download new results, recompute and simulate v2 (the default), print the top 10
+nhl update --method v1           # the same for v1
 streamlit run app\streamlit_app.py
 git add -A; git commit -m "Update ratings through <date>"; git push
 ```
@@ -59,7 +61,11 @@ off-season regression and starts predicting its games.
 
 ## 3. How the ratings work
 
-Settings are in `config/methods/v1.toml`, with the evidence for each value.
+The site shows **v2** (`config/settings.toml: default_method`). v2 is v1 plus expected goals and lineup strength
+([section 5](#5-v2-expected-goals-and-lineups-the-sites-model)); this section describes v1, the base both share. v1 is
+still computed every night and can be picked in the site's sidebar for comparison.
+
+v1's settings are in `config/methods/v1.toml`, with the evidence for each value.
 
 - **Expected score (home team):** `E = 1 / (1 + 10^((R_away − R_home − 30) / 400))`. The 30-point home-ice
   bonus is about a 54% win chance between equal teams. Neutral-site games (the 2020 bubble playoffs) get
@@ -143,34 +149,40 @@ Grid keys are any setting in the method file; use a dot for nested tables (`gd.c
 Results are sorted by log-loss (lower is better). The target is always "did the home team win", so
 settings that change `S` can be compared fairly. `--from 20152016` scores recent seasons only.
 
-To change a setting: edit `config/methods/v1.toml`, note the evidence there, then `nhl run`, commit and push.
+To change a setting: edit `config/methods/<method>.toml`, note the evidence there, then `nhl run --method <method>`,
+commit and push. `nhl backtest` scores v2 unless you pass `--method`.
 
-## 5. Testing method changes (v2-dev)
+## 5. v2: expected goals and lineups (the site's model)
 
-`v2-dev` is a sandbox (`config/methods/v2-dev.toml`, `src/nhl_elo/methods/v2_dev.py`). It currently adds
-expected goals (section 9) to the rating update:
+v2 (`config/methods/v2.toml`, `src/nhl_elo/methods/v2.py`) became the site's model on 2026-11-28. It was developed as
+the sandbox `v2-dev`; that name still works on the command line and in old `?model=v2-dev` links. New experiments should
+get their own method (e.g. `v3-dev`) so the site's model only changes on purpose.
+
+v2 adds expected goals (section 9) to the rating update:
 
     Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ],   X = xh^a / (xh^a + xa^a)
 
 with flurry-adjusted xG for (xh) and against (xa), w = 0.6, a = 4.5, K = 12, and the log goal-difference
 multiplier with autocorrelation correction. Games without xG (before 2009-10) use the result alone, and so do
-simulated games (`nhl simulate` scales K by 1 − w for them). It reads `output/xg/game_xg.csv`.
+simulated games (`nhl simulate` scales K by 1 − w for them). It reads `output/xg/game_xg.csv`. From 2025-26 it also
+puts each game's lineup strength into the expectation ([Lineup-aware ELO](#lineup-aware-elo-v2-from-2025-26)).
 
 Scored on the same 20,994 games (2010-11 on, the first season with a full prior season of xG), before lineups were added:
 
 | | log-loss | brier | picks |
 |---|---|---|---|
 | v1 | 0.67286 | 0.2401 | 57.6% |
-| v2-dev | **0.67094** | **0.2392** | **58.1%** |
+| v2 | **0.67094** | **0.2392** | **58.1%** |
 
 It beats v1 in 16 of 17 seasons. Tuned on 2010-11 to 2017-18 only and scored on 2018-19 on, it still wins
 (0.66749 vs 0.66963). Using xG alone and ignoring the result (w = 1) already matches v1 (0.67273). The
-optimum is flat; see the comments in `v2-dev.toml` for each setting. Compare on matching seasons:
+optimum is flat; see the comments in `v2.toml` for each setting. With lineups, on the 2026-27 test games so far:
+log-loss 0.6601 vs v1's 0.6738, picks 59.9% vs 56.8%. Compare on matching seasons:
 
 ```powershell
-nhl run --method v2-dev                 # writes output/v2-dev/, never touches v1
-nhl backtest --method v1 v2-dev --from 20102011
-nhl backtest --method v2-dev --from 20102011 --grid xg.weight=0.4,0.6 xg.form=share,poisson
+nhl run --method v2                     # writes output/v2/
+nhl backtest --method v1 v2 --from 20102011
+nhl backtest --method v2 --from 20102011 --grid xg.weight=0.4,0.6 xg.form=share,poisson
 ```
 
 ## 6. The NHL API
@@ -201,12 +213,12 @@ Things to know:
 
 | Command | Purpose |
 |---|---|
-| `nhl update [--no-sim]` | Fetch the latest games, recompute and simulate (the weekly command) |
+| `nhl update [--method v1\|v2] [--no-sim]` | Fetch the latest games, recompute and simulate (default v2) |
 | `nhl simulate [--sims N] [--seed S] [--cold] [--backfill]` | Season odds for the current season |
 | `nhl simulate --backtest [--date MM-DD] [--cold]` | Score the simulation on past seasons |
 | `nhl simulate --checkpoints [--force]` | Past predictions at Thanksgiving, Christmas, the All-Star break, ... |
 | `nhl fetch [--refresh-all] [--offline] [--run]` | Download from the API into `data/` |
-| `nhl run [--method v1\|v2-dev] [--top N]` | Recompute all seasons into `output/<method>/` |
+| `nhl run [--method v2\|v1] [--top N]` | Recompute all seasons into `output/<method>/` |
 | `nhl backtest [--method ...] [--grid NAME=V1,V2 ...] [--from S] [--to S] [--seasons]` | Score and tune the model |
 
 ## 8. Project layout
@@ -214,7 +226,7 @@ Things to know:
 ```
 config/
   settings.toml           first season, game types, franchise continuations, neutral-site rules
-  methods/*.toml          settings for v1 and v2-dev
+  methods/*.toml          settings for v1 and v2 (the site's model)
 data/
   games.csv               every game since 2005-06, played and upcoming (built by `nhl fetch`)
   teams.csv               NHL team id -> franchise -> franchise the rating is kept under
@@ -251,7 +263,9 @@ nhl xg build      # shots -> rink adjustment -> rolling models -> output/xg/ (~1
 nhl xg evaluate   # how well xG predicts future goals, vs goals, shots and shot attempts
 ```
 
-Not part of the nightly Action yet: the play-by-play cache (~270 MB) isn't committed.
+The nightly Action keeps the current season's xG up to date through `nhl xg lineups` (see
+[Lineup-aware ELO](#lineup-aware-elo-v2-from-2025-26)); a full `nhl xg build` is run by hand. The play-by-play cache
+(~270 MB) isn't committed; the Action keeps it between runs with `actions/cache`.
 
 **Data.** `gamecenter/{id}/play-by-play`, 22,313 games. Shot coordinates start in 2009-10. Unblocked
 attempts only (blocked shots are recorded where the block happened). Shootouts and penalty shots are left out.
@@ -336,7 +350,7 @@ next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.
 - Shooter-adjusted xGA (each shot × its shooter's prior-season finishing, normalized per season): no gain (+29.46 vs +29.89).
 
 
-### Lineup-aware ELO (v2-dev, from 2025-26)
+### Lineup-aware ELO (v2, from 2025-26)
 
 `src/nhl_elo/xg/lineup.py` turns the player ratings into a strength for each team's lineup in each game, in goals per
 game vs an average lineup: the dressed skaters' 5v5, PP and PK RAPM × their expected ice time, their finishing × expected
@@ -344,15 +358,15 @@ ixG, and the starting goalie's talent × league xGA per game. Every input is fit
 snapshots every 14 days (`snapshots`, `game_strengths`); the results are in `output/xg/lineup_strength.csv` (per game,
 home − away) and `output/xg/team_lineup_strength.csv` (per team-game).
 
-v2-dev adds the lineup to its expectation, `E' = 1 / (1 + exp(−(logit E + 0.8 × L)))`, and uses E' in the update, so
+v2 adds the lineup to its expectation, `E' = 1 / (1 + exp(−(logit E + 0.8 × L)))`, and uses E' in the update, so
 from 2025-26 (when every team restarts at 1500, `lineup.start_regression = 1`) the team rating learns only what the
 players don't explain, with K 6. Upcoming games use each team's typical lineup (mean of its last 10).
 
 | | 2010-11 on | 2025-26 (tuning) | 2026-27 to Nov 27 (test) | picks 2026-27 |
 |---|---|---|---|---|
 | v1 | 0.67293 | 0.68916 | 0.67376 | 56.8% |
-| v2-dev without lineup | 0.67101 | 0.68459 | 0.67004 | 56.8% |
-| **v2-dev lineup-aware** | **0.67030** | **0.67680** | **0.66011** | **59.9%** |
+| v2 without lineup | 0.67101 | 0.68459 | 0.67004 | 56.8% |
+| **v2 lineup-aware** | **0.67030** | **0.67680** | **0.66011** | **59.9%** |
 
 2026-27 test, lineup-aware minus without: −0.0099 (95% CI −0.0171 to −0.0028, paired bootstrap of 414 games).
 Playoff games get lineups too (ratings still from regular-season stints); on the 82 games of the 2025-26 playoffs the
@@ -361,11 +375,11 @@ A plain logistic on the lineup difference alone also beats the ELO (leave-one-mo
 1,723 games: 0.6738 vs 0.6820); fitted freely together, the ELO term gets almost no weight. The starting goalie alone
 adds little: over 2022-23 to 2026-27 (5,600 games), ELO + goalie −0.0005 (CI −0.0016 to +0.0006).
 
-`nhl simulate --method v2-dev` is lineup-aware too: each simulated game shifts E by the two teams' typical lineup gap
+`nhl simulate --method v2` is lineup-aware too: each simulated game shifts E by the two teams' typical lineup gap
 (last 10 games before the simulation date) and uses K 6 for the hot rating updates. Simulating the rest of 2025-26 and
 scoring it against what happened (Brier, lower is better):
 
-| from | playoffs: v1 | v2-dev no lineup | **lineup-aware** | division: v1 | no lineup | **lineup-aware** |
+| from | playoffs: v1 | v2 no lineup | **lineup-aware** | division: v1 | no lineup | **lineup-aware** |
 |---|---|---|---|---|---|---|
 | Nov 28 | 0.193 | 0.183 | **0.159** | 0.073 | 0.061 | **0.059** |
 | Jan 1 | 0.179 | 0.166 | **0.146** | 0.062 | 0.052 | **0.044** |
@@ -380,5 +394,5 @@ stints, refits the snapshots and rewrites `lineup_strength.csv` and `team_lineup
 current season's rows of `game_xg.csv`, so the xG blend keeps up without a full `nhl xg build` (this fast rebuild trains
 only on the last five seasons; against the full build it differs by 0.009 xG per team-game on average, r 0.9996, and the
 backtest is unchanged). Finished seasons are cached in `data/cache/xg/`; a normal run takes about 3 minutes, a first run
-about 40 minutes of downloads. The nightly workflow runs it, then `nhl run`/`nhl simulate --method v2-dev`, in a step that
-can fail or time out without blocking the v1 update.
+about 40 minutes of downloads. The nightly workflow runs it, then `nhl run`/`nhl simulate --method v2`, in a step that
+can fail or time out without blocking the v1 update (the site then shows the previous night's v2).

@@ -1,9 +1,9 @@
 {
-  "method": "v2-dev",
-  "method_description": "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
+  "method": "v2",
+  "method_description": "Site model: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
   "params": {
-    "name": "v2-dev",
-    "description": "Sandbox: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
+    "name": "v2",
+    "description": "Site model: v1 + flurry-adjusted xG blended into the result + lineup strength in E (from 2025-26)",
     "scale": 400,
     "k": 12,
     "home_ice": 30,
@@ -34,7 +34,7 @@
       "k": 6
     }
   },
-  "params_hash": "c286da1f4c7b",
+  "params_hash": "3cffb599af65",
   "first_season": 20052006,
   "current_season": 20262027,
   "current_season_label": "2026-27",
@@ -76,5 +76,5 @@
   },
   "score_from": 20062007,
   "games_sha256": "ce675c8d7ef5cb09",
-  "generated_at": "2026-11-28T21:58:19"
+  "generated_at": "2026-11-28T17:58:44"
 }

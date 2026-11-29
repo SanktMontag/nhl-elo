@@ -250,7 +250,7 @@ def test_simulation_uses_lineup():
     from nhl_elo.methods import get_method
     from nhl_elo.simulate import Rates, _play
 
-    m = get_method("v2-dev")
+    m = get_method("v2")
     rates = Rates(p_extra=0.0, p_so=0.0, p_extra_po=0.0, margins=np.array([1]), margin_p=np.array([1.0]),
                   **{k: 0 for k in Rates.__dataclass_fields__ if k not in ("p_extra", "p_so", "p_extra_po", "margins", "margin_p")})
     R = np.full((20000, 2), 1500.0)

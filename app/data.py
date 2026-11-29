@@ -32,14 +32,21 @@ def available_methods() -> list[str]:
     return [DEFAULT_METHOD] + found
 
 
+# Labels for methods that aren't the site's model. Anything not listed is shown as experimental.
+OTHER_LABELS = {"v1": "v1 (previous model, results only)"}
+# Old method names that may still be in shared links.
+ALIASES = {"v2-dev": "v2"}
+
+
 def method_label(m: str) -> str:
-    return m if m == DEFAULT_METHOD else f"{m} (experimental)"
+    return m if m == DEFAULT_METHOD else OTHER_LABELS.get(m, f"{m} (experimental)")
 
 
 def method() -> str:
     """The method being shown: the sidebar choice, else ?model= in the URL, else the default."""
     options = available_methods()
     m = st.session_state.get("model") or st.query_params.get("model") or DEFAULT_METHOD
+    m = ALIASES.get(m, m)
     return m if m in options else DEFAULT_METHOD
 
 
@@ -49,8 +56,9 @@ def model_picker() -> str:
     if len(options) > 1:
         current = method()
         st.sidebar.selectbox("Model", options, index=options.index(current), format_func=method_label, key="model",
-                             help="v1 is the site's model. Experimental models are under development: their "
-                                  "ratings and odds can change as they're tuned.")
+                             help=f"{DEFAULT_METHOD} is the site's model: ELO plus expected goals (xG) and the "
+                                  "strength of each game's lineup. v1 is the original results-only ELO, kept "
+                                  "for comparison.")
     m = method()
     if m == DEFAULT_METHOD:
         st.query_params.pop("model", None)

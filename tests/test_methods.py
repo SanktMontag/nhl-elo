@@ -10,7 +10,7 @@ def v1():
     return get_method("v1")
 
 
-@pytest.fixture(params=["v1", "v2-dev"])
+@pytest.fixture(params=["v1", "v2"])
 def method(request):
     return get_method(request.param)
 
@@ -81,14 +81,14 @@ def test_deep_merge_dotted_and_nested():
     assert base["gd"]["cap"] == 3  # not mutated
 
 
-# --- v2-dev: xG blend ---
+# --- v2: xG blend ---
 
 def _xg(h, a, src="fxgf"):
     return {"xg": {f"home_{src}": h, f"away_{src}": a}}
 
 
 def test_xg_blend_moves_rating_toward_shots():
-    m = get_method("v2-dev")
+    m = get_method("v2")
     g = Game(3, 2)                                   # home lost
     no_xg = m.update(1500, 1500, g).home_delta
     dominated = m.update(1500, 1500, g, _xg(4.0, 1.5)).home_delta
@@ -100,22 +100,22 @@ def test_xg_blend_moves_rating_toward_shots():
 
 
 def test_xg_weight_zero_ignores_xg():
-    m = get_method("v2-dev", {"xg.weight": 0.0})
+    m = get_method("v2", {"xg.weight": 0.0})
     g = Game(1, 4)
     assert not m.uses_xg and m.result_weight == 1.0
     assert m.update(1500, 1500, g, _xg(0.5, 5.0)).home_delta == pytest.approx(m.update(1500, 1500, g).home_delta)
 
 
 def test_xg_result_forms():
-    from nhl_elo.methods.v2_dev import poisson_win
+    from nhl_elo.methods.v2 import poisson_win
 
-    share = get_method("v2-dev", {"xg.form": "share", "xg.exponent": 1.0})
+    share = get_method("v2", {"xg.form": "share", "xg.exponent": 1.0})
     assert share.xg_result(3.0, 1.0) == pytest.approx(0.75)
     assert share.xg_result(0.0, 0.0) is None
     assert poisson_win(2.5, 2.5) == pytest.approx(0.5)
     assert 0.5 < poisson_win(3.0, 2.0) < 1
     with pytest.raises(ValueError):
-        get_method("v2-dev", {"xg.form": "nope"})
+        get_method("v2", {"xg.form": "nope"})
 
 
 def test_load_game_xg(tmp_path):
@@ -128,10 +128,10 @@ def test_load_game_xg(tmp_path):
     assert load_game_xg(tmp_path / "missing.csv") == {}
 
 
-# --- v2-dev: lineup-aware expectation ---
+# --- v2: lineup-aware expectation ---
 
 def test_lineup_shifts_expectation_only_in_lineup_era():
-    m = get_method("v2-dev")
+    m = get_method("v2")
     g = Game(2, 3)
     ctx_on = {"xg": None, "lineup": 0.5, "season": m.lineup_from}
     ctx_off = {"xg": None, "lineup": 0.5, "season": m.lineup_from - 10001}
@@ -145,8 +145,13 @@ def test_lineup_shifts_expectation_only_in_lineup_era():
 
 
 def test_lineup_era_reset_and_k():
-    m = get_method("v2-dev", {"lineup.start_regression": 1.0, "season.offseason_regression": 0.0})
+    m = get_method("v2", {"lineup.start_regression": 1.0, "season.offseason_regression": 0.0})
     assert m.season_start(1600, m.lineup_from) == pytest.approx(m.mean)
     assert m.season_start(1600, m.lineup_from + 10001) == pytest.approx(1600)
-    off = get_method("v2-dev", {"lineup.weight": 0.0})
+    off = get_method("v2", {"lineup.weight": 0.0})
     assert not off.uses_lineup and off.season_start(1600, off.lineup_from) == off.season_start(1600)
+
+
+def test_old_v2_dev_name_still_works():
+    # v2 was developed as "v2-dev"; old links and scripts keep working.
+    assert get_method("v2-dev").name == "v2"

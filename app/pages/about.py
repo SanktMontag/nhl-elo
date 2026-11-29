@@ -7,12 +7,12 @@ from nhl_elo.methods import Game, get_method
 m = get_method(method())
 info = meta()
 K, SCALE, HFA = m.k, int(m.scale), int(m.home_ice)
+XG = getattr(m, "uses_xg", False)        # v2: xG blended into the update
+LINEUP = getattr(m, "uses_lineup", False)  # v2: lineup strength in the expectation
 
 st.title("What is ELO?")
 if method() != DEFAULT_METHOD:
-    st.info(f"You're viewing the experimental **{method()}** model. This page explains the basic ELO that both "
-            f"models share; {method()} also uses expected goals (xG) and the strength of each game's lineup. "
-            "The README describes it in full.")
+    st.info(f"You're viewing **{method()}**, not the site's model ({DEFAULT_METHOD}). The README describes both.")
 st.markdown(
     """
 ELO is a rating system originally developed to rank chess players. It's named for its creator, Arpad Elo,
@@ -42,22 +42,43 @@ st.markdown(
 $E$ is also the win chance shown on the Upcoming Games page. After the game:
 """
 )
-st.latex(r"R' = R + K \cdot G \cdot (S - E)")
+if XG:
+    st.latex(r"R' = R + K \cdot \left[(1 - w) \cdot G \cdot (S - E) + w \cdot (X - E)\right]")
+else:
+    st.latex(r"R' = R + K \cdot G \cdot (S - E)")
+if XG:
+    gd_text = (f"* **G** is the goal-difference multiplier, ln(goal difference + 1), shrunk a little when the "
+               "favourite wins big (a blowout by a strong team says less than one by an underdog). A shootout "
+               "counts as a one-goal game.\n"
+               f"* **X** is the **expected-goals result**: how the shots went, on the same 0–1 scale as S. With "
+               f"flurry-adjusted xG for and against, X = xGF^{m.xg_exponent:g} / (xGF^{m.xg_exponent:g} + "
+               f"xGA^{m.xg_exponent:g}). Shot quality is more stable than goals, so it says more about a team.\n"
+               f"* **w = {m.xg_weight:g}**: {m.xg_weight:.0%} of the update comes from xG and "
+               f"{1 - m.xg_weight:.0%} from the result. Games before 2009-10 have no xG and use the result only.")
+else:
+    gd_text = (f"* **G** is the goal-difference multiplier: 1× for one goal, {m.gd_two}× for two, {m.gd_three}× "
+               f"for three, then +{m.gd_step}× per extra goal (max {m.gd_cap}×). A shootout counts as a "
+               "one-goal game, because the NHL adds a goal for the shootout winner.")
+lineup_text = ""
+if LINEUP:
+    lineup_text = (f"\n\n**Lineups (from {season_label(m.lineup_from)}).** E also accounts for who is dressed: each "
+                   "team's lineup is rated from its players' adjusted ratings (5v5, power play, penalty kill, "
+                   "finishing and the starting goalie), and the gap in goals per game shifts E on the logit scale "
+                   f"(× {m.lineup_weight:g}). Because the lineup now carries the players' strength, K drops to "
+                   f"{m.lineup_k:g} from then on.")
 st.markdown(
     f"""
 * **S** is the result: **1** for a regulation win, **{m.ot_win}** for an overtime win, **{m.so_win}** for a
   shootout win. The loser gets 1 − S (so an overtime loss still earns {1 - m.ot_win:.2f}).
 * **K = {K:g}** is how fast ratings move. NHL rosters are stable and 82 games is a lot of evidence, so K is
   much smaller than for rec hockey.
-* **G** is the goal-difference multiplier: 1× for one goal, {m.gd_two}× for two, {m.gd_three}× for three,
-  then +{m.gd_step}× per extra goal (max {m.gd_cap}×). A shootout counts as a one-goal game, because
-  the NHL adds a goal for the shootout winner.
+{gd_text}
 
-The other team gets exactly the opposite change, so the league average never moves.
+The other team gets exactly the opposite change, so the league average never moves.{lineup_text}
 """
 )
 
-st.markdown("### Example")
+st.markdown("### Example" + (" (result only, before xG and lineups)" if XG else ""))
 reg = m.update(1450, 1550, Game(2, 4)).home_delta
 ot = m.update(1450, 1550, Game(2, 3, "OT")).home_delta
 upset = m.update(1450, 1550, Game(4, 1)).away_delta

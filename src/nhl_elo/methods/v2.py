@@ -1,6 +1,6 @@
-"""v2-dev: sandbox for method changes. Writes to output/v2-dev/, never touches v1.
+"""v2: the site's model since 2026-11-28 (developed as the sandbox "v2-dev"). Writes to output/v2/.
 
-Currently: v1 plus expected goals (xG). The rating update blends the game result with how the
+v1 plus expected goals (xG). The rating update blends the game result with how the
 shots went:
 
     Δhome = K × [ (1 − w) × G × (S − E)  +  w × (X − E) ]
@@ -37,8 +37,8 @@ def poisson_win(xh: float, xa: float, max_goals: int = 15) -> float:
     return float(np.tril(joint, -1).sum() + 0.5 * np.trace(joint))
 
 
-class V2Dev(V1):
-    name = "v2-dev"
+class V2(V1):
+    name = "v2"
 
     def __init__(self, cfg: dict):
         super().__init__(cfg)

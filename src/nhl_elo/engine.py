@@ -242,7 +242,7 @@ def run(method_name: str = "v1", write: bool = True) -> RunResult:
     seasons = sorted(games["season"].unique())
     current = int(seasons[-1])
 
-    out = OUTPUT_DIR / method_name
+    out = OUTPUT_DIR / method.name
     tables: dict[int, dict[str, pd.DataFrame]] = {}
     history, accuracy = [], []
     for season in seasons:
