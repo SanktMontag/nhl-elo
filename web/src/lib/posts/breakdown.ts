@@ -75,7 +75,14 @@ export function breakdownCard(b: Breakdown): Post {
   const H = Math.max(1080, top + (skaters.length + b.goalies.length) * rowH + 3 * 44 + 150);
   const ext = Math.max(0.8, ...skaters.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
   const gExt = Math.max(2, ...b.goalies.flatMap((g) => [Math.abs(g.gsax), g.band])) * 1.08;
-  const nameX = pad, toiX = 330, bx = 360, bw = 470, cx = bx + bw / 2, valX = 900, callX = W - pad;
+  const nameX = pad, tagX = 236, toiX = 352, bx = 374, bw = 446, cx = bx + bw / 2, valX = 900, callX = W - pad;
+  const hue = (call: string) => (call === "above" ? C.blue : call === "below" ? C.red : null);
+  /** A small filled tag (text too, so the call never rests on colour alone). */
+  const tag = (x: number, cy: number, call: "above" | "below") => {
+    const fill = hue(call)!, label = call === "above" ? "ABOVE" : "BELOW";
+    return `<rect x="${x}" y="${cy - 10}" width="58" height="20" rx="10" fill="${fill}"/>`
+      + text(x + 29, cy + 4, label, { size: 11, weight: 700, fill: C.white, anchor: "middle" });
+  };
   const X = (v: number, e = ext) => cx + (v / e) * (bw / 2);
   const result = `${b.team} ${b.gf > b.ga ? "beat" : "lost to"} ${b.opp} ${b.gf}–${b.ga}${b.extra ? ` (${b.extra})` : ""}`;
   const outside = skaters.filter((l) => l.call === "above" || l.call === "below");
@@ -84,7 +91,7 @@ export function breakdownCard(b: Breakdown): Post {
   let body = header(W, pad, `${b.team} ${b.home ? "vs" : "at"} ${b.opp} · ${day(b.date)}`)
     + text(pad, 140, `${result}: whose night was real?`, { size: 40, family: HEAD, weight: 700, max: W - 2 * pad })
     + text(pad, 176, `${outside.length} of ${rated.length} skaters were outside their usual range at 5-on-5. The rest was ordinary noise.`, { size: 19, fill: C.text2, max: W - 2 * pad })
-    + text(pad, 206, `Bar: 5v5 on-ice expected goals for minus against. Grey band: his usual range at this ice time (${b.level}%). Tick: his typical night.`, { size: 15, fill: C.grey, max: W - 2 * pad })
+    + text(pad, 206, `Bar: 5v5 on-ice xG for minus against. Grey band: his usual range at this ice time (${b.level}%). Tick: his typical night. Blue / red: above / below it.`, { size: 15, fill: C.grey, max: W - 2 * pad })
     + text(toiX, top - 12, "5v5 TOI", { size: 13, fill: C.grey, anchor: "end" })
     + text(cx, top - 12, "0", { size: 13, fill: C.grey, anchor: "middle" })
     + text(valX, top - 12, "xG ±", { size: 13, fill: C.grey, anchor: "end" })
@@ -93,16 +100,16 @@ export function breakdownCard(b: Breakdown): Post {
   const rowLine = (l: SkaterLine) => {
     const cy = y + rowH / 2;
     const strong = l.call === "above" || l.call === "below";
-    let s = text(nameX, cy + 6, short(l.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: toiX - nameX - 60 })
+    const col = hue(l.call);
+    let s = text(nameX, cy + 6, short(l.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+      + (strong ? tag(tagX, cy, l.call as "above" | "below") : l.call === "few games" ? text(tagX, cy + 5, "few games", { size: 12, fill: C.grey }) : "")
       + text(toiX, cy + 6, mmss(l.toi5), { size: 15, fill: C.grey, anchor: "end" });
     if (l.lo != null) s += `<rect x="${X(l.lo)}" y="${cy - 11}" width="${Math.max(2, X(l.hi!) - X(l.lo))}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`;
     const x0 = X(0), x1 = X(l.net);
-    s += `<rect x="${Math.min(x0, x1)}" y="${cy - 6}" width="${Math.max(2, Math.abs(x1 - x0))}" height="12" rx="3" fill="${strong ? C.ink : C.greyMark}"/>`;
+    s += `<rect x="${Math.min(x0, x1)}" y="${cy - 6}" width="${Math.max(2, Math.abs(x1 - x0))}" height="12" rx="3" fill="${col ?? C.greyMark}"/>`;
     if (l.typical != null) s += `<line x1="${X(l.typical)}" x2="${X(l.typical)}" y1="${cy - 12}" y2="${cy + 12}" stroke="${C.ink}" stroke-width="2"/>`;
-    s += text(valX, cy + 6, signed(l.net, 2), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, anchor: "end" })
+    s += text(valX, cy + 6, signed(l.net, 2), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
       + text(callX, cy + 6, `${l.g} / ${l.ixg.toFixed(2)}`, { size: 15, fill: l.g > 0 ? C.ink : C.grey, weight: l.g > 0 ? 600 : 400, anchor: "end" });
-    if (strong) s += text(valX - 70, cy + 6, l.call === "above" ? "above usual" : "below usual", { size: 13, weight: 600, fill: C.ink, anchor: "end" });
-    else if (l.call === "few games") s += text(valX - 70, cy + 6, "few games", { size: 12, fill: C.grey, anchor: "end" });
     y += rowH;
     return s;
   };
@@ -120,19 +127,19 @@ export function breakdownCard(b: Breakdown): Post {
     const gx = (v: number) => X(v, gExt);
     body += `<line x1="${cx}" x2="${cx}" y1="${y}" y2="${y + b.goalies.length * rowH}" stroke="${C.mid}"/>`;
     for (const g of b.goalies) {
-      const cy = y + rowH / 2, strong = g.call !== "usual";
-      body += text(nameX, cy + 6, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2 })
+      const cy = y + rowH / 2, strong = g.call !== "usual", col = hue(g.call);
+      body += text(nameX, cy + 6, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+        + (strong ? tag(tagX, cy, g.call as "above" | "below") : "")
         + text(toiX, cy + 6, `${g.ga} GA`, { size: 15, fill: C.grey, anchor: "end" })
         + `<rect x="${gx(-g.band)}" y="${cy - 11}" width="${gx(g.band) - gx(-g.band)}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`
-        + `<rect x="${Math.min(gx(0), gx(g.gsax))}" y="${cy - 6}" width="${Math.max(2, Math.abs(gx(g.gsax) - gx(0)))}" height="12" rx="3" fill="${strong ? C.ink : C.greyMark}"/>`
+        + `<rect x="${Math.min(gx(0), gx(g.gsax))}" y="${cy - 6}" width="${Math.max(2, Math.abs(gx(g.gsax) - gx(0)))}" height="12" rx="3" fill="${col ?? C.greyMark}"/>`
         + (g.expected != null ? `<line x1="${gx(g.expected)}" x2="${gx(g.expected)}" y1="${cy - 12}" y2="${cy + 12}" stroke="${C.ink}" stroke-width="2"/>` : "")
-        + text(valX, cy + 6, signed(g.gsax, 1), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, anchor: "end" })
+        + text(valX, cy + 6, signed(g.gsax, 1), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
         + text(callX, cy + 6, `on ${g.xga.toFixed(1)} xGA`, { size: 15, fill: C.grey, anchor: "end" });
-      if (strong) body += text(valX - 70, cy + 6, g.call === "above" ? "beyond luck" : "below luck", { size: 13, weight: 600, fill: C.ink, anchor: "end" });
       y += rowH;
     }
   }
-  body += footer(W, H, pad, "Single games aren't coloured; bold = outside his usual range. Raw on-ice numbers include linemates and opponents. Not affiliated with the NHL.");
+  body += footer(W, H, pad, "Coloured only outside his usual range; grey = within it (one game is mostly noise). Raw on-ice numbers include linemates and opponents. Not affiliated with the NHL.");
 
   const best = [...skaters].filter((l) => l.call === "above").sort((a, c) => c.net - a.net);
   const worst = [...skaters].filter((l) => l.call === "below").sort((a, c) => a.net - c.net);
