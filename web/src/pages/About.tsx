@@ -38,8 +38,13 @@ export default function About() {
       <Text>
         Raw results (G − ixG, GSAx) have no model behind them, so their margin is how far luck alone moves them:
         goals scored or allowed vary around the expected number by about its square root. A goalie with 100 xGA faced
-        is grey unless his GSAx is beyond about ±16. Rel xGF% isn't coloured at all, because it isn't adjusted for
-        linemates or opponents.
+        is grey unless his GSAx is beyond about ±16.
+      </Text>
+      <Text>
+        On-ice rates (5v5 xGF/60, xGA/60, xGF%, Rel xGF%) describe what happened with a player on the ice, so they
+        carry his linemates, usage and opponents along with him: they're results, not his own talent (that's what the
+        ratings are for). Their margin comes from how much his numbers swing from game to game, which captures those
+        swings as well as plain shot luck. With fewer than 10 games that have an NHL shift chart, they stay grey.
       </Text>
       <Text>
         90% is the default because it's a common standard and keeps false alarms rare: a truly average player shows
