@@ -152,7 +152,8 @@ def onice_se(pg: pd.DataFrame, min_games: int = MIN_GAMES_FOR_SE) -> pd.DataFram
 def game_log(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> pd.DataFrame:
     """One row per player per game he played (TOI > 0), latest name/position, for the per-team game files."""
     g = pg.loc[pg["toi"] > 0].copy()
-    g = g.rename(columns={"team_abbrev": "team", "opp_abbrev": "opp"})
+    # game_players rows carry the numeric team id as "team": drop it so the tricode can take the name
+    g = g.drop(columns=["team", "opp"], errors="ignore").rename(columns={"team_abbrev": "team", "opp_abbrev": "opp"})
     if "opp" not in g:
         g["opp"] = ""
     last = g.sort_values(["date", "game_id"]).groupby("player_id")[["name", "pos"]].last()

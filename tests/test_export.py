@@ -111,7 +111,9 @@ def test_onice_se_matches_ratio_estimator_and_shrinks_with_games():
 
 
 def test_game_log_rows_and_columns():
-    g = E.game_log(_game_rows(), pd.DataFrame({"player_id": [1], "name": ["Alpha One"]}))
+    rows = _game_rows()
+    rows["team"] = 10                                        # game_players rows also carry the numeric team id
+    g = E.game_log(rows, pd.DataFrame({"player_id": [1], "name": ["Alpha One"]}))
     assert list(g.columns) == E.GAME_COLS
     assert set(g["player_id"]) == {1, 9}                      # player 5 didn't play
     p = g[g["player_id"] == 1]
