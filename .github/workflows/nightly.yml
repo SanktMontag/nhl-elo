@@ -12,9 +12,13 @@ on:
   workflow_dispatch:      # "Run workflow" button on the Actions tab
     inputs:
       backfill_odds:
-        description: "Also rebuild the v2 season odds at weekly dates since opening night (odds-over-time chart)"
+        description: "Also rebuild the v2 season odds since opening night (odds-over-time chart); spacing below"
         type: boolean
         default: false
+      backfill_every:
+        description: "With the rebuild: days between snapshots (7 = weekly, 1 = after every night with games)"
+        type: number
+        default: 7
 
 permissions:
   contents: write
@@ -73,7 +77,7 @@ jobs:
           pip install -e .[xg]
           nhl xg lineups
           nhl run --method v2 --top 5
-          nhl simulate --method v2 --top 5 ${{ inputs.backfill_odds && '--backfill' || '' }}
+          nhl simulate --method v2 --top 5 ${{ inputs.backfill_odds && format('--backfill --every {0}', inputs.backfill_every || 7) || '' }}
 
       # Player tables and ratings for the new website (output/players/), from what the v2 step just cached.
       # The first run downloads ~3,000 box scores; after that only the new night's games. A failure here keeps

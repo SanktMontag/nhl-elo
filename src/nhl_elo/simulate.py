@@ -463,10 +463,16 @@ def append_history(res: SimResult, path: Path) -> None:
 
 
 def backfill_dates(sim: Simulator, every_days: int = 7) -> list[str]:
-    """Weekly 'as of' dates through the current season so far (each simulated from earlier games only)."""
+    """'As of' dates through the current season so far (each simulated from earlier games only).
+
+    every_days=7: weekly. every_days=1: the morning after each night with games, so the history gets one snapshot per
+    game night (the last night is left to the normal run that follows)."""
     sg = sim.games.loc[(sim.games["season"] == sim.current) & (sim.games["state"] == "final")]
     if sg.empty:
         return []
+    if every_days == 1:
+        nights = sorted({d.date() for d in sg["date"]})
+        return [(n + timedelta(days=1)).isoformat() for n in nights[:-1]]
     first, last = sg["date"].min().date(), sg["date"].max().date()
     out, d = [], first + timedelta(days=every_days)
     while d <= last:
