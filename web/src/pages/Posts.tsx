@@ -89,9 +89,9 @@ function PostMaker() {
     if (!base.data || !rows.data || gid == null) return null;
     const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history });
     if (!d) return null;
-    if (kind === "game") return teamGameCard(d, getLevel());
-    return breakdownCard(breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
-      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() }));
+    const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
+      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
+    return kind === "game" ? teamGameCard(d, getLevel(), b) : breakdownCard(b);
   }, [base.data, rows.data, gid, code, kind]);
 
   const [png, setPng] = useState<string | null>(null);
