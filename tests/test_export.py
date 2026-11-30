@@ -138,3 +138,33 @@ def test_team_xg_maps_tricodes_and_uses_flurry_xg():
     assert list(d.columns) == E.TEAM_XG_COLS and len(d) == 2
     a = d[d["team"] == "AAA"].iloc[0]
     assert a["opp"] == "BBB" and a["home"] == 1 and a["xgf"] == 2.4 and a["xga_5v5"] == 1.2
+
+
+def _shots():
+    return pd.DataFrame({
+        "game_id": [5, 5, 5, 6], "season": [20262027] * 4, "game_type": [2] * 4, "period": [1, 1, 2, 1],
+        "t": [30, 95, 1300, 10], "team": [1, 2, 1, 2], "shooter": [11, 21, 12, 22], "goalie": [29, 19, 29, np.nan],
+        "event": ["shot-on-goal", "goal", "blocked-shot", "missed-shot"], "shot_type": ["wrist", "snap", "slap", "wrist"],
+        "x": [70.4, 80.6, 50.0, 60.2], "y": [-5.4, 2.2, 10.0, 0.0], "state": ["EV", "PP", "EV", "EN"],
+        "xg": [0.051234, 0.2, 0.01, 0.03], "xg_flurry": [0.05, 0.2, 0.01, 0.03]})
+
+
+def test_game_shots_compact_and_unblocked_only():
+    out = E.game_shots(_shots(), {1: "AAA", 2: "BBB"})
+    assert set(out) == {5, 6}
+    g = out[5]
+    assert list(g.columns) == E.SHOT_COLS and len(g) == 2            # the blocked shot is dropped
+    assert list(g["result"]) == ["S", "G"] and list(g["team"]) == ["AAA", "BBB"]
+    assert g["x"].iloc[0] == 70 and g["xg"].iloc[0] == 0.0512
+    assert pd.isna(out[6]["goalie"].iloc[0])                            # empty net: no goalie
+
+
+def test_write_game_shots_only_rewrites_changed_games(tmp_path, monkeypatch):
+    s = _shots()
+    s.to_parquet(tmp_path / "shots_xg_20262027.parquet")
+    monkeypatch.setattr(E, "XG_CACHE", tmp_path)
+    monkeypatch.setattr(E, "GAMES_OUT", tmp_path / "games")
+    assert E.write_game_shots(20262027, log=lambda *_: None) == 2
+    assert E.write_game_shots(20262027, log=lambda *_: None) == 0       # nothing changed
+    text = (tmp_path / "games" / "20262027" / "5.csv").read_text()
+    assert text.splitlines()[0] == ",".join(E.SHOT_COLS)

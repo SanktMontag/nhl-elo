@@ -21,6 +21,9 @@ games it hasn't seen.
     linemates_<season>.csv  each skater's top 3 5v5 linemates per team: minutes and on-ice xG together and apart
     team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
                             situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
+    ../games/<season>/<game_id>.csv  every unblocked shot of each final regular-season game this season: period,
+                            time, team, shooter, goalie, result, shot type, location (shooting team attacks +x),
+                            strength, xG and flurry-adjusted xG (for the game pages: xG flow and shot map)
     meta.json               as-of date, last game, seasons, row counts
 
 Sign convention: higher is better (ev_def / pk = fewer xG allowed per 60; fin > 1 = scores more than the shots' xG;
@@ -220,6 +223,50 @@ def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFram
     return out[TEAM_XG_COLS].sort_values(["game_id", "team"]).reset_index(drop=True)
 
 
+# ---------------------------------------------------------------- game shots
+
+GAMES_OUT = OUTPUT_DIR / "games"
+SHOT_COLS = ["period", "t", "team", "shooter", "goalie", "result", "shot_type", "x", "y", "state", "xg", "xg_flurry"]
+RESULT = {"goal": "G", "shot-on-goal": "S", "missed-shot": "M"}
+
+
+def game_shots(shots: pd.DataFrame, code: dict[int, str]) -> dict[int, pd.DataFrame]:
+    """Per game: its unblocked shots in time order, compact (team as tricode, result G/S/M, coordinates rounded)."""
+    s = shots.loc[shots["event"].isin(list(RESULT))].copy()
+    s["team"] = s["team"].map(code)
+    s["result"] = s["event"].map(RESULT)
+    s["x"], s["y"] = s["x"].round(0), s["y"].round(0)
+    s["xg"], s["xg_flurry"] = s["xg"].round(4), s["xg_flurry"].round(4)
+    out = {}
+    for gid, g in s.sort_values(["game_id", "t", "period"], kind="stable").groupby("game_id"):
+        g = g.reindex(columns=SHOT_COLS)
+        g["shooter"] = g["shooter"].astype("Int64")
+        g["goalie"] = g["goalie"].astype("Int64")
+        out[int(gid)] = g.reset_index(drop=True)
+    return out
+
+
+def write_game_shots(current: int, log=print) -> int:
+    """Writes output/games/<season>/<game_id>.csv for every regular-season game with scored shots; only new or
+    changed games are rewritten (the files are committed, so unchanged games must stay byte-identical)."""
+    from ..config import DATA_DIR
+
+    shots = pd.read_parquet(XG_CACHE / f"shots_xg_{current}.parquet")
+    shots = shots.loc[(shots["season"] == current) & (shots["game_type"] == 2)]
+    t = pd.read_csv(DATA_DIR / "teams.csv")
+    d = GAMES_OUT / str(current)
+    d.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for gid, g in game_shots(shots, dict(zip(t["team_id"], t["tricode"]))).items():
+        path = d / f"{gid}.csv"
+        text = g.to_csv(index=False)
+        if not path.exists() or path.read_text() != text:
+            path.write_text(text)
+            n += 1
+    log(f"game shots: {n} game files written or updated in {d}")
+    return n
+
+
 # ---------------------------------------------------------------- deployment context
 
 def player_context_tables(state: dict, current: int) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -380,6 +427,10 @@ def export_players(workers: int = 3, log=print) -> dict:
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
     write_csv(_round(team_xg(current), 3), OUT / f"team_xg_{current}.csv")
+    try:     # optional, like the context tables below
+        write_game_shots(current, log)
+    except Exception as e:  # noqa: BLE001
+        log(f"warning: skipped the game shot files ({type(e).__name__}: {e})")
     try:     # optional: a failure here must not stop the rest of the player export
         ctx, lm = player_context_tables(state, current)
         write_csv(_round(ctx, 4), OUT / f"context_{current}.csv")
