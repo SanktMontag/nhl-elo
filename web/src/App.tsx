@@ -92,6 +92,7 @@ export default function App() {
         ))}
         <Text size="xs" c="dimmed" px="sm" mt="auto" pb="xs">
           Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/model" size="xs">Details</Anchor>
+          <br />Not affiliated with or endorsed by the NHL or its teams.
         </Text>
       </AppShell.Navbar>
 
