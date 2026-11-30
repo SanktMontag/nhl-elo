@@ -36,6 +36,19 @@ const NAV = [
   { to: "/model", label: "The model & credits", icon: IconBook },
 ];
 
+/** The neutral-zone mark: two blue lines, the grey zone between them, the red centre line. */
+function Mark() {
+  return (
+    <svg className="mark" width="32" height="20" viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="61" height="37" rx="9" fill="#262a2f" stroke="#e8ecef" strokeWidth="3" />
+      <rect x="19" y="3" width="26" height="34" fill="#4a5159" />
+      <rect x="14" y="3" width="5" height="34" fill="#5b8def" />
+      <rect x="45" y="3" width="5" height="34" fill="#5b8def" />
+      <rect x="31" y="3" width="2" height="34" fill="#e5484d" />
+    </svg>
+  );
+}
+
 function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
   const scheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
@@ -65,10 +78,8 @@ export default function App() {
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#f2f5f9" aria-label="Menu" />
             <Link to="/" className="wordmark">
-              <span className="lines" aria-hidden>
-                <span style={{ background: "#4e85e8" }} /><span style={{ background: "#e0454b" }} /><span style={{ background: "#4e85e8" }} />
-              </span>
-              NHL ELO + xG
+              <Mark />
+              <span>Grey <span className="area">Area</span></span>
             </Link>
           </Group>
           <Group gap="md" wrap="nowrap">
