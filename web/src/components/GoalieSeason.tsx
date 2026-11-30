@@ -9,6 +9,7 @@ import { useGames } from "./GameStats";
 import { StatTile } from "./StatTile";
 import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
+import { Th } from "./HeadTip";
 
 const signed = (v: number, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
@@ -114,7 +115,7 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
             <div>
               <Title order={2} mb={6}>This season, by team</Title>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
-                <Table.Thead><Table.Tr><Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th></Table.Tr></Table.Thead>
+                <Table.Thead><Table.Tr><Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {byTeam.map((b) => (
                     <Table.Tr key={b.t}>
@@ -138,8 +139,8 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
             <Table.ScrollContainer minWidth={480}>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
                 <Table.Thead><Table.Tr>
-                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Table.Th ta="right">TOI</Table.Th><Table.Th ta="right">Shots</Table.Th>
-                  <Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th>
+                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th><Th ta="right">Shots</Th>
+                  <Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th>
                 </Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {[...mine].reverse().slice(0, 10).map((g) => (

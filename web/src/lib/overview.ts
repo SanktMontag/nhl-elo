@@ -1,0 +1,165 @@
+// The Overview page's headlines: last night's games, tonight's slate, records that disagree with the underlying
+// play ("Real or grey?"), playoff-odds movers and the bubble. Plain TypeScript, no React, so the nightly social
+// posts can be written from the same numbers the site shows.
+
+import { z } from "./confidence.ts";
+import { shareVerdict, xgShare, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame, type XgShare } from "./teams.ts";
+
+/** elo_games.csv: one row per game, both teams. Outcome is REG, OT or SO. */
+export interface EloGame {
+  game_id: number; Date: string; "Game Type": string; Away: string; Home: string;
+  "Away Score": number; "Home Score": number; Outcome: string; "Home Win %": number;
+}
+
+/** elo_simulation_history.csv: a season simulation snapshot per team per date. Odds are 0–1. */
+export interface SimSnapshot { Abbrev: string; Team: string; Conference: string; ELO: number; "Proj PTS": number; Playoffs: number; Date: string }
+
+// ---------------------------------------------------------------- last night
+
+/** One game's xG gap at which the winner "earned it" or "stole one"; in between it was a coin flip. */
+export const DESERVED_GAP = 0.75;
+
+export type GameVerdict = "earned" | "stole" | "coin flip";
+export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Earned it", stole: "Stole one", "coin flip": "Coin flip" };
+
+export interface NightGame {
+  id: number; date: string; away: string; home: string; awayName: string; homeName: string;
+  awayGoals: number; homeGoals: number; extra: "" | "OT" | "SO";
+  awayXg: number | null; homeXg: number | null;
+  winner: string; loser: string;
+  /** The winner's chance before the game (0–1). */
+  winnerChance: number;
+  verdict: GameVerdict | null;
+}
+
+/**
+ * The games on the latest date played. A single game is never coloured (one game is mostly luck); the verdict
+ * compares the winner's all-situations xG with the loser's: ahead by DESERVED_GAP or more = earned it, behind by
+ * that much = stole one.
+ */
+export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, string>): { date: string | null; games: NightGame[] } {
+  const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);
+  if (!played.length) return { date: null, games: [] };
+  const date = played.reduce((d, g) => (g.Date > d ? g.Date : d), "");
+  const byGame = new Map<string, TeamXgGame>(xg.map((r) => [`${r.game_id}:${r.team}`, r]));
+  const out = played.filter((g) => g.Date === date).map((g): NightGame => {
+    const away = code.get(g.Away) ?? g.Away, home = code.get(g.Home) ?? g.Home;
+    const ax = byGame.get(`${g.game_id}:${away}`)?.xgf ?? null, hx = byGame.get(`${g.game_id}:${home}`)?.xgf ?? null;
+    const homeWon = g["Home Score"] > g["Away Score"];
+    const pHome = g["Home Win %"] / 100;
+    let verdict: GameVerdict | null = null;
+    if (ax != null && hx != null) {
+      const edge = homeWon ? hx - ax : ax - hx;
+      verdict = edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip";
+    }
+    const extra = g.Outcome === "OT" ? "OT" : g.Outcome === "SO" ? "SO" : "";
+    return {
+      id: g.game_id, date, away, home, awayName: g.Away, homeName: g.Home,
+      awayGoals: g["Away Score"], homeGoals: g["Home Score"], extra, awayXg: ax, homeXg: hx,
+      winner: homeWon ? home : away, loser: homeWon ? away : home, winnerChance: homeWon ? pHome : 1 - pHome, verdict,
+    };
+  });
+  return { date, games: out.sort((a, b) => a.id - b.id) };
+}
+
+/** The next date with scheduled games, and those games. */
+export function nextSlate(preds: EloPrediction[], code: Map<string, string>) {
+  if (!preds.length) return { date: null as string | null, games: [] as { id: number; away: string; home: string; awayChance: number; homeChance: number }[] };
+  const date = preds.reduce((d, p) => (d === "" || p.Date < d ? p.Date : d), "");
+  return {
+    date,
+    games: preds.filter((p) => p.Date === date).map((p) => ({
+      id: p.game_id, away: code.get(p.Away) ?? p.Away, home: code.get(p.Home) ?? p.Home,
+      awayChance: p["Away Win %"] / 100, homeChance: p["Home Win %"] / 100,
+    })),
+  };
+}
+
+// ---------------------------------------------------------------- real or grey
+
+export interface RecordVsPlay {
+  code: string; name: string; gp: number; record: string; pts: number;
+  /** Points percentage, and its rank in the league (1 = best). */
+  ptsPct: number; ptsRank: number;
+  xg: XgShare;
+  /** Range of the 5v5 xG share at the reader's confidence level (null under 10 games). */
+  lo: number | null; hi: number | null;
+  verdict: "good" | "bad" | "even";
+  /** Record above the league's average points percentage? */
+  recordAbove: boolean;
+}
+
+export interface RealOrGrey {
+  teams: RecordVsPlay[];
+  leaguePtsPct: number;
+  /** Underlying play better than the record says (xG share over 50%, points % below average), strongest first. */
+  better: RecordVsPlay[];
+  /** Record better than the underlying play (points % above average, xG share under 50%), strongest first. */
+  flattered: RecordVsPlay[];
+  /** Teams whose 5v5 xG share can't yet be told apart from 50%. */
+  grey: number;
+}
+
+/**
+ * Record vs underlying play. The record is points percentage against the league average (above or below); the play
+ * is the 5v5 xG share with its game-to-game range. A team is listed when the two point opposite ways; its colour
+ * (and "clearly") comes only from the xG share's range at the reader's confidence level.
+ */
+export function realOrGrey(teams: EloTeam[], xg: TeamXgGame[]): RealOrGrey {
+  const byTeam = new Map<string, TeamXgGame[]>();
+  for (const r of xg) (byTeam.get(r.team) ?? byTeam.set(r.team, []).get(r.team)!).push(r);
+  const totPts = teams.reduce((s, t) => s + t.PTS, 0), totGp = teams.reduce((s, t) => s + t.GP, 0);
+  const lg = totGp ? totPts / (2 * totGp) : 0.5;
+  const rows = teams.filter((t) => t.GP > 0).map((t) => {
+    const x = xgShare(byTeam.get(t.Abbrev) ?? []);
+    const m = x.se != null ? z() * x.se : null;
+    return {
+      code: t.Abbrev, name: t.Team, gp: t.GP, record: `${t.W}–${t.L}–${t.OTL}`, pts: t.PTS,
+      ptsPct: t.PTS / (2 * t.GP), ptsRank: 0, xg: x,
+      lo: x.share != null && m != null ? x.share - m : null, hi: x.share != null && m != null ? x.share + m : null,
+      verdict: shareVerdict(x), recordAbove: t.PTS / (2 * t.GP) > lg,
+    };
+  });
+  [...rows].sort((a, b) => b.ptsPct - a.ptsPct).forEach((r, i) => { r.ptsRank = i + 1; });
+  const strength = (r: RecordVsPlay) => (r.xg.share == null ? 0 : (r.xg.share - 0.5) / (r.xg.se ?? Infinity));
+  const better = rows.filter((r) => !r.recordAbove && (r.xg.share ?? 0.5) > 0.5).sort((a, b) => strength(b) - strength(a));
+  const flattered = rows.filter((r) => r.recordAbove && (r.xg.share ?? 0.5) < 0.5).sort((a, b) => strength(a) - strength(b));
+  return { teams: rows, leaguePtsPct: lg, better, flattered, grey: rows.filter((r) => r.verdict === "even").length };
+}
+
+// ---------------------------------------------------------------- the race
+
+export interface Mover { code: string; name: string; before: number; after: number; change: number; eloChange: number }
+
+/**
+ * Change in playoff odds between the latest simulation snapshot and the one closest to a week earlier
+ * (the earlier one when two are equally close).
+ */
+export function movers(history: SimSnapshot[], days = 7, n = 3): { since: string | null; asOf: string | null; up: Mover[]; down: Mover[] } {
+  const dates = [...new Set(history.map((h) => h.Date))].sort();
+  if (dates.length < 2) return { since: null, asOf: dates[0] ?? null, up: [], down: [] };
+  const asOf = dates[dates.length - 1];
+  const target = new Date(`${asOf}T12:00:00Z`).getTime() - days * 86400e3;
+  const dist = (d: string) => Math.abs(new Date(`${d}T12:00:00Z`).getTime() - target);
+  const since = dates.slice(0, -1).reduce((best, d) => (dist(d) < dist(best) ? d : best));
+  const then = new Map(history.filter((h) => h.Date === since).map((h) => [h.Abbrev, h]));
+  const all = history.filter((h) => h.Date === asOf && then.has(h.Abbrev)).map((h): Mover => {
+    const b = then.get(h.Abbrev)!;
+    return { code: h.Abbrev, name: h.Team, before: b.Playoffs, after: h.Playoffs, change: h.Playoffs - b.Playoffs, eloChange: h.ELO - b.ELO };
+  });
+  return {
+    since, asOf,
+    up: all.filter((m) => m.change > 0).sort((a, b) => b.change - a.change).slice(0, n),
+    down: all.filter((m) => m.change < 0).sort((a, b) => a.change - b.change).slice(0, n),
+  };
+}
+
+/** Teams with a playoff chance between lo and hi, by conference, likeliest first. */
+export function bubble(sim: (SimTeam & { Conference?: string })[], lo = 0.25, hi = 0.75) {
+  const out = new Map<string, SimTeam[]>();
+  for (const t of sim.filter((s) => s.Playoffs >= lo && s.Playoffs <= hi).sort((a, b) => b.Playoffs - a.Playoffs)) {
+    const c = t.Conference ?? "";
+    (out.get(c) ?? out.set(c, []).get(c)!).push(t);
+  }
+  return out;
+}

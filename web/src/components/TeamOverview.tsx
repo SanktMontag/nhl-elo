@@ -10,6 +10,7 @@ import {
 import { EloChart } from "./EloChart";
 import { StatTile } from "./StatTile";
 import { LoadError, Loading } from "./States";
+import { Th } from "./HeadTip";
 
 const signed = (v: number, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const odds = (p: number | undefined) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
@@ -83,7 +84,7 @@ export function TeamOverview({ code, season }: { code: string; season: number })
           <Title order={2} mb={6}>Next games</Title>
           {next.length ? (
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
-              <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Opponent</Table.Th><Table.Th ta="right">Win chance</Table.Th></Table.Tr></Table.Thead>
+              <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Opponent</Table.Th><Th ta="right">Win chance</Th></Table.Tr></Table.Thead>
               <Table.Tbody>
                 {next.map((p) => {
                   const home = p.Home === t.Team;
@@ -107,8 +108,8 @@ export function TeamOverview({ code, season }: { code: string; season: number })
           <Table.ScrollContainer minWidth={420}>
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Table.Th>Result</Table.Th><Table.Th ta="right">xG</Table.Th>
-                <Table.Th ta="right">Chance</Table.Th><Table.Th ta="right">ELO</Table.Th>
+                <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Table.Th>Result</Table.Th><Th ta="right">xG</Th>
+                <Th ta="right">Chance</Th><Th ta="right">ELO</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {recent.map((g) => {

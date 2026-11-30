@@ -6,7 +6,9 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate } from "../format";
-import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
+import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { withTips } from "../components/HeadTip";
+import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
@@ -132,6 +134,13 @@ export default function Skaters() {
 
   const groupWord = pos === "D" ? "defencemen" : pos === "F" ? "forwards" : "his position group (forwards or defencemen)";
 
+  const guide: Term[] = [
+        { term: "GP", def: "Games played." },
+        ...metrics.map((m) => ({ term: m.label, def: m.def })),
+        { term: "Percentile", def: `Turn on "Percentiles" to see where each value ranks among skaters of the same position group (forwards or defencemen) over the minimum ice time, 0 to 100, higher = better (for xGA/60, lower against counts as better). Raw percentiles say nothing about luck: a 95th-percentile G − ixG can still be grey.` },
+        { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far." },
+        { term: "CSV", def: "Downloads every skater matching the filters (not just this page) with this view's columns at full precision, plus percentiles and, for coloured columns, whether the value is clearly better, clearly worse or within the margin." },
+      ];
   return (
     <Stack gap="md">
       <div>
@@ -183,7 +192,7 @@ export default function Skaters() {
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn
           verticalSpacing={6} fz="sm" minHeight={200}
           idAccessor="player_id" fetching={!rows.data}
-          records={shown} columns={columns}
+          records={shown} columns={withTips(columns, tipsFrom(guide))}
           sortStatus={sort} onSortStatusChange={(s) => onSort(String(s.columnAccessor), s.direction)}
           totalRecords={filtered.length} recordsPerPage={PAGE} page={page}
           onPageChange={(p) => set({ page: p === 1 ? null : String(p) })}
@@ -228,13 +237,7 @@ export default function Skaters() {
       )}
 
       <ColourKey raw={view !== "ratings"} />
-      <ColumnGuide terms={[
-        { term: "GP", def: "Games played." },
-        ...metrics.map((m) => ({ term: m.label, def: m.def })),
-        { term: "Percentile", def: `Turn on "Percentiles" to see where each value ranks among skaters of the same position group (forwards or defencemen) over the minimum ice time, 0 to 100, higher = better (for xGA/60, lower against counts as better). Raw percentiles say nothing about luck: a 95th-percentile G − ixG can still be grey.` },
-        { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far." },
-        { term: "CSV", def: "Downloads every skater matching the filters (not just this page) with this view's columns at full precision, plus percentiles and, for coloured columns, whether the value is clearly better, clearly worse or within the margin." },
-      ]} />
+      <ColumnGuide terms={guide} />
     </Stack>
   );
 }

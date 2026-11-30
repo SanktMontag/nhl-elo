@@ -4,6 +4,7 @@ import { loadCsv, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
+import { Th } from "../components/HeadTip";
 
 /** elo_games.csv: one row per game played this season. */
 export interface EloGame {
@@ -91,7 +92,7 @@ export default function Games() {
               <Table striped fz="sm" verticalSpacing={5} withTableBorder>
                 <Table.Thead><Table.Tr>
                   <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th><Table.Th />
-                  <Table.Th ta="right">Winner's chance</Table.Th><Table.Th ta="right">ELO swing</Table.Th>
+                  <Table.Th ta="right">Winner's chance</Table.Th><Th ta="right">ELO swing</Th>
                 </Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {rows.map(({ g, homeWon, chance, upset, swing }) => (
@@ -126,7 +127,7 @@ export default function Games() {
           <Table.ScrollContainer minWidth={420}>
             <Table fz="sm" verticalSpacing={5} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th>Away</Table.Th><Table.Th>Win chance</Table.Th><Table.Th>Home</Table.Th><Table.Th>Win chance</Table.Th>
+                <Table.Th>Away</Table.Th><Th>Win chance</Th><Table.Th>Home</Table.Th><Th>Win chance</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {upDays.flatMap((d) => [

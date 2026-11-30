@@ -110,3 +110,21 @@ body { font-variant-numeric: tabular-nums; }
 [data-mantine-color-scheme="dark"] .ctx-fill.even { color: var(--mantine-color-dark-1); }
 .ctx-sum { border-top: 1px solid var(--mantine-color-default-border); margin-top: 4px; padding-top: 4px; font-weight: 600; }
 .ctx-typ { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); border-radius: 1px; }
+
+/* Overview: game cards, record-vs-play range bars */
+.game-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; color: inherit; text-decoration: none; min-width: 0; }
+.game-card:hover { border-color: var(--good); }
+.gc-row { display: grid; grid-template-columns: 3rem 1.5rem 1fr; align-items: baseline; }
+.rbar { position: relative; height: 14px; margin: 4px 0 2px; }
+.rbar.even { color: var(--mantine-color-gray-6); }
+[data-mantine-color-scheme="dark"] .rbar.even { color: var(--mantine-color-dark-1); }
+.rbar-axis { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--mantine-color-default-border); }
+.rbar-mid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mantine-color-dimmed); }
+.rbar-band { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.28; }
+.rbar-dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--mantine-color-body); }
+.night { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-md); align-items: flex-start; }
+.night-games { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm); flex: 0 1 auto; min-width: 0; }
+.night-games > .game-card { width: 200px; }
+@media (max-width: 36em) { .night-games > .game-card { width: calc(50% - var(--mantine-spacing-sm) / 2); } }
+.night-next { flex: 1 1 280px; max-width: 460px; }
+.has-tip { text-decoration: underline dotted; text-decoration-color: var(--mantine-color-dimmed); text-underline-offset: 3px; cursor: help; }

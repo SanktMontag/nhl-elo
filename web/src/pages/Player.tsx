@@ -15,6 +15,7 @@ import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { Th } from "../components/HeadTip";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -183,9 +184,9 @@ export default function Player() {
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead>
             {goalie ? (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th><Table.Th ta="right">Sv%</Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th><Th ta="right">Sv%</Th></Table.Tr>
             ) : (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">TOI/GP</Table.Th><Table.Th ta="right">G</Table.Th><Table.Th ta="right">ixG</Table.Th><Table.Th ta="right">5v5 xGF%</Table.Th><Table.Th ta="right">Rel xGF%</Table.Th></Table.Tr>
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">TOI/GP</Th><Th ta="right">G</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
             )}
           </Table.Thead>
           <Table.Tbody>

@@ -9,6 +9,7 @@ import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import { codeByName, type EloTeam } from "../lib/teams";
 import type { EloGame } from "./Games";
+import { Th } from "../components/HeadTip";
 
 interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
 
@@ -215,7 +216,7 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
           <Table.ScrollContainer key={t} minWidth={380}>
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th>{t}: most chances</Table.Th><Table.Th ta="right">TOI</Table.Th><Table.Th ta="right">G</Table.Th><Table.Th ta="right">Shots</Table.Th><Table.Th ta="right">ixG</Table.Th>
+                <Table.Th>{t}: most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {top(t).map((r) => (

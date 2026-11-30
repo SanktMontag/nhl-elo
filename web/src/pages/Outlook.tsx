@@ -5,7 +5,9 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
-import { ColumnGuide } from "../components/Guide";
+import { ColumnGuide, type Term } from "../components/Guide";
+import { withTips } from "../components/HeadTip";
+import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import type { SimTeam } from "../lib/teams";
@@ -92,6 +94,16 @@ export default function Outlook() {
     { accessor: "R1 Opp", title: "Likely 1st-round opponent", render: (r) => r["R1 Opp"] ? <span className="num">{r["R1 Opp"]} ({odds(r["R1 Opp %"])})</span> : "–" },
   ];
 
+  const guide: Term[] = mode === "rounds" ? [
+        { term: "Projected, 80% range", def: "Average final points across the simulations, and the range 8 in 10 of them ended in." },
+        { term: "Playoffs", def: "Makes the playoffs: top three in the division or one of the conference's two wild cards." },
+        { term: "Round 2, Conf. final, Cup final, Wins Cup", def: "Gets at least that far (each column includes the ones after it)." },
+        { term: "Division, Presidents'", def: "Regular season: finishes first in the division / with the most points in the league." },
+        { term: "How exact", def: `With ${sm.sims.toLocaleString()} simulations the random wobble in any figure is under ±1 percentage point. The bigger uncertainty is the ratings themselves: the odds assume they're right on average.` },
+      ] : [
+        { term: "1st–3rd in div., wild cards", def: "How the team gets in. The top three in each division qualify; the next two best teams in the conference, from either division, are the wild cards. The five columns add up to the playoff chance." },
+        { term: "Likely 1st-round opponent", def: "The most common opponent in simulations where the team makes it, and how often." },
+      ];
   return (
     <Stack gap="md">
       <div className="prose">
@@ -111,18 +123,9 @@ export default function Outlook() {
       </Group>
       <DataTable<Sim>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
-        idAccessor="Abbrev" records={shown} columns={columns} sortStatus={sort}
+        idAccessor="Abbrev" records={shown} columns={withTips(columns, tipsFrom(guide))} sortStatus={sort}
         onSortStatusChange={(s) => set({ sort: s.columnAccessor === "Stanley Cup" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })} />
-      <ColumnGuide terms={mode === "rounds" ? [
-        { term: "Projected, 80% range", def: "Average final points across the simulations, and the range 8 in 10 of them ended in." },
-        { term: "Playoffs", def: "Makes the playoffs: top three in the division or one of the conference's two wild cards." },
-        { term: "Round 2, Conf. final, Cup final, Wins Cup", def: "Gets at least that far (each column includes the ones after it)." },
-        { term: "Division, Presidents'", def: "Regular season: finishes first in the division / with the most points in the league." },
-        { term: "How exact", def: `With ${sm.sims.toLocaleString()} simulations the random wobble in any figure is under ±1 percentage point. The bigger uncertainty is the ratings themselves: the odds assume they're right on average.` },
-      ] : [
-        { term: "1st–3rd in div., wild cards", def: "How the team gets in. The top three in each division qualify; the next two best teams in the conference, from either division, are the wild cards. The five columns add up to the playoff chance." },
-        { term: "Likely 1st-round opponent", def: "The most common opponent in simulations where the team makes it, and how often." },
-      ]} />
+      <ColumnGuide terms={guide} />
 
       <OddsOverTime hist={hist} sim={shown} />
       <FinalPoints sim={sim} pts={pts} cut={sm.playoff_cut} />

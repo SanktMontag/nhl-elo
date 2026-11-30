@@ -3,6 +3,7 @@ import { useElementSize } from "@mantine/hooks";
 import { loadCsv, useLoad } from "../data";
 import type { EloTeam } from "../lib/teams";
 import { StatTile } from "./StatTile";
+import { Th } from "./HeadTip";
 
 interface Hist {
   season: number; Season: string; franchise: number; Franchise: string; Team: string; Rank: number;
@@ -74,8 +75,8 @@ export function FranchiseHistory({ code }: { code: string }) {
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead><Table.Tr>
             <Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Table.Th ta="right">Rank</Table.Th><Table.Th ta="right">Start</Table.Th>
-            <Table.Th ta="right">End</Table.Th><Table.Th ta="right">Peak</Table.Th><Table.Th ta="right">W–L–OTL</Table.Th>
-            <Table.Th ta="right">PTS</Table.Th><Table.Th ta="right">Playoffs W–L</Table.Th>
+            <Table.Th ta="right">End</Table.Th><Table.Th ta="right">Peak</Table.Th><Th ta="right">W–L–OTL</Th>
+            <Th ta="right">PTS</Th><Table.Th ta="right">Playoffs W–L</Table.Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
             {[...rows].reverse().map((r) => (
