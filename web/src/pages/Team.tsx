@@ -8,6 +8,7 @@ import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FranchiseHistory } from "../components/FranchiseHistory";
+import { TeamPredictions } from "../components/TeamPredictions";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { PELO_HELP, goaliePelo, skaterPelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
@@ -140,6 +141,7 @@ export default function Team() {
 
       <ColourKey />
       <ColumnGuide terms={guide} />
+      <TeamPredictions code={code} />
       <FranchiseHistory code={code} />
     </Stack>
   );
