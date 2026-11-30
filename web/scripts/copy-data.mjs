@@ -1,6 +1,6 @@
 // Copies the pipeline's published files into public/data so the static site can fetch them.
 // Run before `vite` / `vite build` (npm run dev / build do it). Source of truth: ../output/players, ../data/players.csv.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,3 +35,21 @@ cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
 cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));
 console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game shot files to web/public/data`);
+
+// Ratings a couple of weeks back, for the Overview's pELO risers and fallers: of the current season's rating snapshots
+// (every 14 days, plus the latest), the latest one at least 14 days before the newest. Small, so the Overview doesn't
+// need the whole ratings_history.csv (several MB).
+{
+  const src = join(out, "ratings_history.csv");
+  if (existsSync(src)) {
+    const [head, ...lines] = readFileSync(src, "utf8").trim().split("\n");
+    const cur = lines.filter((l) => l.split(",")[1] === String(current));
+    const dates = [...new Set(cur.map((l) => l.slice(0, 10)))].sort();
+    const newest = dates.at(-1);
+    const then = newest && dates.filter((d) => Date.parse(newest) - Date.parse(d) >= 14 * 864e5).at(-1);
+    if (then) {
+      writeFileSync(join(out, "ratings_then.csv"), [head, ...cur.filter((l) => l.startsWith(then))].join("\n") + "\n");
+      console.log(`ratings_then.csv: snapshot of ${then} (newest ${newest})`);
+    }
+  }
+}
