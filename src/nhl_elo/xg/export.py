@@ -8,14 +8,15 @@ games it hasn't seen.
                             goals (all situations and 5v5), relative 5v5 xGF%, per-60 rates; gp_shifts = games with
                             a shift chart (on-ice numbers cover only those)
     goalies_<season>.csv    regular-season totals per goalie: unblocked shots faced, GA, xGA, GSAx
-    ratings.csv             current adjusted ratings per player dressed this season, with standard errors and the
-                            minutes behind them: 5v5 offence/defence (RAPM), PP and PK, finishing, goaltending
+    ratings.csv             current adjusted ratings per skater dressed and goalie who played this season, with
+                            standard errors and the minutes behind them: 5v5 offence/defence (RAPM), PP and PK,
+                            finishing, goaltending
     ratings_history.csv     the same ratings at every 14-day snapshot since 2022-23 (5v5/PP/PK from 2025-26),
                             each fitted only on games before its date
     meta.json               as-of date, last game, seasons, row counts
 
-Sign convention everywhere: higher is better (ev_def / pk = fewer xG allowed per 60; fin > 1 = scores more than
-the shots' xG; gk_q < 1 = allows fewer goals than expected, gk_saved_per100 = (1 − q) × 100).
+Sign convention: higher is better (ev_def / pk = fewer xG allowed per 60; fin > 1 = scores more than the shots' xG;
+gk_saved_per100 = (1 − q) × 100), except gk_q itself (goals allowed per expected goal: lower is better).
 Season tables start in 2024-25, the first season with shift charts in the cache.
 """
 
@@ -73,6 +74,10 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
     g = g[(g["season"] == season) & (g["game_type"] == 2)]
     fetch_boxes(g["game_id"], workers)
     ids = [int(x) for x in g["game_id"] if (P.BOX_DIR / f"{int(x)}.json.gz").exists()]
+    missing = len(g) - len(ids)
+    if missing:
+        # Season totals without these games would be understated: fail, so the nightly keeps yesterday's files.
+        raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
           + "|shots:" + str(_marked(shots_path)))
@@ -196,9 +201,11 @@ def snapshot_ratings(s: dict, skaters: list[int], goalies: list[int]) -> pd.Data
     return r
 
 
-def ratings_table(state: dict) -> pd.DataFrame:
+def ratings_table(state: dict, goalies_played=()) -> pd.DataFrame:
+    """goalies_played: goalies with ice time this season (relievers never start, so the lineups miss them)."""
     s, current = state["latest"], state["current"]
     sk, g = dressed(state["lineups"], current)
+    g = sorted(set(g) | {int(x) for x in goalies_played})
     r = snapshot_ratings(s, sk, g)
     r.insert(1, "season", current)
     r.insert(2, "as_of", s["date"].date().isoformat())
@@ -244,6 +251,7 @@ def export_players(workers: int = 3, log=print) -> dict:
           {int(x) for x in pd.concat([L["home_g"], L["away_g"]]).dropna()}
     meta = fetch_players(ids, workers=workers)
     out = {"seasons": {}}
+    gk = pd.DataFrame(columns=GOALIE_COLS)
     for season in _seasons(FIRST_TABLE_SEASON, current):
         pg = season_game_rows(season, current, workers)
         sk, gk = season_tables(pg, meta)
@@ -253,7 +261,7 @@ def export_players(workers: int = 3, log=print) -> dict:
                                        "games_with_shifts": int(pg.groupby("game_id")["has_shifts"].first().sum()),
                                        "skaters": len(sk), "goalies": len(gk)}
         log(f"{season}: {len(sk)} skaters, {len(gk)} goalies from {out['seasons'][str(season)]['games']} games")
-    r = ratings_table(state)
+    r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
     h = ratings_history(state)
     write_csv(_round(h), OUT / "ratings_history.csv")
