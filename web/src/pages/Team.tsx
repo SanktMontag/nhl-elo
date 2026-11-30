@@ -7,6 +7,7 @@ import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
+import { FranchiseHistory } from "../components/FranchiseHistory";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
@@ -128,6 +129,7 @@ export default function Team() {
         { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
         { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
       ]} />
+      <FranchiseHistory code={code} />
     </Stack>
   );
 }
