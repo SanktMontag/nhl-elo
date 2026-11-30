@@ -97,7 +97,7 @@ export default function Games() {
                   {rows.map(({ g, homeWon, chance, upset, swing }) => (
                     <Table.Tr key={g.game_id}>
                       <Table.Td fw={homeWon ? 400 : 600}><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
-                      <Table.Td ta="center" className="num">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Table.Td>
+                      <Table.Td ta="center" className="num"><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" title="Game page: xG flow and shot map">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Anchor></Table.Td>
                       <Table.Td><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
                       <Table.Td>{upset && <span className="tag">Upset</span>}</Table.Td>
                       <Table.Td ta="right" className="num">{Math.round(chance)}%</Table.Td>
@@ -108,7 +108,7 @@ export default function Games() {
               </Table>
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed" mt={4}>
-              {rows.length} game{rows.length === 1 ? "" : "s"}, {upsets} won by the underdog. Winner's chance: the model's pre-game win
+              {rows.length} game{rows.length === 1 ? "" : "s"}, {upsets} won by the underdog. Tap a score for the game's xG flow and shot map. Winner's chance: the model's pre-game win
               chance for the team that won. ELO swing: points the winner gained and the loser lost. Ratings move most when the
               underdog wins in regulation or the margin is big; overtime and shootout wins count for less.
             </Text>

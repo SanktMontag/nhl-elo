@@ -17,6 +17,7 @@ const Team = lazy(() => import("./pages/Team"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Outlook = lazy(() => import("./pages/Outlook"));
 const Games = lazy(() => import("./pages/Games"));
+const Game = lazy(() => import("./pages/Game"));
 const Accuracy = lazy(() => import("./pages/Accuracy"));
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
@@ -106,6 +107,7 @@ export default function App() {
           <Route path="/compare" element={<Compare />} />
           <Route path="/outlook" element={<Outlook />} />
           <Route path="/games" element={<Games />} />
+          <Route path="/game/:id" element={<Game />} />
           <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/about" element={<About />} />
           <Route path="/model" element={<Model />} />
