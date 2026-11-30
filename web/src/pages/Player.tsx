@@ -6,6 +6,8 @@ import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
+import { RatingHistory } from "../components/RatingHistory";
+import { GameLog, TeamSplits } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
@@ -40,7 +42,8 @@ export default function Player() {
       return { season: s, sk, gk };
     }).filter((x) => x.sk || x.gk);
     const cur = seasons.indexOf(String(meta.data!.current_season));
-    const league = cur >= 0 ? mergeRatings(tables[2 * cur] as SkaterRow[], ratings as RatingRow[]) : [];
+    const league = cur >= 0 ? mergeRatings(tables[2 * cur] as SkaterRow[], ratings as RatingRow[],
+      meta.data!.seasons[String(meta.data!.current_season)]?.league_avg?.xgf60_5v5) : [];
     return {
       league,
       info: (info as PlayerInfo[]).find((p) => p.player_id === id) ?? null,
@@ -129,7 +132,7 @@ export default function Player() {
               Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season: 90th = ahead of 90% of
               them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
               better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
-              and raw stats with no margin (shot counts, on-ice rates) are always grey. For xGA/60, fewer chances against
+              and shot counts, which have no margin, are always grey. For xGA/60, fewer chances against
               ranks higher.
               {under && ` He has ${Math.round(me.toi)} minutes, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
             </Text>
@@ -139,6 +142,26 @@ export default function Player() {
             const m = metric(k)!;
             return { term: m.label, def: m.def };
           })} />
+        </Stack>
+      )}
+
+      {(rating || me) && (
+        <Stack gap="xs">
+          <Title order={2}>Rating over time</Title>
+          <RatingHistory playerId={id} goalie={goalie} />
+        </Stack>
+      )}
+
+      {me && (
+        <Stack gap="xs">
+          {me.teams.includes("/") && (
+            <>
+              <Title order={2}>This season, by team</Title>
+              <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
+            </>
+          )}
+          <Title order={2}>Last 10 games</Title>
+          <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>
       )}
 
@@ -163,8 +186,7 @@ export default function Player() {
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" className="prose">
         Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is
-        that minus the team's share with him off, in percentage points. A rating-over-time chart is coming to this
-        page next.
+        that minus the team's share with him off, in percentage points.
       </Text>
     </Stack>
   );

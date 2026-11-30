@@ -14,12 +14,15 @@ export const FORWARDS = new Set(["C", "L", "R"]);
 export type PosGroup = "F" | "D";
 export const posGroup = (pos: string): PosGroup => (FORWARDS.has(pos) ? "F" : "D");
 
-/** A skater's season line plus his current ratings (ratings only for the current season). */
-export type Skater = SkaterRow & { rating: RatingRow | null };
+/**
+ * A skater's season line plus his current ratings (ratings only for the current season) and the league's 5v5 xG
+ * per 60 that season (the average his on-ice rates are compared with).
+ */
+export type Skater = SkaterRow & { rating: RatingRow | null; lg_xg60?: number | null };
 
-export function mergeRatings(skaters: SkaterRow[], ratings: RatingRow[]): Skater[] {
+export function mergeRatings(skaters: SkaterRow[], ratings: RatingRow[], leagueXg60?: number | null): Skater[] {
   const byId = new Map(ratings.map((r) => [r.player_id, r]));
-  return skaters.map((s) => ({ ...s, rating: byId.get(s.player_id) ?? null }));
+  return skaters.map((s) => ({ ...s, rating: byId.get(s.player_id) ?? null, lg_xg60: leagueXg60 ?? null }));
 }
 
 /** Teams he played for this season ("SEA/NSH" → ["SEA", "NSH"]). */
@@ -48,8 +51,8 @@ export interface Metric {
   signed?: boolean;         // always show + / −
   /** Which direction is better; null = neither (ice time). Metrics with a direction get percentiles. */
   better: "higher" | "lower" | null;
-  /** Average to compare with (0 for ratings and differences, 1 for multipliers). */
-  avg?: number;
+  /** Average to compare with (0 for ratings and differences, 1 for multipliers, the league rate for on-ice rates). */
+  avg?: number | ((r: Skater) => number | null | undefined);
   /**
    * Half-width of the range at the chosen confidence level (90% by default). Coloured only when |value − avg| > margin. Infinity = no estimate of the
    * uncertainty (grey). Undefined = never coloured (raw rates with no adjustment).
@@ -59,6 +62,13 @@ export interface Metric {
   tooFew?: (r: Skater) => boolean;
   currentOnly?: boolean;    // ratings exist only for the current season
 }
+
+/** Margin from a game-to-game standard error on the season line; none (blank) = too few games = grey. */
+const gameMargin = (se: (r: Skater) => Num | undefined) => (r: Skater) => {
+  const s = se(r);
+  return s == null || Number.isNaN(s) ? Infinity : z() * s;
+};
+const ONICE_NOTE = "These are on-ice results, not his own talent: linemates, usage and opponents are baked in. Blue or red only when the gap from average is bigger than his game-to-game swings usually produce (at the chosen confidence level); grey under 10 games with a shift chart.";
 
 const ratingMargin = (se: (r: RatingRow) => Num) => (r: Skater) => {
   const s = r.rating ? se(r.rating) : null;
@@ -90,17 +100,17 @@ export const METRICS: Metric[] = [
   { key: "toi_5v5", label: "5v5 TOI", name: "5v5 minutes", view: "onice", format: "int", better: null,
     get: (r) => r.toi_5v5, def: "Total 5-on-5 minutes in games with an NHL shift chart." },
   { key: "xgf60", label: "xGF/60", name: "5v5 xGF per 60", view: "onice", format: "dec2", better: "higher",
-    get: (r) => r.oi_xgf_per60_5v5,
-    def: "Expected goals for his team per 60 minutes of 5v5 with him on the ice. Raw, so it isn't coloured." },
+    get: (r) => r.oi_xgf_per60_5v5, avg: (r) => r.lg_xg60, margin: gameMargin((r) => r.oi_xgf_per60_5v5_se),
+    def: `Expected goals for his team per 60 minutes of 5v5 with him on the ice, compared with the league average. ${ONICE_NOTE}` },
   { key: "xga60", label: "xGA/60", name: "5v5 xGA per 60", view: "onice", format: "dec2", better: "lower",
-    get: (r) => r.oi_xga_per60_5v5,
-    def: "Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better; its percentile counts lower as better. Raw, so it isn't coloured." },
+    get: (r) => r.oi_xga_per60_5v5, avg: (r) => r.lg_xg60, margin: gameMargin((r) => r.oi_xga_per60_5v5_se),
+    def: `Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better (blue = fewer than the league average); its percentile counts lower as better. ${ONICE_NOTE}` },
   { key: "xgf_pct", label: "xGF%", name: "5v5 xGF%", view: "onice", format: "pct", better: "higher",
-    get: (r) => r.oi_xgf_pct_5v5,
-    def: "With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. Raw, so it isn't coloured." },
+    get: (r) => r.oi_xgf_pct_5v5, avg: 0.5, margin: gameMargin((r) => r.oi_xgf_pct_5v5_se),
+    def: `With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. ${ONICE_NOTE}` },
   { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", view: "onice", format: "pts", signed: true, better: "higher",
-    get: (r) => r.rel_xgf_pct_5v5,
-    def: "His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. Raw, not adjusted for linemates or opponents, so it isn't coloured." },
+    get: (r) => r.rel_xgf_pct_5v5, avg: 0, margin: gameMargin((r) => r.rel_xgf_pct_5v5_se),
+    def: `His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. ${ONICE_NOTE}` },
   { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", view: "onice", format: "int", signed: true, better: "higher", avg: 0,
     get: (r) => (r.oi_gf_5v5 == null || r.oi_ga_5v5 == null ? null : r.oi_gf_5v5 - r.oi_ga_5v5),
     margin: (r) => z() * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
@@ -160,6 +170,12 @@ export function formatValue(m: Metric, v: Num): string {
   }
 }
 
+/** The average a metric is compared with for this player (null = unknown, e.g. an older file without the league rate). */
+export function avgOf(m: Metric, r: Skater): number | null {
+  const a = typeof m.avg === "function" ? m.avg(r) : m.avg ?? 0;
+  return a == null || Number.isNaN(a) ? null : a;
+}
+
 /** Smallest step the display shows, in the metric's own units. */
 const shownStep = (m: Metric) =>
   ({ int: 1, dec1: 0.1, dec2: 0.01, pct: 0.001, pts: 0.001, mult: 0.01, mmss: 1 / 60 })[m.format];
@@ -175,7 +191,9 @@ export function verdictOf(m: Metric, r: Skater): Verdict {
   if (v == null || Number.isNaN(v)) return "none";
   if (m.tooFew?.(r)) return "even";
   if (!m.margin) return "none";
-  const d = v - (m.avg ?? 0);
+  const avg = avgOf(m, r);
+  if (avg == null) return "none";
+  const d = v - avg;
   if (Math.abs(d) < shownStep(m) / 2) return "even";   // rounds to zero on screen: grey, like Signed
   if (Math.abs(d) <= m.margin(r)) return "even";
   const better = m.better === "lower" ? d < 0 : d > 0;

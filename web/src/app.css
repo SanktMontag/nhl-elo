@@ -83,3 +83,7 @@ body { font-variant-numeric: tabular-nums; }
 .cmp-win { background: color-mix(in srgb, var(--good) 30%, transparent); }
 .cmp-lean { background: color-mix(in srgb, var(--good) 11%, transparent); }
 .cmp-key { display: inline-block; margin: 0 4px 0 0; padding: 0 6px; font-weight: 600; }
+
+/* Chart tooltip (rating over time) */
+.chart-tip { position: absolute; top: 8px; width: 150px; padding: 6px 8px; pointer-events: none;
+  background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border); border-radius: 4px; }

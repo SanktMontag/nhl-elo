@@ -8,6 +8,7 @@ import { strength } from "../lib/confidence";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
+import { TeamSplits } from "../components/GameStats";
 import {
   defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
   type Percentiles, type Skater,
@@ -60,7 +61,7 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
       <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} leans={g?.lean === "b"} />
       <Text fz={11} c="dimmed" lh={1.3}>
         {!g ? "No gap to compare"
-          : g.better === null ? <>Gap <span className="num">{g.text}</span> (raw, no margin)</>
+          : g.better === null ? <>Gap <span className="num">{g.text}</span> (a count, not judged)</>
           : winner ? <>Gap <span className="num">{g.text}</span>: <span className="good">{winner} {strength().toLowerCase()} better</span></>
           : g.lean ? <>Gap <span className="num">{g.text}</span>: {g.lean === "a" ? names[0] : names[1]} probably better, within the margin</>
           : <>Gap <span className="num">{g.text}</span>: can't tell them apart{Number.isFinite(g.margin) ? <> (±<span className="num">{formatValue({ ...m, signed: false, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format }, g.margin).replace(/^[+−]/, "")}</span>)</> : ""}</>}
@@ -83,7 +84,7 @@ export default function Compare() {
     const [sk, ratings, info] = await Promise.all([
       loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<RatingRow>("ratings.csv"), loadCsv<PlayerInfo>("player_info.csv"),
     ]);
-    return { league: mergeRatings(sk, ratings), info: new Map(info.map((p) => [p.player_id, p])) };
+    return { league: mergeRatings(sk, ratings, meta.data!.seasons[season]?.league_avg?.xgf60_5v5), info: new Map(info.map((p) => [p.player_id, p])) };
   });
 
   const league = data.data?.league ?? [];
@@ -167,7 +168,7 @@ export default function Compare() {
               <span className="num">{tally.b}</span>.{level > 68 && <> <b>Probably better:</b> {names[0]} <span className="num">{tally.la}</span>{" "}
               · {names[1]} <span className="num">{tally.lb}</span>.</>} <b>Can't tell apart:</b>{" "}
               <span className="num">{tally.even - tally.la - tally.lb}</span>
-              <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; raw rates and counts aren't judged)</Text>
+              <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; shot counts aren't judged)</Text>
             </Text>
             {posGroup(A.pos) !== posGroup(B.pos) && (
               <Text size="sm" className="prose">
@@ -185,6 +186,10 @@ export default function Compare() {
               {level > 68 && <Text size="xs"><span className="cmp-key cmp-lean">Light</span> probably better: at least one standard error but inside the margin (about 84–{sure}%)</Text>}
               <Text size="xs">No shading: too close to call</Text>
             </Group>
+            <div>
+              <Title order={2} mb={6}>This season, by team</Title>
+              <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+            </div>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>
                 <Title order={2} mb={6}>{g.title}</Title>
@@ -196,7 +201,7 @@ export default function Compare() {
             <ColourKey />
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
-              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
+              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },
               { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100, higher = better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>

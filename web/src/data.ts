@@ -9,7 +9,10 @@ export interface Meta {
   last_game: string;
   current_season: number;
   ratings: number;
-  seasons: Record<string, { games: number; games_with_shifts: number; skaters: number; goalies: number }>;
+  seasons: Record<string, {
+    games: number; games_with_shifts: number; skaters: number; goalies: number; game_rows?: number;
+    league_avg?: { xgf60_5v5: number | null };
+  }>;
 }
 
 export interface SkaterRow {
@@ -20,6 +23,23 @@ export interface SkaterRow {
   oi_xgf: Num; oi_xga: Num; oi_gf: Num; oi_ga: Num;
   oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num;
   oi_xgf_pct_5v5: Num; rel_xgf_pct_5v5: Num; oi_xgf_per60_5v5: Num; oi_xga_per60_5v5: Num; oi_xg_pm_per60_5v5: Num;
+  // standard errors from game-to-game variation (blank under 10 shift-chart games; absent in files before Nov 30, 2026)
+  oi_xgf_per60_5v5_se?: Num; oi_xga_per60_5v5_se?: Num; oi_xgf_pct_5v5_se?: Num; rel_xgf_pct_5v5_se?: Num;
+}
+
+/** One player in one game (games_<season>_<TEAM>.csv). */
+export interface GameRow {
+  game_id: number; date: string; player_id: number; name: string; pos: string; team: string; opp: string;
+  has_shifts: number; toi: number; toi_5v5: Num; iff: Num; isog: Num; g: Num; ixg: Num; g_5v5: Num; ixg_5v5: Num;
+  oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num; team_xgf_5v5: Num; team_xga_5v5: Num;
+  sa_unblocked: Num; ga: Num; xga_faced: Num; gsax: Num;
+}
+
+/** One rating snapshot (ratings_history.csv). */
+export interface HistoryRow {
+  date: string; season: number; player_id: number;
+  ev_off: Num; ev_off_se?: Num; ev_def: Num; ev_def_se?: Num; ev_net: Num; ev_net_se?: Num;
+  pp: Num; pp_se?: Num; pk: Num; pk_se?: Num; fin: Num; fin_sd?: Num; gk_q: Num; gk_q_sd?: Num;
 }
 
 export interface GoalieRow {
@@ -47,6 +67,10 @@ function fetchText(file: string): Promise<string> {
   return fetch(`/data/${file}`).then((r) => {
     if (!r.ok) throw new Error(`Couldn't load ${file} (HTTP ${r.status}).`);
     return r.text();
+  }).then((t) => {
+    // Pages answers a missing file with the site's index.html (status 200): treat that as missing
+    if (t.trimStart().startsWith("<")) throw new Error(`${file} isn't published yet.`);
+    return t;
   });
 }
 

@@ -79,7 +79,7 @@ export default function Skaters() {
       loadCsv<SkaterRow>(`skaters_${season}.csv`),
       isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
     ]);
-    return mergeRatings(sk, ratings);
+    return mergeRatings(sk, ratings, meta.data?.seasons[season]?.league_avg?.xgf60_5v5);
   });
 
   const set = (patch: Record<string, string | null>) => {
