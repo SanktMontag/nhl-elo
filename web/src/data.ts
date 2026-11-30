@@ -1,0 +1,92 @@
+// Loads the CSV/JSON files the nightly pipeline publishes (copied to /data at build time).
+import Papa from "papaparse";
+import { useEffect, useState } from "react";
+
+export type Num = number | null;
+
+export interface Meta {
+  as_of: string;
+  last_game: string;
+  current_season: number;
+  ratings: number;
+  seasons: Record<string, { games: number; games_with_shifts: number; skaters: number; goalies: number }>;
+}
+
+export interface SkaterRow {
+  player_id: number; name: string; pos: string; team: string; teams: string;
+  gp: number; gp_shifts: number; toi: number; toi_5v5: Num;
+  iff: number; isog: number; g: number; ixg: number; g_minus_ixg: number; ixg_per60: Num;
+  g_5v5: number; ixg_5v5: number;
+  oi_xgf: Num; oi_xga: Num; oi_gf: Num; oi_ga: Num;
+  oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num;
+  oi_xgf_pct_5v5: Num; rel_xgf_pct_5v5: Num; oi_xgf_per60_5v5: Num; oi_xga_per60_5v5: Num; oi_xg_pm_per60_5v5: Num;
+}
+
+export interface GoalieRow {
+  player_id: number; name: string; pos: string; team: string; teams: string; gp: number; toi: number;
+  sa_unblocked: number; ga: number; xga_faced: number; gsax: number; gsax_per100: Num;
+  sv_pct_unblocked: Num; xsv_pct_unblocked: Num;
+}
+
+export interface RatingRow {
+  player_id: number; season: number; as_of: string; pos_group: "S" | "G";
+  ev_off: Num; ev_off_se: Num; ev_def: Num; ev_def_se: Num; ev_net: Num; ev_net_se: Num; ev_toi: Num;
+  ev_source: string | null;
+  pp: Num; pp_se: Num; pp_toi: Num; pk: Num; pk_se: Num; pk_toi: Num;
+  fin: Num; fin_sd: Num; fin_shots: Num; fin_ixg: Num;
+  gk_q: Num; gk_q_sd: Num; gk_saved_per100: Num; gk_xga: Num; gk_ga: Num;
+}
+
+export interface PlayerInfo {
+  player_id: number; name: string | null; position: string | null; shoots: string | null; birth_date: string | null;
+}
+
+const cache = new Map<string, Promise<unknown>>();
+
+function fetchText(file: string): Promise<string> {
+  return fetch(`/data/${file}`).then((r) => {
+    if (!r.ok) throw new Error(`Couldn't load ${file} (HTTP ${r.status}).`);
+    return r.text();
+  });
+}
+
+export function loadCsv<T>(file: string): Promise<T[]> {
+  if (!cache.has(file)) {
+    cache.set(file, fetchText(file).then((text) => {
+      const res = Papa.parse<T>(text, { header: true, dynamicTyping: true, skipEmptyLines: true });
+      return res.data;
+    }));
+  }
+  return cache.get(file) as Promise<T[]>;
+}
+
+export function loadJson<T>(file: string): Promise<T> {
+  if (!cache.has(file)) cache.set(file, fetchText(file).then((t) => JSON.parse(t) as T));
+  return cache.get(file) as Promise<T>;
+}
+
+export interface Loaded<T> { data: T | null; error: string | null }
+
+/** Loads with `load` whenever `key` changes; returns { data, error } (both null while loading). */
+export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
+  const [state, setState] = useState<Loaded<T> & { key: string }>({ key: "", data: null, error: null });
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (data) => live && setState({ key, data, error: null }),
+      (e: Error) => live && setState({ key, data: null, error: e.message }),
+    );
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return state.key === key ? state : { data: null, error: null };
+}
+
+export const useMeta = () => useLoad("meta", () => loadJson<Meta>("meta.json"));
+
+export function seasonLabel(s: number | string): string {
+  const n = Number(s);
+  return `${Math.floor(n / 10000)}-${String(n % 100).padStart(2, "0")}`;
+}
+
+export const FORWARD = new Set(["C", "L", "R"]);

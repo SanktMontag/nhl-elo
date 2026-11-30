@@ -14,6 +14,7 @@ from the NHL's public API, so there are no exports to import and no team names t
 7. [Command reference](#7-command-reference)
 8. [Project layout](#8-project-layout)
 9. [Expected goals (xG)](#9-expected-goals-xg)
+10. [The website](#10-the-website)
 
 ---
 
@@ -248,7 +249,8 @@ src/nhl_elo/xg/           pbp.py, shots.py, players.py, rink.py, model.py, build
 data/players.csv          shooter handedness and position (for the off-wing feature)
 output/xg/                game_xg.csv (team xG per game), shot_scores.csv, rink_bias.csv, predictive_*.csv
 output/players/           player tables and ratings for the website (`nhl xg export`, see section 9)
-app/                      Streamlit site (streamlit_app.py + pages/)
+app/                      Streamlit site (streamlit_app.py + pages/), being replaced by web/
+web/                      the new website: React + Mantine, built to static files (section 10)
 tests/                    pytest suite
 ```
 
@@ -414,4 +416,23 @@ the export fails and yesterday's files stay. Higher is better in every rating co
 | `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts) and row counts |
 
 Names come from `data/players.csv` (NHL player landing pages), which the export extends to every dressed player.
+
+## 10. The website
+
+The new site lives in `web/` (React, TypeScript, Mantine, built with Vite) and is served as static files from
+Cloudflare Pages at https://nhl-elo.pages.dev. It has no server: at build time `web/scripts/copy-data.mjs` copies
+`output/players/*` and `data/players.csv` into `web/public/data/`, and the pages read those files in the browser.
+The Streamlit site keeps running until the team pages move over.
+
+```powershell
+cd web
+npm install            # once
+npm run dev            # http://localhost:5173, with the data currently in output/players
+npm run build          # what the deploy runs: copy data, type-check, build into web/dist
+```
+
+`.github/workflows/deploy-site.yml` builds and uploads it with Wrangler (secrets `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`): to production after each successful nightly run and on pushes to `main` that touch `web/`,
+and to a preview at `https://pr-<number>.nhl-elo.pages.dev` for each PR (the link is posted on the PR). URLs like
+`/player/8478402` work because Pages serves `index.html` for any path that isn't a file.
 

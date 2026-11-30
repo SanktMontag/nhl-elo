@@ -1,0 +1,78 @@
+import { Anchor, Stack, Text, Title } from "@mantine/core";
+import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
+import { fmt, pct, Signed } from "../format";
+import { LoadError, Loading } from "../components/States";
+import { SeasonPicker } from "../components/SeasonPicker";
+
+type Row = GoalieRow & { saved_per100?: number | null };
+
+export default function Goalies() {
+  const meta = useMeta();
+  const [params, setParams] = useSearchParams();
+  const season = params.get("season") ?? String(meta.data?.current_season ?? "");
+  const isCurrent = season === String(meta.data?.current_season);
+  const [sort, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+
+  const rows = useLoad(`goalies-${season}`, async () => {
+    const [gk, ratings] = await Promise.all([
+      loadCsv<GoalieRow>(`goalies_${season}.csv`),
+      isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
+    ]);
+    const talent = new Map(ratings.map((r) => [r.player_id, r.gk_saved_per100]));
+    return gk.map((r) => ({ ...r, saved_per100: talent.get(r.player_id) ?? null }));
+  });
+
+  const sorted = useMemo(() => {
+    const k = sort.columnAccessor as keyof Row, dir = sort.direction === "asc" ? 1 : -1;
+    return [...(rows.data ?? [])].sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+    });
+  }, [rows.data, sort]);
+
+  if (meta.error) return <LoadError message={meta.error} />;
+  if (!meta.data) return <Loading />;
+
+  return (
+    <Stack gap="md">
+      <div>
+        <Title order={1}>Goalies</Title>
+        <Text c="dimmed" size="sm" className="prose">
+          Regular season, {seasonLabel(season)}. GSAx is goals saved above expected: the xG of the unblocked shots a goalie
+          faced minus the goals he allowed (empty-net shots left out).
+          {isCurrent && " Talent is the same idea shrunk toward average, so a hot month counts for less: goals saved per 100 expected goals faced."}
+        </Text>
+      </div>
+      <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
+        onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
+      {rows.error ? <LoadError message={rows.error} /> : (
+        <DataTable<Row>
+          withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
+          minHeight={200} idAccessor="player_id" fetching={!rows.data} records={sorted}
+          sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
+          columns={[
+            { accessor: "name", title: "Goalie", sortable: true, width: 170,
+              render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
+            { accessor: "team", title: "Team", sortable: true, render: (r) => <span title={r.teams}>{r.team}</span> },
+            { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+            { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
+            { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
+            { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
+            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} /> },
+            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} /> },
+            { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
+            { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
+            ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
+              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} /> }] : []),
+          ]}
+        />
+      )}
+      <Text size="xs" c="dimmed">Sv% here counts unblocked shots (misses included), so it runs lower than the NHL's save percentage.</Text>
+    </Stack>
+  );
+}

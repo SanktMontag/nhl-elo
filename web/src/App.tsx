@@ -1,0 +1,87 @@
+import { ActionIcon, AppShell, Burger, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import { IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { Link, Route, Routes, useLocation } from "react-router";
+import { useEffect } from "react";
+import { useMeta } from "./data";
+import { niceDate } from "./format";
+import Overview from "./pages/Overview";
+import Skaters from "./pages/Skaters";
+import Goalies from "./pages/Goalies";
+import Player from "./pages/Player";
+import Teams from "./pages/Teams";
+import About from "./pages/About";
+import NotFound from "./pages/NotFound";
+
+const NAV = [
+  { to: "/", label: "Overview", icon: IconChartBar },
+  { to: "/skaters", label: "Skaters", icon: IconUsers },
+  { to: "/goalies", label: "Goalies", icon: IconShield },
+  { to: "/teams", label: "Teams", icon: IconTrophy },
+  { to: "/about", label: "About the numbers", icon: IconInfoCircle },
+];
+
+function ThemeToggle() {
+  const { setColorScheme } = useMantineColorScheme();
+  const scheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
+  const next = scheme === "dark" ? "light" : "dark";
+  return (
+    <Tooltip label={`Switch to ${next} mode`}>
+      <ActionIcon variant="subtle" color="gray.0" size="lg" aria-label={`Switch to ${next} mode`}
+        onClick={() => setColorScheme(next)}>
+        {scheme === "dark" ? <IconSun size={18} /> : <IconMoon size={18} />}
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+export default function App() {
+  const [opened, { toggle, close }] = useDisclosure();
+  const { pathname } = useLocation();
+  const meta = useMeta();
+  useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
+
+  return (
+    <AppShell header={{ height: 52 }} navbar={{ width: 220, breakpoint: "sm", collapsed: { mobile: !opened } }}
+      padding={{ base: "sm", sm: "lg" }}>
+      <AppShell.Header className="topbar">
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#f2f5f9" aria-label="Menu" />
+            <Link to="/" className="wordmark">
+              <span className="lines" aria-hidden>
+                <span style={{ background: "#4e85e8" }} /><span style={{ background: "#e0454b" }} /><span style={{ background: "#4e85e8" }} />
+              </span>
+              NHL ELO + xG
+            </Link>
+          </Group>
+          <Group gap="md" wrap="nowrap">
+            {meta.data && (
+              <Text size="xs" c="gray.4" visibleFrom="xs">Games through {niceDate(meta.data.last_game)}</Text>
+            )}
+            <ThemeToggle />
+          </Group>
+        </Group>
+      </AppShell.Header>
+
+      <AppShell.Navbar p="xs">
+        {NAV.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
+            active={to === "/" ? pathname === "/" : pathname.startsWith(to)} />
+        ))}
+      </AppShell.Navbar>
+
+      <AppShell.Main>
+        <Routes>
+          <Route path="/" element={<Overview />} />
+          <Route path="/skaters" element={<Skaters />} />
+          <Route path="/goalies" element={<Goalies />} />
+          <Route path="/player/:id" element={<Player />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/about" element={<About />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AppShell.Main>
+    </AppShell>
+  );
+}
