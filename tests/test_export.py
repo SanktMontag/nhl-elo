@@ -168,3 +168,19 @@ def test_write_game_shots_only_rewrites_changed_games(tmp_path, monkeypatch):
     assert E.write_game_shots(20262027, log=lambda *_: None) == 0       # nothing changed
     text = (tmp_path / "games" / "20262027" / "5.csv").read_text()
     assert text.splitlines()[0] == ",".join(E.SHOT_COLS)
+
+
+def test_special_teams_seconds_power_play_and_kill():
+    from nhl_elo.xg import player as P
+    rows = []
+    for p in range(1, 6):                       # home: 5 skaters all 300 s
+        rows.append(dict(player_id=p, team=1, period=1, start=0, end=300))
+    for p in range(11, 16):                     # away: 5 skaters, but one sits 60–180 (a minor)
+        rows.append(dict(player_id=p, team=2, period=1, start=0, end=300 if p != 15 else 60))
+    rows.append(dict(player_id=15, team=2, period=1, start=180, end=300))
+    rows += [dict(player_id=30, team=1, period=1, start=0, end=300), dict(player_id=40, team=2, period=1, start=0, end=300)]
+    sec = P._special_teams_seconds(pd.DataFrame(rows), {30, 40}, (1, 2), 300)
+    assert sec[1]["pp"].sum() == 120 and sec[2]["pk"].sum() == 120
+    assert sec[1]["pk"].sum() == 0 and sec[2]["pp"].sum() == 0
+    five = P._five_on_five_seconds(pd.DataFrame(rows), {30, 40}, (1, 2), 300)
+    assert five.sum() == 180
