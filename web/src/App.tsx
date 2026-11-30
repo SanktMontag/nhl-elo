@@ -10,6 +10,7 @@ import Skaters from "./pages/Skaters";
 import Goalies from "./pages/Goalies";
 import Player from "./pages/Player";
 import Teams from "./pages/Teams";
+import Team from "./pages/Team";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="/goalies" element={<Goalies />} />
           <Route path="/player/:id" element={<Player />} />
           <Route path="/teams" element={<Teams />} />
+          <Route path="/teams/:code" element={<Team />} />
           <Route path="/about" element={<About />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

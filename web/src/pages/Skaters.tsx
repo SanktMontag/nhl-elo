@@ -66,7 +66,7 @@ export default function Skaters() {
   const columns: DataTableColumn<Row>[] = [
     { accessor: "name", title: "Player", sortable: true, width: 170,
       render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
-    { accessor: "team", title: "Team", sortable: true, render: (r) => <span title={r.teams}>{r.team}</span> },
+    { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
     { accessor: "pos", title: "Pos", sortable: true },
     { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
     { accessor: "toi", title: "TOI/GP", sortable: true, textAlign: "right", render: (r) => <span className="num">{mmss(r.toi / r.gp)}</span> },

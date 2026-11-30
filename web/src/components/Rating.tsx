@@ -44,29 +44,29 @@ export function RatingTile({ label, help, value, sd, avg = 0, span, digits = 2, 
   const has = value != null && !Number.isNaN(value);
   const lo = has && sd != null ? value - Z90 * sd : null;
   const hi = has && sd != null ? value + Z90 * sd : null;
-  const vd = tooFew ? { text: "Too few minutes this season to rate", cls: "even" }
+  const vd = tooFew ? { text: "Too few minutes to rate", cls: "even" }
     : lo != null && hi != null ? verdict(lo, hi, avg)
-    : { text: has ? "Last season's estimate (no minutes yet this season)" : "No rating", cls: "even" };
+    : { text: has ? "Last season's estimate" : "No rating", cls: "even" };
   return (
     <div className="panel tile">
       <div className="tile-head">
-        <Text size="sm" fw={600} ff="heading">{label}</Text>
+        <Text size="xs" c="dimmed">{label}</Text>
         <Popover width={260} position="bottom-end" withArrow shadow="sm">
           <Popover.Target>
-            <UnstyledButton aria-label={`What ${label} means`} className="help"><IconInfoCircle size={16} /></UnstyledButton>
+            <UnstyledButton aria-label={`What ${label} means`} className="help"><IconInfoCircle size={14} /></UnstyledButton>
           </Popover.Target>
           <Popover.Dropdown><Text size="sm">{help}</Text></Popover.Dropdown>
         </Popover>
       </div>
-      <Text className={`num ${vd.cls}`} fw={600} ff="heading" fz={26} lh={1.1}>{has ? show(value) : "–"}</Text>
-      <Text size="xs" className={vd.cls} fw={500}>{vd.text}</Text>
+      <Text className={`num ${vd.cls}`} fw={600} ff="heading" fz={22} lh={1.15}>{has ? show(value) : "–"}</Text>
+      <Text fz={11} className={vd.cls} fw={500} lh={1.25}>{vd.text}</Text>
       {lo != null && hi != null && has && !tooFew && (
         <>
           <RangeBar v={value} lo={lo} hi={hi} avg={avg} span={Math.max(span, Math.abs(lo - avg), Math.abs(hi - avg))} cls={vd.cls} />
-          <Text size="xs" c="dimmed">90% range {show(lo)} to {show(hi)}</Text>
+          <Text fz={11} c="dimmed" className="num">{show(lo)} to {show(hi)}</Text>
         </>
       )}
-      {note && <Text size="xs" c="dimmed">{note}</Text>}
+      {note && <Text fz={11} c="dimmed" lh={1.25}>{note}</Text>}
     </div>
   );
 }

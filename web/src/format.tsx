@@ -27,7 +27,7 @@ export function Signed({ v, digits = 2, scale = 1, suffix = "", margin, neutral 
   const zero = Number(s) === 0;
   const text = zero ? s.replace("-", "") : x > 0 ? `+${s}` : `−${s.slice(1)}`;
   const within = margin != null && !Number.isNaN(margin) && Math.abs(v) <= margin;
-  const cls = neutral || zero ? "" : within ? "even" : x > 0 ? "good" : "bad";
+  const cls = neutral ? "" : zero || within ? "even" : x > 0 ? "good" : "bad";
   const title = within ? "Within the margin of uncertainty: can't be told apart from average yet" : undefined;
   return <span className={`num ${cls}`} title={title}>{text}{suffix}</span>;
 }

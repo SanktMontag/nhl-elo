@@ -16,8 +16,8 @@ function age(birth: string | null, on: string): string {
 
 /** "31 PP min", or a warning when there are too few minutes for the rating to mean much (it's then mostly last season's). */
 function minutes(m: number | null, kind: string): string | undefined {
-  if (m == null) return `no ${kind} time this season`;
-  return m < 10 ? `under 10 ${kind} min this season` : `${Math.round(m)} ${kind} min`;
+  if (m == null) return `no ${kind} time`;
+  return m < 10 ? `under 10 ${kind} min` : `${Math.round(m)} ${kind} min`;
 }
 
 export default function Player() {
@@ -59,7 +59,8 @@ export default function Player() {
       <div>
         <Title order={1}>{name}</Title>
         <Text c="dimmed" size="sm">
-          {[team, info?.position, info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
+          {team && <><Anchor component={Link} to={`/teams/${team}`} size="sm">{team}</Anchor>{", "}</>}
+          {[info?.position, info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
             .filter(Boolean).join(", ")}
         </Text>
       </div>
@@ -67,10 +68,10 @@ export default function Player() {
       {rating && !goalie && (
         <>
           <Title order={2}>Ratings, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
-          <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="sm">
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
             <RatingTile label="5v5 overall" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
               help="Net expected goals per 60 minutes of 5-on-5 compared with an average skater: offence plus defence, after adjusting for teammates, opponents, home ice, score and zone starts. +0.30 means his team gains about 0.3 expected goals per hour of 5v5 with him instead of an average player."
-              note={rating.ev_toi ? `${Math.round(rating.ev_toi)} 5v5 minutes this season` : undefined} />
+              note={rating.ev_toi ? `${Math.round(rating.ev_toi)} 5v5 min` : undefined} />
             <RatingTile label="5v5 offence" value={rating.ev_off} sd={rating.ev_off_se} span={0.4}
               help="Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." />
             <RatingTile label="5v5 defence" value={rating.ev_def} sd={rating.ev_def_se} span={0.4}
@@ -83,20 +84,21 @@ export default function Player() {
               note={minutes(rating.pk_toi, "PK")} />
             <RatingTile label="Finishing" value={rating.fin} sd={rating.fin_sd} avg={1} span={0.3} format={(v) => `${v.toFixed(2)}×`}
               help="Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = he scores 20% more than an average shooter would from the same chances."
-              note={rating.fin_shots ? `${rating.fin_shots} unblocked shots since 2021-22` : undefined} />
+              note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
           </SimpleGrid>
           <Text size="xs" c="dimmed" className="prose">
-            The 90% range is where his true value most likely sits: we're about 90% sure it's inside. When the range
-            crosses average (the thin vertical line), the data can't yet separate him from an average player.
+            Each tile shows the rating, what it says about him, and its 90% range (the bar and the two numbers): we're
+            about 90% sure his true value is inside. When the range crosses average (the thin vertical line), the data
+            can't yet separate him from an average player. Tap ⓘ for what each rating measures.
           </Text>
         </>
       )}
       {rating && goalie && (
-        <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="sm" maw={640}>
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
           <RatingTile label="Goaltending" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
             span={8} digits={1}
             help="Goals saved per 100 expected goals faced compared with an average goalie, using every season since 2021-22 and pulled toward average until there's enough evidence. +5 = about 5 fewer goals than an average goalie on 100 expected goals of shots."
-            note={rating.gk_xga ? `${Math.round(rating.gk_xga)} expected goals faced since 2021-22` : undefined} />
+            note={rating.gk_xga ? `${Math.round(rating.gk_xga)} xG faced since 2021-22` : undefined} />
         </SimpleGrid>
       )}
 

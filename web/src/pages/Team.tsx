@@ -1,0 +1,127 @@
+import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
+import { IconArrowLeft } from "@tabler/icons-react";
+import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router";
+import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
+import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { LoadError, Loading } from "../components/States";
+import { ColourKey, ColumnGuide } from "../components/Guide";
+
+type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
+  "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">>;
+type Gk = GoalieRow & { saved?: number | null; saved_sd?: number | null };
+
+/** Margin for a rating: none (grey) when there's no standard error or too few minutes behind it. */
+const m = (se: number | null | undefined, minutes?: number | null) =>
+  se == null || (minutes != null && minutes < 10) ? Infinity : Z90 * se;
+
+function sortRows<T>(rows: T[], s: DataTableSortStatus<T>): T[] {
+  const k = s.columnAccessor as keyof T, dir = s.direction === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * dir;
+  });
+}
+
+export default function Team() {
+  const code = (useParams().code ?? "").toUpperCase();
+  const meta = useMeta();
+  const season = meta.data?.current_season;
+  const [skSort, setSkSort] = useState<DataTableSortStatus<Sk>>({ columnAccessor: "toi", direction: "desc" });
+  const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
+
+  const data = useLoad(`team-${code}-${season}`, async () => {
+    if (!season) return null;
+    const [teams, sk, gk, ratings] = await Promise.all([
+      loadTeams(season), loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<GoalieRow>(`goalies_${season}.csv`),
+      loadCsv<RatingRow>("ratings.csv"),
+    ]);
+    const r = new Map(ratings.map((x) => [x.player_id, x]));
+    return {
+      team: teams.get(code) ?? null,
+      skaters: sk.filter((x) => x.team === code).map((x) => ({ ...r.get(x.player_id), ...x })) as Sk[],
+      goalies: gk.filter((x) => x.team === code).map((x) => {
+        const t = r.get(x.player_id);
+        return { ...x, saved: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null };
+      }) as Gk[],
+    };
+  });
+  const skaters = useMemo(() => sortRows(data.data?.skaters ?? [], skSort), [data.data, skSort]);
+  const goalies = useMemo(() => sortRows(data.data?.goalies ?? [], gkSort), [data.data, gkSort]);
+
+  if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
+  if (!meta.data || !data.data) return <Loading />;
+  const { team } = data.data;
+  if (!team && !skaters.length) {
+    return <Stack><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
+  }
+  const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
+
+  return (
+    <Stack gap="md">
+      <Anchor component={Link} to="/teams" size="sm"><Group gap={4}><IconArrowLeft size={14} />Teams</Group></Anchor>
+      <div className="prose">
+        <Title order={1}>{team?.name ?? code}</Title>
+        <Text c="dimmed" size="sm">
+          {team ? `${team.division} Division. ` : ""}Players whose latest game this season ({seasonLabel(season!)}, through{" "}
+          {niceDate(meta.data.last_game)}) was for {code}. Numbers cover their whole season, including time with other teams.
+        </Text>
+      </div>
+
+      <Title order={2}>Skaters</Title>
+      <DataTable<Sk>
+        withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
+        idAccessor="player_id" records={skaters} sortStatus={skSort} onSortStatusChange={setSkSort}
+        noRecordsText="No skaters this season"
+        columns={[
+          { accessor: "name", title: "Player", sortable: true, width: 160, render: (r) => playerLink(r.player_id, r.name) },
+          { accessor: "pos", title: "Pos", sortable: true },
+          { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+          { accessor: "toi", title: "TOI/GP", sortable: true, textAlign: "right", render: (r) => <span className="num">{mmss(r.toi / r.gp)}</span> },
+          { accessor: "g", title: "G", sortable: true, textAlign: "right" },
+          { accessor: "ixg", title: "ixG", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg, 1)}</span> },
+          { accessor: "oi_xgf_pct_5v5", title: "5v5 xGF%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.oi_xgf_pct_5v5)}</span> },
+          { accessor: "ev_net", title: "5v5 overall", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_net} margin={m(r.ev_net_se)} /> },
+          { accessor: "ev_off", title: "Offence", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_off} margin={m(r.ev_off_se)} /> },
+          { accessor: "ev_def", title: "Defence", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_def} margin={m(r.ev_def_se)} /> },
+          { accessor: "pp", title: "PP", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pp} margin={m(r.pp_se, r.pp_toi)} /> },
+          { accessor: "pk", title: "PK", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pk} margin={m(r.pk_se, r.pk_toi)} /> },
+          { accessor: "fin", title: "Finishing", sortable: true, textAlign: "right",
+            render: (r) => r.fin == null ? <span className="num">–</span> :
+              <span className={`num ${Math.abs(r.fin - 1) <= Z90 * (r.fin_sd ?? Infinity) ? "even" : r.fin > 1 ? "good" : "bad"}`}>{fmt(r.fin)}×</span> },
+        ]}
+      />
+
+      <Title order={2}>Goalies</Title>
+      <DataTable<Gk>
+        withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
+        idAccessor="player_id" records={goalies} sortStatus={gkSort} onSortStatusChange={setGkSort}
+        noRecordsText="No goalies this season"
+        columns={[
+          { accessor: "name", title: "Goalie", sortable: true, width: 160, render: (r) => playerLink(r.player_id, r.name) },
+          { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+          { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
+          { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
+          { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={Z90 * Math.sqrt(r.xga_faced)} /> },
+          { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },
+        ]}
+      />
+
+      <ColourKey />
+      <ColumnGuide terms={[
+        { term: "TOI/GP", def: "Average ice time per game, all situations." },
+        { term: "ixG", def: "Individual expected goals: goals an average shooter would score from his own shots." },
+        { term: "5v5 xGF%", def: "His team's share of expected goals with him on the ice at 5-on-5 (raw, not adjusted). 50% is even." },
+        { term: "5v5 overall", def: "Adjusted net expected goals per 60 minutes of 5-on-5 vs an average skater (offence + defence), after accounting for teammates, opponents, home ice, score and zone starts." },
+        { term: "Offence, Defence", def: "The two halves of 5v5 overall: expected goals created, and expected goals prevented (positive = fewer against), per 60 minutes." },
+        { term: "PP, PK", def: "Expected goals created per 60 minutes on the 5-on-4 power play, and prevented per 60 on the 4-on-5 penalty kill, vs an average player in that role. Grey with under 10 minutes this season." },
+        { term: "Finishing", def: "Goals per expected goal on his own shots since 2021-22, pulled toward 1.00× (average) until he has enough shots." },
+        { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
+        { term: "Colours", def: "Blue or red only when the 90% range excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
+      ]} />
+    </Stack>
+  );
+}

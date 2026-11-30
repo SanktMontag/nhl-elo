@@ -90,3 +90,17 @@ export function seasonLabel(s: number | string): string {
 }
 
 export const FORWARD = new Set(["C", "L", "R"]);
+
+export interface TeamInfo { team_id: number; tricode: string; name: string }
+export interface DivisionRow { season: number; tricode: string; conference: string; division: string }
+
+/** Current-season teams with names and divisions, keyed by tricode. */
+export async function loadTeams(season: number): Promise<Map<string, { code: string; name: string; division: string; conference: string }>> {
+  const [teams, divs] = await Promise.all([loadCsv<TeamInfo>("teams.csv"), loadCsv<DivisionRow>("divisions.csv")]);
+  const names = new Map(teams.map((t) => [t.tricode, t.name]));
+  const out = new Map<string, { code: string; name: string; division: string; conference: string }>();
+  for (const d of divs.filter((x) => x.season === season)) {
+    out.set(d.tricode, { code: d.tricode, name: names.get(d.tricode) ?? d.tricode, division: d.division, conference: d.conference });
+  }
+  return out;
+}

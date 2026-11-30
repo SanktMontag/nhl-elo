@@ -13,4 +13,6 @@ const players = join(root, "output", "players");
 const files = readdirSync(players).filter((f) => f.endsWith(".csv") || f.endsWith(".json"));
 for (const f of files) cpSync(join(players, f), join(out, f));
 cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
-console.log(`copied ${files.length + 1} data files to web/public/data`);
+cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
+cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));
+console.log(`copied ${files.length + 3} data files to web/public/data`);

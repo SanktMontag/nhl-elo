@@ -62,7 +62,7 @@ export default function Goalies() {
           columns={[
             { accessor: "name", title: "Goalie", sortable: true, width: 170,
               render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
-            { accessor: "team", title: "Team", sortable: true, render: (r) => <span title={r.teams}>{r.team}</span> },
+            { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
             { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
             { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
             { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },

@@ -46,7 +46,10 @@ body { font-variant-numeric: tabular-nums; }
 .guide dd { margin: 0; color: var(--mantine-color-text); max-width: 72ch; }
 @media (max-width: 36em) { .guide div { grid-template-columns: 1fr; gap: 0; } }
 
-.tile { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.tile { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .help { color: var(--mantine-color-dimmed); display: inline-flex; padding: 2px; border-radius: 4px; }
 .help:hover { color: var(--mantine-color-text); }
+
+.team-tile { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.team-tile:hover { border-color: var(--good); }
