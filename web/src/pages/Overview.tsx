@@ -213,13 +213,14 @@ export default function Overview() {
 
   return (
     <Stack gap="xl">
-      <div className="prose">
-        <Title order={1}>{seasonLabel(season!)} so far</Title>
-        <Text c="dimmed" size="sm">
-          Every game through {niceDate(meta.data.last_game)}: {cov.games} so far. Ratings are adjusted for teammates,
-          opponents, score and zone starts, and updated every night.{" "}
-          <Text span fw={600} c="var(--mantine-color-text)">{rog.grey} of {rog.teams.length} teams</Text> still can't be
-          told apart from even on 5v5 expected goals: they're in the grey area.
+      <div className="prose hero">
+        <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
+        <Text size="lg" mt={6}>
+          <Text span fw={700} className="num">{rog.grey} of {rog.teams.length}</Text> teams still can't be told apart from even
+          on 5v5 expected goals. Every number here comes with its range, and gets colour only when the range is clear.
+        </Text>
+        <Text size="xs" c="dimmed" mt={6}>
+          {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated every night
         </Text>
       </div>
 
