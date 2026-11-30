@@ -145,6 +145,12 @@ export default function Model() {
           (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
           equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
           worse at every setting, so the seasons stay equal.</List.Item>
+        <List.Item><b>Hot goalies.</b> We also tested, game by game since 2022-23, whether a goalie's last 5, 10 or 20
+          games, back-to-backs, rest, recent workload or age predict his next game once his talent is known. None did: a
+          goalie coming off a hot 10-game run is expected to allow about 0.06% fewer goals, which is nothing, and letting
+          talent follow recent games made predictions worse. Hot and cold runs are real results but mostly luck, so they
+          don't move his rating. Goalie pages show each 10-game run against what luck alone produces for an average
+          goalie facing the same shots.</List.Item>
         <List.Item><b>pELO, one number per player.</b> The parts add up to goals above an average player this season:
           <F>goals = 5v5 rating × 5v5 min ÷ 60 + PP rating × PP min ÷ 60 + PK rating × PK min ÷ 60 + (finishing − 1) × ixG</F>
           (for goalies, goals saved per 100 expected goals × the expected goals he faced). Per game, that is his share of
