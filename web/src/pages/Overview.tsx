@@ -3,8 +3,8 @@ import { IconX } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
-import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
-import { fmt, niceDate, Signed, z } from "../format";
+import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type RatingRow, type SkaterRow } from "../data";
+import { niceDate, Signed, z } from "../format";
 import { resultWord } from "../lib/teams";
 import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
@@ -19,6 +19,7 @@ import { StatTile } from "../components/StatTile";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
+const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
 
 const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
@@ -176,6 +177,37 @@ function Leaders({ title, note, rows, value, to }: { title: string; note: string
 }
 
 
+type Mv = Leader & { g?: number; ixg?: number; from?: number; to?: number };
+const fmtP = (v: number) => { const r = Math.round(v); return r === 0 ? "0" : `${r > 0 ? "+" : "−"}${Math.abs(r)}`; };
+
+/** A leader box with two short lists (up and down). */
+function UpDown({ title, note, groups, value, to }: { title: string; note: string; groups: [string, Mv[]][]; value: (x: Mv) => ReactNode; to: string }) {
+  return (
+    <div className="panel">
+      <Group justify="space-between" px="sm" pt="xs" wrap="nowrap">
+        <Text fw={600} ff="heading">{title}</Text>
+        <Anchor component={Link} to={to} size="xs" style={{ whiteSpace: "nowrap" }}>See all →</Anchor>
+      </Group>
+      <Text size="xs" c="dimmed" px="sm">{note}</Text>
+      <Table verticalSpacing={3} fz="sm">
+        <Table.Tbody>
+          {groups.flatMap(([label, rows]) => [
+            <Table.Tr key={label}><Table.Td colSpan={3} pt={6} pb={0}><Text size="xs" fw={600} c="dimmed" tt="uppercase">{label}</Text></Table.Td></Table.Tr>,
+            ...rows.map((x) => (
+              <Table.Tr key={`${label}-${x.id}`}>
+                <Table.Td><Anchor component={Link} to={`/player/${x.id}`} size="sm">{x.name}</Anchor></Table.Td>
+                <Table.Td c="dimmed">{x.team}</Table.Td>
+                <Table.Td ta="right">{value(x)}</Table.Td>
+              </Table.Tr>
+            )),
+          ])}
+        </Table.Tbody>
+      </Table>
+    </div>
+  );
+}
+
+
 // ---------------------------------------------------------------- your team
 
 function TeamPicker({ teams, value, size = "sm" }: { teams: EloTeam[]; value: string | null; size?: "xs" | "sm" }) {
@@ -258,23 +290,23 @@ export default function Overview() {
   const season = meta.data?.current_season;
   const data = useLoad(`overview-${season}`, async () => {
     if (!season) return null;
-    const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg] = await Promise.all([
+    const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then] = await Promise.all([
       loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
       loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<Sim>("elo_simulation.csv"), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
       loadCsv<SeasonAccuracy>("elo_accuracy.csv").catch(() => [] as SeasonAccuracy[]),
       loadCsv<CalibrationBin>("elo_calibration.csv").catch(() => [] as CalibrationBin[]),
       loadCsv<TeamGameRow>("elo_team_games.csv"),
+      loadCsv<HistoryRow>("ratings_then.csv").catch(() => [] as HistoryRow[]),
     ]);
-    return { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg };
+    return { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then };
   });
-  const gkInfo = useGoalieNames();
   const myTeam = useSyncExternalStore(subscribeTeam, getTeam, () => null);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data || !data.data) return data.error ? <LoadError message={data.error} /> : <Loading />;
 
-  const { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg } = data.data;
+  const { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then } = data.data;
   const code = codeByName(teams);
   const night = lastNight(games, xg, code);
   const slate = nextSlate(preds, code);
@@ -296,7 +328,18 @@ export default function Overview() {
     <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
   );
   const cov = meta.data.seasons[String(season)];
-  const gk = r.filter((x) => x.pos_group === "G" && (x.gk_xga ?? 0) >= 100).sort((a, b) => b.gk_saved_per100! - a.gk_saved_per100!).slice(0, 3);
+  // Running hot / cold: goals minus expected goals this season; the range is Poisson luck on his expected goals
+  const shooters = sk.filter((x) => x.ixg >= MIN_IXG).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
+  const hot = [...shooters].sort((a, b) => b.v - a.v).slice(0, 3), cold = [...shooters].sort((a, b) => a.v - b.v).slice(0, 3);
+  // pELO risers / fallers: the same season's ice time, rated with today's ratings vs the snapshot two-plus weeks back
+  const thenBy = new Map(then.map((x) => [x.player_id, x]));
+  const thenDate = then[0]?.date ?? null;
+  const moves = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5 && thenBy.has(x.player_id)).flatMap((x) => {
+    const now = byId.get(x.player_id)!, t = thenBy.get(x.player_id)!;
+    const a = skaterPelo(x, now), b = skaterPelo(x, { ...now, ev_net: t.ev_net, ev_net_se: t.ev_net_se ?? null, pp: t.pp, pp_se: t.pp_se ?? null, pk: t.pk, pk_se: t.pk_se ?? null, fin: t.fin, fin_sd: t.fin_sd ?? null });
+    return a && b ? [{ id: x.player_id, name: x.name, team: x.team, v: a.pelo - b.pelo, from: b.pelo, to: a.pelo }] : [];
+  });
+  const risers = [...moves].sort((a, b) => b.v - a.v).slice(0, 3), fallers = [...moves].sort((a, b) => a.v - b.v).slice(0, 3);
 
   return (
     <Stack gap="xl">
@@ -416,27 +459,24 @@ export default function Overview() {
             note="Net expected goals per 60 at 5-on-5, vs average." />
           <Leaders title="5v5 defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=ratings&pos=D"
             note="Net expected goals per 60 at 5-on-5, vs average." />
-          <Leaders title="Finishers" note="Goals per expected goal on his own shots since 2021-22." to="/skaters?view=ratings&sort=fin"
-            value={(v, m) => <span className={`num ${m != null && Math.abs(v - 1) <= m ? "even" : v > 1 ? "good" : "bad"}`}>{fmt(v)}×<Text span size="xs" c="dimmed"> ±{fmt(m ?? null)}</Text></span>}
-            rows={top((x) => x.fin, (x) => z() * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
-          <Leaders title="Goalies" note="Goals saved per 100 expected goals faced, since 2021-22." to="/goalies"
-            value={(v, m) => withRange(v, m, 1)}
-            rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: z() * 100 * (x.gk_q_sd ?? Infinity) }))} />
+          <UpDown title="Running hot, running cold" to="/skaters"
+            note="Goals minus expected goals on his own shots this season. ± is what luck alone gives on that many chances."
+            groups={[["Hot", hot], ["Cold", cold]]}
+            value={(x) => <span title={`${x.g} goals on ${x.ixg!.toFixed(1)} expected`}>{withRange(x.v, x.m, 1)}</span>} />
+          {thenDate && (
+            <UpDown title="pELO risers and fallers" to="/skaters?view=ratings"
+              note={`Change in pELO since ${niceDate(thenDate, false)} as his ratings moved, at this season's ice time. Not coloured: no range for a two-week move.`}
+              groups={[["Rising", risers], ["Falling", fallers]]}
+              value={(x) => <span className="num" title={`${Math.round(x.from!)} to ${Math.round(x.to!)}`}>{fmtP(x.v)}<Text span size="xs" c="dimmed"> {fmtP(x.from!)} → {fmtP(x.to!)}</Text></span>} />
+          )}
         </SimpleGrid>
       </Stack>
 
       <ColourKey />
       <Text size="xs" c="dimmed" className="prose">
-        Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
+        Leaders need {MIN_5V5}+ 5v5 minutes this season ({MIN_IXG}+ expected goals for running hot or cold).
         <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
       </Text>
     </Stack>
   );
-}
-
-function useGoalieNames() {
-  const meta = useMeta();
-  const season = meta.data?.current_season;
-  const g = useLoad(`gnames-${season}`, () => loadCsv<{ player_id: number; name: string; team: string }>(`goalies_${season}.csv`));
-  return new Map((g.data ?? []).map((x) => [x.player_id, x]));
 }
