@@ -409,11 +409,12 @@ the export fails and yesterday's files stay. Higher is better in every rating co
 
 | File | One row per | Columns |
 |---|---|---|
-| `skaters_<season>.csv` (from 2024-25) | skater, regular season | `team` (latest), `teams` (all, in order), `gp`, `gp_shifts` (games with a shift chart: on-ice and 5v5 TOI cover only these), `toi`, `toi_5v5`, `iff`, `isog`, `g`, `ixg`, `g_minus_ixg`, `ixg_per60`, `g_5v5`, `ixg_5v5`, on-ice `oi_xgf/xga/gf/ga` (all and `_5v5`), `oi_xgf_pct_5v5`, `rel_xgf_pct_5v5`, `oi_xgf/xga/xg_pm_per60_5v5` |
+| `skaters_<season>.csv` (from 2024-25) | skater, regular season | `team` (latest), `teams` (all, in order), `gp`, `gp_shifts` (games with a shift chart: on-ice and 5v5 TOI cover only these), `toi`, `toi_5v5`, `iff`, `isog`, `g`, `ixg`, `g_minus_ixg`, `ixg_per60`, `g_5v5`, `ixg_5v5`, on-ice `oi_xgf/xga/gf/ga` (all and `_5v5`), `oi_xgf_pct_5v5`, `rel_xgf_pct_5v5`, `oi_xgf/xga/xg_pm_per60_5v5`; standard errors `oi_xgf_per60_5v5_se`, `oi_xga_per60_5v5_se`, `oi_xgf_pct_5v5_se`, `rel_xgf_pct_5v5_se` from game-to-game variation (ratio estimator over his shift-chart games; blank under 10 games) |
 | `goalies_<season>.csv` | goalie, regular season | `gp`, `toi`, `sa_unblocked`, `ga`, `xga_faced`, `gsax` (= xGA − GA), `gsax_per100`, `sv_pct_unblocked`, `xsv_pct_unblocked` |
 | `ratings.csv` | skater dressed / goalie who played this season | as of the day after the last game: `ev_off`, `ev_def`, `ev_net` (5v5 RAPM, xG/60 vs average) with `_se` and `ev_toi`; `ev_source` = `season` (fitted on this season's games, chained to last season) or `prior` (no 5v5 minutes yet: last season's estimate × 0.75); `pp`, `pk` (5-on-4 / 4-on-5 xG/60) with `_se`, `_toi`; `fin` (finishing multiplier, 1 = average) with `fin_sd`, `fin_shots`, `fin_ixg`; goalies: `gk_q` (goals allowed per expected goal, shrunk), `gk_q_sd`, `gk_saved_per100` = (1 − q) × 100, `gk_xga`, `gk_ga` |
-| `ratings_history.csv` | player × 14-day snapshot | `date`, `season`, `ev_off`, `ev_def`, `ev_net`, `pp`, `pk`, `fin`, `gk_q`, each fitted on games before `date` only (5v5/PP/PK from 2025-26, finishing and goalies from 2022-23) |
-| `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts) and row counts |
+| `ratings_history.csv` | player × 14-day snapshot | `date`, `season`, `ev_off`, `ev_def`, `ev_net`, `pp`, `pk`, `fin`, `gk_q` and their standard errors (`_se`, `fin_sd`, `gk_q_sd`), each fitted on games before `date` only (5v5/PP/PK from 2025-26, finishing and goalies from 2022-23) |
+| `games_<season>_<TEAM>.csv` (from 2024-25) | player × game, one file per team | `game_id`, `date`, `team`, `opp`, `has_shifts`, `toi`, `toi_5v5`, `iff`, `isog`, `g`, `ixg`, `g_5v5`, `ixg_5v5`, on-ice 5v5 `oi_xgf/xga/gf/ga_5v5`, team 5v5 `team_xgf/xga_5v5`, goalie `sa_unblocked`, `ga`, `xga_faced`, `gsax`; a traded player's games are in each team's file |
+| `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts), row counts and `league_avg.xgf60_5v5` |
 
 Names come from `data/players.csv` (NHL player landing pages), which the export extends to every dressed player.
 

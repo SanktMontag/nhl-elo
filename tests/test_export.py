@@ -80,3 +80,46 @@ def test_dressed_and_history():
     h = E.ratings_history({"snapshots": {s["date"]: s}, "latest": None, "lineups": L})
     assert list(h.columns) == E.HISTORY_COLS and set(h["player_id"]) == {1, 2, 4, 8, 9}
     assert (h["date"] == "2026-11-29").all()
+
+
+def _many_games(n, xgf, xga, toi=15.0, team_f=2.5, team_a=2.5):
+    return pd.DataFrame([dict(player_id=1, name="A. One", pos="C", team_abbrev="AAA", opp_abbrev="BBB", game_id=i,
+                              date=f"2025-10-{i + 1:02d}", has_shifts=True, toi=18.0, toi_5v5=toi,
+                              oi_xgf_5v5=xgf[i], oi_xga_5v5=xga[i], oi_gf_5v5=0, oi_ga_5v5=0,
+                              team_xgf_5v5=team_f, team_xga_5v5=team_a) for i in range(n)])
+
+
+def test_onice_se_zero_when_every_game_is_the_same_and_nan_when_few_games():
+    same = E.onice_se(_many_games(12, [0.6] * 12, [0.4] * 12)).iloc[0]
+    assert np.isclose(same["oi_xgf_per60_5v5_se"], 0) and np.isclose(same["oi_xgf_pct_5v5_se"], 0)
+    few = E.onice_se(_many_games(5, [0.6] * 5, [0.4] * 5)).iloc[0]
+    assert np.isnan(few["oi_xgf_per60_5v5_se"])
+
+
+def test_onice_se_matches_ratio_estimator_and_shrinks_with_games():
+    rng = np.random.default_rng(0)
+    xgf, xga = rng.gamma(2, 0.3, 80), rng.gamma(2, 0.3, 80)
+    se = E.onice_se(_many_games(80, xgf, xga)).iloc[0]
+    T = 15.0 * 80
+    e = (xgf - xgf.sum() / T * 15.0) / T
+    assert np.isclose(se["oi_xgf_per60_5v5_se"], 60 * np.sqrt(80 / 79 * np.sum(e ** 2)))
+    # rough check against the spread of per-game rates: SE ≈ sd(rate) / √n when TOI is equal
+    assert np.isclose(se["oi_xgf_per60_5v5_se"], np.std(60 * xgf / 15.0, ddof=1) / np.sqrt(80), rtol=1e-6)
+    se20 = E.onice_se(_many_games(20, xgf[:20], xga[:20])).iloc[0]
+    assert se20["oi_xgf_per60_5v5_se"] > se["oi_xgf_per60_5v5_se"]
+    assert se["rel_xgf_pct_5v5_se"] > 0
+
+
+def test_game_log_rows_and_columns():
+    g = E.game_log(_game_rows(), pd.DataFrame({"player_id": [1], "name": ["Alpha One"]}))
+    assert list(g.columns) == E.GAME_COLS
+    assert set(g["player_id"]) == {1, 9}                      # player 5 didn't play
+    p = g[g["player_id"] == 1]
+    assert list(p["team"]) == ["AAA", "BBB"] and (p["name"] == "Alpha One").all()
+    assert np.isnan(p.iloc[1]["oi_xgf_5v5"]) and p.iloc[1]["has_shifts"] == 0   # no shift chart: no on-ice numbers
+
+
+def test_season_tables_include_onice_se_columns():
+    sk, _ = E.season_tables(_game_rows())
+    assert {"oi_xgf_per60_5v5_se", "rel_xgf_pct_5v5_se"} <= set(sk.columns)
+    assert np.isnan(sk.iloc[0]["oi_xgf_per60_5v5_se"])        # one shift game: too few for a margin
