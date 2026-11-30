@@ -130,3 +130,10 @@ body { font-variant-numeric: tabular-nums; }
 .has-tip { text-decoration: underline dotted; text-decoration-color: var(--mantine-color-dimmed); text-underline-offset: 3px; cursor: help; }
 .hero-title { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem); line-height: 1.1; letter-spacing: -0.01em; max-width: 22ch; }
 .your-team { padding: 12px 14px; border-color: var(--good); }
+
+/* Model page */
+.formula { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-size: 1.05rem; padding: 6px 12px; margin: 6px 0;
+  background: var(--mantine-color-default-hover); border-radius: 4px; overflow-x: auto; white-space: nowrap; width: fit-content; max-width: 100%; }
+.toc { padding: 10px 14px; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); max-width: 420px; }
+.model-page h2[id], .model-page h3[id] { scroll-margin-top: 64px; }
+.steps { max-width: 72ch; }

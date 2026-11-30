@@ -33,7 +33,7 @@ const NAV = [
   { to: "/compare", label: "Compare", icon: IconArrowsLeftRight },
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
   { to: "/accuracy", label: "Model accuracy", icon: IconTarget },
-  { to: "/model", label: "The model & credits", icon: IconBook },
+  { to: "/model", label: "How the model works", icon: IconBook },
 ];
 
 /** The neutral-zone mark: two blue lines, the grey zone between them, the red centre line. */
