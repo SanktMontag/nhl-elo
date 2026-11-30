@@ -52,6 +52,7 @@ def cmd_update(a) -> int:
         print()
         a.sims = a.seed = None
         a.cold = a.backfill = a.backtest = a.checkpoints = a.force = False
+        a.every = 7
         rc = cmd_simulate(a)
     return rc
 
@@ -113,8 +114,8 @@ def cmd_simulate(a) -> int:
         return 0
 
     if a.backfill:
-        dates = S.backfill_dates(sim)
-        print(f"Backfilling {len(dates)} weekly snapshots of {season_label(sim.current)}...", file=sys.stderr)
+        dates = S.backfill_dates(sim, a.every)
+        print(f"Backfilling {len(dates)} {'nightly' if a.every == 1 else f'every-{a.every}-day'} snapshots of {season_label(sim.current)}...", file=sys.stderr)
         for i, d in enumerate(dates, 1):
             res = sim.run(as_of=d, sims=a.sims, seed=a.seed, hot=False if a.cold else None)
             S.write(res, sim.method.name)
@@ -222,6 +223,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--cold", action="store_true", help="keep ratings fixed within each run")
     s.add_argument("--backfill", action="store_true",
                    help="also rebuild weekly odds for the current season so far (each from earlier games only)")
+    s.add_argument("--every", type=int, default=7,
+                   help="with --backfill: days between snapshots; 1 = after every night with games")
     s.add_argument("--backtest", action="store_true", help="score the simulation on past seasons")
     s.add_argument("--date", help="with --backtest: simulate each season from this MM-DD (default 01-01)")
     s.add_argument("--checkpoints", action="store_true",
