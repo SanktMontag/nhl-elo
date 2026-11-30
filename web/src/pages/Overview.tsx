@@ -10,7 +10,7 @@ import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  bubble, DESERVED_GAP, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot, VERDICT_WORDS,
+  bubble, DESERVED_GAP, isUpset, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot, VERDICT_WORDS,
   type CalibrationBin, type EloGame, type Mover, type NightGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
@@ -39,6 +39,13 @@ function SectionHead({ title, to, more, children }: { title: string; to?: string
 
 // ---------------------------------------------------------------- last night / tonight
 
+/** The reader's calendar date, offset by days, as YYYY-MM-DD. */
+function localDay(offset: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function GameCard({ g }: { g: NightGame }) {
   const side = (code: string, goals: number, xg: number | null) => (
     <div className="gc-row">
@@ -47,7 +54,7 @@ function GameCard({ g }: { g: NightGame }) {
       <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
     </div>
   );
-  const upset = g.winnerChance < 0.4;
+  const upset = isUpset(g.winnerChance);
   return (
     <Link to={`/game/${g.id}`} className="panel game-card" aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
       {side(g.away, g.awayGoals, g.awayXg)}
@@ -67,7 +74,7 @@ function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
   return (
     <div className="panel">
       <Group justify="space-between" px="sm" pt="xs">
-        <Text fw={600} ff="heading">Next up · {niceDate(date, false)}</Text>
+        <Text fw={600} ff="heading">{date === localDay(0) ? "Tonight" : date === localDay(1) ? "Tomorrow" : "Next up"} · {niceDate(date, false)}</Text>
         <Anchor component={Link} to="/games" size="xs">Schedule →</Anchor>
       </Group>
       <Table verticalSpacing={3} fz="sm">
@@ -382,7 +389,7 @@ export default function Overview() {
 
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="sm">
-          <SectionHead title={night.date ? `Last night · ${niceDate(night.date, false)}` : "Games"} to="/games" more="All games">
+          <SectionHead title={night.date ? `${night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games"} · ${niceDate(night.date, false)}` : "Games"} to="/games" more="All games">
             Score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or more),
             stole one (behind by that much) or won a coin flip. One game is mostly luck, so none of this is coloured.
           </SectionHead>
