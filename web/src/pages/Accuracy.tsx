@@ -1,7 +1,7 @@
 import { Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { loadCsv, seasonLabel, useLoad } from "../data";
 import { niceDate } from "../format";
 import { ConfidencePicker } from "../components/Guide";
@@ -279,6 +279,7 @@ function PlayoffCalibration({ cp }: { cp: Cp[] }) {
 }
 
 function Checkpoints({ cp }: { cp: Cp[] }) {
+  const navigate = useNavigate();
   const done = cp.filter((r) => r.made_playoffs != null);
   const seasons = [...new Set(done.map((r) => r.season))].sort();
   const summary = CHECKPOINTS.map((c) => {
@@ -308,6 +309,13 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
         call is the teams in a playoff spot that day, ranked by points percentage (points ÷ 2 × games played, so games in
         hand don't count against a team) and then the NHL tiebreakers.
       </Text>
+      <Group gap="xs" mb="sm" align="center">
+        <Text size="sm">One team, every season:</Text>
+        <Select size="xs" w={220} searchable placeholder="Pick a team" aria-label="Team" value={null}
+          data={[...new Map(cp.filter((r) => r.season === Math.max(...cp.map((x) => x.season))).map((r) => [r.Abbrev, r.Team])).entries()]
+            .sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }))}
+          onChange={(v) => v && navigate(`/teams/${v}#predictions`)} />
+      </Group>
       <Table.ScrollContainer minWidth={460}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead><Table.Tr>
