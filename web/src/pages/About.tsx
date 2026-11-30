@@ -41,6 +41,13 @@ export default function About() {
         is grey unless his GSAx is beyond about ±16. Rel xGF% isn't coloured at all, because it isn't adjusted for
         linemates or opponents.
       </Text>
+      <Title order={2}>Percentiles</Title>
+      <Text>
+        A percentile ranks a player among skaters of the same position group (forwards or defencemen) who have played
+        at least the minimum ice time this season: 90 means he's ahead of 90% of them. Players with too few power-play
+        or penalty-kill minutes are left out of those rankings. A percentile is a ranking, not a verdict: a
+        95th-percentile G − ixG can still be grey, because a season of shots doesn't rule out luck.
+      </Text>
       <Title order={2}>Missing data</Title>
       <Text>
         With a few hundred minutes, a 5v5 rating's margin is often as large as the gaps between players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have

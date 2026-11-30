@@ -1,38 +1,85 @@
-import { Anchor, Group, SegmentedControl, Stack, Text, TextInput, Title } from "@mantine/core";
-import { IconSearch } from "@tabler/icons-react";
+import { Anchor, Button, Group, Pagination, Select, SegmentedControl, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
+import { IconDownload, IconSearch } from "@tabler/icons-react";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
-import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
+import { mmss, niceDate } from "../format";
 import { ColourKey, ColumnGuide } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
+import {
+  DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, formatValue, mergeRatings, metric, metricsFor,
+  ordinal, percentiles, posGroup, qualifies, sortSkaters, teamsOf, toCsv, verdictOf,
+  type Metric, type Percentiles, type PosGroup, type Skater, type View,
+} from "../lib/skaters";
 
-type Row = SkaterRow & { ev_net?: number | null; ev_net_se?: number | null };
 const PAGE = 50;
+
+/** The direction a column sorts in first: best first for metrics, A–Z for names, most games first for GP. */
+const natural = (key: string): "asc" | "desc" => {
+  const m = metric(key);
+  if (m) return m.better === "lower" ? "asc" : "desc";
+  return key === "gp" ? "desc" : "asc";
+};
+const CARD_PAGE = 20;
+
+/** One metric value: coloured by the 90% rule, with its percentile beside it when asked for. */
+function Cell({ m, r, pct, showPct }: { m: Metric; r: Skater; pct: Percentiles; showPct: boolean }) {
+  if (m.tooFew?.(r)) return <span className="even" title="Too few minutes this season to rate" style={{ fontSize: 11 }}>too few min</span>;
+  const v = m.get(r);
+  const vd = verdictOf(m, r);
+  const carried = m.currentOnly && r.rating?.ev_source === "prior" && m.key.startsWith("ev_");
+  const title = carried ? "Last season's estimate: no 5v5 minutes rated this season yet"
+    : vd === "even" ? "Within the margin of uncertainty: can't be told apart from average yet" : undefined;
+  const p = pct.get(r.player_id)?.[m.key];
+  return (
+    <span className="num">
+      <span className={vd === "none" ? "" : vd} title={title}>{formatValue(m, v)}</span>
+      {showPct && m.better && <span className="pctl" aria-label={p != null ? `${ordinal(p)} percentile` : "no percentile"}>{p ?? "–"}</span>}
+    </span>
+  );
+}
+
+function downloadCsv(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function Skaters() {
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
+  const phone = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
+
   const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
   const season = params.get("season") ?? String(meta.data?.current_season ?? "");
-  const pos = params.get("pos") ?? "all";
-  const q = params.get("q") ?? "";
-  const sort: DataTableSortStatus<Row> = {
-    columnAccessor: params.get("sort") ?? "ixg",
-    direction: params.get("dir") === "asc" ? "asc" : "desc",
-  };
-  const page = Number(params.get("page") ?? 1);
   const isCurrent = season === String(meta.data?.current_season);
+  const viewParam = params.get("view") as View | null;
+  const view: View = viewParam && VIEWS.some((v) => v.value === viewParam) && (isCurrent || viewParam !== "ratings") ? viewParam : "individual";
+  const metrics = metricsFor(view, isCurrent);
+  const pos = (params.get("pos") ?? "all") as "all" | PosGroup;
+  const team = params.get("team");
+  const q = params.get("q") ?? "";
+  const autoMin = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
+  const minToi = params.has("min") ? Number(params.get("min")) || 0 : autoMin;
+  const sortKey = params.get("sort") && (metric(params.get("sort")!)?.view === view || ["name", "team", "pos", "gp"].includes(params.get("sort")!))
+    ? params.get("sort")! : DEFAULT_SORT[view];
+  const dir = (params.get("dir") as "asc" | "desc" | null) ?? natural(sortKey);
+  const page = Number(params.get("page") ?? 1);
+  const showPct = params.get("pctl") === "1";
+  const layout = params.get("layout") ?? (phone ? "cards" : "table");
 
-  const rows = useLoad(`skaters-${season}`, async () => {
+  const rows = useLoad(`skaters-${season}-${isCurrent}`, async () => {
     const [sk, ratings] = await Promise.all([
       loadCsv<SkaterRow>(`skaters_${season}.csv`),
       isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
     ]);
-    const byId = new Map(ratings.map((r) => [r.player_id, r]));
-    return sk.map((r) => ({ ...r, ev_net: byId.get(r.player_id)?.ev_net ?? null, ev_net_se: byId.get(r.player_id)?.ev_net_se ?? null }));
+    return mergeRatings(sk, ratings);
   });
 
   const set = (patch: Record<string, string | null>) => {
@@ -42,85 +89,150 @@ export default function Skaters() {
     setParams(next, { replace: true });
   };
 
-  const filtered = useMemo(() => {
-    let d = rows.data ?? [];
-    if (pos === "F") d = d.filter((r) => FORWARD.has(r.pos));
-    if (pos === "D") d = d.filter((r) => r.pos === "D");
-    if (q) {
-      const s = q.toLowerCase();
-      d = d.filter((r) => r.name?.toLowerCase().includes(s) || r.teams?.toLowerCase().includes(s));
-    }
-    const k = sort.columnAccessor as keyof Row;
-    const dir = sort.direction === "asc" ? 1 : -1;
-    return [...d].sort((a, b) => {
-      const x = a[k], y = b[k];
-      if (x == null) return 1;
-      if (y == null) return -1;
-      return (x < y ? -1 : x > y ? 1 : 0) * dir;
-    });
-  }, [rows.data, pos, q, sort.columnAccessor, sort.direction]);
+  const all = rows.data ?? [];
+  const pct = useMemo(() => percentiles(all, minToi), [all, minToi]);
+  const pool = useMemo(() => {
+    const q = all.filter((r) => qualifies(r, minToi));
+    return { F: q.filter((r) => posGroup(r.pos) === "F").length, D: q.filter((r) => posGroup(r.pos) === "D").length };
+  }, [all, minToi]);
+  const teams = useMemo(() => [...new Set(all.flatMap(teamsOf))].sort(), [all]);
+  const filtered = useMemo(
+    () => sortSkaters(filterSkaters(all, { pos, team, minToi, q }), sortKey, dir),
+    [all, pos, team, minToi, q, sortKey, dir]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
-  const columns: DataTableColumn<Row>[] = [
+  const perPage = layout === "cards" ? CARD_PAGE : PAGE;
+  const shown = filtered.slice((page - 1) * perPage, page * perPage);
+  const viewInfo = VIEWS.find((v) => v.value === view)!;
+
+  const columns: DataTableColumn<Skater>[] = [
     { accessor: "name", title: "Player", sortable: true, width: 170,
       render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
-    { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
+    { accessor: "team", title: "Team", sortable: true,
+      render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
     { accessor: "pos", title: "Pos", sortable: true },
     { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
-    { accessor: "toi", title: "TOI/GP", sortable: true, textAlign: "right", render: (r) => <span className="num">{mmss(r.toi / r.gp)}</span> },
-    { accessor: "g", title: "G", sortable: true, textAlign: "right" },
-    { accessor: "ixg", title: "ixG", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg, 1)}</span> },
-    { accessor: "g_minus_ixg", title: "G − ixG", sortable: true, textAlign: "right", render: (r) => <Signed v={r.g_minus_ixg} digits={1} margin={Z90 * Math.sqrt(r.ixg)} /> },
-    { accessor: "ixg_per60", title: "ixG/60", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg_per60)}</span> },
-    { accessor: "oi_xgf_pct_5v5", title: "5v5 xGF%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.oi_xgf_pct_5v5)}</span> },
-    { accessor: "rel_xgf_pct_5v5", title: "Rel xGF%", sortable: true, textAlign: "right", render: (r) => <Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} neutral /> },
+    ...metrics.map((m): DataTableColumn<Skater> => ({
+      accessor: m.key, title: m.label, sortable: true, textAlign: "right",
+      render: (r) => <Cell m={m} r={r} pct={pct} showPct={showPct} />,
+    })),
   ];
-  if (isCurrent) {
-    columns.push({ accessor: "ev_net", title: "5v5 rating", sortable: true, textAlign: "right",
-      // no standard error = estimate carried over from last season (no 5v5 minutes yet): shown grey
-      render: (r) => <Signed v={r.ev_net ?? null} margin={r.ev_net_se != null ? Z90 * r.ev_net_se : Infinity} /> });
-  }
+  const sort: DataTableSortStatus<Skater> = { columnAccessor: sortKey, direction: dir };
+  const onSort = (key: string, d: "asc" | "desc") => {
+    if (key !== sortKey) d = natural(key);   // a new column starts best-first (A–Z for names)
+    set({ sort: key === DEFAULT_SORT[view] ? null : key, dir: d === natural(key) ? null : d });
+  };
+
+  const csv = () => {
+    const name = `skaters_${seasonLabel(season)}_${view}${team ? "_" + team : ""}${pos !== "all" ? "_" + pos : ""}.csv`;
+    downloadCsv(name, toCsv(filtered, metrics, pct));
+  };
+
+  const groupWord = pos === "D" ? "defencemen" : pos === "F" ? "forwards" : "his position group (forwards or defencemen)";
 
   return (
     <Stack gap="md">
       <div>
         <Title order={1}>Skaters</Title>
         <Text c="dimmed" size="sm" className="prose">
-          Regular season, {seasonLabel(season)}. xG is expected goals: what an average shooter would score from the same
-          shots. On-ice 5v5 numbers cover games with an NHL shift chart.
-          {isCurrent && " 5v5 rating is the adjusted (RAPM) net xG per 60 minutes, through " + niceDate(meta.data.last_game) + "."}
+          Regular season, {seasonLabel(season)}{isCurrent && `, through ${niceDate(meta.data.last_game)}`}. xG is expected
+          goals: what an average shooter would score from the same shots. Totals cover every team he played for.
         </Text>
       </div>
+
       <Group gap="sm" wrap="wrap">
-        <SeasonPicker seasons={seasons} value={season} onChange={(s) => set({ season: s === String(meta.data!.current_season) ? null : s })} />
+        <SeasonPicker seasons={seasons} value={season}
+          onChange={(s) => set({ season: s === String(meta.data!.current_season) ? null : s, min: null })} />
         <SegmentedControl value={pos} onChange={(v) => set({ pos: v === "all" ? null : v })}
           data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />
+        <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
+          data={teams} onChange={(v) => set({ team: v })} />
+        <Select aria-label="Minimum ice time" w={150} allowDeselect={false} value={String(minToi)}
+          data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ minutes` }))}
+          onChange={(v) => set({ min: Number(v) === autoMin ? null : v })} />
         <TextInput placeholder="Player or team" aria-label="Search players or teams" leftSection={<IconSearch size={16} />}
-          value={q} onChange={(e) => set({ q: e.currentTarget.value })} w={{ base: "100%", xs: 220 }} />
+          value={q} onChange={(e) => set({ q: e.currentTarget.value })} w={{ base: "100%", xs: 200 }} />
       </Group>
-      {rows.error ? <LoadError message={rows.error} /> : (
-        <DataTable<Row>
+
+      <Group gap="sm" wrap="wrap" justify="space-between">
+        <SegmentedControl value={view} onChange={(v) => set({ view: v === "individual" ? null : v, sort: null, dir: null })}
+          data={VIEWS.filter((v) => isCurrent || v.value !== "ratings").map((v) => ({ value: v.value, label: v.label }))} />
+        <Group gap="md" wrap="wrap">
+          <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
+          <SegmentedControl size="xs" value={layout} onChange={(v) => set({ layout: v === (phone ? "cards" : "table") ? null : v })}
+            data={[{ value: "table", label: "Table" }, { value: "cards", label: "Cards" }]} aria-label="Layout" />
+          <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!filtered.length}>
+            CSV
+          </Button>
+        </Group>
+      </Group>
+
+      <Text size="sm" className="prose">
+        <b>{viewInfo.label}.</b> {viewInfo.blurb}
+        {view === "onice" && " Only games with an NHL shift chart count."}
+        {" "}{filtered.length} skaters with {minToi ? `${minToi}+ minutes` : "any ice time"}
+        {minToi === autoMin && minToi > 0 && " (the default: about 8 minutes per team game so far)"}.
+        {showPct && ` The small number after each value is his percentile among ${groupWord} with ${minToi ? `${minToi}+ minutes` : "any ice time"} this season (${pool.F} forwards, ${pool.D} defencemen): 90 = better than 90% of them. Team and search filters don't change it.`}
+      </Text>
+
+      {rows.error ? <LoadError message={rows.error} /> : layout === "table" ? (
+        <DataTable<Skater>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn
           verticalSpacing={6} fz="sm" minHeight={200}
           idAccessor="player_id" fetching={!rows.data}
-          records={filtered.slice((page - 1) * PAGE, page * PAGE)} columns={columns}
-          sortStatus={sort} onSortStatusChange={(s) => set({ sort: String(s.columnAccessor), dir: s.direction })}
+          records={shown} columns={columns}
+          sortStatus={sort} onSortStatusChange={(s) => onSort(String(s.columnAccessor), s.direction)}
           totalRecords={filtered.length} recordsPerPage={PAGE} page={page}
           onPageChange={(p) => set({ page: p === 1 ? null : String(p) })}
           noRecordsText="No skaters match these filters" />
+      ) : !rows.data ? <Loading /> : (
+        <Stack gap="xs">
+          <Group gap="xs" wrap="nowrap">
+            <Text size="sm" c="dimmed">Sort by</Text>
+            <Select aria-label="Sort by" size="xs" w={170} allowDeselect={false} value={sortKey}
+              data={[{ value: "name", label: "Name" }, { value: "gp", label: "GP" }, ...metrics.map((m) => ({ value: m.key, label: m.label }))]}
+              onChange={(v) => v && onSort(v, natural(v))} />
+            <SegmentedControl size="xs" value={dir} onChange={(d) => onSort(sortKey, d as "asc" | "desc")}
+              data={[{ value: "desc", label: "High–low" }, { value: "asc", label: "Low–high" }]} aria-label="Sort direction" />
+          </Group>
+          {!shown.length && <Text size="sm" c="dimmed">No skaters match these filters</Text>}
+          {shown.map((r, i) => (
+            <div key={r.player_id} className="panel skater-card">
+              <Group justify="space-between" wrap="nowrap" gap="xs">
+                <Text size="sm" fw={600} truncate>
+                  <span className="num rank">{(page - 1) * perPage + i + 1}</span>
+                  <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>
+                </Text>
+                <Text size="xs" c="dimmed" className="num" style={{ flexShrink: 0 }}>
+                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {r.pos} · {r.gp} GP · {mmss(r.toi / r.gp)}
+                </Text>
+              </Group>
+              <SimpleGrid cols={{ base: 3, xs: 4 }} spacing={6} verticalSpacing={4} mt={4}>
+                {metrics.map((m) => (
+                  <div key={m.key} className={m.key === sortKey ? "card-stat sorted" : "card-stat"}>
+                    <Text fz={11} c="dimmed" lh={1.2}>{m.label}</Text>
+                    <Text size="sm" fw={500} lh={1.3}><Cell m={m} r={r} pct={pct} showPct={showPct} /></Text>
+                  </div>
+                ))}
+              </SimpleGrid>
+            </div>
+          ))}
+          {filtered.length > perPage && (
+            <Pagination size="sm" total={Math.ceil(filtered.length / perPage)} value={page}
+              onChange={(p) => set({ page: p === 1 ? null : String(p) })} />
+          )}
+        </Stack>
       )}
-      <ColourKey raw />
+
+      <ColourKey raw={view !== "ratings"} />
       <ColumnGuide terms={[
-        { term: "GP, TOI/GP", def: "Games played and average ice time per game, all situations." },
-        { term: "G", def: "Goals, all situations." },
-        { term: "ixG", def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
-        { term: "G − ixG", def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (90% of the time); grey otherwise. Most players are grey — a season of shots is a small sample." },
-        { term: "ixG/60", def: "ixG per 60 minutes on ice: how many scoring chances he generates for himself." },
-        { term: "5v5 xGF%", def: "With him on the ice at 5-on-5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. Only games with an NHL shift chart count." },
-        { term: "Rel xGF%", def: "His 5v5 xGF% minus his team's 5v5 xGF% when he was on the bench, in percentage points. Raw, not adjusted for linemates or opponents, so it isn't coloured." },
-        ...(isCurrent ? [{ term: "5v5 rating", def: "Adjusted net expected goals per 60 minutes of 5-on-5 versus an average skater, after accounting for teammates, opponents, home ice, score and zone starts (RAPM). +0.30 ≈ his team gains 0.3 expected goals per hour of 5v5 with him instead of an average player. Grey when its 90% range still includes zero; early in a season most players are grey." }] : []),
+        { term: "GP", def: "Games played." },
+        ...metrics.map((m) => ({ term: m.label, def: m.def })),
+        { term: "Percentile", def: `Turn on "Percentiles" to see where each value ranks among skaters of the same position group (forwards or defencemen) over the minimum ice time, 0 to 100, higher = better (for xGA/60, lower against counts as better). Raw percentiles say nothing about luck: a 95th-percentile G − ixG can still be grey.` },
+        { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far." },
+        { term: "CSV", def: "Downloads every skater matching the filters (not just this page) with this view's columns at full precision, plus percentiles and, for coloured columns, whether the value is clearly better, clearly worse or within the margin." },
       ]} />
     </Stack>
   );
