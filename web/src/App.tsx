@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconCrystalBall, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { useEffect } from "react";
@@ -14,6 +14,8 @@ import Teams from "./pages/Teams";
 import Team from "./pages/Team";
 import Compare from "./pages/Compare";
 import Outlook from "./pages/Outlook";
+import Games from "./pages/Games";
+import Accuracy from "./pages/Accuracy";
 import About from "./pages/About";
 import Model from "./pages/Model";
 import NotFound from "./pages/NotFound";
@@ -23,9 +25,11 @@ const NAV = [
   { to: "/skaters", label: "Skaters", icon: IconUsers },
   { to: "/goalies", label: "Goalies", icon: IconShield },
   { to: "/teams", label: "Teams", icon: IconTrophy },
+  { to: "/games", label: "Games", icon: IconCalendar },
   { to: "/outlook", label: "Season outlook", icon: IconCrystalBall },
   { to: "/compare", label: "Compare", icon: IconArrowsLeftRight },
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
+  { to: "/accuracy", label: "Model accuracy", icon: IconTarget },
   { to: "/model", label: "The model & credits", icon: IconBook },
 ];
 
@@ -74,12 +78,12 @@ export default function App() {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {NAV.slice(0, 6).map(({ to, label, icon: Icon }) => (
+        {NAV.slice(0, 7).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={to === "/" ? pathname === "/" : pathname.startsWith(to)} />
         ))}
         <Divider my="xs" />
-        {NAV.slice(6).map(({ to, label, icon: Icon }) => (
+        {NAV.slice(7).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={pathname.startsWith(to)} />
         ))}
@@ -98,6 +102,8 @@ export default function App() {
           <Route path="/teams/:code" element={<Team />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/outlook" element={<Outlook />} />
+          <Route path="/games" element={<Games />} />
+          <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/about" element={<About />} />
           <Route path="/model" element={<Model />} />
           <Route path="*" element={<NotFound />} />
