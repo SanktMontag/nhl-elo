@@ -1,6 +1,6 @@
 import { Popover, Text, UnstyledButton } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
-import { Z90 } from "../format";
+import { z } from "../format";
 
 /** How a rating compares with average, given its 90% range. */
 export function verdict(lo: number, hi: number, avg: number, better: "higher" | "lower" = "higher"): { text: string; cls: string } {
@@ -42,8 +42,8 @@ const signed = (v: number, d: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + Ma
 export function RatingTile({ label, help, value, sd, avg = 0, span, digits = 2, format, note, tooFew = false }: RatingTileProps) {
   const show = format ?? ((v: number) => signed(v, digits));
   const has = value != null && !Number.isNaN(value);
-  const lo = has && sd != null ? value - Z90 * sd : null;
-  const hi = has && sd != null ? value + Z90 * sd : null;
+  const lo = has && sd != null ? value - z() * sd : null;
+  const hi = has && sd != null ? value + z() * sd : null;
   const vd = tooFew ? { text: "Too few minutes to rate", cls: "even" }
     : lo != null && hi != null ? verdict(lo, hi, avg)
     : { text: has ? "Last season's estimate" : "No rating", cls: "even" };

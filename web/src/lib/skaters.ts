@@ -6,8 +6,7 @@
 
 import type { Num, RatingRow, SkaterRow } from "../data";
 
-/** z for a 90% range (same as format.tsx; repeated here so this module has no React dependency). */
-export const Z90 = 1.645;
+import { getLevel, strength, z } from "./confidence.ts";   // .ts extension so Node can run this module directly
 /** Power-play / penalty-kill ratings with fewer minutes than this this season aren't rated. */
 export const MIN_SPECIAL_TEAMS_MIN = 10;
 
@@ -52,7 +51,7 @@ export interface Metric {
   /** Average to compare with (0 for ratings and differences, 1 for multipliers). */
   avg?: number;
   /**
-   * Half-width of the 90% range. Coloured only when |value − avg| > margin. Infinity = no estimate of the
+   * Half-width of the range at the chosen confidence level (90% by default). Coloured only when |value − avg| > margin. Infinity = no estimate of the
    * uncertainty (grey). Undefined = never coloured (raw rates with no adjustment).
    */
   margin?: (r: Skater) => number;
@@ -63,7 +62,7 @@ export interface Metric {
 
 const ratingMargin = (se: (r: RatingRow) => Num) => (r: Skater) => {
   const s = r.rating ? se(r.rating) : null;
-  return s == null ? Infinity : Z90 * s;   // no SE = last season's estimate carried over
+  return s == null ? Infinity : z() * s;   // no SE = last season's estimate carried over
 };
 
 export const METRICS: Metric[] = [
@@ -77,8 +76,8 @@ export const METRICS: Metric[] = [
     get: (r) => r.ixg,
     def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
   { key: "g_minus_ixg", label: "G − ixG", name: "goals above expected", view: "individual", format: "dec1", signed: true,
-    better: "higher", avg: 0, get: (r) => r.g_minus_ixg, margin: (r) => Z90 * Math.sqrt(Math.max(r.ixg, 0)),
-    def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone produces 90% of the time (±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
+    better: "higher", avg: 0, get: (r) => r.g_minus_ixg, margin: (r) => z() * Math.sqrt(Math.max(r.ixg, 0)),
+    def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (at 90% confidence: ±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
   { key: "ixg_per60", label: "ixG/60", name: "ixG per 60", view: "individual", format: "dec2", better: "higher",
     get: (r) => r.ixg_per60,
     def: "ixG per 60 minutes on ice, all situations: how many scoring chances he generates for himself." },
@@ -104,8 +103,8 @@ export const METRICS: Metric[] = [
     def: "His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. Raw, not adjusted for linemates or opponents, so it isn't coloured." },
   { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", view: "onice", format: "int", signed: true, better: "higher", avg: 0,
     get: (r) => (r.oi_gf_5v5 == null || r.oi_ga_5v5 == null ? null : r.oi_gf_5v5 - r.oi_ga_5v5),
-    margin: (r) => Z90 * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
-    def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup produces by luck 90% of the time (±1.645 × √(GF + GA)); grey otherwise." },
+    margin: (r) => z() * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
+    def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup usually produces by luck (at 90% confidence: ±1.645 × √(GF + GA)); grey otherwise." },
 
   // --- Ratings (current season)
   { key: "ev_net", label: "5v5", name: "5v5 rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
@@ -168,7 +167,7 @@ const shownStep = (m: Metric) =>
 export type Verdict ="good" | "bad" | "even" | "none";
 
 /**
- * good / bad = the 90% range excludes average (blue / red); even = within the margin (grey);
+ * good / bad = the range at the chosen confidence level excludes average (blue / red); even = within the margin (grey);
  * none = not a "versus average" number, never coloured.
  */
 export function verdictOf(m: Metric, r: Skater): Verdict {
@@ -183,12 +182,12 @@ export function verdictOf(m: Metric, r: Skater): Verdict {
   return better ? "good" : "bad";
 }
 
-export const VERDICT_TEXT: Record<Verdict, string> = {
-  good: "Clearly better than average",
-  bad: "Clearly worse than average",
-  even: "Within the margin of uncertainty",
-  none: "",
-};
+/** "Clearly better than average" at 90%+, "Likely …" at 80%, "Leans …" below: the words follow the confidence level. */
+export function verdictText(v: Verdict): string {
+  const s = strength();
+  return v === "good" ? `${s} better than average` : v === "bad" ? `${s} worse than average`
+    : v === "even" ? `Within the margin of uncertainty (${getLevel()}%)` : "";
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Filters
@@ -350,14 +349,14 @@ export function toCsv(rows: Skater[], metrics: Metric[], pct: Percentiles): stri
 
 export interface Gap {
   diff: number;             // a − b, in the metric's units
-  margin: number;           // half-width of the 90% range of the difference
+  margin: number;           // half-width of the range of the difference at the chosen confidence level
   text: string;             // the difference, formatted like the metric
   /** "a" / "b" = that player is clearly better; "even" = can't tell them apart; null = no margin to judge by. */
   better: "a" | "b" | "even" | null;
   /**
-   * Weaker evidence inside the 90% margin: "a" / "b" when the gap is at least one standard error (z ≥ 1, about an 84%
-   * chance that player is truly better) but short of the 90% margin (z 1.645, ~95%). Null otherwise. Used only for the
-   * light "probably better" shading on the compare page; never call it "clearly" anything.
+   * Weaker evidence inside the margin: "a" / "b" when the gap is at least one standard error (z ≥ 1, about an 84%
+   * chance that player is truly better) but short of the margin at the chosen level. Null otherwise (always null at
+   * 68% or below, where the margin itself is about one SE). Used only for the light "probably better" shading.
    */
   lean: "a" | "b" | null;
   z: number | null;         // |gap| / standard error of the gap
@@ -378,8 +377,8 @@ export function gap(m: Metric, a: Skater, b: Skater): Gap | null {
   const ma = m.margin(a), mb = m.margin(b);
   if (!Number.isFinite(ma) || !Number.isFinite(mb)) return { diff, margin: Infinity, text, better: "even", lean: null, z: null };
   const margin = Math.sqrt(ma * ma + mb * mb);
-  const z = margin > 0 ? (Math.abs(diff) / margin) * Z90 : Infinity;
+  const zScore = margin > 0 ? (Math.abs(diff) / margin) * z() : Infinity;
   const side = (m.better === "lower" ? diff < 0 : diff > 0) ? "a" : "b";
-  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even", lean: z >= 1 ? side : null, z };
-  return { diff, margin, text, better: side, lean: null, z };
+  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even", lean: zScore >= 1 ? side : null, z: zScore };
+  return { diff, margin, text, better: side, lean: null, z: zScore };
 }

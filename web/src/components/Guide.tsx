@@ -1,4 +1,6 @@
-import { Accordion, Group, Text } from "@mantine/core";
+import { Accordion, Group, SegmentedControl, Text } from "@mantine/core";
+import { useConfidence } from "../format";
+import { LEVELS, setLevel, strength, type Level } from "../lib/confidence";
 
 export interface Term { term: string; def: string }
 
@@ -20,14 +22,33 @@ export function ColumnGuide({ terms, title = "What the columns mean" }: { terms:
   );
 }
 
-/** The colour key, shown wherever coloured numbers appear. */
-export function ColourKey({ raw = false }: { raw?: boolean }) {
+/** The confidence picker: one site-wide setting, remembered on this device. */
+export function ConfidencePicker() {
+  const level = useConfidence();
   return (
-    <Group gap="lg" wrap="wrap">
-      <Text size="xs"><span className="good">Blue</span>: clearly better than average</Text>
-      <Text size="xs"><span className="bad">Red</span>: clearly worse</Text>
+    <Group gap={8} wrap="nowrap">
+      <Text size="xs" fw={500}>Confidence</Text>
+      <SegmentedControl size="xs" value={String(level)} onChange={(v) => setLevel(Number(v) as Level)}
+        data={LEVELS.map((l) => ({ value: String(l), label: `${l}%` }))} aria-label="Confidence level for the colours" />
+    </Group>
+  );
+}
+
+/** The colour key, shown wherever coloured numbers appear, with the confidence picker beside it. */
+export function ColourKey({ raw = false }: { raw?: boolean }) {
+  const level = useConfidence();
+  const s = strength(level).toLowerCase();
+  return (
+    <Group gap="lg" wrap="wrap" align="center">
+      <ConfidencePicker />
+      <Text size="xs"><span className="good">Blue</span>: {s} better than average</Text>
+      <Text size="xs"><span className="bad">Red</span>: {s} worse</Text>
       <Text size="xs"><span className="even">Grey</span>: within the margin of uncertainty
-        {raw ? " (for raw results: within what luck alone produces 90% of the time)" : " (90% range includes average)"}</Text>
+        {raw ? ` (for raw results: within what luck alone produces ${level}% of the time)` : ` (${level}% range includes average)`}</Text>
+      <Text size="xs" c="dimmed" w="100%">
+        {level === 90 ? "90% is the default." : `Showing ${level}% ranges (default 90%).`} Lower levels colour more players
+        but cry wolf more often: a truly average player shows blue or red by chance about {100 - level}% of the time.
+      </Text>
     </Group>
   );
 }

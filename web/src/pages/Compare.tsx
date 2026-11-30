@@ -3,8 +3,9 @@ import { IconArrowsLeftRight } from "@tabler/icons-react";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
-import { mmss, niceDate } from "../format";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { mmss, niceDate, useConfidence } from "../format";
+import { strength } from "../lib/confidence";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import {
@@ -60,7 +61,7 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
       <Text fz={11} c="dimmed" lh={1.3}>
         {!g ? "No gap to compare"
           : g.better === null ? <>Gap <span className="num">{g.text}</span> (raw, no margin)</>
-          : winner ? <>Gap <span className="num">{g.text}</span>: <span className="good">{winner} clearly better</span></>
+          : winner ? <>Gap <span className="num">{g.text}</span>: <span className="good">{winner} {strength().toLowerCase()} better</span></>
           : g.lean ? <>Gap <span className="num">{g.text}</span>: {g.lean === "a" ? names[0] : names[1]} probably better, within the margin</>
           : <>Gap <span className="num">{g.text}</span>: can't tell them apart{Number.isFinite(g.margin) ? <> (±<span className="num">{formatValue({ ...m, signed: false, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format }, g.margin).replace(/^[+−]/, "")}</span>)</> : ""}</>}
       </Text>
@@ -70,6 +71,8 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
 
 export default function Compare() {
   const meta = useMeta();
+  const level = useConfidence();
+  const sure = Math.round((1 + level / 100) / 2 * 1000) / 10;   // one-sided chance the leader is truly better
   const [params, setParams] = useSearchParams();
   const a = Number(params.get("a")) || null;
   const b = Number(params.get("b")) || null;
@@ -130,6 +133,7 @@ export default function Compare() {
           each ranks and whether the gap between them is bigger than the uncertainty.
         </Text>
       </div>
+      <ConfidencePicker />
 
       <Group gap="sm" wrap="wrap" align="flex-end">
         <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={{ base: "100%", xs: 280 }}
@@ -159,9 +163,9 @@ export default function Compare() {
           <>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
             <Text size="sm">
-              <b>Clearly better:</b> {names[0]} <span className="num">{tally.a}</span> · {names[1]}{" "}
-              <span className="num">{tally.b}</span>. <b>Probably better:</b> {names[0]} <span className="num">{tally.la}</span>{" "}
-              · {names[1]} <span className="num">{tally.lb}</span>. <b>Can't tell apart:</b>{" "}
+              <b>{strength(level)} better:</b> {names[0]} <span className="num">{tally.a}</span> · {names[1]}{" "}
+              <span className="num">{tally.b}</span>.{level > 68 && <> <b>Probably better:</b> {names[0]} <span className="num">{tally.la}</span>{" "}
+              · {names[1]} <span className="num">{tally.lb}</span>.</>} <b>Can't tell apart:</b>{" "}
               <span className="num">{tally.even - tally.la - tally.lb}</span>
               <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; raw rates and counts aren't judged)</Text>
             </Text>
@@ -173,13 +177,12 @@ export default function Compare() {
             )}
             <Text size="xs" c="dimmed" className="prose">
               Season totals cover every team each player played for this season. The bar is his percentile (the line is
-              the 50th); it's blue or red only when his value is clearly better or worse than average. The gap is first
-              minus second and says "clearly better" only when it's bigger than both players' margins of uncertainty
-              combined (90%).
+              the 50th); it's blue or red only when his value's {level}% range excludes average. The gap is first minus
+              second, judged against both players' margins of uncertainty combined at {level}%.
             </Text>
             <Group gap="lg" wrap="wrap">
-              <Text size="xs"><span className="cmp-key cmp-win">Dark</span> clearly better: the gap beats the 90% margin (about a 95% chance he's truly better)</Text>
-              <Text size="xs"><span className="cmp-key cmp-lean">Light</span> probably better: at least one standard error but inside the margin (about 84–95%)</Text>
+              <Text size="xs"><span className="cmp-key cmp-win">Dark</span> {strength(level).toLowerCase()} better: the gap beats the {level}% margin (at least a {sure}% chance he's truly better)</Text>
+              {level > 68 && <Text size="xs"><span className="cmp-key cmp-lean">Light</span> probably better: at least one standard error but inside the margin (about 84–{sure}%)</Text>}
               <Text size="xs">No shading: too close to call</Text>
             </Group>
             {BAR_GROUPS.map((g) => (
@@ -193,7 +196,7 @@ export default function Compare() {
             <ColourKey />
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
-              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a 90% margin, √(margin₁² + margin₂²). A gap bigger than that says one is clearly better (dark shading); a gap of at least one standard error (60% of the margin) but inside it says probably better (light shading); anything smaller is too close to call. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
+              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
               { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100, higher = better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>

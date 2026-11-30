@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate } from "../format";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
@@ -25,7 +25,7 @@ const natural = (key: string): "asc" | "desc" => {
 };
 const CARD_PAGE = 20;
 
-/** One metric value: coloured by the 90% rule, with its percentile beside it when asked for. */
+/** One metric value: coloured by the confidence rule (90% by default), with its percentile beside it when asked for. */
 function Cell({ m, r, pct, showPct }: { m: Metric; r: Skater; pct: Percentiles; showPct: boolean }) {
   if (m.tooFew?.(r)) return <span className="even" title="Too few minutes this season to rate" style={{ fontSize: 11 }}>too few min</span>;
   const v = m.get(r);
@@ -160,6 +160,7 @@ export default function Skaters() {
         <SegmentedControl value={view} onChange={(v) => set({ view: v === "individual" ? null : v, sort: null, dir: null })}
           data={VIEWS.filter((v) => isCurrent || v.value !== "ratings").map((v) => ({ value: v.value, label: v.label }))} />
         <Group gap="md" wrap="wrap">
+          <ConfidencePicker />
           <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
           <SegmentedControl size="xs" value={layout} onChange={(v) => set({ layout: v === (phone ? "cards" : "table") ? null : v })}
             data={[{ value: "table", label: "Table" }, { value: "cards", label: "Cards" }]} aria-label="Layout" />

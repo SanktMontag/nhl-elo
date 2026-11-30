@@ -2,8 +2,9 @@ import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
-import { fmt, niceDate, Signed, Z90 } from "../format";
-import { ColourKey } from "../components/Guide";
+import { fmt, niceDate, Signed, z } from "../format";
+import { ColourKey, ConfidencePicker } from "../components/Guide";
+import { getLevel } from "../lib/confidence";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
@@ -50,7 +51,7 @@ export default function Overview() {
     r.filter((x) => keep(x) && pick(x) != null && info.has(x.player_id))
       .sort((a, b) => pick(b)! - pick(a)!).slice(0, n)
       .map((x) => ({ id: x.player_id, name: info.get(x.player_id)!.name, team: info.get(x.player_id)!.team, v: pick(x)!, m: margin(x) }));
-  const ev = (pos: (p: string) => boolean) => top((x) => x.ev_net, (x) => Z90 * (x.ev_net_se ?? Infinity),
+  const ev = (pos: (p: string) => boolean) => top((x) => x.ev_net, (x) => z() * (x.ev_net_se ?? Infinity),
     (x) => (x.ev_toi ?? 0) >= MIN_5V5 && pos(info.get(x.player_id)?.pos ?? ""));
   const withRange = (v: number, m?: number, digits = 2) => (
     <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
@@ -68,6 +69,7 @@ export default function Overview() {
           Ratings are adjusted for teammates, opponents, score and zone starts, and updated every night.
         </Text>
       </div>
+      <ConfidencePicker />
       <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
         <Leaders title="Best 5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange}
           note="Adjusted net expected goals per 60 minutes at 5-on-5, vs an average skater." />
@@ -75,14 +77,14 @@ export default function Overview() {
           note="Adjusted net expected goals per 60 minutes at 5-on-5, vs an average skater." />
         <Leaders title="Best finishers" note="Goals per expected goal on his own shots since 2021-22; 1.00× is average."
           value={(v, m) => <span className={`num ${m != null && Math.abs(v - 1) <= m ? "even" : v > 1 ? "good" : "bad"}`}>{fmt(v)}×<Text span size="xs" c="dimmed"> ±{fmt(m ?? null)}</Text></span>}
-          rows={top((x) => x.fin, (x) => Z90 * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
+          rows={top((x) => x.fin, (x) => z() * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
         <Leaders title="Best goalies" note="Goals saved per 100 expected goals faced, since 2021-22, vs an average goalie."
           value={(v, m) => withRange(v, m, 1)}
-          rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: Z90 * 100 * (x.gk_q_sd ?? Infinity) }))} />
+          rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: z() * 100 * (x.gk_q_sd ?? Infinity) }))} />
       </SimpleGrid>
       <ColourKey />
       <Text size="xs" c="dimmed" className="prose">
-        ± is the margin of uncertainty: the true value is within it about 90% of the time. Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
+        ± is the margin of uncertainty: the true value is within it about {getLevel()}% of the time (change the level in the colour key). Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
         <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
       </Text>
     </Stack>
