@@ -1,13 +1,14 @@
-import { Anchor, Badge, Button, CopyButton, Group, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
+import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { loadCsv, loadJson, useLoad, type GameRow, type Meta } from "../data";
+import { loadCsv, loadJson, useLoad, type GameRow, type Meta, type RatingRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
-import { getLevel } from "../lib/confidence";
+import { getLevel, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
+import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 
 interface PostItem { kind: string; title: string; due: boolean; why: string; image: string; width: number; height: number; caption: string; alt: string }
 interface Manifest { built: string; through: string; post_day: string; items: PostItem[] }
@@ -68,13 +69,14 @@ function PostMaker() {
   const base = useLoad("postmaker", async () => {
     const meta = await loadJson<Meta>("meta.json");
     const season = meta.current_season;
-    const [teams, games, xg, history] = await Promise.all([
+    const [teams, games, xg, history, ratings] = await Promise.all([
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
-      loadCsv<SimSnapshot>("elo_simulation_history.csv"),
+      loadCsv<SimSnapshot>("elo_simulation_history.csv"), loadCsv<RatingRow>("ratings.csv"),
     ]);
-    return { season, teams, games, xg, history, play: realOrGrey(teams, xg).teams };
+    return { season, teams, games, xg, history, ratings, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
+  const [kind, setKind] = useState<"game" | "breakdown">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -86,8 +88,11 @@ function PostMaker() {
   const post = useMemo(() => {
     if (!base.data || !rows.data || gid == null) return null;
     const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history });
-    return d ? teamGameCard(d, getLevel()) : null;
-  }, [base.data, rows.data, gid, code]);
+    if (!d) return null;
+    if (kind === "game") return teamGameCard(d, getLevel());
+    return breakdownCard(breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
+      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() }));
+  }, [base.data, rows.data, gid, code, kind]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -116,9 +121,12 @@ function PostMaker() {
     <Stack gap="sm">
       <div className="prose" id="make" style={{ scrollMarginTop: 64 }}>
         <Title order={2}>Make a post</Title>
-        <Text size="sm" c="dimmed">One team's side of any game this season: the score, the expected-goals battle, who drove it, the
-          goalie and where the season stands. Drawn by the same renderer as the nightly cards.</Text>
+        <Text size="sm" c="dimmed">Any team, any game this season. <b>Team game</b>: the score, the expected-goals battle, who drove
+          it, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
+          so you can see whose game was really unusual and whose was noise. Drawn by the same renderer as the nightly cards.</Text>
       </div>
+      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown")} w="fit-content"
+        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }]} aria-label="Card" />
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
@@ -129,7 +137,7 @@ function PostMaker() {
       {rows.error ? <LoadError message={rows.error} /> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
-            alt={post.alt} caption={post.caption} download={`greyarea-${code}-${gid}.png`} />
+            alt={post.alt} caption={post.caption} download={`greyarea-${kind}-${code}-${gid}.png`} />
         </div>
       ) : <Loading />}
     </Stack>
