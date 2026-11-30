@@ -3,6 +3,7 @@ import { useElementSize } from "@mantine/hooks";
 import { useState } from "react";
 import type { GameRow } from "../data";
 import { mmss, niceDate } from "../format";
+import { Th } from "./HeadTip";
 
 const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
 const WINDOW = 10;
@@ -112,8 +113,8 @@ export function UsagePanel({ games, teamRows, id, pos }: { games: GameRow[]; tea
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead><Table.Tr>
             {teams.length > 1 && <Table.Th>Team</Table.Th>}<Table.Th ta="right">Games</Table.Th><Table.Th ta="right">All</Table.Th>
-            <Table.Th ta="right">5v5</Table.Th><Table.Th ta="right">Power play</Table.Th><Table.Th ta="right">PP rank</Table.Th>
-            <Table.Th ta="right">Penalty kill</Table.Th><Table.Th ta="right">PK rank</Table.Th>
+            <Th ta="right">5v5</Th><Th ta="right">Power play</Th><Th ta="right">PP rank</Th>
+            <Th ta="right">Penalty kill</Th><Th ta="right">PK rank</Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
             {rows.map((r) => (

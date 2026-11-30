@@ -4,6 +4,7 @@ import { loadCsv, useLoad, type GameRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
 import { gameFiles, lastGames, splitByTeam, type Split } from "../lib/games";
 import { Loading } from "./States";
+import { Th } from "./HeadTip";
 
 export interface Who { id: number; name: string; teams: string }
 
@@ -58,10 +59,10 @@ const splitHead = (withPlayer: boolean) => (
   <Table.Thead>
     <Table.Tr>
       {withPlayer && <Table.Th>Player</Table.Th>}
-      <Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">TOI/GP</Table.Th>
-      <Table.Th ta="right">G</Table.Th><Table.Th ta="right">ixG</Table.Th><Table.Th ta="right">5v5 xGF/60</Table.Th>
-      <Table.Th ta="right">5v5 xGA/60</Table.Th><Table.Th ta="right">5v5 xGF%</Table.Th>
-      <Table.Th ta="right">Team without him</Table.Th><Table.Th ta="right">Rel</Table.Th>
+      <Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Th ta="right">GP</Th><Th ta="right">TOI/GP</Th>
+      <Th ta="right">G</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF/60</Th>
+      <Th ta="right">5v5 xGA/60</Th><Th ta="right">5v5 xGF%</Th>
+      <Table.Th ta="right">Team without him</Table.Th><Th ta="right">Rel</Th>
     </Table.Tr>
   </Table.Thead>
 );
@@ -107,9 +108,9 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
       <Table striped fz="sm" verticalSpacing={4} withTableBorder>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th><Table.Th ta="right">TOI</Table.Th>
-            <Table.Th ta="right">G</Table.Th><Table.Th ta="right">Shots</Table.Th><Table.Th ta="right">ixG</Table.Th>
-            <Table.Th ta="right">5v5 xGF</Table.Th><Table.Th ta="right">5v5 xGA</Table.Th>
+            <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th>
+            <Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+            <Th ta="right">5v5 xGF</Th><Th ta="right">5v5 xGA</Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>

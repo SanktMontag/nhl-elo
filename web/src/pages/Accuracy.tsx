@@ -8,6 +8,7 @@ import { ConfidencePicker } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import { getLevel, z } from "../lib/confidence";
+import { Th } from "../components/HeadTip";
 
 interface Acc { season: number; Season: string; games: number; logloss: number; brier: number; pick_pct: number; home_win_pred: number; home_win_actual: number }
 interface Cal { bin: string; n: number; predicted: number; actual: number }
@@ -214,7 +215,7 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead><Table.Tr>
             <Table.Th>Team</Table.Th><Table.Th ta="right">Record then</Table.Th><Table.Th>In a spot</Table.Th><Table.Th ta="right">Projected</Table.Th>
-            <Table.Th ta="right">Playoff chance</Table.Th><Table.Th>Made it</Table.Th><Table.Th>Call</Table.Th><Table.Th ta="right">Final pts</Table.Th><Table.Th ta="right">Cup chance</Table.Th>
+            <Th ta="right">Playoff chance</Th><Table.Th>Made it</Table.Th><Table.Th>Call</Table.Th><Table.Th ta="right">Final pts</Table.Th><Th ta="right">Cup chance</Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
             {rows.map((r) => (

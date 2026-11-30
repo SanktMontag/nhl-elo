@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
 import { fmt, pct, Signed, z } from "../format";
-import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
+import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { withTips } from "../components/HeadTip";
+import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
@@ -42,6 +44,14 @@ export default function Goalies() {
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
+  const guide: Term[] = [
+        { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
+        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
+        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
+        { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
+        { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
+        ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." }] : []),
+      ];
   return (
     <Stack gap="md">
       <div>
@@ -60,7 +70,7 @@ export default function Goalies() {
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           minHeight={200} idAccessor="player_id" fetching={!rows.data} records={sorted}
           sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
-          columns={[
+          columns={withTips([
             { accessor: "name", title: "Goalie", sortable: true, width: 170,
               render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
             { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
@@ -74,18 +84,11 @@ export default function Goalies() {
             { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
               render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
-          ]}
+          ], tipsFrom(guide))}
         />
       )}
       <ColourKey raw />
-      <ColumnGuide terms={[
-        { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
-        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
-        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
-        { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
-        { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
-        ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." }] : []),
-      ]} />
+      <ColumnGuide terms={guide} />
     </Stack>
   );
 }

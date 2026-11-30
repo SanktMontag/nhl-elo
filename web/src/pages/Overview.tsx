@@ -1,20 +1,157 @@
-import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { fmt, niceDate, Signed, z } from "../format";
 import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
+import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
+import {
+  bubble, DESERVED_GAP, lastNight, movers, nextSlate, realOrGrey, VERDICT_WORDS,
+  type EloGame, type Mover, type NightGame, type RecordVsPlay, type SimSnapshot,
+} from "../lib/overview";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
 
-type Leader = { id: number; name: string; team: string; v: number; m?: number };
+const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
-function Leaders({ title, note, rows, value }: { title: string; note: string; rows: Leader[]; value: (v: number, m?: number) => ReactNode }) {
+function SectionHead({ title, to, more, children }: { title: string; to?: string; more?: string; children?: ReactNode }) {
+  return (
+    <div>
+      <Group justify="space-between" align="baseline" wrap="nowrap" gap="sm">
+        <Title order={2}>{title}</Title>
+        {to && <Anchor component={Link} to={to} size="sm" style={{ whiteSpace: "nowrap" }}>{more ?? "See all"} →</Anchor>}
+      </Group>
+      {children && <Text size="sm" c="dimmed" className="prose">{children}</Text>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- last night / tonight
+
+function GameCard({ g }: { g: NightGame }) {
+  const side = (code: string, goals: number, xg: number | null) => (
+    <div className="gc-row">
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg">{code}</Text>
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" className="num">{goals}</Text>
+      <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
+    </div>
+  );
+  const upset = g.winnerChance < 0.4;
+  return (
+    <Link to={`/game/${g.id}`} className="panel game-card" aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
+      {side(g.away, g.awayGoals, g.awayXg)}
+      {side(g.home, g.homeGoals, g.homeXg)}
+      <Text size="xs" c="dimmed">
+        {g.extra ? `Final (${g.extra})` : "Final"}{g.verdict && <> · <Text span size="xs" fw={600} c="var(--mantine-color-text)">{VERDICT_WORDS[g.verdict]}</Text></>}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance` : `${g.winner} had a ${odds(g.winnerChance)} chance`}
+      </Text>
+    </Link>
+  );
+}
+
+function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
+  if (!date || !games.length) return null;
   return (
     <div className="panel">
-      <Text fw={600} ff="heading" px="sm" pt="xs">{title}</Text>
+      <Group justify="space-between" px="sm" pt="xs">
+        <Text fw={600} ff="heading">Next up · {niceDate(date, false)}</Text>
+        <Anchor component={Link} to="/games" size="xs">Schedule →</Anchor>
+      </Group>
+      <Table verticalSpacing={3} fz="sm">
+        <Table.Tbody>
+          {games.map((g) => (
+            <Table.Tr key={g.id}>
+              <Table.Td><Anchor component={Link} to={`/teams/${g.away}`} size="sm">{g.away}</Anchor> at <Anchor component={Link} to={`/teams/${g.home}`} size="sm">{g.home}</Anchor></Table.Td>
+              <Table.Td ta="right" className="num">{odds(g.awayChance)} – {odds(g.homeChance)}</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <Text size="xs" c="dimmed" px="sm" pb="xs">Win chances, away – home.</Text>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- real or grey
+
+const AXIS: [number, number] = [0.38, 0.62];
+const at = (v: number) => `${Math.min(100, Math.max(0, ((v - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100))}%`;
+
+/** The 5v5 xG share as a dot, its range as a band, 50% as the centre line. Coloured only when the band clears 50%. */
+function RangeBar({ r }: { r: RecordVsPlay }) {
+  const s = r.xg.share;
+  if (s == null) return null;
+  return (
+    <div className={`rbar ${r.verdict}`} role="img"
+      aria-label={`5v5 xG share ${(s * 100).toFixed(1)}%${r.lo != null ? `, range ${(r.lo * 100).toFixed(1)} to ${(r.hi! * 100).toFixed(1)}%` : ""}`}>
+      <div className="rbar-axis" />
+      <div className="rbar-mid" style={{ left: "50%" }} />
+      {r.lo != null && <div className="rbar-band" style={{ left: at(r.lo), width: `calc(${at(r.hi!)} - ${at(r.lo)})` }} />}
+      <div className="rbar-dot" style={{ left: at(s) }} />
+    </div>
+  );
+}
+
+function verdictLine(r: RecordVsPlay) {
+  if (r.verdict === "even") return "can't tell yet: within the range of even";
+  return r.verdict === "good" ? "clearly above even" : "clearly below even";
+}
+
+function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
+  if (!rows.length) return <Text size="sm" c="dimmed">{empty}</Text>;
+  return (
+    <Stack gap={10}>
+      {rows.map((r) => (
+        <div key={r.code} className="rog-row">
+          <Group justify="space-between" align="baseline" wrap="nowrap" gap="xs">
+            <Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600}>{r.name}</Anchor>
+            <Text span className={`num ${r.verdict}`} fw={700} ff="heading">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>
+          </Group>
+          <RangeBar r={r} />
+          <Text size="xs" c="dimmed">{r.record} · {ordinal(r.ptsRank)} in points % · xG share {verdictLine(r)}</Text>
+        </div>
+      ))}
+    </Stack>
+  );
+}
+
+// ---------------------------------------------------------------- the race
+
+function MoverRow({ m }: { m: Mover }) {
+  const pts = Math.round(m.change * 100);
+  return (
+    <Table.Tr>
+      <Table.Td><Anchor component={Link} to={`/teams/${m.code}`} size="sm">{m.name}</Anchor></Table.Td>
+      <Table.Td ta="right" className="num">{odds(m.before)} → {odds(m.after)}</Table.Td>
+      <Table.Td ta="right" className="num" fw={600}>{pts > 0 ? `▲ ${pts}` : `▼ ${-pts}`}</Table.Td>
+    </Table.Tr>
+  );
+}
+
+function Meter({ p }: { p: number }) {
+  return (
+    <div className="pbar-track" style={{ height: 4, width: 72 }} aria-hidden>
+      <div className="pbar-fill even" style={{ width: `${p * 100}%` }} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- leaders
+
+type Leader = { id: number; name: string; team: string; v: number; m?: number };
+
+function Leaders({ title, note, rows, value, to }: { title: string; note: string; rows: Leader[]; value: (v: number, m?: number) => ReactNode; to: string }) {
+  return (
+    <div className="panel">
+      <Group justify="space-between" px="sm" pt="xs" wrap="nowrap">
+        <Text fw={600} ff="heading">{title}</Text>
+        <Anchor component={Link} to={to} size="xs" style={{ whiteSpace: "nowrap" }}>See all →</Anchor>
+      </Group>
       <Text size="xs" c="dimmed" px="sm">{note}</Text>
       <Table verticalSpacing={4} fz="sm">
         <Table.Tbody>
@@ -32,22 +169,37 @@ function Leaders({ title, note, rows, value }: { title: string; note: string; ro
   );
 }
 
+// ---------------------------------------------------------------- page
+
+type Sim = SimTeam & { Conference: string };
+
 export default function Overview() {
   const meta = useMeta();
   const season = meta.data?.current_season;
   const data = useLoad(`overview-${season}`, async () => {
     if (!season) return null;
-    const [r, sk] = await Promise.all([loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`)]);
-    return { r, sk };
+    const [r, sk, teams, games, preds, xg, sim, hist] = await Promise.all([
+      loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
+      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
+      loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<Sim>("elo_simulation.csv"), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
+    ]);
+    return { r, sk, teams, games, preds, xg, sim, hist };
   });
   const gkInfo = useGoalieNames();
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data || !data.data) return data.error ? <LoadError message={data.error} /> : <Loading />;
 
-  const { r, sk } = data.data;
+  const { r, sk, teams, games, preds, xg, sim, hist } = data.data;
+  const code = codeByName(teams);
+  const night = lastNight(games, xg, code);
+  const slate = nextSlate(preds, code);
+  const rog = realOrGrey(teams, xg);
+  const race = movers(hist);
+  const bub = bubble(sim);
+
   const info = new Map(sk.map((s) => [s.player_id, s]));
-  const top = (pick: (x: RatingRow) => number | null, margin: (x: RatingRow) => number, keep: (x: RatingRow) => boolean, n = 5): Leader[] =>
+  const top = (pick: (x: RatingRow) => number | null, margin: (x: RatingRow) => number, keep: (x: RatingRow) => boolean, n = 3): Leader[] =>
     r.filter((x) => keep(x) && pick(x) != null && info.has(x.player_id))
       .sort((a, b) => pick(b)! - pick(a)!).slice(0, n)
       .map((x) => ({ id: x.player_id, name: info.get(x.player_id)!.name, team: info.get(x.player_id)!.team, v: pick(x)!, m: margin(x) }));
@@ -57,34 +209,113 @@ export default function Overview() {
     <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
   );
   const cov = meta.data.seasons[String(season)];
-  const gk = r.filter((x) => x.pos_group === "G" && (x.gk_xga ?? 0) >= 100).sort((a, b) => b.gk_saved_per100! - a.gk_saved_per100!).slice(0, 5);
+  const gk = r.filter((x) => x.pos_group === "G" && (x.gk_xga ?? 0) >= 100).sort((a, b) => b.gk_saved_per100! - a.gk_saved_per100!).slice(0, 3);
 
   return (
-    <Stack gap="lg">
+    <Stack gap="xl">
       <div className="prose">
         <Title order={1}>{seasonLabel(season!)} so far</Title>
         <Text c="dimmed" size="sm">
-          Player ratings include every game through {niceDate(meta.data.last_game)}: {cov.games} so far,{" "}
-          {cov.games_with_shifts} of them with shift charts.
-          Ratings are adjusted for teammates, opponents, score and zone starts, and updated every night.
+          Every game through {niceDate(meta.data.last_game)}: {cov.games} so far. Ratings are adjusted for teammates,
+          opponents, score and zone starts, and updated every night.{" "}
+          <Text span fw={600} c="var(--mantine-color-text)">{rog.grey} of {rog.teams.length} teams</Text> still can't be
+          told apart from even on 5v5 expected goals: they're in the grey area.
         </Text>
       </div>
-      <ConfidencePicker />
-      <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
-        <Leaders title="Best 5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange}
-          note="Adjusted net expected goals per 60 minutes at 5-on-5, vs an average skater." />
-        <Leaders title="Best 5v5 defence" rows={ev((p) => p === "D")} value={withRange}
-          note="Adjusted net expected goals per 60 minutes at 5-on-5, vs an average skater." />
-        <Leaders title="Best finishers" note="Goals per expected goal on his own shots since 2021-22; 1.00× is average."
-          value={(v, m) => <span className={`num ${m != null && Math.abs(v - 1) <= m ? "even" : v > 1 ? "good" : "bad"}`}>{fmt(v)}×<Text span size="xs" c="dimmed"> ±{fmt(m ?? null)}</Text></span>}
-          rows={top((x) => x.fin, (x) => z() * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
-        <Leaders title="Best goalies" note="Goals saved per 100 expected goals faced, since 2021-22, vs an average goalie."
-          value={(v, m) => withRange(v, m, 1)}
-          rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: z() * 100 * (x.gk_q_sd ?? Infinity) }))} />
-      </SimpleGrid>
+
+      {(night.games.length > 0 || slate.games.length > 0) && (
+        <Stack gap="sm">
+          <SectionHead title={night.date ? `Last night · ${niceDate(night.date, false)}` : "Games"} to="/games" more="All games">
+            Score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or more),
+            stole one (behind by that much) or won a coin flip. One game is mostly luck, so none of this is coloured.
+          </SectionHead>
+          <div className="night">
+            {night.games.length > 0 && (
+              <div className="night-games">{night.games.map((g) => <GameCard key={g.id} g={g} />)}</div>
+            )}
+            <div className="night-next"><Tonight {...slate} /></div>
+          </div>
+        </Stack>
+      )}
+
+      <Stack gap="sm">
+        <SectionHead title="Real or grey?" to="/teams" more="All teams">
+          Teams whose record and 5v5 play point opposite ways. The dot is the team's share of 5v5 expected goals, the band
+          its range at {getLevel()}% confidence, the line 50%. Blue or red only when the band clears 50%.
+        </SectionHead>
+        <ConfidencePicker />
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+          <div className="panel" style={{ padding: "10px 12px" }}>
+            <Text fw={600} ff="heading" mb={2}>Better than their record</Text>
+            <Text size="xs" c="dimmed" mb="sm">Below-average points %, but winning the 5v5 chances.</Text>
+            <RecordRows rows={rog.better.slice(0, 3)} empty="No team's record is short of its play right now." />
+          </div>
+          <div className="panel" style={{ padding: "10px 12px" }}>
+            <Text fw={600} ff="heading" mb={2}>Record flatters them</Text>
+            <Text size="xs" c="dimmed" mb="sm">Above-average points %, but losing the 5v5 chances.</Text>
+            <RecordRows rows={rog.flattered.slice(0, 3)} empty="No team's record is ahead of its play right now." />
+          </div>
+        </SimpleGrid>
+      </Stack>
+
+      <Stack gap="sm">
+        <SectionHead title="The playoff race" to="/outlook" more="Season outlook">
+          From 10,000 simulated seasons, rerun every night.
+        </SectionHead>
+        <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
+          {race.since && (
+            <div className="panel">
+              <Text fw={600} ff="heading" px="sm" pt="xs">Biggest movers since {niceDate(race.since, false)}</Text>
+              <Text size="xs" c="dimmed" px="sm">Playoff chance then → now, in percentage points.</Text>
+              <Table verticalSpacing={3} fz="sm">
+                <Table.Tbody>
+                  {race.up.map((m) => <MoverRow key={m.code} m={m} />)}
+                  {race.down.map((m) => <MoverRow key={m.code} m={m} />)}
+                </Table.Tbody>
+              </Table>
+            </div>
+          )}
+          {[...bub].map(([conf, ts]) => (
+            <div className="panel" key={conf}>
+              <Text fw={600} ff="heading" px="sm" pt="xs">On the bubble: {conf}</Text>
+              <Text size="xs" c="dimmed" px="sm">Teams with a 25–75% playoff chance.</Text>
+              <Table verticalSpacing={3} fz="sm">
+                <Table.Tbody>
+                  {ts.map((t) => (
+                    <Table.Tr key={t.Abbrev}>
+                      <Table.Td><Anchor component={Link} to={`/teams/${t.Abbrev}`} size="sm">{t.Team}</Anchor></Table.Td>
+                      <Table.Td w={84}><Meter p={t.Playoffs} /></Table.Td>
+                      <Table.Td ta="right" className="num" w={48}>{odds(t.Playoffs)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </div>
+          ))}
+        </SimpleGrid>
+      </Stack>
+
+      <Stack gap="sm">
+        <SectionHead title="Player leaders">
+          Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
+        </SectionHead>
+        <SimpleGrid cols={{ base: 1, md: 2, xl: 4 }} spacing="md">
+          <Leaders title="5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=ratings&pos=F"
+            note="Net expected goals per 60 at 5-on-5, vs average." />
+          <Leaders title="5v5 defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=ratings&pos=D"
+            note="Net expected goals per 60 at 5-on-5, vs average." />
+          <Leaders title="Finishers" note="Goals per expected goal on his own shots since 2021-22." to="/skaters?view=ratings&sort=fin"
+            value={(v, m) => <span className={`num ${m != null && Math.abs(v - 1) <= m ? "even" : v > 1 ? "good" : "bad"}`}>{fmt(v)}×<Text span size="xs" c="dimmed"> ±{fmt(m ?? null)}</Text></span>}
+            rows={top((x) => x.fin, (x) => z() * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
+          <Leaders title="Goalies" note="Goals saved per 100 expected goals faced, since 2021-22." to="/goalies"
+            value={(v, m) => withRange(v, m, 1)}
+            rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: z() * 100 * (x.gk_q_sd ?? Infinity) }))} />
+        </SimpleGrid>
+      </Stack>
+
       <ColourKey />
       <Text size="xs" c="dimmed" className="prose">
-        ± is the margin of uncertainty: the true value is within it about {getLevel()}% of the time (change the level in the colour key). Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
+        Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
         <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
       </Text>
     </Stack>

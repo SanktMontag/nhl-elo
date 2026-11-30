@@ -8,7 +8,9 @@ import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FranchiseHistory } from "../components/FranchiseHistory";
-import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
+import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { withTips } from "../components/HeadTip";
+import { tipsFrom } from "../lib/glossary";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
   "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">>;
@@ -62,6 +64,17 @@ export default function Team() {
   }
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
 
+  const guide: Term[] = [
+        { term: "TOI/GP", def: "Average ice time per game, all situations." },
+        { term: "ixG", def: "Individual expected goals: goals an average shooter would score from his own shots." },
+        { term: "5v5 xGF%", def: "His team's share of expected goals with him on the ice at 5-on-5 (raw, not adjusted). 50% is even." },
+        { term: "5v5 overall", def: "Adjusted net expected goals per 60 minutes of 5-on-5 vs an average skater (offence + defence), after accounting for teammates, opponents, home ice, score and zone starts." },
+        { term: "Offence, Defence", def: "The two halves of 5v5 overall: expected goals created, and expected goals prevented (positive = fewer against), per 60 minutes." },
+        { term: "PP, PK", def: "Expected goals created per 60 minutes on the 5-on-4 power play, and prevented per 60 on the 4-on-5 penalty kill, vs an average player in that role. Grey with under 10 minutes this season." },
+        { term: "Finishing", def: "Goals per expected goal on his own shots since 2021-22, pulled toward 1.00× (average) until he has enough shots." },
+        { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
+        { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
+      ];
   return (
     <Stack gap="md">
       <Anchor component={Link} to="/teams" size="sm"><Group gap={4}><IconArrowLeft size={14} />Teams</Group></Anchor>
@@ -83,7 +96,7 @@ export default function Team() {
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={skaters} sortStatus={skSort} onSortStatusChange={setSkSort}
         noRecordsText="No skaters this season"
-        columns={[
+        columns={withTips([
           { accessor: "name", title: "Player", sortable: true, width: 160, render: (r) => playerLink(r.player_id, r.name) },
           { accessor: "pos", title: "Pos", sortable: true },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
@@ -99,7 +112,7 @@ export default function Team() {
           { accessor: "fin", title: "Finishing", sortable: true, textAlign: "right",
             render: (r) => r.fin == null ? <span className="num">–</span> :
               <span className={`num ${Math.abs(r.fin - 1) <= z() * (r.fin_sd ?? Infinity) ? "even" : r.fin > 1 ? "good" : "bad"}`}>{fmt(r.fin)}×</span> },
-        ]}
+        ], tipsFrom(guide))}
       />
 
       <Title order={2}>Goalies</Title>
@@ -107,28 +120,18 @@ export default function Team() {
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={goalies} sortStatus={gkSort} onSortStatusChange={setGkSort}
         noRecordsText="No goalies this season"
-        columns={[
+        columns={withTips([
           { accessor: "name", title: "Goalie", sortable: true, width: 160, render: (r) => playerLink(r.player_id, r.name) },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
           { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
           { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
           { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
           { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },
-        ]}
+        ], tipsFrom(guide))}
       />
 
       <ColourKey />
-      <ColumnGuide terms={[
-        { term: "TOI/GP", def: "Average ice time per game, all situations." },
-        { term: "ixG", def: "Individual expected goals: goals an average shooter would score from his own shots." },
-        { term: "5v5 xGF%", def: "His team's share of expected goals with him on the ice at 5-on-5 (raw, not adjusted). 50% is even." },
-        { term: "5v5 overall", def: "Adjusted net expected goals per 60 minutes of 5-on-5 vs an average skater (offence + defence), after accounting for teammates, opponents, home ice, score and zone starts." },
-        { term: "Offence, Defence", def: "The two halves of 5v5 overall: expected goals created, and expected goals prevented (positive = fewer against), per 60 minutes." },
-        { term: "PP, PK", def: "Expected goals created per 60 minutes on the 5-on-4 power play, and prevented per 60 on the 4-on-5 penalty kill, vs an average player in that role. Grey with under 10 minutes this season." },
-        { term: "Finishing", def: "Goals per expected goal on his own shots since 2021-22, pulled toward 1.00× (average) until he has enough shots." },
-        { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
-        { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
-      ]} />
+      <ColumnGuide terms={guide} />
       <FranchiseHistory code={code} />
     </Stack>
   );
