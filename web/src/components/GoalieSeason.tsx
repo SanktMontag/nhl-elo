@@ -1,6 +1,6 @@
 import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { GameRow, GoalieRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
@@ -10,6 +10,9 @@ import { StatTile } from "./StatTile";
 import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
+import { oneIn, rolling, runLuck, type RollingPoint } from "../lib/goalieForm";
+
+const RUN = 10;   // games per run
 
 const signed = (v: number, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
@@ -74,6 +77,82 @@ function GsaxChart({ games }: { games: GameRow[] }) {
   );
 }
 
+/** Rolling 10-game GSAx with the band luck alone keeps an average goalie inside over the same shots (±z·√xGA of the window). */
+function RunsChart({ games, roll, best, worst }: { games: GameRow[]; roll: RollingPoint[]; best: RollingPoint; worst: RollingPoint }) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  const pts = roll.map((p) => ({ ...p, band: z() * Math.sqrt(p.xga) }));
+  const W = Math.max(width, 280), H = 180, padL = 36, padR = 10, padT = 10, padB = 22;
+  const ext = Math.max(3, ...pts.map((p) => Math.max(Math.abs(p.gsax), p.band))) * 1.1;
+  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const Y = (v: number) => padT + (1 - (v + ext) / (2 * ext)) * (H - padT - padB);
+  const step = [1, 2, 5, 10].find((s) => (2 * ext) / s <= 6) ?? 10;
+  const ticks: number[] = [];
+  for (let v = -Math.floor(ext / step) * step; v <= ext; v += step) ticks.push(v);
+  const band = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.band).toFixed(1)}`).join("")
+    + [...pts].reverse().map((p, k) => `L${X(pts.length - 1 - k).toFixed(1)},${Y(-p.band).toFixed(1)}`).join("") + "Z";
+  const bi = pts.findIndex((p) => p.end === best.end), wi = pts.findIndex((p) => p.end === worst.end);
+  const h = hover != null ? pts[hover] : null;
+  const span = (p: RollingPoint) => `${niceDate(games[p.start].date, false)} – ${niceDate(games[p.end].date, false)}`;
+  return (
+    <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+        aria-label={`Goals saved above expected over each 10-game run: best ${signed(best.gsax)}, worst ${signed(worst.gsax)}`}
+        onPointerMove={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
+          setHover(Math.max(0, Math.min(pts.length - 1, i)));
+        }} onPointerLeave={() => setHover(null)}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={padL} x2={W - padR} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? "var(--mantine-color-dimmed)" : "var(--mantine-color-default-border)"} strokeWidth={1} />
+            <text x={padL - 6} y={Y(t) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{t > 0 ? `+${t}` : t}</text>
+          </g>
+        ))}
+        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} />
+        <path d={pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.gsax).toFixed(1)}`).join("")} fill="none"
+          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
+        {bi >= 0 && <circle cx={X(bi)} cy={Y(best.gsax)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />}
+        {wi >= 0 && wi !== bi && <circle cx={X(wi)} cy={Y(worst.gsax)} r={5} fill="var(--mantine-color-body)" stroke="var(--mantine-color-text)" strokeWidth={2} />}
+        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+      </svg>
+      {h && hover != null && (
+        <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
+          <Text fz={11} c="dimmed">{span(h)}</Text>
+          <Text fz={12} fw={600} className="num">10 games {signed(h.gsax)}</Text>
+          <Text fz={11} c="dimmed" className="num">Luck band ±{h.band.toFixed(1)} on {fmt(h.xga, 1)} xGA</Text>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Runs({ games }: { games: GameRow[] }) {
+  const fg = useMemo(() => games.map((g) => ({ date: g.date, ga: n(g.ga), xga: n(g.xga_faced) })), [games]);
+  const luck = useMemo(() => runLuck(fg, RUN), [fg]);
+  const roll = useMemo(() => rolling(fg, RUN), [fg]);
+  if (!luck) return <Text size="sm" c="dimmed">Runs need {RUN} games in net; he has {games.length} so far.</Text>;
+  const span = (p: RollingPoint) => `${niceDate(games[p.start].date, false)} – ${niceDate(games[p.end].date, false)}`;
+  return (
+    <>
+      <RunsChart games={games} roll={roll} best={luck.best} worst={luck.worst} />
+      <Text size="sm" mt={6} className="prose">
+        <b>Best run:</b> {signed(luck.best.gsax)} ({span(luck.best)}). An average goalie facing the same shots has a {RUN}-game
+        run at least this good somewhere in his season {oneIn(luck.pBest)}.
+        {luck.worst.end !== luck.best.end && <> <b>Worst run:</b> {signed(luck.worst.gsax)} ({span(luck.worst)}), at least this
+          bad {oneIn(luck.pWorst)}.</>}
+      </Text>
+      <Text size="xs" c="dimmed" mt={4} className="prose">
+        Each point adds up his last {RUN} games' goals saved above expected; the shaded band is where luck alone keeps an
+        average goalie over the same shots ({getLevel()}% of the time) for one stretch. Over a whole season of stretches an
+        average goalie will poke outside it now and then, which is what the percentages above account for. We tested whether
+        a hot or cold run predicts a goalie's next game once his talent is known: it doesn't (see{" "}
+        <Anchor component={Link} to="/model#players" size="xs">How the model works</Anchor>).
+      </Text>
+    </>
+  );
+}
+
 export function GoalieSeason({ id, name, teams, season, row }: { id: number; name: string; teams: string; season: string; row: GoalieRow }) {
   const games = useGames(season, [{ id, name, teams }]);
   const level = getLevel();
@@ -110,6 +189,10 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
               The line adds up each game's GSAx. The shaded band is how far luck alone usually moves an average goalie over the same
               shots ({level}% of the time); a line outside it is a real difference so far.
             </Text>
+          </div>
+          <div>
+            <Title order={2} mb={6}>Hot and cold runs ({RUN} games)</Title>
+            <Runs games={mine} />
           </div>
           {byTeam.length > 1 && (
             <div>
