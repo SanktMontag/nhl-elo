@@ -3,11 +3,12 @@ import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
-import { fmt, pct, Signed } from "../format";
+import { fmt, pct, Signed, Z90 } from "../format";
+import { ColourKey, ColumnGuide } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
-type Row = GoalieRow & { saved_per100?: number | null };
+type Row = GoalieRow & { saved_per100?: number | null; saved_sd?: number | null };
 
 export default function Goalies() {
   const meta = useMeta();
@@ -21,8 +22,11 @@ export default function Goalies() {
       loadCsv<GoalieRow>(`goalies_${season}.csv`),
       isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
     ]);
-    const talent = new Map(ratings.map((r) => [r.player_id, r.gk_saved_per100]));
-    return gk.map((r) => ({ ...r, saved_per100: talent.get(r.player_id) ?? null }));
+    const byId = new Map(ratings.map((r) => [r.player_id, r]));
+    return gk.map((r) => {
+      const t = byId.get(r.player_id);
+      return { ...r, saved_per100: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null };
+    });
   });
 
   const sorted = useMemo(() => {
@@ -63,16 +67,24 @@ export default function Goalies() {
             { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
             { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
             { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
-            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} /> },
-            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} /> },
+            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={Z90 * Math.sqrt(r.xga_faced)} /> },
+            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? Z90 * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
             { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
             { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
-              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} /> }] : []),
+              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? Z90 * r.saved_sd : Infinity} /> }] : []),
           ]}
         />
       )}
-      <Text size="xs" c="dimmed">Sv% here counts unblocked shots (misses included), so it runs lower than the NHL's save percentage.</Text>
+      <ColourKey raw />
+      <ColumnGuide terms={[
+        { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
+        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
+        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (90% of the time)." },
+        { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
+        { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
+        ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when the 90% range still includes average." }] : []),
+      ]} />
     </Stack>
   );
 }

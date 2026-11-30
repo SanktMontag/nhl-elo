@@ -4,11 +4,12 @@ import { DataTable, type DataTableColumn, type DataTableSortStatus } from "manti
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
-import { fmt, mmss, niceDate, pct, Signed } from "../format";
+import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { ColourKey, ColumnGuide } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
-type Row = SkaterRow & { ev_net?: number | null };
+type Row = SkaterRow & { ev_net?: number | null; ev_net_se?: number | null };
 const PAGE = 50;
 
 export default function Skaters() {
@@ -30,8 +31,8 @@ export default function Skaters() {
       loadCsv<SkaterRow>(`skaters_${season}.csv`),
       isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
     ]);
-    const net = new Map(ratings.map((r) => [r.player_id, r.ev_net]));
-    return sk.map((r) => ({ ...r, ev_net: net.get(r.player_id) ?? null }));
+    const byId = new Map(ratings.map((r) => [r.player_id, r]));
+    return sk.map((r) => ({ ...r, ev_net: byId.get(r.player_id)?.ev_net ?? null, ev_net_se: byId.get(r.player_id)?.ev_net_se ?? null }));
   });
 
   const set = (patch: Record<string, string | null>) => {
@@ -71,14 +72,15 @@ export default function Skaters() {
     { accessor: "toi", title: "TOI/GP", sortable: true, textAlign: "right", render: (r) => <span className="num">{mmss(r.toi / r.gp)}</span> },
     { accessor: "g", title: "G", sortable: true, textAlign: "right" },
     { accessor: "ixg", title: "ixG", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg, 1)}</span> },
-    { accessor: "g_minus_ixg", title: "G − ixG", sortable: true, textAlign: "right", render: (r) => <Signed v={r.g_minus_ixg} digits={1} /> },
+    { accessor: "g_minus_ixg", title: "G − ixG", sortable: true, textAlign: "right", render: (r) => <Signed v={r.g_minus_ixg} digits={1} margin={Z90 * Math.sqrt(r.ixg)} /> },
     { accessor: "ixg_per60", title: "ixG/60", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg_per60)}</span> },
     { accessor: "oi_xgf_pct_5v5", title: "5v5 xGF%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.oi_xgf_pct_5v5)}</span> },
-    { accessor: "rel_xgf_pct_5v5", title: "Rel xGF%", sortable: true, textAlign: "right", render: (r) => <Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} /> },
+    { accessor: "rel_xgf_pct_5v5", title: "Rel xGF%", sortable: true, textAlign: "right", render: (r) => <Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} neutral /> },
   ];
   if (isCurrent) {
     columns.push({ accessor: "ev_net", title: "5v5 rating", sortable: true, textAlign: "right",
-      render: (r) => <Signed v={r.ev_net ?? null} /> });
+      // no standard error = estimate carried over from last season (no 5v5 minutes yet): shown grey
+      render: (r) => <Signed v={r.ev_net ?? null} margin={r.ev_net_se != null ? Z90 * r.ev_net_se : Infinity} /> });
   }
 
   return (
@@ -109,6 +111,17 @@ export default function Skaters() {
           onPageChange={(p) => set({ page: p === 1 ? null : String(p) })}
           noRecordsText="No skaters match these filters" />
       )}
+      <ColourKey raw />
+      <ColumnGuide terms={[
+        { term: "GP, TOI/GP", def: "Games played and average ice time per game, all situations." },
+        { term: "G", def: "Goals, all situations." },
+        { term: "ixG", def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
+        { term: "G − ixG", def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (90% of the time); grey otherwise. Most players are grey — a season of shots is a small sample." },
+        { term: "ixG/60", def: "ixG per 60 minutes on ice: how many scoring chances he generates for himself." },
+        { term: "5v5 xGF%", def: "With him on the ice at 5-on-5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. Only games with an NHL shift chart count." },
+        { term: "Rel xGF%", def: "His 5v5 xGF% minus his team's 5v5 xGF% when he was on the bench, in percentage points. Raw, not adjusted for linemates or opponents, so it isn't coloured." },
+        ...(isCurrent ? [{ term: "5v5 rating", def: "Adjusted net expected goals per 60 minutes of 5-on-5 versus an average skater, after accounting for teammates, opponents, home ice, score and zone starts (RAPM). +0.30 ≈ his team gains 0.3 expected goals per hour of 5v5 with him instead of an average player. Grey when its 90% range still includes zero; early in a season most players are grey." }] : []),
+      ]} />
     </Stack>
   );
 }

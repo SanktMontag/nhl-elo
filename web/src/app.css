@@ -14,6 +14,7 @@ body { font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
+.even { color: var(--mantine-color-dimmed); }
 
 /* Top bar stays ink in both colour schemes, like a scoreboard. */
 .topbar { background: var(--ink); color: #f2f5f9; border-bottom: 0; }
@@ -38,3 +39,14 @@ body { font-variant-numeric: tabular-nums; }
 
 :focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.guide { margin: 0; display: grid; gap: 0.5rem; }
+.guide div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: 0.75rem; }
+.guide dt { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; }
+.guide dd { margin: 0; color: var(--mantine-color-text); max-width: 72ch; }
+@media (max-width: 36em) { .guide div { grid-template-columns: 1fr; gap: 0; } }
+
+.tile { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.help { color: var(--mantine-color-dimmed); display: inline-flex; padding: 2px; border-radius: 4px; }
+.help:hover { color: var(--mantine-color-text); }

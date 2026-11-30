@@ -28,10 +28,22 @@ export default function About() {
         shots for his record to count. Goaltending works the same way on goals allowed per expected goal faced,
         shown as goals saved per 100 expected goals.
       </Text>
-      <Title order={2}>Uncertainty and missing data</Title>
+      <Title order={2}>Reading the colours and ranges</Title>
       <Text>
-        Ratings carry a standard error (±); with a few hundred minutes it is often as large as the gaps between
-        players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have
+        Every rating comes with a margin of uncertainty, shown as ± or as a 90% range: we're about 90% sure the
+        player's true value is inside it. Blue means the whole range is better than average, red means it's all
+        worse, and grey means the range still includes average, so the data can't yet tell him apart from an average
+        player. A grey number isn't zero; it's a best guess that needs more games.
+      </Text>
+      <Text>
+        Raw results (G − ixG, GSAx) have no model behind them, so their margin is how far luck alone moves them:
+        goals scored or allowed vary around the expected number by about its square root. A goalie with 100 xGA faced
+        is grey unless his GSAx is beyond about ±16. Rel xGF% isn't coloured at all, because it isn't adjusted for
+        linemates or opponents.
+      </Text>
+      <Title order={2}>Missing data</Title>
+      <Text>
+        With a few hundred minutes, a 5v5 rating's margin is often as large as the gaps between players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have
         one, and each player's games with shift charts are listed next to his totals.
       </Text>
     </Stack>
