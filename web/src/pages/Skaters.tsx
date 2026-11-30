@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate } from "../format";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
@@ -160,6 +160,7 @@ export default function Skaters() {
         <SegmentedControl value={view} onChange={(v) => set({ view: v === "individual" ? null : v, sort: null, dir: null })}
           data={VIEWS.filter((v) => isCurrent || v.value !== "ratings").map((v) => ({ value: v.value, label: v.label }))} />
         <Group gap="md" wrap="wrap">
+          <ConfidencePicker />
           <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
           <SegmentedControl size="xs" value={layout} onChange={(v) => set({ layout: v === (phone ? "cards" : "table") ? null : v })}
             data={[{ value: "table", label: "Table" }, { value: "cards", label: "Cards" }]} aria-label="Layout" />

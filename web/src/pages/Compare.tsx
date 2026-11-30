@@ -5,7 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate, useConfidence } from "../format";
 import { strength } from "../lib/confidence";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import {
@@ -133,6 +133,7 @@ export default function Compare() {
           each ranks and whether the gap between them is bigger than the uncertainty.
         </Text>
       </div>
+      <ConfidencePicker />
 
       <Group gap="sm" wrap="wrap" align="flex-end">
         <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={{ base: "100%", xs: 280 }}

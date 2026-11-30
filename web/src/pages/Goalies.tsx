@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
 import { fmt, pct, Signed, z } from "../format";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
@@ -52,6 +52,7 @@ export default function Goalies() {
           {isCurrent && " Talent is the same idea shrunk toward average, so a hot month counts for less: goals saved per 100 expected goals faced."}
         </Text>
       </div>
+      <ConfidencePicker />
       <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
         onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
       {rows.error ? <LoadError message={rows.error} /> : (

@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
   "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">>;
@@ -72,6 +72,7 @@ export default function Team() {
           <Anchor href="https://nhl-elo.streamlit.app" target="_blank" rel="noopener noreferrer" size="sm">original site</Anchor>.
         </Text>
       </div>
+      <ConfidencePicker />
 
       <Title order={2}>Skaters</Title>
       <DataTable<Sk>

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { fmt, niceDate, Signed, z } from "../format";
-import { ColourKey } from "../components/Guide";
+import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { LoadError, Loading } from "../components/States";
 
@@ -69,6 +69,7 @@ export default function Overview() {
           Ratings are adjusted for teammates, opponents, score and zone starts, and updated every night.
         </Text>
       </div>
+      <ConfidencePicker />
       <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
         <Leaders title="Best 5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange}
           note="Adjusted net expected goals per 60 minutes at 5-on-5, vs an average skater." />

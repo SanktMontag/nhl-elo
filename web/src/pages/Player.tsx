@@ -6,7 +6,7 @@ import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
-import { ColourKey, ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 
@@ -81,6 +81,7 @@ export default function Player() {
         </Text>
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
+      <ConfidencePicker />
 
       {rating && !goalie && (
         <>
