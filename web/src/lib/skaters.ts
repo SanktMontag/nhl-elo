@@ -7,6 +7,7 @@
 import type { Num, RatingRow, SkaterRow } from "../data";
 
 import { getLevel, strength, z } from "./confidence.ts";   // .ts extension so Node can run this module directly
+import { PELO_HELP, skaterPelo } from "./pelo.ts";
 /** Power-play / penalty-kill ratings with fewer minutes than this this season aren't rated. */
 export const MIN_SPECIAL_TEAMS_MIN = 10;
 
@@ -117,6 +118,10 @@ export const METRICS: Metric[] = [
     def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup usually produces by luck (at 90% confidence: ±1.645 × √(GF + GA)); grey otherwise." },
 
   // --- Ratings (current season)
+  { key: "pelo", label: "pELO", name: "pELO", view: "ratings", format: "int", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => skaterPelo(r, r.rating)?.pelo ?? null,
+    margin: (r) => { const p = skaterPelo(r, r.rating); return p?.se == null ? Infinity : z() * p.se; },
+    def: PELO_HELP },
   { key: "ev_net", label: "5v5", name: "5v5 rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.ev_net ?? null, margin: ratingMargin((x) => x.ev_net_se),
     def: "Adjusted net expected goals per 60 minutes of 5v5 versus an average skater: offence plus defence (RAPM). +0.30 ≈ his team gains 0.3 expected goals per hour of 5v5 with him instead of an average player." },
@@ -142,7 +147,7 @@ export const METRICS: Metric[] = [
 export const metric = (key: string): Metric | undefined => METRICS.find((m) => m.key === key);
 export const metricsFor = (view: View, isCurrent: boolean) =>
   METRICS.filter((m) => m.view === view && (isCurrent || !m.currentOnly));
-export const DEFAULT_SORT: Record<View, string> = { individual: "ixg", onice: "xgf_pct", ratings: "ev_net" };
+export const DEFAULT_SORT: Record<View, string> = { individual: "ixg", onice: "xgf_pct", ratings: "pelo" };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Formatting and verdicts (plain strings, usable anywhere)

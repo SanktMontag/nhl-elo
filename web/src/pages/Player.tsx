@@ -15,6 +15,8 @@ import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { PeloPanel } from "../components/PeloPanel";
+import { goaliePelo, skaterPelo } from "../lib/pelo";
 import { Th } from "../components/HeadTip";
 
 function age(birth: string | null, on: string): string {
@@ -94,6 +96,7 @@ export default function Player() {
       {rating && !goalie && (
         <>
           <Title order={2}>Ratings, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
+          {me && (() => { const p = skaterPelo(me, rating); return p ? <PeloPanel p={p} /> : null; })()}
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
             <RatingTile label="5v5 overall" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
               help="Net expected goals per 60 minutes of 5-on-5 compared with an average skater: offence plus defence, after adjusting for teammates, opponents, home ice, score and zone starts. +0.30 means his team gains about 0.3 expected goals per hour of 5v5 with him instead of an average player."
@@ -120,6 +123,11 @@ export default function Player() {
           <ColourKey />
         </>
       )}
+      {rating && goalie && (() => {
+        const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
+        const p = cur ? goaliePelo(cur, rating) : null;
+        return p ? <PeloPanel p={p} goalie /> : null;
+      })()}
       {rating && goalie && (
         <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
           <RatingTile label="Goaltending" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
