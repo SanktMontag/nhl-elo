@@ -4,7 +4,7 @@ import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { DESERVED_GAP, gameVerdict, VERDICT_WORDS, xgByGame } from "../lib/overview";
+import { DESERVED_GAP, gameVerdict, isUpset, VERDICT_WORDS, xgByGame } from "../lib/overview";
 import { Th } from "../components/HeadTip";
 
 /** elo_games.csv: one row per game played this season. */
@@ -69,7 +69,7 @@ export default function Games() {
     const chance = homeWon ? g["Home Win %"] : 100 - g["Home Win %"];
     const ax = xg.get(`${g.game_id}:${c(g.Away)}`), hx = xg.get(`${g.game_id}:${c(g.Home)}`);
     const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx) : null;
-    return { g, homeWon, chance, upset: chance < 50, swing: Math.abs(g["Home Delta"]), ax, hx, verdict };
+    return { g, homeWon, chance, upset: isUpset(chance / 100), swing: Math.abs(g["Home Delta"]), ax, hx, verdict };
   });
   const upsets = rows.filter((r) => r.upset).length;
   const count = (v: string) => rows.filter((r) => r.verdict === v).length;

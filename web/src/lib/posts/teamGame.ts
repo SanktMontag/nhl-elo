@@ -2,7 +2,7 @@
 // season). Plain TypeScript: the data comes in as arrays from the published files, the card comes out as SVG.
 
 import type { GameRow } from "../../data.ts";
-import { DESERVED_GAP, VERDICT_WORDS, gameVerdict, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
+import { DESERVED_GAP, VERDICT_WORDS, gameVerdict, isUpset, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
@@ -90,7 +90,7 @@ function shotsLine(d: TeamGame): string {
 function verdictTag(d: TeamGame): string {
   if (!d.verdict) return "";
   const winner = d.won ? d.team : d.opp;
-  const upset = (d.won ? d.chance : 1 - d.chance) < 0.5 ? " · upset" : "";
+  const upset = isUpset(d.won ? d.chance : 1 - d.chance) ? " · upset" : "";
   const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "earned it" : "stole one"}`;
   return word + upset;
 }
