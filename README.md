@@ -436,3 +436,9 @@ npm run build          # what the deploy runs: copy data, type-check, build into
 and to a preview at `https://pr-<number>.nhl-elo.pages.dev` for each PR (the link is posted on the PR). URLs like
 `/player/8478402` work because Pages serves `index.html` for any path that isn't a file.
 
+The site's **The model & credits** page (`web/src/pages/Model.tsx`) compares this model with FiveThirtyEight's NHL
+Elo, MoneyPuck, Evolving-Hockey and HockeyStats.com, credits the work it builds on (Elo, FiveThirtyEight's
+margin-of-victory multiplier, MoneyPuck's flurry adjustment, Schuckers & Curro's rink correction, Macdonald's and
+Evolving-Hockey's RAPM), and states that the xG model, player ratings, v2 and the site were built with AI assistance
+(Claude) from the original ELO model. Keep it current when the method changes.
+

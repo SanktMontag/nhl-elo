@@ -1,7 +1,8 @@
-import { ActionIcon, AppShell, Burger, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconBook, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
+import { Anchor } from "@mantine/core";
 import { useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate } from "./format";
@@ -12,6 +13,7 @@ import Player from "./pages/Player";
 import Teams from "./pages/Teams";
 import Team from "./pages/Team";
 import About from "./pages/About";
+import Model from "./pages/Model";
 import NotFound from "./pages/NotFound";
 
 const NAV = [
@@ -20,6 +22,7 @@ const NAV = [
   { to: "/goalies", label: "Goalies", icon: IconShield },
   { to: "/teams", label: "Teams", icon: IconTrophy },
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
+  { to: "/model", label: "The model & credits", icon: IconBook },
 ];
 
 function ThemeToggle() {
@@ -66,10 +69,18 @@ export default function App() {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {NAV.map(({ to, label, icon: Icon }) => (
+        {NAV.slice(0, 4).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={to === "/" ? pathname === "/" : pathname.startsWith(to)} />
         ))}
+        <Divider my="xs" />
+        {NAV.slice(4).map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
+            active={pathname.startsWith(to)} />
+        ))}
+        <Text size="xs" c="dimmed" px="sm" mt="auto" pb="xs">
+          Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/model" size="xs">Details</Anchor>
+        </Text>
       </AppShell.Navbar>
 
       <AppShell.Main>
@@ -81,6 +92,7 @@ export default function App() {
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:code" element={<Team />} />
           <Route path="/about" element={<About />} />
+          <Route path="/model" element={<Model />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AppShell.Main>
