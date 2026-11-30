@@ -56,3 +56,10 @@ body { font-variant-numeric: tabular-nums; }
 
 /* Long-form pages: text at a readable measure, tables free to use the width. */
 .model-page > p, .model-page > ul { max-width: 72ch; }
+
+/* Skaters leaderboard */
+.pctl { display: inline-block; min-width: 2.2ch; margin-left: 5px; font-size: 11px; color: var(--mantine-color-dimmed); text-align: right; }
+.skater-card { padding: 8px 10px; }
+.skater-card .rank { display: inline-block; min-width: 2.5ch; margin-right: 6px; color: var(--mantine-color-dimmed); font-weight: 500; }
+.card-stat { min-width: 0; }
+.card-stat.sorted { box-shadow: inset 0 -2px 0 var(--mantine-color-default-border); }

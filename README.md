@@ -436,6 +436,17 @@ npm run build          # what the deploy runs: copy data, type-check, build into
 and to a preview at `https://pr-<number>.nhl-elo.pages.dev` for each PR (the link is posted on the PR). URLs like
 `/player/8478402` work because Pages serves `index.html` for any path that isn't a file.
 
+**Skaters leaderboard** (`/skaters`): views for individual, on-ice 5v5 and (current season) rating columns; filters
+for season, position, team (anyone who played for it this season), minimum all-situations ice time (default about 8
+minutes per team game so far) and name; percentiles within forwards / defencemen over the ice-time minimum; a card
+list on phones; CSV download of the filtered view. Everything is in the URL, e.g.
+`/skaters?view=ratings&pos=D&team=SEA&pctl=1`.
+
+The rules behind it live in `web/src/lib/skaters.ts`, kept free of React and browser code: metric definitions and
+plain-language wording, the 90% colouring rule (`verdictOf`), filters, `percentiles`, `leaders` and `toCsv`. Use it
+for anything else that summarizes players (e.g. generated posts on top performers) so the numbers and wording match
+the site. Node 22.18+ runs it directly: `import { mergeRatings, leaders } from "./web/src/lib/skaters.ts"`.
+
 The site's **The model & credits** page (`web/src/pages/Model.tsx`) compares this model with FiveThirtyEight's NHL
 Elo, MoneyPuck, Evolving-Hockey and HockeyStats.com, credits the work it builds on (Elo, FiveThirtyEight's
 margin-of-victory multiplier, MoneyPuck's flurry adjustment, Schuckers & Curro's rink correction, Macdonald's and

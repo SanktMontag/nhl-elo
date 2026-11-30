@@ -1,0 +1,345 @@
+// Skater leaderboard logic: metric definitions, filters, percentiles, leaders and CSV.
+//
+// Plain TypeScript with no React or browser imports, so the same definitions, uncertainty rules and wording can be
+// reused outside the site (e.g. a script that writes nightly "top performers" posts). Keep it that way: anything that
+// renders goes in the page, anything that decides what a number is, means, or whether it's clear of average goes here.
+
+import type { Num, RatingRow, SkaterRow } from "../data";
+
+/** z for a 90% range (same as format.tsx; repeated here so this module has no React dependency). */
+export const Z90 = 1.645;
+/** Power-play / penalty-kill ratings with fewer minutes than this this season aren't rated. */
+export const MIN_SPECIAL_TEAMS_MIN = 10;
+
+export const FORWARDS = new Set(["C", "L", "R"]);
+export type PosGroup = "F" | "D";
+export const posGroup = (pos: string): PosGroup => (FORWARDS.has(pos) ? "F" : "D");
+
+/** A skater's season line plus his current ratings (ratings only for the current season). */
+export type Skater = SkaterRow & { rating: RatingRow | null };
+
+export function mergeRatings(skaters: SkaterRow[], ratings: RatingRow[]): Skater[] {
+  const byId = new Map(ratings.map((r) => [r.player_id, r]));
+  return skaters.map((s) => ({ ...s, rating: byId.get(s.player_id) ?? null }));
+}
+
+/** Teams he played for this season ("SEA/NSH" → ["SEA", "NSH"]). */
+export const teamsOf = (r: SkaterRow): string[] => String(r.teams ?? r.team ?? "").split("/").filter(Boolean);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Metrics
+
+export type View = "individual" | "onice" | "ratings";
+export const VIEWS: { value: View; label: string; blurb: string }[] = [
+  { value: "individual", label: "Individual", blurb: "His own shots and goals, all situations." },
+  { value: "onice", label: "On-ice 5v5", blurb: "What happened with him on the ice at 5-on-5. Raw: not adjusted for linemates or opponents." },
+  { value: "ratings", label: "Ratings", blurb: "Adjusted ratings: his own effect after accounting for teammates, opponents, home ice, score and zone starts." },
+];
+
+export type Format = "int" | "dec1" | "dec2" | "pct" | "pts" | "mmss" | "mult";
+
+export interface Metric {
+  key: string;
+  label: string;            // column header
+  name: string;             // in a sentence: "5v5 rating", "goals above expected"
+  view: View;
+  def: string;              // plain definition, shown on screen
+  get: (r: Skater) => Num;
+  format: Format;
+  signed?: boolean;         // always show + / −
+  /** Which direction is better; null = neither (ice time). Metrics with a direction get percentiles. */
+  better: "higher" | "lower" | null;
+  /** Average to compare with (0 for ratings and differences, 1 for multipliers). */
+  avg?: number;
+  /**
+   * Half-width of the 90% range. Coloured only when |value − avg| > margin. Infinity = no estimate of the
+   * uncertainty (grey). Undefined = never coloured (raw rates with no adjustment).
+   */
+  margin?: (r: Skater) => number;
+  /** Not enough of a sample to report at all (shown as "too few minutes", left out of percentiles). */
+  tooFew?: (r: Skater) => boolean;
+  currentOnly?: boolean;    // ratings exist only for the current season
+}
+
+const ratingMargin = (se: (r: RatingRow) => Num) => (r: Skater) => {
+  const s = r.rating ? se(r.rating) : null;
+  return s == null ? Infinity : Z90 * s;   // no SE = last season's estimate carried over
+};
+
+export const METRICS: Metric[] = [
+  // --- Individual
+  { key: "toi_gp", label: "TOI/GP", name: "ice time per game", view: "individual", format: "mmss", better: null,
+    get: (r) => (r.gp ? r.toi / r.gp : null),
+    def: "Average ice time per game, all situations." },
+  { key: "g", label: "G", name: "goals", view: "individual", format: "int", better: "higher",
+    get: (r) => r.g, def: "Goals, all situations." },
+  { key: "ixg", label: "ixG", name: "individual expected goals", view: "individual", format: "dec1", better: "higher",
+    get: (r) => r.ixg,
+    def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
+  { key: "g_minus_ixg", label: "G − ixG", name: "goals above expected", view: "individual", format: "dec1", signed: true,
+    better: "higher", avg: 0, get: (r) => r.g_minus_ixg, margin: (r) => Z90 * Math.sqrt(Math.max(r.ixg, 0)),
+    def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone produces 90% of the time (±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
+  { key: "ixg_per60", label: "ixG/60", name: "ixG per 60", view: "individual", format: "dec2", better: "higher",
+    get: (r) => r.ixg_per60,
+    def: "ixG per 60 minutes on ice, all situations: how many scoring chances he generates for himself." },
+  { key: "iff", label: "iFF", name: "unblocked shot attempts", view: "individual", format: "int", better: "higher",
+    get: (r) => r.iff, def: "Individual Fenwick: his unblocked shot attempts (on goal or missed), all situations." },
+  { key: "isog", label: "iSOG", name: "shots on goal", view: "individual", format: "int", better: "higher",
+    get: (r) => r.isog, def: "His shots on goal, all situations." },
+
+  // --- On-ice 5v5 (only games with an NHL shift chart)
+  { key: "toi_5v5", label: "5v5 TOI", name: "5v5 minutes", view: "onice", format: "int", better: null,
+    get: (r) => r.toi_5v5, def: "Total 5-on-5 minutes in games with an NHL shift chart." },
+  { key: "xgf60", label: "xGF/60", name: "5v5 xGF per 60", view: "onice", format: "dec2", better: "higher",
+    get: (r) => r.oi_xgf_per60_5v5,
+    def: "Expected goals for his team per 60 minutes of 5v5 with him on the ice. Raw, so it isn't coloured." },
+  { key: "xga60", label: "xGA/60", name: "5v5 xGA per 60", view: "onice", format: "dec2", better: "lower",
+    get: (r) => r.oi_xga_per60_5v5,
+    def: "Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better; its percentile counts lower as better. Raw, so it isn't coloured." },
+  { key: "xgf_pct", label: "xGF%", name: "5v5 xGF%", view: "onice", format: "pct", better: "higher",
+    get: (r) => r.oi_xgf_pct_5v5,
+    def: "With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. Raw, so it isn't coloured." },
+  { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", view: "onice", format: "pts", signed: true, better: "higher",
+    get: (r) => r.rel_xgf_pct_5v5,
+    def: "His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. Raw, not adjusted for linemates or opponents, so it isn't coloured." },
+  { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", view: "onice", format: "int", signed: true, better: "higher", avg: 0,
+    get: (r) => (r.oi_gf_5v5 == null || r.oi_ga_5v5 == null ? null : r.oi_gf_5v5 - r.oi_ga_5v5),
+    margin: (r) => Z90 * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
+    def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup produces by luck 90% of the time (±1.645 × √(GF + GA)); grey otherwise." },
+
+  // --- Ratings (current season)
+  { key: "ev_net", label: "5v5", name: "5v5 rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => r.rating?.ev_net ?? null, margin: ratingMargin((x) => x.ev_net_se),
+    def: "Adjusted net expected goals per 60 minutes of 5v5 versus an average skater: offence plus defence (RAPM). +0.30 ≈ his team gains 0.3 expected goals per hour of 5v5 with him instead of an average player." },
+  { key: "ev_off", label: "5v5 off", name: "5v5 offence rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => r.rating?.ev_off ?? null, margin: ratingMargin((x) => x.ev_off_se),
+    def: "Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." },
+  { key: "ev_def", label: "5v5 def", name: "5v5 defence rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => r.rating?.ev_def ?? null, margin: ratingMargin((x) => x.ev_def_se),
+    def: "Expected goals his team prevents per 60 minutes of 5v5 with him on the ice, compared with an average skater. Positive = fewer chances against." },
+  { key: "pp", label: "PP", name: "power-play rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => r.rating?.pp ?? null, margin: ratingMargin((x) => x.pp_se),
+    tooFew: (r) => (r.rating?.pp_toi ?? 0) < MIN_SPECIAL_TEAMS_MIN,
+    def: `Expected goals his team creates per 60 minutes of 5-on-4 power play with him on the ice, above an average power-play skater. Under ${MIN_SPECIAL_TEAMS_MIN} PP minutes this season: too few minutes to rate.` },
+  { key: "pk", label: "PK", name: "penalty-kill rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+    currentOnly: true, get: (r) => r.rating?.pk ?? null, margin: ratingMargin((x) => x.pk_se),
+    tooFew: (r) => (r.rating?.pk_toi ?? 0) < MIN_SPECIAL_TEAMS_MIN,
+    def: `Expected goals his team prevents per 60 minutes of 4-on-5 penalty kill with him on the ice, compared with an average penalty killer. Positive = fewer chances against. Under ${MIN_SPECIAL_TEAMS_MIN} PK minutes this season: too few minutes to rate.` },
+  { key: "fin", label: "Finishing", name: "finishing", view: "ratings", format: "mult", better: "higher", avg: 1,
+    currentOnly: true, get: (r) => r.rating?.fin ?? null, margin: ratingMargin((x) => x.fin_sd),
+    def: "Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = 20% more goals than an average shooter from the same chances." },
+];
+
+export const metric = (key: string): Metric | undefined => METRICS.find((m) => m.key === key);
+export const metricsFor = (view: View, isCurrent: boolean) =>
+  METRICS.filter((m) => m.view === view && (isCurrent || !m.currentOnly));
+export const DEFAULT_SORT: Record<View, string> = { individual: "ixg", onice: "xgf_pct", ratings: "ev_net" };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Formatting and verdicts (plain strings, usable anywhere)
+
+const MINUS = "−";
+function signedText(x: number, digits: number, suffix = ""): string {
+  const s = Math.abs(x).toFixed(digits);
+  if (Number(s) === 0) return s + suffix;
+  return (x > 0 ? "+" : MINUS) + s + suffix;
+}
+
+export function formatValue(m: Metric, v: Num): string {
+  if (v == null || Number.isNaN(v)) return "–";
+  switch (m.format) {
+    case "int": return m.signed ? signedText(v, 0) : v.toFixed(0);
+    case "dec1": return m.signed ? signedText(v, 1) : v.toFixed(1);
+    case "dec2": return m.signed ? signedText(v, 2) : v.toFixed(2);
+    case "pct": return `${(v * 100).toFixed(1)}%`;
+    case "pts": return signedText(v * 100, 1);
+    case "mult": return `${v.toFixed(2)}×`;
+    case "mmss": {
+      const s = Math.round(v * 60);
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    }
+  }
+}
+
+/** Smallest step the display shows, in the metric's own units. */
+const shownStep = (m: Metric) =>
+  ({ int: 1, dec1: 0.1, dec2: 0.01, pct: 0.001, pts: 0.001, mult: 0.01, mmss: 1 / 60 })[m.format];
+
+export type Verdict ="good" | "bad" | "even" | "none";
+
+/**
+ * good / bad = the 90% range excludes average (blue / red); even = within the margin (grey);
+ * none = not a "versus average" number, never coloured.
+ */
+export function verdictOf(m: Metric, r: Skater): Verdict {
+  const v = m.get(r);
+  if (v == null || Number.isNaN(v)) return "none";
+  if (m.tooFew?.(r)) return "even";
+  if (!m.margin) return "none";
+  const d = v - (m.avg ?? 0);
+  if (Math.abs(d) < shownStep(m) / 2) return "even";   // rounds to zero on screen: grey, like Signed
+  if (Math.abs(d) <= m.margin(r)) return "even";
+  const better = m.better === "lower" ? d < 0 : d > 0;
+  return better ? "good" : "bad";
+}
+
+export const VERDICT_TEXT: Record<Verdict, string> = {
+  good: "Clearly better than average",
+  bad: "Clearly worse than average",
+  even: "Within the margin of uncertainty",
+  none: "",
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Filters
+
+export interface Filters {
+  pos?: "all" | PosGroup;
+  team?: string | null;     // tricode: anyone who played for the team this season
+  minToi?: number;          // minutes, all situations
+  q?: string;               // name or team search
+}
+
+/** Who counts toward percentiles: same position group, over the minimum ice time. Team and search don't change it. */
+export const qualifies = (r: Skater, minToi = 0) => (r.toi ?? 0) >= minToi;
+
+export function filterSkaters(rows: Skater[], f: Filters): Skater[] {
+  const q = f.q?.trim().toLowerCase();
+  return rows.filter((r) =>
+    (!f.pos || f.pos === "all" || posGroup(r.pos) === f.pos) &&
+    (!f.team || teamsOf(r).includes(f.team)) &&
+    qualifies(r, f.minToi) &&
+    (!q || r.name?.toLowerCase().includes(q) || String(r.teams ?? "").toLowerCase().includes(q)));
+}
+
+/** Minimum-ice-time choices, in minutes. */
+export const TOI_STEPS = [0, 50, 100, 200, 300, 500, 750, 1000];
+
+/**
+ * Default minimum: about 8 minutes per team game so far, rounded down to a step — keeps the depth players who
+ * dressed a few times out of the percentiles without hiding regulars. ~200 min at 27 team games, 500 for a full season.
+ */
+export function defaultMinToi(leagueGames: number): number {
+  const teamGames = (leagueGames * 2) / 32;
+  const target = 8 * teamGames;
+  return [...TOI_STEPS].reverse().find((s) => s <= target) ?? 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Sorting, percentiles, leaders
+
+export function sortSkaters(rows: Skater[], key: string, dir: "asc" | "desc"): Skater[] {
+  const m = metric(key);
+  const get: (r: Skater) => string | number | null =
+    m ? m.get : (r) => (r as unknown as Record<string, string | number | null>)[key] ?? null;
+  const s = dir === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = get(a), y = get(b);
+    if (x == null) return y == null ? 0 : 1;   // missing values always last
+    if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * s;
+  });
+}
+
+/** player_id → metric key → percentile (0–100, higher = better). */
+export type Percentiles = Map<number, Record<string, number>>;
+
+/**
+ * Percentile of each player within his position group (F / D) among skaters over `minToi`, for every metric with a
+ * direction. Ties share the midpoint. Players with too few minutes for a metric get no percentile for it.
+ */
+export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = METRICS): Percentiles {
+  const out: Percentiles = new Map();
+  const pool = rows.filter((r) => qualifies(r, minToi));
+  for (const group of ["F", "D"] as const) {
+    const g = pool.filter((r) => posGroup(r.pos) === group);
+    for (const m of metrics) {
+      if (!m.better) continue;
+      const vals: { id: number; v: number }[] = [];
+      for (const r of g) {
+        const v = m.get(r);
+        if (v != null && !Number.isNaN(v) && !m.tooFew?.(r)) vals.push({ id: r.player_id, v: m.better === "lower" ? -v : v });
+      }
+      const n = vals.length;
+      if (!n) continue;
+      const sorted = vals.map((x) => x.v).sort((a, b) => a - b);
+      for (const { id, v } of vals) {
+        const below = lowerBound(sorted, v), upTo = upperBound(sorted, v);
+        const p = n === 1 ? 50 : ((below + (upTo - below - 1) / 2) / (n - 1)) * 100;
+        const rec = out.get(id) ?? {};
+        rec[m.key] = Math.round(p);
+        out.set(id, rec);
+      }
+    }
+  }
+  return out;
+}
+
+function lowerBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < v) lo = mid + 1; else hi = mid; } return lo; }
+function upperBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] <= v) lo = mid + 1; else hi = mid; } return lo; }
+
+/** "1st", "2nd", "87th". */
+export function ordinal(n: number): string {
+  const t = n % 100;
+  const s = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th";
+  return `${n}${s}`;
+}
+
+export interface Leader { skater: Skater; value: number; text: string; verdict: Verdict; percentile: number | null }
+
+/**
+ * The top `n` skaters on one metric, best first, among those passing the filters. Players with too few minutes for
+ * the metric are skipped. Meant for leader boxes and generated summaries ("top 5v5 forwards on SEA").
+ */
+export function leaders(rows: Skater[], key: string, f: Filters & { n?: number; clearOnly?: boolean } = {}): Leader[] {
+  const m = metric(key);
+  if (!m || !m.better) return [];
+  const pct = percentiles(rows, f.minToi ?? 0, [m]);
+  const out: Leader[] = [];
+  for (const r of sortSkaters(filterSkaters(rows, f), key, m.better === "lower" ? "asc" : "desc")) {
+    const value = m.get(r);
+    if (value == null || m.tooFew?.(r)) continue;
+    const verdict = verdictOf(m, r);
+    if (f.clearOnly && verdict !== "good") continue;
+    out.push({ skater: r, value, text: formatValue(m, value), verdict, percentile: pct.get(r.player_id)?.[key] ?? null });
+    if (out.length >= (f.n ?? 5)) break;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// CSV
+
+const csvCell = (v: string | number | null | undefined) => {
+  if (v == null) return "";
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+/**
+ * CSV of a view: identity columns, then each metric's raw value (full precision), its percentile and, for coloured
+ * metrics, its verdict. Raw values rather than display strings so a spreadsheet can sort and sum them.
+ */
+export function toCsv(rows: Skater[], metrics: Metric[], pct: Percentiles): string {
+  const head = ["player_id", "name", "team", "teams", "pos", "gp", "toi"];
+  for (const m of metrics) {
+    head.push(m.key);
+    if (m.better) head.push(`${m.key}_pctl`);
+    if (m.margin) head.push(`${m.key}_verdict`);
+  }
+  const lines = [head.join(",")];
+  for (const r of rows) {
+    const cells: (string | number | null)[] = [r.player_id, r.name, r.team, r.teams, r.pos, r.gp, r.toi];
+    for (const m of metrics) {
+      const tooFew = m.tooFew?.(r);
+      cells.push(tooFew ? null : m.get(r));
+      if (m.better) cells.push(pct.get(r.player_id)?.[m.key] ?? null);
+      if (m.margin) {
+        const v = verdictOf(m, r);
+        cells.push(tooFew ? "too few minutes" : v === "good" ? "better" : v === "bad" ? "worse" : v === "even" ? "within margin" : null);
+      }
+    }
+    lines.push(cells.map(csvCell).join(","));
+  }
+  return lines.join("\n") + "\n";
+}
