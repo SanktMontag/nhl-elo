@@ -15,6 +15,10 @@ games it hasn't seen.
                             each fitted only on games before its date, with their standard errors
     games_<season>_<TEAM>.csv  one row per player per game for that team (a traded player's games are in each
                             team's file): TOI, individual shots and xG, on-ice 5v5 xG and goals, team 5v5 xG
+    context_<season>.csv    what explains each skater's raw 5v5 on-ice net xG/60 this season: his own rating,
+                            teammates, opponents, zone starts, score/home, luck; quality of teammates and
+                            competition; offensive-zone start share (per team, plus "ALL" for traded players)
+    linemates_<season>.csv  each skater's top 3 5v5 linemates per team: minutes and on-ice xG together and apart
     team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
                             situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
     meta.json               as-of date, last game, seasons, row counts
@@ -216,6 +220,23 @@ def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFram
     return out[TEAM_XG_COLS].sort_values(["game_id", "team"]).reset_index(drop=True)
 
 
+# ---------------------------------------------------------------- deployment context
+
+def player_context_tables(state: dict, current: int) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Decomposition of raw 5v5 on-ice numbers and linemates, from the season's cached stints (see context.py)."""
+    from ..config import DATA_DIR
+    from . import context as C
+
+    with open(XG_CACHE / f"stints_{current}.pkl", "rb") as f:
+        ev, _pp = pickle.load(f)
+    rows = ev[ev["season"] == current]
+    fit = C.season_fit(rows, state["latest"])
+    t = pd.read_csv(DATA_DIR / "teams.csv")
+    code = dict(zip(t["team_id"], t["tricode"]))
+    rec = C._records(rows, fit)
+    return C.player_context(rows, fit, code, rec), C.linemates(rec, code)
+
+
 # ---------------------------------------------------------------- ratings
 
 RATING_COLS = ["player_id", "season", "as_of", "pos_group",
@@ -359,6 +380,13 @@ def export_players(workers: int = 3, log=print) -> dict:
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
     write_csv(_round(team_xg(current), 3), OUT / f"team_xg_{current}.csv")
+    try:     # optional: a failure here must not stop the rest of the player export
+        ctx, lm = player_context_tables(state, current)
+        write_csv(_round(ctx, 4), OUT / f"context_{current}.csv")
+        write_csv(_round(lm, 3), OUT / f"linemates_{current}.csv")
+        log(f"context for {ctx['player_id'].nunique()} skaters, {len(lm)} linemate rows")
+    except Exception as e:  # noqa: BLE001
+        log(f"warning: skipped the deployment-context tables ({type(e).__name__}: {e})")
     h = ratings_history(state)
     write_csv(_round(h, 3), OUT / "ratings_history.csv")
     last_game = L.loc[L["season"] == current, "date"].max()
