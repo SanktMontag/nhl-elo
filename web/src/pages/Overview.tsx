@@ -19,6 +19,7 @@ import { StatTile } from "../components/StatTile";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
+const MIN_GK_XGA = 20;   // expected goals faced this season before a goalie is listed (about 7–8 starts)
 
 const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
@@ -296,7 +297,9 @@ export default function Overview() {
     <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
   );
   const cov = meta.data.seasons[String(season)];
-  const gk = r.filter((x) => x.pos_group === "G" && (x.gk_xga ?? 0) >= 100).sort((a, b) => b.gk_saved_per100! - a.gk_saved_per100!).slice(0, 3);
+  // Goalies: this season's goals saved above expected, so the list moves with the season (talent since 2021-22 barely does)
+  const gk = [...gkInfo.values()].filter((x) => (x.xga_faced ?? 0) >= MIN_GK_XGA && x.gsax != null)
+    .sort((a, b) => b.gsax - a.gsax).slice(0, 3);
 
   return (
     <Stack gap="xl">
@@ -419,15 +422,15 @@ export default function Overview() {
           <Leaders title="Finishers" note="Goals per expected goal on his own shots since 2021-22." to="/skaters?view=ratings&sort=fin"
             value={(v, m) => <span className={`num ${m != null && Math.abs(v - 1) <= m ? "even" : v > 1 ? "good" : "bad"}`}>{fmt(v)}×<Text span size="xs" c="dimmed"> ±{fmt(m ?? null)}</Text></span>}
             rows={top((x) => x.fin, (x) => z() * (x.fin_sd ?? Infinity), (x) => (x.fin_shots ?? 0) >= 300)} />
-          <Leaders title="Goalies" note="Goals saved per 100 expected goals faced, since 2021-22." to="/goalies"
+          <Leaders title="Goalies" note="Goals saved above expected this season. ± is the luck range for an average goalie facing the same shots." to="/goalies"
             value={(v, m) => withRange(v, m, 1)}
-            rows={gk.map((x) => ({ id: x.player_id, name: gkInfo.get(x.player_id)?.name ?? String(x.player_id), team: gkInfo.get(x.player_id)?.team ?? "", v: x.gk_saved_per100!, m: z() * 100 * (x.gk_q_sd ?? Infinity) }))} />
+            rows={gk.map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.gsax, m: z() * Math.sqrt(x.xga_faced) }))} />
         </SimpleGrid>
       </Stack>
 
       <ColourKey />
       <Text size="xs" c="dimmed" className="prose">
-        Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or 100+ expected goals faced (goalies).
+        Leaders need {MIN_5V5}+ 5v5 minutes this season, 300+ career shots (finishing) or {MIN_GK_XGA}+ expected goals faced this season (goalies).
         <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
       </Text>
     </Stack>
@@ -437,6 +440,6 @@ export default function Overview() {
 function useGoalieNames() {
   const meta = useMeta();
   const season = meta.data?.current_season;
-  const g = useLoad(`gnames-${season}`, () => loadCsv<{ player_id: number; name: string; team: string }>(`goalies_${season}.csv`));
+  const g = useLoad(`gnames-${season}`, () => loadCsv<{ player_id: number; name: string; team: string; gsax: number; xga_faced: number }>(`goalies_${season}.csv`));
   return new Map((g.data ?? []).map((x) => [x.player_id, x]));
 }
