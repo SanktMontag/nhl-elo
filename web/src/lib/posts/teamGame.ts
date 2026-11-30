@@ -2,12 +2,12 @@
 // season). Plain TypeScript: the data comes in as arrays from the published files, the card comes out as SVG.
 
 import type { GameRow } from "../../data.ts";
-import { DESERVED_GAP, gameVerdict, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
+import { DESERVED_GAP, VERDICT_WORDS, gameVerdict, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 import type { Breakdown, SkaterLine } from "./breakdown.ts";
-import { C, HEAD, day, footer, header, para, pct, runs, signed, svg, text } from "./svg.ts";
+import { BODY, C, HEAD, day, footer, header, para, pct, runs, signed, svg, text, width, fit } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const last = (name: string) => name.split(" ").slice(1).join(" ") || name;
@@ -20,6 +20,14 @@ export interface TeamGame {
   scorers: string[]; chances: { name: string; ixg: number }[]; onIce: { name: string; net: number }[];
   goalie: { name: string; ga: number; xga: number; gsax: number } | null;
   record: string; play: RecordVsPlay | null; playoffs: number | null; playoffsBefore: number | null; playoffsSince: string | null;
+  /** Dates of the two snapshots when they aren't the ones right around this game (another game falls in between). */
+  playoffsDates: { before: string; after: string } | null;
+}
+
+/** Snapshots are nightly but some nights are missing: true when no other game of the team falls between them. */
+function snapsTight(games: EloGame[], team: string, g: EloGame, before: string, after: string) {
+  return !games.some((x) => x.game_id !== g.game_id && (x.Away === team || x.Home === team) && x["Away Score"] != null
+    && ((x.Date > before && x.Date <= g.Date) || (x.Date >= g.Date && x.Date <= after)));
 }
 
 /** The team's games this season, latest first (for the picker). */
@@ -65,6 +73,7 @@ export function teamGame(o: {
     goalie: gk ? { name: last(gk.name), ga: gk.ga ?? 0, xga: gk.xga_faced ?? 0, gsax: gk.gsax ?? 0 } : null,
     record: `${t.W}–${t.L}–${t.OTL}`, play: o.play.find((p) => p.code === o.code) ?? null,
     playoffs: after?.Playoffs ?? null, playoffsBefore: before?.Playoffs ?? null, playoffsSince: before?.Date ?? null,
+    playoffsDates: after && before && !(snapsTight(o.games, t.Team, g, before.Date, after.Date)) ? { before: before.Date, after: after.Date } : null,
   };
 }
 
@@ -75,6 +84,15 @@ function shotsLine(d: TeamGame): string {
   if (d.verdict === "coin flip") return `A coin flip on expected goals, ${f}–${a}`;
   if (d.won) return d.verdict === "earned" ? `Earned it: ahead ${f}–${a} on expected goals` : `Stole one: behind ${f}–${a} on expected goals`;
   return d.verdict === "earned" ? `Outchanced ${f}–${a} on expected goals` : `Outchanced ${d.opp} ${f}–${a} and still lost`;
+}
+
+/** "Earned it" / "EDM stole one" / "Coin flip", plus " · upset" — the Games page verdict, from the winner's side. */
+function verdictTag(d: TeamGame): string {
+  if (!d.verdict) return "";
+  const winner = d.won ? d.team : d.opp;
+  const upset = (d.won ? d.chance : 1 - d.chance) < 0.5 ? " · upset" : "";
+  const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "earned it" : "stole one"}`;
+  return word + upset;
 }
 
 const extraWord = (e: string) => (e === "OT" ? " in overtime" : e === "SO" ? " in a shootout" : "");
@@ -124,7 +142,13 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     + (v != null ? `<rect x="${bx}" y="${by}" width="${Math.max(3, (v / maxX) * bw)}" height="${F.barH}" rx="5" fill="${strong ? usCol : themCol}"/>` : "")
     + text(bx + bw + 16, by + F.barH * 0.85, v == null ? "–" : v.toFixed(1), { size: F.val, family: HEAD, weight: 600 });
   const xgTop = y;
+  // the Games page verdict, from the winner's side, plus "upset" when the winner was under 50% before the game
+  const tag = verdictTag(d).toUpperCase();
+  const tagW = tag ? width(tag, F.pill + 1, BODY, 700) * 1.1 + 24 : 0, tagH = F.pillH + 2;
+  const tagX = pad + width("Expected goals", F.title, HEAD, 600) * 1.06 + 14;
   let left = text(pad, y, "Expected goals", { size: F.title, family: HEAD, weight: 600 })
+    + (tag ? `<rect x="${tagX}" y="${y - F.title * 0.72 - (tagH - F.title * 0.72) / 2}" width="${tagW}" height="${tagH}" rx="${tagH / 2}" fill="${C.white}" stroke="${C.mid}"/>`
+      + text(tagX + tagW / 2, y - F.title * 0.36 + (F.pill + 1) * 0.36, tag, { size: F.pill + 1, weight: 700, fill: C.ink, anchor: "middle" }) : "")
     + bar(y + 18, d.team, d.xgf, true) + bar(y + 18 + F.barGap, d.opp, d.xga, false);
   y += 18 + F.barGap + F.barH + (tall ? 40 : 34);
   left += text(pad, y, `At 5-on-5: ${d.team} ${(d.xgf5 ?? 0).toFixed(1)}, ${d.opp} ${(d.xga5 ?? 0).toFixed(1)}.`, { size: F.small, fill: C.text2 });
@@ -175,8 +199,12 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     const words = v === "good" ? "clearly above even" : v === "bad" ? "clearly below even" : "can't tell from even yet";
     const move = d.playoffs != null && d.playoffsBefore != null ? Math.round(d.playoffs * 100) - Math.round(d.playoffsBefore * 100) : null;   // from the shown (rounded) figures
     const odd = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">99%" : pct(p));
-    const oddsText = d.playoffs == null ? "" : `Playoff chance after the game ${odd(d.playoffs)}`
-      + (move == null ? "" : move === 0 ? " (unchanged)" : ` (${move > 0 ? "up" : "down"} ${Math.abs(move)} from ${odd(d.playoffsBefore!)})`);
+    // When the nightly snapshots either side of this game are missing, the nearest ones span other games too: say their dates.
+    const pd = d.playoffsDates;
+    const oddsText = d.playoffs == null ? "" : pd
+      ? `Playoff chance ${odd(d.playoffs)} on ${day(pd.after)}` + (move == null ? "" : ` (${move === 0 ? "unchanged" : `${move > 0 ? "up" : "down"} ${Math.abs(move)}`} from ${odd(d.playoffsBefore!)} on ${day(pd.before)})`)
+      : `Playoff chance after the game ${odd(d.playoffs)}`
+        + (move == null ? "" : move === 0 ? " (unchanged)" : ` (${move > 0 ? "up" : "down"} ${Math.abs(move)} from ${odd(d.playoffsBefore!)})`);
     if (tall) {
       const sy = rightEnd + 50 + gap;
       season = `<rect x="${pad}" y="${sy}" width="${full}" height="124" rx="8" fill="${C.white}" stroke="${C.line}"/>`
@@ -192,7 +220,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
         + runs(pad + 20, 553, [
           { s: `${d.record}  ·  5v5 xG share ` }, { s: pct(d.play.xg.share, 1), weight: 700, fill: col },
           { s: ` (${words} at ${level}%)${oddsText ? ` · ${oddsText[0].toLowerCase()}${oddsText.slice(1)}` : ""}`, fill: C.text2 },
-        ], 19);
+        ], fit(`${d.record}  ·  5v5 xG share ${pct(d.play.xg.share, 1)} (${words} at ${level}%) · ${oddsText}`, full - 40, 19));
     }
   }
   const body = header(W, pad, `${d.team} ${d.home ? "vs" : "at"} ${d.opp} · ${day(d.date)}`)
@@ -203,7 +231,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const parts: CaptionParts = {
     lines: [
       headline,
-      shotsLine(d) ? `${shotsLine(d)}.` : "",
+      shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance before the game.` : ""}` : "",
       show.some((l) => l.call === "above") ? `Above their usual: ${show.filter((l) => l.call === "above").map((l) => `${lastName(l)} ${signed(l.net, 2)}`).join(", ")}.` : "",
       show.some((l) => l.call === "below") ? `Below their usual: ${show.filter((l) => l.call === "below").map((l) => `${lastName(l)} ${signed(l.net, 2)}`).join(", ")}.` : "",
       d.goalie ? `${d.goalie.name}: ${d.goalie.ga} goals on ${d.goalie.xga.toFixed(1)} expected (${signed(d.goalie.gsax)}).` : "",
