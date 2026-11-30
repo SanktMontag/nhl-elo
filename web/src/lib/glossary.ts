@@ -6,6 +6,7 @@ import { PELO_HELP } from "./pelo.ts";
 export const GLOSSARY: Record<string, string> = {
   pELO: PELO_HELP,
   GP: "Games played.",
+  "In a spot": "In a playoff position that day: top three in the division or a wild card, ranked by points percentage (points ÷ 2 × games played, so games in hand don't count against a team), then regulation wins, regulation + OT wins, wins and goal differential.",
   G: "Goals, all situations.",
   GA: "Goals allowed.",
   xG: "Expected goals: how many goals an average shooter would score from these shots, given where and how each was taken.",

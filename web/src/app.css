@@ -137,3 +137,4 @@ body { font-variant-numeric: tabular-nums; }
 .toc { padding: 10px 14px; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); max-width: 420px; }
 .model-page h2[id], .model-page h3[id] { scroll-margin-top: 64px; }
 .steps { max-width: 72ch; }
+.legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }

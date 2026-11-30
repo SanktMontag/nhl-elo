@@ -18,6 +18,7 @@ interface Cp {
   picked: number; made_playoffs: number | null; won_cup: number | null; final_pts: number | null;
 }
 const CHECKPOINTS = ["Opening night", "Thanksgiving", "Christmas", "All-Star break", "Trade deadline"];
+const SHORT: Record<string, string> = { "Opening night": "Opening", Thanksgiving: "Thanks.", Christmas: "Xmas", "All-Star break": "All-Star", "Trade deadline": "Deadline" };
 const pc = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 
 export default function Accuracy() {
@@ -156,6 +157,127 @@ function Calibration({ cal }: { cal: Cal[] }) {
   );
 }
 
+/** Playoff teams called right (of 16) at each checkpoint: the simulation and the standings, averages and every season. */
+function CalledChart({ cp, seasons }: { cp: Cp[]; seasons: number[] }) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  const cols = CHECKPOINTS.map((c) => {
+    const per = seasons.map((s) => ({ s, g: cp.filter((r) => r.season === s && r.checkpoint === c && r.made_playoffs != null) })).filter((x) => x.g.length);
+    const sim = per.map(({ s, g }) => ({ s, v: g.filter((r) => r.made_playoffs === 1 && r.picked === 1).length }));
+    const st = per.filter(({ g }) => g.every((r) => r.in_spot != null))
+      .map(({ s, g }) => ({ s, v: g.filter((r) => r.made_playoffs === 1 && r.in_spot === 1).length }));
+    const avg = (a: { v: number }[]) => (a.length ? a.reduce((t, x) => t + x.v, 0) / a.length : null);
+    return { c, sim, st, simAvg: avg(sim), stAvg: avg(st) };
+  });
+  const W = Math.max(width, 300), H = 230, padL = 34, padR = 96, padT = 10, padB = 30;
+  const lo = 8, hi = 16;
+  const cw = (W - padL - padR) / cols.length;
+  const X = (i: number) => padL + (i + 0.5) * cw;
+  const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const line = (k: "simAvg" | "stAvg") => cols.map((c, i) => ({ i, v: c[k] })).filter((p) => p.v != null)
+    .map((p, j) => `${j ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.v!).toFixed(1)}`).join("");
+  const lastSim = cols[cols.length - 1].simAvg, lastSt = cols[cols.length - 1].stAvg;
+  const h = hover != null ? cols[hover] : null;
+  const jitter = (s: number) => ((s % 97) / 97 - 0.5) * Math.min(cw * 0.35, 26);
+  return (
+    <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
+      <Group gap="md" px={4} mb={2}>
+        <Group gap={6}><span className="legend-swatch" style={{ background: "var(--series-1)" }} /><Text size="xs">Simulation</Text></Group>
+        <Group gap={6}><span className="legend-swatch" style={{ background: "var(--series-2)" }} /><Text size="xs">Standings that day</Text></Group>
+        <Text size="xs" c="dimmed">Lines: averages · dots: each season</Text>
+      </Group>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block" }} onPointerLeave={() => setHover(null)}
+        aria-label={`Playoff teams called right of 16 at each checkpoint. Simulation averages ${cols.map((c) => c.simAvg?.toFixed(1) ?? "–").join(", ")}; standings ${cols.map((c) => c.stAvg?.toFixed(1) ?? "–").join(", ")}.`}>
+        {[8, 10, 12, 14, 16].map((v) => (
+          <g key={v}>
+            <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
+            <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{v}</text>
+          </g>
+        ))}
+        {cols.map((c, i) => (
+          <g key={c.c} onPointerEnter={() => setHover(i)}>
+            <rect x={padL + i * cw} y={padT} width={cw} height={H - padT - padB} fill={hover === i ? "var(--mantine-color-default-hover)" : "transparent"} />
+            {c.sim.map((d) => <circle key={`s${d.s}`} cx={X(i) - 6 + jitter(d.s)} cy={Y(d.v)} r={2.5} fill="var(--series-1)" opacity={0.35} />)}
+            {c.st.map((d) => <circle key={`t${d.s}`} cx={X(i) + 6 + jitter(d.s)} cy={Y(d.v)} r={2.5} fill="var(--series-2)" opacity={0.35} />)}
+            <text x={X(i)} y={H - 10} textAnchor="middle" fontSize={11} fill="var(--mantine-color-dimmed)">{cw < 90 ? SHORT[c.c] ?? c.c : c.c}</text>
+          </g>
+        ))}
+        <path d={line("stAvg")} fill="none" stroke="var(--series-2)" strokeWidth={2} pointerEvents="none" />
+        <path d={line("simAvg")} fill="none" stroke="var(--series-1)" strokeWidth={2} pointerEvents="none" />
+        {cols.map((c, i) => (
+          <g key={`m${c.c}`} pointerEvents="none">
+            {c.stAvg != null && <circle cx={X(i)} cy={Y(c.stAvg)} r={4.5} fill="var(--series-2)" stroke="var(--mantine-color-body)" strokeWidth={2} />}
+            {c.simAvg != null && <circle cx={X(i)} cy={Y(c.simAvg)} r={4.5} fill="var(--series-1)" stroke="var(--mantine-color-body)" strokeWidth={2} />}
+          </g>
+        ))}
+        {lastSim != null && <text x={W - padR + 8} y={Y(lastSim) + (lastSt != null && Math.abs(Y(lastSim) - Y(lastSt)) < 14 ? -6 : 4)} fontSize={11} fill="var(--mantine-color-text)">Simulation {lastSim.toFixed(1)}</text>}
+        {lastSt != null && <text x={W - padR + 8} y={Y(lastSt) + (lastSim != null && Math.abs(Y(lastSim) - Y(lastSt)) < 14 ? 10 : 4)} fontSize={11} fill="var(--mantine-color-text)">Standings {lastSt.toFixed(1)}</text>}
+      </svg>
+      {h && (
+        <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover!) / W) * 100}% - 75px, calc(100% - 158px))` }}>
+          <Text fz={12} fw={600}>{h.c}</Text>
+          <Text fz={11} className="num">Simulation {h.simAvg?.toFixed(1) ?? "–"} of 16{h.sim.length ? ` (${Math.min(...h.sim.map((d) => d.v))}–${Math.max(...h.sim.map((d) => d.v))})` : ""}</Text>
+          <Text fz={11} className="num">Standings {h.stAvg != null ? `${h.stAvg.toFixed(1)} of 16 (${Math.min(...h.st.map((d) => d.v))}–${Math.max(...h.st.map((d) => d.v))})` : "– (no games yet)"}</Text>
+          <Text fz={11} c="dimmed">{h.sim.length} seasons</Text>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const BINS: [number, number][] = [[0, 0.1], [0.1, 0.3], [0.3, 0.5], [0.5, 0.7], [0.7, 0.9], [0.9, 1.0001]];
+
+/** Were the playoff chances honest? Teams grouped by their chance at each checkpoint, with how often they made it. */
+function PlayoffCalibration({ cp }: { cp: Cp[] }) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  const rows = cp.filter((r) => r.made_playoffs != null);
+  const zz = z();
+  const bins = BINS.map(([a, b]) => {
+    const g = rows.filter((r) => r.Playoffs >= a && r.Playoffs < b);
+    const n = g.length, pred = n ? g.reduce((t, r) => t + r.Playoffs, 0) / n : 0, act = n ? g.filter((r) => r.made_playoffs === 1).length / n : 0;
+    const se = n ? Math.sqrt((pred * (1 - pred)) / n) : 0;    // how far the share could wander by luck if the chances are right
+    return { a, b, n, pred, act, lo: Math.max(0, pred - zz * se), hi: Math.min(1, pred + zz * se) };
+  }).filter((x) => x.n > 0);
+  const S = Math.min(Math.max(width, 260), 420), pad = 34;
+  const P = (v: number) => pad + v * (S - pad - 10);
+  const Q = (v: number) => S - pad - v * (S - pad - 10);
+  const h = hover != null ? bins[hover] : null;
+  return (
+    <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
+      <svg width="100%" viewBox={`0 0 ${S} ${S}`} role="img" style={{ display: "block", maxWidth: 420 }} onPointerLeave={() => setHover(null)}
+        aria-label={`Playoff chances against how often teams made it: ${bins.map((x) => `${pc(x.pred)} predicted, ${pc(x.act)} made it`).join("; ")}`}>
+        {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+          <g key={v}>
+            <line x1={P(0)} x2={P(1)} y1={Q(v)} y2={Q(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
+            <text x={P(0) - 6} y={Q(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{pc(v)}</text>
+            <text x={P(v)} y={S - 12} textAnchor="middle" fontSize={11} fill="var(--mantine-color-dimmed)">{pc(v)}</text>
+          </g>
+        ))}
+        <line x1={P(0)} y1={Q(0)} x2={P(1)} y2={Q(1)} stroke="var(--mantine-color-dimmed)" strokeWidth={1} strokeDasharray="4 4" />
+        {bins.map((x, i) => (
+          <g key={x.a} onPointerEnter={() => setHover(i)}>
+            <rect x={P(x.pred) - 14} y={Q(1)} width={28} height={Q(0) - Q(1)} fill="transparent" />
+            <line x1={P(x.pred)} x2={P(x.pred)} y1={Q(x.lo)} y2={Q(x.hi)} stroke="var(--mantine-color-text)" strokeWidth={6} strokeLinecap="round" opacity={0.15} />
+            <circle cx={P(x.pred)} cy={Q(x.act)} r={hover === i ? 6 : 5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+          </g>
+        ))}
+      </svg>
+      {h && (
+        <div className="chart-tip" style={{ left: `clamp(8px, ${(P(h.pred) / S) * 100}% - 75px, calc(100% - 158px))` }}>
+          <Text fz={12} fw={600}>Chance {pc(h.a)}–{pc(Math.min(h.b, 1))}</Text>
+          <Text fz={11} className="num">Predicted {pc(h.pred, 1)} · made it {pc(h.act, 1)}</Text>
+          <Text fz={11} c="dimmed" className="num">{h.n} team-checkpoints · luck range {pc(h.lo)}–{pc(h.hi)}</Text>
+        </div>
+      )}
+      <Text size="xs" c="dimmed" mt={4} px={4}>
+        Across: the playoff chance the simulation gave a team. Up: how often teams with that chance made it. Dots on the dashed
+        line mean the chances meant what they said; the grey bar is how far they could land from it by luck ({getLevel()}% range).
+      </Text>
+    </div>
+  );
+}
+
 function Checkpoints({ cp }: { cp: Cp[] }) {
   const done = cp.filter((r) => r.made_playoffs != null);
   const seasons = [...new Set(done.map((r) => r.season))].sort();
@@ -183,7 +305,8 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
         Each past season since 2013-14 (the wild-card era; 2019-20 and 2020-21 left out) was re-simulated at five points using
         only the games played before that day, as the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> would
         have shown it then. The simulation's call is the 8 teams per conference with the best playoff chances; the standings'
-        call is the teams in a playoff spot that day.
+        call is the teams in a playoff spot that day, ranked by points percentage (points ÷ 2 × games played, so games in
+        hand don't count against a team) and then the NHL tiebreakers.
       </Text>
       <Table.ScrollContainer minWidth={460}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
@@ -198,6 +321,17 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
         </Table>
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" mt={4}>Averages over {seasons.length} finished seasons. On opening night nobody has played, so there are no standings to compare with.</Text>
+
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" mt="md">
+        <div>
+          <Title order={3} mb={4}>Called right, through the season</Title>
+          <CalledChart cp={cp} seasons={seasons} />
+        </div>
+        <div>
+          <Title order={3} mb={4}>Were the playoff chances honest?</Title>
+          <PlayoffCalibration cp={cp} />
+        </div>
+      </SimpleGrid>
 
       <Group gap="sm" mt="md" mb={6} wrap="wrap">
         <Select aria-label="Season" size="xs" w={170} allowDeselect={false} value={season} onChange={(v) => v && setSeason(v)}
@@ -214,7 +348,7 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
       <Table.ScrollContainer minWidth={620}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead><Table.Tr>
-            <Table.Th>Team</Table.Th><Table.Th ta="right">Record then</Table.Th><Table.Th>In a spot</Table.Th><Table.Th ta="right">Projected</Table.Th>
+            <Table.Th>Team</Table.Th><Table.Th ta="right">Record then</Table.Th><Th>In a spot</Th><Table.Th ta="right">Projected</Table.Th>
             <Th ta="right">Playoff chance</Th><Table.Th>Made it</Table.Th><Table.Th>Call</Table.Th><Table.Th ta="right">Final pts</Table.Th><Th ta="right">Cup chance</Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
