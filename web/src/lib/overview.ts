@@ -228,3 +228,9 @@ export function teamSnapshot(
     play: rog.teams.find((r) => r.code === code) ?? null,
   };
 }
+
+/** "W 4–1", "L 2–3 OT" from one team's side. */
+export function resultWordFor(g: EloGame, home: boolean): string {
+  const gf = home ? g["Home Score"] : g["Away Score"], ga = home ? g["Away Score"] : g["Home Score"];
+  return `${gf > ga ? "W" : "L"} ${gf}–${ga}${g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}`;
+}
