@@ -22,6 +22,18 @@ export const DESERVED_GAP = 0.75;
 export type GameVerdict = "earned" | "stole" | "coin flip";
 export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Earned it", stole: "Stole one", "coin flip": "Coin flip" };
 
+/**
+ * Did the winner earn it? Compares the winner's all-situations xG with the loser's, each rounded to one decimal as
+ * the site shows them, so the verdict always agrees with the numbers beside it.
+ */
+export function gameVerdict(winnerXg: number, loserXg: number): GameVerdict {
+  const edge = Math.round(winnerXg * 10) / 10 - Math.round(loserXg * 10) / 10 + 1e-9;
+  return edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip";
+}
+
+/** All-situations xG per team per game, keyed "game_id:TEAM". */
+export const xgByGame = (xg: TeamXgGame[]) => new Map<string, number>(xg.map((r) => [`${r.game_id}:${r.team}`, r.xgf]));
+
 export interface NightGame {
   id: number; date: string; away: string; home: string; awayName: string; homeName: string;
   awayGoals: number; homeGoals: number; extra: "" | "OT" | "SO";
@@ -41,17 +53,13 @@ export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, 
   const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);
   if (!played.length) return { date: null, games: [] };
   const date = played.reduce((d, g) => (g.Date > d ? g.Date : d), "");
-  const byGame = new Map<string, TeamXgGame>(xg.map((r) => [`${r.game_id}:${r.team}`, r]));
+  const byGame = xgByGame(xg);
   const out = played.filter((g) => g.Date === date).map((g): NightGame => {
     const away = code.get(g.Away) ?? g.Away, home = code.get(g.Home) ?? g.Home;
-    const ax = byGame.get(`${g.game_id}:${away}`)?.xgf ?? null, hx = byGame.get(`${g.game_id}:${home}`)?.xgf ?? null;
+    const ax = byGame.get(`${g.game_id}:${away}`) ?? null, hx = byGame.get(`${g.game_id}:${home}`) ?? null;
     const homeWon = g["Home Score"] > g["Away Score"];
     const pHome = g["Home Win %"] / 100;
-    let verdict: GameVerdict | null = null;
-    if (ax != null && hx != null) {
-      const edge = homeWon ? hx - ax : ax - hx;
-      verdict = edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip";
-    }
+    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx) : null;
     const extra = g.Outcome === "OT" ? "OT" : g.Outcome === "SO" ? "SO" : "";
     return {
       id: g.game_id, date, away, home, awayName: g.Away, homeName: g.Home,

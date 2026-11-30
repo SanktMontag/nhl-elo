@@ -1,9 +1,10 @@
 import { Anchor, Group, SegmentedControl, Select, Stack, Table, Text, Title } from "@mantine/core";
 import { Link, useSearchParams } from "react-router";
-import { loadCsv, seasonLabel, useLoad, useMeta } from "../data";
+import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
-import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
+import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
+import { DESERVED_GAP, gameVerdict, VERDICT_WORDS, xgByGame } from "../lib/overview";
 import { Th } from "../components/HeadTip";
 
 /** elo_games.csv: one row per game played this season. */
@@ -12,6 +13,12 @@ export interface EloGame {
   Outcome: string; "Away ELO Prior": number; "Home ELO Prior": number; "Home Win %": number; "Home Delta": number;
   "Away ELO Post": number; "Home ELO Post": number;
 }
+
+const TIPS = new Map([
+  ["xG", "Expected goals for each side, away–home, all situations: how many goals an average team would score from those shots."],
+  ["Verdict", `Earned it: the winner was ahead on expected goals by ${DESERVED_GAP} or more. Stole one: behind by that much. Coin flip: in between. Upset: the winner had under a 50% chance before the game.`],
+  ["Winner's chance", "The model's win chance, before the game, for the team that won."],
+]);
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
@@ -31,15 +38,17 @@ export default function Games() {
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
   const data = useLoad("games-page", async () => {
-    const [ratings, games, preds] = await Promise.all([
+    const season = (await loadJson<Meta>("meta.json")).current_season;
+    const [ratings, games, preds, xg] = await Promise.all([
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"),
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
+      loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]),
     ]);
-    return { ratings, games, preds };
+    return { ratings, games, preds, xg: xgByGame(xg) };
   });
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { ratings, games, preds } = data.data;
+  const { ratings, games, preds, xg } = data.data;
   const code = codeByName(ratings);
   const c = (n: string) => code.get(n) ?? n;
   const set = (k: string, v: string | null) => {
@@ -58,9 +67,13 @@ export default function Games() {
   const rows = night.map((g) => {
     const homeWon = g["Home Score"] > g["Away Score"];
     const chance = homeWon ? g["Home Win %"] : 100 - g["Home Win %"];
-    return { g, homeWon, chance, upset: chance < 50, swing: Math.abs(g["Home Delta"]) };
+    const ax = xg.get(`${g.game_id}:${c(g.Away)}`), hx = xg.get(`${g.game_id}:${c(g.Home)}`);
+    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx) : null;
+    return { g, homeWon, chance, upset: chance < 50, swing: Math.abs(g["Home Delta"]), ax, hx, verdict };
   });
   const upsets = rows.filter((r) => r.upset).length;
+  const count = (v: string) => rows.filter((r) => r.verdict === v).length;
+  const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
   // ---- upcoming
   const span = params.get("span") ?? "7";
@@ -88,19 +101,28 @@ export default function Games() {
         </Group>
         {!rows.length ? <Text size="sm" c="dimmed">No games{team ? ` for ${team}` : ""} that day.</Text> : (
           <>
+            <Text size="sm" mb={6}>
+              {plural(rows.length, "game")}: {plural(count("earned"), "winner")} earned it, {count("stole")} stole one,{" "}
+              {plural(count("coin flip"), "coin flip")}. {upsets === 0 ? "Every favourite won." : `${plural(upsets, "upset")} by the model's odds.`}
+            </Text>
             <Table.ScrollContainer minWidth={560}>
               <Table striped fz="sm" verticalSpacing={5} withTableBorder>
                 <Table.Thead><Table.Tr>
-                  <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th><Table.Th />
-                  <Table.Th ta="right">Winner's chance</Table.Th><Th ta="right">ELO swing</Th>
+                  <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th>
+                  <Th ta="center" tips={TIPS}>xG</Th><Th tips={TIPS}>Verdict</Th>
+                  <Th ta="right" tips={TIPS}>Winner's chance</Th><Th ta="right">ELO swing</Th>
                 </Table.Tr></Table.Thead>
                 <Table.Tbody>
-                  {rows.map(({ g, homeWon, chance, upset, swing }) => (
+                  {rows.map(({ g, homeWon, chance, upset, swing, ax, hx, verdict }) => (
                     <Table.Tr key={g.game_id}>
                       <Table.Td fw={homeWon ? 400 : 600}><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
                       <Table.Td ta="center" className="num"><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" title="Game page: xG flow and shot map">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Anchor></Table.Td>
                       <Table.Td><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
-                      <Table.Td>{upset && <span className="tag">Upset</span>}</Table.Td>
+                      <Table.Td ta="center" className="num" c="dimmed">{ax != null && hx != null ? `${ax.toFixed(1)}–${hx.toFixed(1)}` : "–"}</Table.Td>
+                      <Table.Td style={{ whiteSpace: "nowrap" }}>
+                        {verdict && <Text span size="sm" fw={verdict === "coin flip" ? 400 : 600}>{VERDICT_WORDS[verdict]}</Text>}
+                        {upset && <span className="tag" style={{ marginLeft: 6 }}>Upset</span>}
+                      </Table.Td>
                       <Table.Td ta="right" className="num">{Math.round(chance)}%</Table.Td>
                       <Table.Td ta="right" className="num">±{swing.toFixed(1)}</Table.Td>
                     </Table.Tr>
@@ -109,9 +131,11 @@ export default function Games() {
               </Table>
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed" mt={4}>
-              {rows.length} game{rows.length === 1 ? "" : "s"}, {upsets} won by the underdog. Tap a score for the game's xG flow and shot map. Winner's chance: the model's pre-game win
-              chance for the team that won. ELO swing: points the winner gained and the loser lost. Ratings move most when the
-              underdog wins in regulation or the margin is big; overtime and shootout wins count for less.
+              Tap a score for the game's xG flow and shot map. xG: expected goals, away–home, all situations. Verdict: the winner
+              earned it (ahead on xG by {DESERVED_GAP} or more), stole one (behind by that much) or won a coin flip; one game is
+              mostly luck, so none of it is coloured. Winner's chance: the model's pre-game win chance for the team that won.
+              ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
+              the margin is big; overtime and shootout wins count for less.
             </Text>
           </>
         )}

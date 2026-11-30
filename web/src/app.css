@@ -128,3 +128,4 @@ body { font-variant-numeric: tabular-nums; }
 @media (max-width: 36em) { .night-games > .game-card { width: calc(50% - var(--mantine-spacing-sm) / 2); } }
 .night-next { flex: 1 1 280px; max-width: 460px; }
 .has-tip { text-decoration: underline dotted; text-decoration-color: var(--mantine-color-dimmed); text-underline-offset: 3px; cursor: help; }
+.hero-title { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem); line-height: 1.1; letter-spacing: -0.01em; max-width: 22ch; }
