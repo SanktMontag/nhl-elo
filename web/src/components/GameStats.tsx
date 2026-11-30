@@ -42,6 +42,8 @@ function SplitRow({ s, label }: { s: Split; label?: React.ReactNode }) {
       <Table.Td ta="right" className="num">{fmt(s.xgf60)}</Table.Td>
       <Table.Td ta="right" className="num">{fmt(s.xga60)}</Table.Td>
       <Table.Td ta="right" className="num">{pct(s.xgfPct)}</Table.Td>
+      <Table.Td ta="right" className="num">{pct(s.offPct)}</Table.Td>
+      <Table.Td ta="right" className="num">{s.relPct == null ? "–" : `${s.relPct > 0 ? "+" : s.relPct < 0 ? "−" : ""}${Math.abs(100 * s.relPct).toFixed(1)}`}</Table.Td>
     </Table.Tr>
   );
 }
@@ -53,6 +55,7 @@ const splitHead = (withPlayer: boolean) => (
       <Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">TOI/GP</Table.Th>
       <Table.Th ta="right">G</Table.Th><Table.Th ta="right">ixG</Table.Th><Table.Th ta="right">5v5 xGF/60</Table.Th>
       <Table.Th ta="right">5v5 xGA/60</Table.Th><Table.Th ta="right">5v5 xGF%</Table.Th>
+      <Table.Th ta="right">Team without him</Table.Th><Table.Th ta="right">Rel</Table.Th>
     </Table.Tr>
   </Table.Thead>
 );
@@ -67,7 +70,7 @@ export function TeamSplits({ season, who }: { season: string; who: Who[] }) {
   const many = who.length > 1;
   return (
     <>
-      <Table.ScrollContainer minWidth={640}>
+      <Table.ScrollContainer minWidth={760}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           {splitHead(many)}
           <Table.Tbody>
@@ -77,7 +80,11 @@ export function TeamSplits({ season, who }: { season: string; who: Who[] }) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <Text size="xs" c="dimmed" className="prose">{SPLIT_NOTE} On-ice columns use games with an NHL shift chart.</Text>
+      <Text size="xs" c="dimmed" className="prose">
+        {SPLIT_NOTE} On-ice columns use games with an NHL shift chart. Team without him: his team's 5v5 xG share in the
+        same games while he was on the bench; Rel is his share minus that, in points. A low xGF% on a team that's just as
+        low without him says more about the team than about him.
+      </Text>
     </>
   );
 }

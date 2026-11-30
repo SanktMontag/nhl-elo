@@ -154,12 +154,8 @@ export default function Player() {
 
       {me && (
         <Stack gap="xs">
-          {me.teams.includes("/") && (
-            <>
-              <Title order={2}>This season, by team</Title>
-              <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
-            </>
-          )}
+          <Title order={2}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
+          <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>

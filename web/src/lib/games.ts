@@ -11,6 +11,8 @@ export interface Split {
   shiftGames: number; toi5: number;      // games with a shift chart and their 5v5 minutes
   xgf: number; xga: number; gf: number; ga: number;   // on-ice 5v5, shift-chart games only
   xgf60: number | null; xga60: number | null; xgfPct: number | null;
+  /** His team's 5v5 xG share in the same games with him on the bench, and his on-ice share minus it. */
+  offPct: number | null; relPct: number | null;
 }
 
 /** Sums a set of games (one player) into a line, on-ice numbers from shift-chart games only. */
@@ -21,6 +23,10 @@ export function sumGames(rows: GameRow[], team = ""): Split {
   const toi5 = sh.reduce((s, r) => s + n(r.toi_5v5), 0);
   const xgf = sh.reduce((s, r) => s + n(r.oi_xgf_5v5), 0);
   const xga = sh.reduce((s, r) => s + n(r.oi_xga_5v5), 0);
+  const offF = sh.reduce((s, r) => s + n(r.team_xgf_5v5) - n(r.oi_xgf_5v5), 0);
+  const offA = sh.reduce((s, r) => s + n(r.team_xga_5v5) - n(r.oi_xga_5v5), 0);
+  const xgfPct = xgf + xga > 0 ? xgf / (xgf + xga) : null;
+  const offPct = offF + offA > 0 ? offF / (offF + offA) : null;
   return {
     team, first: sorted[0]?.date ?? "", last: sorted[sorted.length - 1]?.date ?? "",
     gp: sorted.length, toi: sorted.reduce((s, r) => s + n(r.toi), 0),
@@ -29,7 +35,7 @@ export function sumGames(rows: GameRow[], team = ""): Split {
     shiftGames: sh.length, toi5, xgf, xga,
     gf: sh.reduce((s, r) => s + n(r.oi_gf_5v5), 0), ga: sh.reduce((s, r) => s + n(r.oi_ga_5v5), 0),
     xgf60: toi5 > 0 ? (60 * xgf) / toi5 : null, xga60: toi5 > 0 ? (60 * xga) / toi5 : null,
-    xgfPct: xgf + xga > 0 ? xgf / (xgf + xga) : null,
+    xgfPct, offPct, relPct: xgfPct != null && offPct != null ? xgfPct - offPct : null,
   };
 }
 
