@@ -6,7 +6,8 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
-// Every card is built every day; `due` says whether it's scheduled for that day.
+// Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
+// Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // POSTS_THROUGH=YYYY-MM-DD builds the recap and spotlight as of an earlier night (for previews and tests).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +17,8 @@ import resvg from "@resvg/resvg-js";
 import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
-import { movers, realOrGrey, recap, spotlight, type Post } from "../../src/lib/posts/cards.ts";
+import { movers, realOrGrey, recap, spotlight, type Format, type Post } from "../../src/lib/posts/cards.ts";
+import { allCaptions, captionLength, platformInfo, type Platform } from "../../src/lib/posts/platforms.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
 const here = new URL(".", import.meta.url).pathname;
@@ -40,9 +42,11 @@ void csv<SimTeam>;
 
 const postDay = night.date ? new Date(Date.parse(`${night.date}T12:00:00Z`) + 86400e3) : new Date();
 const weekday = postDay.getUTCDay();   // 1 = Monday, 3 = Wednesday
-const posts: Post[] = [];
+// Each post in both shapes where it has two: portrait for X / Bluesky / Threads / Instagram, landscape for Discord.
+const both = (make: (f: Format) => Post): Post[] => [make("portrait"), make("landscape")];
+const posts: Post[][] = [];
 if (night.date && night.games.length) {
-  posts.push(recap(night.date, night.games));
+  posts.push(both((f) => recap(night.date!, night.games, f)));
   const stolen = night.games.filter((g) => g.verdict === "stole")
     .sort((a, b) => {
       const gap = (g: typeof a) => Math.abs((g.homeXg ?? 0) - (g.awayXg ?? 0));
@@ -50,22 +54,30 @@ if (night.date && night.games.length) {
     })[0];
   if (stolen) {
     const nightMax = Math.max(...night.games.flatMap((g) => [g.homeXg ?? 0, g.awayXg ?? 0]));
-    posts.push(spotlight(night.date, stolen, nightMax, rog.teams.find((t) => t.code === stolen.winner) ?? null));
+    posts.push(both((f) => spotlight(night.date!, stolen, nightMax, rog.teams.find((t) => t.code === stolen.winner) ?? null, f)));
   }
 }
-if (mv.since && mv.asOf) posts.push(movers(mv.since, mv.asOf, mv.up, mv.down, weekday === 1));
-posts.push(realOrGrey(meta.last_game, rog.teams, rog.grey, getLevel(), weekday === 3));
+if (mv.since && mv.asOf) posts.push(both((f) => movers(mv.since!, mv.asOf!, mv.up, mv.down, weekday === 1, f)));
+posts.push([realOrGrey(meta.last_game, rog.teams, rog.grey, getLevel(), weekday === 3)]);   // portrait only: 32 rows
 
 mkdirSync(OUT, { recursive: true });
+const render = (p: Post) => {
+  const file = `${p.kind}-${p.format}.png`;
+  writeFileSync(join(OUT, file), new Resvg(p.svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: "Barlow" }, fitTo: { mode: "original" } }).render().asPng());
+  writeFileSync(join(OUT, `${p.kind}-${p.format}.svg`), p.svg);
+  return { file, width: p.size[0], height: p.size[1] };
+};
 const manifest = {
   built: new Date().toISOString(), through: meta.last_game, post_day: postDay.toISOString().slice(0, 10),
-  items: posts.map((p) => {
-    const png = new Resvg(p.svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: "Barlow" }, fitTo: { mode: "original" } })
-      .render().asPng();
-    const file = `${p.kind}.png`;
-    writeFileSync(join(OUT, file), png);
-    writeFileSync(join(OUT, `${p.kind}.svg`), p.svg);
-    return { kind: p.kind, title: p.title, due: p.due, why: p.why, image: file, width: p.size[0], height: p.size[1], caption: p.caption, alt: p.alt };
+  items: posts.map((set) => {
+    const p = set[0];
+    const images = Object.fromEntries(set.map((v) => [v.format, render(v)]));
+    const captions = allCaptions(p.parts);
+    for (const [k, c] of Object.entries(captions)) {
+      const pl = k as Platform;
+      if (captionLength(c, pl) > platformInfo(pl).limit) throw new Error(`${p.kind}: ${pl} caption is over the limit`);
+    }
+    return { kind: p.kind, title: p.title, due: p.due, why: p.why, images, captions, alt: p.alt };
   }),
 };
 writeFileSync(join(OUT, "posts.json"), JSON.stringify(manifest, null, 2));

@@ -9,9 +9,25 @@ import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../li
 import { codeByName, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
+import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
 
-interface PostItem { kind: string; title: string; due: boolean; why: string; image: string; width: number; height: number; caption: string; alt: string }
+interface Image { file: string; width: number; height: number }
+interface PostItem { kind: string; title: string; due: boolean; why: string; images: Partial<Record<Format, Image>>; captions: Record<Platform, string>; alt: string }
 interface Manifest { built: string; through: string; post_day: string; items: PostItem[] }
+
+/** The platform picked on this page, remembered in this browser. */
+const PKEY = "greyarea:platform";
+function usePlatform(): [Platform, (p: Platform) => void] {
+  const [p, setP] = useState<Platform>(() => {
+    try {
+      const v = globalThis.localStorage?.getItem(PKEY);
+      return PLATFORMS.some((x) => x.value === v) ? (v as Platform) : "x";
+    } catch { return "x"; }
+  });
+  return [p, (v) => { setP(v); try { globalThis.localStorage?.setItem(PKEY, v); } catch { /* private mode */ } }];
+}
+/** The image a platform gets: its own shape if the post has one, else the only shape there is. */
+const pick = <T,>(images: Partial<Record<Format, T>>, p: Platform): T | undefined => images[platformInfo(p).format] ?? images.portrait ?? images.landscape;
 
 const FONTS = ["Barlow-Regular", "Barlow-Medium", "Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold"];
 
@@ -32,9 +48,11 @@ function getRenderer(): Promise<Renderer> {
   return renderer;
 }
 
-function PostCard({ title, badge, src, width, height, alt, caption, download }: {
-  title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string;
+function PostCard({ title, badge, src, width, height, alt, caption, download, platform }: {
+  title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
 }) {
+  const info = platformInfo(platform), n = captionLength(caption, platform);
+  const fmt = width > height ? "landscape" : width === height ? "square" : "portrait";
   return (
     <div className="panel" style={{ padding: 12 }}>
       <Group justify="space-between" mb={8} wrap="nowrap">
@@ -47,8 +65,9 @@ function PostCard({ title, badge, src, width, height, alt, caption, download }: 
             style={{ width: "100%", height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
         </Anchor>
       ) : <div style={{ aspectRatio: `${width} / ${height}` }}><Loading /></div>}
-      <Text size="xs" c="dimmed" mt={4}>{width} × {height}</Text>
-      <Textarea label="Caption" value={caption} readOnly autosize minRows={3} mt="sm" />
+      <Text size="xs" c="dimmed" mt={4}>{width} × {height} · {fmt}{fmt !== info.format ? ` (this card only comes ${fmt})` : ""}</Text>
+      <Textarea label={`Caption for ${info.label}`} value={caption} readOnly autosize minRows={3} mt="sm"
+        description={<span style={{ color: n > info.limit ? "var(--mantine-color-red-7)" : undefined }}>{n} / {info.limit}{platform === "x" ? " (X's count)" : ""} · {info.note}</span>} />
       <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
       <Group gap="xs" mt="sm">
         <Button component="a" href={src ?? undefined} download={download} size="xs" variant="filled" disabled={!src}>Download image</Button>
@@ -64,7 +83,7 @@ function PostCard({ title, badge, src, width, height, alt, caption, download }: 
 }
 
 /** Make a post on demand: one team's side of any game this season. */
-function PostMaker() {
+function PostMaker({ platform }: { platform: Platform }) {
   const followed = useSyncExternalStore(subscribeTeam, getTeam, () => null);
   const base = useLoad("postmaker", async () => {
     const meta = await loadJson<Meta>("meta.json");
@@ -91,8 +110,9 @@ function PostMaker() {
     if (!d) return null;
     const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
-    return kind === "game" ? teamGameCard(d, getLevel(), b) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind]);
+    const fmt = platformInfo(platform).format;
+    return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
+  }, [base.data, rows.data, gid, code, kind, platform]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -137,7 +157,8 @@ function PostMaker() {
       {rows.error ? <LoadError message={rows.error} /> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
-            alt={post.alt} caption={post.caption} download={`greyarea-${kind}-${code}-${gid}.png`} />
+            alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
+            download={`greyarea-${kind}-${code}-${gid}-${post.format}.png`} />
         </div>
       ) : <Loading />}
     </Stack>
@@ -146,6 +167,7 @@ function PostMaker() {
 
 /** Not linked from the menu: the day's post cards for review, plus a maker for one-off posts. */
 export default function Posts() {
+  const [platform, setPlatform] = usePlatform();
   const data = useLoad("posts", () => fetch("/posts/posts.json").then((r) => {
     if (!r.ok) throw new Error("No posts have been built yet.");
     return r.text();
@@ -167,23 +189,36 @@ export default function Posts() {
         <Text size="sm" c="dimmed">
           {data.data ? <>Built from games through {niceDate(data.data.through)}, to go out {niceDate(data.data.post_day)}. </> : null}
           Cards marked "Due today" are on the schedule for that day; the others are ready if you want them. Check each card,
-          then download the image and copy the caption and alt text. This page isn't in the menu or search results.{" "}
+          then download the image and copy the caption and alt text. Pick where you're posting: X, Bluesky, Threads and
+          Instagram get 4:5 portrait images, Discord gets 16:9 landscape, and each caption is cut to fit that platform's limit
+          (lowest-priority lines go first). This page isn't in the menu or search results.{" "}
           <Anchor href="#make" size="sm">Make a post for any team's game ↓</Anchor>
         </Text>
+      </div>
+      <div style={{ position: "sticky", top: 52, zIndex: 5, background: "var(--mantine-color-body)", padding: "6px 0" }}>
+        <Group gap="sm" align="center">
+          <Text size="sm" fw={600}>Posting to</Text>
+          <SegmentedControl value={platform} onChange={(v) => setPlatform(v as Platform)} aria-label="Platform"
+            data={PLATFORMS.map((p) => ({ value: p.value, label: p.label }))} />
+          <Text size="xs" c="dimmed">{platformInfo(platform).format === "portrait" ? "4:5 portrait images (1080 × 1350)" : "16:9 landscape images (1200 × 675)"}</Text>
+        </Group>
       </div>
       {data.error ? <LoadError message={data.error} /> : !data.data ? <Loading /> : (
         <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
           {[...data.data.items].sort((a, b) => Number(b.due) - Number(a.due)).map((p) => {
-            const src = `/posts/${p.image}?v=${encodeURIComponent(data.data!.built)}`;
+            const img = pick(p.images, platform);
+            if (!img) return null;
+            const src = `/posts/${img.file}?v=${encodeURIComponent(data.data!.built)}`;
             return (
-              <PostCard key={p.kind} title={p.title} src={src} width={p.width} height={p.height} alt={p.alt} caption={p.caption}
-                download={`greyarea-${p.kind}-${data.data!.post_day}.png`}
+              <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
+                caption={p.captions[platform]} platform={platform}
+                download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`}
                 badge={p.due ? <Badge color="rink" variant="light">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>} />
             );
           })}
         </SimpleGrid>
       )}
-      <PostMaker />
+      <PostMaker platform={platform} />
     </Stack>
   );
 }
