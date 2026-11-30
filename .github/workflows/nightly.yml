@@ -9,7 +9,12 @@ on:
     # new games commits nothing, so the backup is harmless when the first one worked.
     - cron: "23 11 * * *"   # 3:23am Pacific in winter (PST), 4:23am in summer (PDT)
     - cron: "53 14 * * *"   # backup: 6:53am PST, 7:53am PDT
-  workflow_dispatch: {}   # "Run workflow" button on the Actions tab
+  workflow_dispatch:      # "Run workflow" button on the Actions tab
+    inputs:
+      backfill_odds:
+        description: "Also rebuild the v2 season odds at weekly dates since opening night (odds-over-time chart)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,7 +73,7 @@ jobs:
           pip install -e .[xg]
           nhl xg lineups
           nhl run --method v2 --top 5
-          nhl simulate --method v2 --top 5
+          nhl simulate --method v2 --top 5 ${{ inputs.backfill_odds && '--backfill' || '' }}
 
       # Player tables and ratings for the new website (output/players/), from what the v2 step just cached.
       # The first run downloads ~3,000 box scores; after that only the new night's games. A failure here keeps
