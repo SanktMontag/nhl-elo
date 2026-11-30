@@ -64,7 +64,8 @@ export default function Teams() {
         <Title order={1}>Teams</Title>
         <Text c="dimmed" size="sm">
           {seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}. Ranked by ELO rating, the
-          model's estimate of each team's strength. Pick a team for its rating history, schedule, odds and roster.
+          model's estimate of each team's strength. Pick a team for its rating history, schedule, odds and roster, or see
+          the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> for every team's playoff and Cup odds.
         </Text>
       </div>
       <ConfidencePicker />

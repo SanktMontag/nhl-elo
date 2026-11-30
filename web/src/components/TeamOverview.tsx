@@ -63,6 +63,7 @@ export function TeamOverview({ code, season }: { code: string; season: number })
           note={simMeta ? `${simMeta.sims.toLocaleString()} simulated seasons` : undefined}
           help="Average final points over 10,000 simulations of the rest of the season, using the ratings as they stand (and letting them move as simulated games are played). The range holds the middle 80% of simulated finishes." />
         <StatTile label="Makes the playoffs" value={odds(s?.Playoffs)} sub={s ? `Wins the division: ${odds(s["Div Title"])}` : undefined}
+          note={<Anchor component={Link} to="/outlook" size="xs">Season outlook</Anchor>}
           help="Share of the 10,000 simulated seasons in which the team makes the playoffs (top three in the division or a wild card)." />
         <StatTile label="Wins the Cup" value={odds(s?.["Stanley Cup"])} sub={s ? `Reaches the final: ${odds(s["Cup Final"])}` : undefined}
           help="Share of the simulated seasons, playoffs included, in which the team wins the Stanley Cup. With 16 playoff teams an even team's chance is about 6%." />
