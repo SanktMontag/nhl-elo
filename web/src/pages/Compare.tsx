@@ -26,17 +26,18 @@ function shortNames(a: string, b: string): [string, string] {
   return last(a) === last(b) ? [a, b] : [last(a), last(b)];
 }
 
-function Row({ who, k, r, pct }: { who: string; k: string; r: Skater; pct: Percentiles }) {
+function Row({ who, k, r, pct, wins }: { who: string; k: string; r: Skater; pct: Percentiles; wins: boolean }) {
   const m = metric(k)!;
   const p = pct.get(r.player_id)?.[k];
   const tooFew = m.tooFew?.(r);
   const vd = verdictOf(m, r);
   const cls = vd === "good" || vd === "bad" ? vd : "even";
   const value = formatValue(m, m.get(r));
-  const label = tooFew ? `${who}, ${m.label}: too few minutes to rate` : `${who}, ${m.label} ${value}${p != null ? `, ${ordinal(p)} percentile` : ""}`;
+  const label = (tooFew ? `${who}, ${m.label}: too few minutes to rate` : `${who}, ${m.label} ${value}${p != null ? `, ${ordinal(p)} percentile` : ""}`)
+    + (wins ? ", clearly better of the two" : "");
   return (
-    <div className="cmp-row" title={label} aria-label={label} role="img">
-      <Text fz={12} truncate className="cmp-who">{who}</Text>
+    <div className={wins ? "cmp-row cmp-win" : "cmp-row"} title={label} aria-label={label} role="img">
+      <Text fz={12} fw={wins ? 600 : 400} truncate className="cmp-who">{who}</Text>
       <div className="pbar-track" aria-hidden>
         <div className="pbar-mid" />
         {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
@@ -54,8 +55,8 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
   return (
     <div className="panel cmp-block">
       <Text fz={13} fw={600} ff="heading">{m.label}</Text>
-      <Row who={names[0]} k={k} r={a} pct={pct} />
-      <Row who={names[1]} k={k} r={b} pct={pct} />
+      <Row who={names[0]} k={k} r={a} pct={pct} wins={g?.better === "a"} />
+      <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} />
       <Text fz={11} c="dimmed" lh={1.3}>
         {!g ? "No gap to compare"
           : g.better === null ? <>Gap <span className="num">{g.text}</span> (raw, no margin)</>
@@ -146,9 +147,17 @@ export default function Compare() {
         <Text size="sm" c="dimmed">Pick two skaters to compare.</Text>
       ) : (() => {
         const names = shortNames(A.name, B.name);
+        const gaps = BAR_GROUPS.flatMap((g) => g.keys).map((k) => gap(metric(k)!, A, B)).filter((g) => g && g.better);
+        const tally = { a: 0, b: 0, even: 0 };
+        for (const g of gaps) tally[g!.better as "a" | "b" | "even"] += 1;
         return (
           <>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
+            <Text size="sm">
+              <b>Clearly better:</b> {names[0]} <span className="num">{tally.a}</span> · {names[1]}{" "}
+              <span className="num">{tally.b}</span> · can't tell apart <span className="num">{tally.even}</span>
+              <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; raw rates and counts aren't judged)</Text>
+            </Text>
             {posGroup(A.pos) !== posGroup(B.pos) && (
               <Text size="sm" className="prose">
                 One is a forward and one a defenceman, so each is ranked within his own position group: the bars compare
@@ -159,7 +168,8 @@ export default function Compare() {
               Season totals cover every team each player played for this season. The bar is his percentile (the line is
               the 50th); it's blue or red only when his value is clearly better or worse than average. The gap is first
               minus second and says "clearly better" only when it's bigger than both players' margins of uncertainty
-              combined (90%).
+              combined (90%); the winner's row is then shaded blue. No shading means the
+              data can't separate them yet.
             </Text>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>

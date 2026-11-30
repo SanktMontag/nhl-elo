@@ -77,3 +77,5 @@ body { font-variant-numeric: tabular-nums; }
 .cmp-block { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cmp-row { display: grid; grid-template-columns: minmax(4.5rem, 7rem) 1fr 2.6rem 3.6rem; align-items: center; gap: 8px; }
 .cmp-pct, .cmp-val { text-align: right; }
+/* The clearly-better player's row: a light wash of the "better" blue, never a fade by gap size */
+.cmp-win { background: color-mix(in srgb, var(--good) 14%, transparent); border-radius: 4px; margin: 0 -4px; padding: 1px 4px; }
