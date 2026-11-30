@@ -2565,7 +2565,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-13,REG,Detroit Red Wings,1508,Tampa Bay Lightning,1520,Away,33.4,3,4,OTL,0.8,1509,2025021282,12,31
 2026-04-13,REG,Florida Panthers,1493,New York Rangers,1462,Home,55.3,3,2,W,-0.5,1492,2025021283,33,10
 2026-04-13,REG,New York Rangers,1462,Florida Panthers,1493,Away,44.7,2,3,L,0.5,1463,2025021283,10,33
-2026-04-13,REG,Philadelphia Flyers,1526,Carolina Hurricanes,1539,Home,51.0,3,2,SOW,1.6,1528,2025021284,16,26
+2026-04-13,REG,Philadelphia Flyers,1526,Carolina Hurricanes,1539,Home,51.0,3,2,SOW,1.6,1527,2025021284,16,26
 2026-04-13,REG,Carolina Hurricanes,1539,Philadelphia Flyers,1526,Away,49.0,2,3,SOL,-1.6,1537,2025021284,26,16
 2026-04-13,REG,Toronto Maple Leafs,1461,Dallas Stars,1508,Home,35.0,5,6,L,-1.6,1460,2025021285,5,15
 2026-04-13,REG,Dallas Stars,1508,Toronto Maple Leafs,1461,Away,65.0,6,5,W,1.6,1510,2025021285,15,5
@@ -2585,8 +2585,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-14,REG,New Jersey Devils,1500,Boston Bruins,1500,Away,42.8,0,4,L,-2.4,1498,2025021292,23,6
 2026-04-14,REG,New York Islanders,1486,Carolina Hurricanes,1537,Home,39.8,1,2,L,0.3,1487,2025021293,22,26
 2026-04-14,REG,Carolina Hurricanes,1537,New York Islanders,1486,Away,60.2,2,1,W,-0.3,1537,2025021293,26,22
-2026-04-14,REG,Philadelphia Flyers,1528,Montréal Canadiens,1516,Home,46.0,4,2,W,0.5,1528,2025021294,16,1
-2026-04-14,REG,Montréal Canadiens,1516,Philadelphia Flyers,1528,Away,54.0,2,4,L,-0.5,1516,2025021294,1,16
+2026-04-14,REG,Philadelphia Flyers,1527,Montréal Canadiens,1516,Home,46.0,4,2,W,0.5,1528,2025021294,16,1
+2026-04-14,REG,Montréal Canadiens,1516,Philadelphia Flyers,1527,Away,54.0,2,4,L,-0.5,1516,2025021294,1,16
 2026-04-14,REG,Columbus Blue Jackets,1510,Washington Capitals,1500,Home,58.1,1,2,L,-2.6,1507,2025021295,36,24
 2026-04-14,REG,Washington Capitals,1500,Columbus Blue Jackets,1510,Away,41.9,2,1,W,2.6,1503,2025021295,24,36
 2026-04-14,REG,Minnesota Wild,1523,Anaheim Ducks,1498,Home,51.5,3,2,W,-0.5,1523,2025021296,37,32
