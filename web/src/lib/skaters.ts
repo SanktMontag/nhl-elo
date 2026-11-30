@@ -344,3 +344,42 @@ export function toCsv(rows: Skater[], metrics: Metric[], pct: Percentiles): stri
   }
   return lines.join("\n") + "\n";
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Comparing two players
+
+export interface Gap {
+  diff: number;             // a − b, in the metric's units
+  margin: number;           // half-width of the 90% range of the difference
+  text: string;             // the difference, formatted like the metric
+  /** "a" / "b" = that player is clearly better; "even" = can't tell them apart; null = no margin to judge by. */
+  better: "a" | "b" | "even" | null;
+  /**
+   * Weaker evidence inside the 90% margin: "a" / "b" when the gap is at least one standard error (z ≥ 1, about an 84%
+   * chance that player is truly better) but short of the 90% margin (z 1.645, ~95%). Null otherwise. Used only for the
+   * light "probably better" shading on the compare page; never call it "clearly" anything.
+   */
+  lean: "a" | "b" | null;
+  z: number | null;         // |gap| / standard error of the gap
+}
+
+/**
+ * The gap between two players on one metric and whether it's bigger than the uncertainty in both numbers:
+ * margin = √(margin_a² + margin_b²), treating the two estimates as independent (roughly true for players who rarely
+ * shared the ice; for linemates the ratings are negatively correlated and the true margin is wider).
+ */
+export function gap(m: Metric, a: Skater, b: Skater): Gap | null {
+  const x = m.get(a), y = m.get(b);
+  if (x == null || y == null || Number.isNaN(x) || Number.isNaN(y) || m.tooFew?.(a) || m.tooFew?.(b)) return null;
+  const diff = x - y;
+  const signedFmt: Metric = { ...m, signed: true, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format };
+  const text = formatValue(signedFmt, diff);
+  if (!m.margin) return { diff, margin: NaN, text, better: null, lean: null, z: null };
+  const ma = m.margin(a), mb = m.margin(b);
+  if (!Number.isFinite(ma) || !Number.isFinite(mb)) return { diff, margin: Infinity, text, better: "even", lean: null, z: null };
+  const margin = Math.sqrt(ma * ma + mb * mb);
+  const z = margin > 0 ? (Math.abs(diff) / margin) * Z90 : Infinity;
+  const side = (m.better === "lower" ? diff < 0 : diff > 0) ? "a" : "b";
+  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even", lean: z >= 1 ? side : null, z };
+  return { diff, margin, text, better: side, lean: null, z };
+}

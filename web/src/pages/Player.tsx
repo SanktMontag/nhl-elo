@@ -78,6 +78,7 @@ export default function Player() {
           {[info?.position, info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
             .filter(Boolean).join(", ")}
         </Text>
+        {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
 
       {rating && !goalie && (
