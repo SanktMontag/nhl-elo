@@ -171,3 +171,60 @@ export function bubble(sim: (SimTeam & { Conference?: string })[], lo = 0.25, hi
   }
   return out;
 }
+
+// ---------------------------------------------------------------- model scorecard
+
+/** elo_accuracy.csv: one row per season. pick_pct is the share of games the favourite won. */
+export interface SeasonAccuracy { season: number; Season: string; games: number; pick_pct: number; logloss: number; brier: number }
+/** elo_calibration.csv: games binned by the favourite's chance, with how often the favourite won. */
+export interface CalibrationBin { bin: string; n: number; predicted: number; actual: number }
+
+/**
+ * How the model is doing: share of games the favourite won this season (with a binomial range at the reader's
+ * confidence level), the long-run rate over finished seasons, and the calibration bin with the most games.
+ */
+export function scorecard(acc: SeasonAccuracy[], cal: CalibrationBin[], season: number) {
+  const cur = acc.find((a) => a.season === season) ?? null;
+  const done = acc.filter((a) => a.season !== season);
+  const g = done.reduce((s, a) => s + a.games, 0);
+  const longRun = g ? done.reduce((s, a) => s + a.pick_pct * a.games, 0) / g : null;
+  const margin = cur && cur.games ? z() * Math.sqrt((cur.pick_pct * (1 - cur.pick_pct)) / cur.games) : null;
+  // the calibration bin nearest a typical favourite (60–65%) that has plenty of games
+  const typical = cal.filter((c) => c.n >= 1000).sort((a, b) => Math.abs(a.predicted - 0.62) - Math.abs(b.predicted - 0.62))[0] ?? null;
+  const worst = cal.filter((c) => c.n >= 1000).reduce((m, c) => Math.max(m, Math.abs(c.actual - c.predicted)), 0);
+  return { cur, longRun, seasons: done.length, games: g, margin, typical, worst };
+}
+
+// ---------------------------------------------------------------- your team
+
+/** elo_team_games.csv rows (one per team per game). */
+export interface TeamGameRow { Date: string; Team: string; Opponent: string; Side: string; "Win %": number; GF: number; GA: number; Result: string; "+/- ELO": number }
+
+export function teamSnapshot(
+  code: string, teams: { Abbrev: string; Team: string; ELO: number; Rank: number; W: number; L: number; OTL: number; PTS: number; GP: number }[],
+  teamGames: TeamGameRow[], preds: EloPrediction[], rog: RealOrGrey, sim: SimTeam[], history: SimSnapshot[],
+) {
+  const t = teams.find((x) => x.Abbrev === code);
+  if (!t) return null;
+  const codeOf = new Map(teams.map((x) => [x.Team, x.Abbrev]));
+  const games = teamGames.filter((g) => g.Team === t.Team).sort((a, b) => a.Date.localeCompare(b.Date));
+  const last = games[games.length - 1] ?? null;
+  const next = preds.filter((p) => p.Away === t.Team || p.Home === t.Team).sort((a, b) => a.Date.localeCompare(b.Date))[0] ?? null;
+  const s = sim.find((x) => x.Abbrev === code) ?? null;
+  const mv = movers(history, 7, 99);
+  const move = [...mv.up, ...mv.down].find((m) => m.code === code) ?? null;
+  return {
+    code, name: t.Team, elo: t.ELO, rank: t.Rank, record: `${t.W}–${t.L}–${t.OTL}`, pts: t.PTS, gp: t.GP,
+    last: last && {
+      date: last.Date, opp: codeOf.get(last.Opponent) ?? last.Opponent, home: last.Side === "Home",
+      gf: last.GF, ga: last.GA, result: last.Result, chance: last["Win %"] / 100, elo: last["+/- ELO"],
+    },
+    next: next && {
+      date: next.Date, home: next.Home === t.Team, opp: codeOf.get(next.Home === t.Team ? next.Away : next.Home) ?? "",
+      chance: (next.Home === t.Team ? next["Home Win %"] : next["Away Win %"]) / 100,
+    },
+    playoffs: s?.Playoffs ?? null, projPts: s?.["Proj PTS"] ?? null,
+    move: move && { since: mv.since!, change: move.change },
+    play: rog.teams.find((r) => r.code === code) ?? null,
+  };
+}
