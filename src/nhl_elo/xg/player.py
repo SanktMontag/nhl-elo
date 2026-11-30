@@ -118,11 +118,12 @@ def _five_on_five_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[
     return (sk[a] == 5) & (sk[b] == 5) & (gk[a] >= 1) & (gk[b] >= 1)
 
 
-def game_players(gid: int, u: pd.DataFrame, client=None) -> pd.DataFrame:
-    """One row per player in game `gid` (both teams). u: scored unblocked shots of this game."""
+def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | None = None) -> pd.DataFrame:
+    """One row per player in game `gid` (both teams). u: scored unblocked shots of this game.
+    shifts: the game's shift chart if already loaded (an empty frame = none); by default it is loaded/downloaded."""
     box = load_box(gid, client)
     pl = box_players(box)
-    shifts = load_shifts(gid, client)
+    shifts = load_shifts(gid, client) if shifts is None else shifts
     has_shifts = not shifts.empty
     home, away = box["homeTeam"]["id"], box["awayTeam"]["id"]
     goalies = set(pl.loc[pl["pos"] == "G", "player_id"])

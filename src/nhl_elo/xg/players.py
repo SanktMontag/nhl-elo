@@ -31,7 +31,9 @@ def load_players() -> pd.DataFrame:
 
 def fetch_players(ids, workers: int = 3) -> pd.DataFrame:
     have = load_players()
-    todo = sorted(set(int(i) for i in ids if pd.notna(i)) - set(have["player_id"].astype(int)))
+    # rows without a name are failed lookups from an earlier run: ask again
+    known = have.loc[have["name"].notna() & (have["name"].astype(str).str.strip() != ""), "player_id"]
+    todo = sorted(set(int(i) for i in ids if pd.notna(i)) - set(known.astype(int)))
     local = threading.local()
 
     def one(pid: int):

@@ -41,6 +41,7 @@ FIRST_STINT_SEASON = 20242025    # RAPM chain start (needs no prior); lineups us
 FIRST_LINEUP_SEASON = 20222023   # first season with strength rows (goalie + finishing only until RAPM exists)
 XG_CACHE = CACHE_DIR / "xg"
 XG_OUT = OUTPUT_DIR / "xg"
+STATE_PATH = XG_CACHE / "lineup_state.pkl"   # snapshots + lineups from the last `nhl xg lineups`, read by the export
 
 
 def _seasons(first: int, last: int) -> list[int]:
@@ -184,7 +185,8 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     # lineups for playoff games too (ratings and usage still come from regular-season stints)
     L = LU.game_lineups(final_games(FIRST_SHOT_SEASON), load_pbp, shots)
     use = LU.usage(ev, pp, dates)
-    snaps = LU.snapshots(_seasons(FIRST_LINEUP_SEASON, current), L, shots, ev, pp, use, stint_seasons)
+    priors = LU.prior_fits(ev, pp, stint_seasons)
+    snaps = LU.snapshots(_seasons(FIRST_LINEUP_SEASON, current), L, shots, ev, pp, use, stint_seasons, priors=priors)
     first = min(snaps)
     in_era = shots["game_id"].isin(L.loc[L["date"] >= first, "game_id"])
     xga = shots.loc[in_era & (shots["state"] != "EN") & shots["goalie"].notna(), "xg"].sum() / \
@@ -194,4 +196,15 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     write_csv(T[["game_id", "team", "side", "date", "season", "ev", "pp", "pk", "fin", "gk", "total", "typ_total"]]
               .round(5), XG_OUT / "team_lineup_strength.csv")
     lap(f"lineup strength: {len(G):,} games, {len(snaps)} snapshots, league xGA/team-game {xga:.3f}")
+
+    # Ratings as of the day after the last final game (every game so far counts), for `nhl xg export`.
+    last = L.loc[L["season"] == current, "date"].max()
+    if pd.notna(last):
+        now = last + pd.Timedelta(days=1)
+        latest = LU.snapshot(now, current, L, shots, ev, pp, use, priors.get(current))
+    else:
+        latest = None
+    write_pickle({"snapshots": snaps, "latest": latest, "lineups": L, "current": current,
+                  "stint_seasons": stint_seasons, "xga_pg": xga}, STATE_PATH)
+    lap("saved player-rating state for `nhl xg export`")
     return {"games": len(G), "snapshots": len(snaps)}

@@ -168,6 +168,11 @@ def cmd_xg(a) -> int:
 
         build_lineups(workers=a.workers)
         return 0
+    if a.action == "export":
+        from .xg.export import export_players
+
+        export_players(workers=a.workers)
+        return 0
     from .xg import build as B
     from .xg.evaluate import predictive_table
     from .xg.pbp import fetch_pbp
@@ -236,8 +241,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     x = sub.add_parser("xg", help="expected goals: download play-by-play, build shot models, evaluate")
-    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups"],
-                   help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2")
+    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export"],
+                   help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2; "
+                        "export: write player tables and ratings to output/players/ (after lineups)")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
     return p

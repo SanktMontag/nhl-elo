@@ -1,0 +1,82 @@
+"""Player export (nhl_elo.xg.export): season tables and rating snapshots, on small synthetic inputs."""
+
+import numpy as np
+import pandas as pd
+
+from nhl_elo.xg import export as E
+
+
+def _game_rows():
+    # player 1 traded from AAA to BBB; player 9 is a goalie; player 5 dressed but didn't play
+    rows = []
+    for gid, date, team, has_shifts in ((1, "2025-10-10", "AAA", True), (2, "2025-10-20", "BBB", False)):
+        rows.append(dict(player_id=1, name="A. One", pos="C", team_abbrev=team, game_id=gid, date=date,
+                         has_shifts=has_shifts, toi=18.0, toi_5v5=14.0 if has_shifts else np.nan, iff=4, isog=3,
+                         g=1, ixg=0.5, g_5v5=1, ixg_5v5=0.4,
+                         oi_xgf=1.0 if has_shifts else np.nan, oi_xga=0.5 if has_shifts else np.nan,
+                         oi_gf=1 if has_shifts else np.nan, oi_ga=0 if has_shifts else np.nan,
+                         oi_xgf_5v5=0.8 if has_shifts else np.nan, oi_xga_5v5=0.4 if has_shifts else np.nan,
+                         oi_gf_5v5=1 if has_shifts else np.nan, oi_ga_5v5=0 if has_shifts else np.nan,
+                         team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=np.nan, ga=np.nan, xga_faced=np.nan,
+                         gsax=np.nan))
+    rows.append(dict(rows[0], player_id=5, name="E. Five", pos="D", toi=0.0))
+    rows.append(dict(player_id=9, name="G. Nine", pos="G", team_abbrev="AAA", game_id=1, date="2025-10-10",
+                     has_shifts=True, toi=60.0, toi_5v5=np.nan, iff=np.nan, isog=np.nan, g=np.nan, ixg=np.nan,
+                     g_5v5=np.nan, ixg_5v5=np.nan, oi_xgf=np.nan, oi_xga=np.nan, oi_gf=np.nan, oi_ga=np.nan,
+                     oi_xgf_5v5=np.nan, oi_xga_5v5=np.nan, oi_gf_5v5=np.nan, oi_ga_5v5=np.nan,
+                     team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=40, ga=2, xga_faced=3.0, gsax=1.0))
+    return pd.DataFrame(rows)
+
+
+def test_season_tables_combine_teams_and_split_goalies():
+    meta = pd.DataFrame({"player_id": [1], "name": ["Alpha One"]})
+    sk, gk = E.season_tables(_game_rows(), meta)
+    assert list(sk["player_id"]) == [1]                       # player 5 never played
+    p = sk.iloc[0]
+    assert p["name"] == "Alpha One" and p["team"] == "BBB" and p["teams"] == "AAA/BBB"
+    assert p["gp"] == 2 and p["gp_shifts"] == 1 and p["ixg"] == 1.0 and p["g"] == 2
+    assert p["oi_xgf_5v5"] == 0.8                               # on-ice numbers from the shift game only
+    assert np.isclose(p["oi_xgf_pct_5v5"], 0.8 / 1.2)
+    g = gk.iloc[0]
+    assert g["player_id"] == 9 and g["name"] == "G. Nine"     # no full name: box-score name kept
+    assert np.isclose(g["gsax_per100"], 100 / 3) and np.isclose(g["sv_pct_unblocked"], 1 - 2 / 40)
+    assert list(sk.columns) == E.SKATER_COLS and list(gk.columns) == E.GOALIE_COLS
+
+
+def _snapshot():
+    idx = pd.Index([1, 2], name="player_id")
+    ev_r = pd.DataFrame({"off_xgf60": [0.2, -0.1], "def_xga60": [0.1, 0.0], "off_se": [0.05, 0.08],
+                         "def_se": [0.05, 0.08], "net_se": [0.07, 0.1], "toi_5v5": [300.0, 50.0]}, index=idx)
+    return {
+        "date": pd.Timestamp("2026-11-29"), "season": 20262027, "ev_r": ev_r,
+        "ev_off_prior": pd.Series({1: 0.15, 3: 0.3}), "ev_def_prior": pd.Series({1: 0.05, 3: -0.1}),
+        "pp_r": pd.DataFrame({"off_xgf60": [1.0], "def_xga60": [-0.5], "off_se": [0.3], "def_se": [0.4],
+                              "toi_5v5": [40.0], "toi_def": [10.0]}, index=pd.Index([1], name="player_id")),
+        "pp_prior": pd.Series({3: 0.7}), "pk_prior": pd.Series({3: 0.2}),
+        "fin_r": pd.DataFrame({"f": [1.1, 0.95], "f_sd": [0.1, 0.12], "shots_total": [100, 40],
+                               "ixg_total": [10.0, 3.0]}, index=pd.Index([1, 3], name="player_id")),
+        "q_r": pd.DataFrame({"f": [0.97], "f_sd": [0.02], "ixg_total": [200.0], "g_total": [194]},
+                            index=pd.Index([9], name="player_id")),
+    }
+
+
+def test_snapshot_ratings_use_season_fit_then_prior():
+    r = E.snapshot_ratings(_snapshot(), skaters=[1, 2, 3], goalies=[9]).set_index("player_id")
+    assert r.loc[1, "ev_source"] == "season" and np.isclose(r.loc[1, "ev_net"], 0.3)
+    assert r.loc[3, "ev_source"] == "prior" and np.isclose(r.loc[3, "ev_net"], 0.2) and np.isnan(r.loc[3, "ev_net_se"])
+    assert np.isclose(r.loc[1, "pp"], 1.0) and np.isclose(r.loc[3, "pp"], 0.7) and np.isnan(r.loc[2, "pp"])
+    assert np.isclose(r.loc[1, "fin"], 1.1) and np.isnan(r.loc[2, "fin"])
+    assert r.loc[9, "pos_group"] == "G" and np.isclose(r.loc[9, "gk_saved_per100"], 3.0)
+    assert np.isnan(r.loc[9, "ev_net"]) and np.isnan(r.loc[1, "gk_q"])
+
+
+def test_dressed_and_history():
+    L = pd.DataFrame({"game_id": [1, 2], "season": [20262027] * 2,
+                      "date": pd.to_datetime(["2026-10-10", "2026-11-30"]),
+                      "home_sk": [(1, 2), (1, 3)], "away_sk": [(4,), (4,)], "home_g": [9, 9], "away_g": [8.0, np.nan]})
+    assert E.dressed(L, 20262027) == ([1, 2, 3, 4], [8, 9])
+    assert E.dressed(L, 20262027, before=pd.Timestamp("2026-11-29")) == ([1, 2, 4], [8, 9])
+    s = _snapshot()
+    h = E.ratings_history({"snapshots": {s["date"]: s}, "latest": None, "lineups": L})
+    assert list(h.columns) == E.HISTORY_COLS and set(h["player_id"]) == {1, 2, 4, 8, 9}
+    assert (h["date"] == "2026-11-29").all()
