@@ -1,15 +1,20 @@
-import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { IconX } from "@tabler/icons-react";
+import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { fmt, niceDate, Signed, z } from "../format";
+import { resultWord } from "../lib/teams";
 import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  bubble, DESERVED_GAP, lastNight, movers, nextSlate, realOrGrey, VERDICT_WORDS,
-  type EloGame, type Mover, type NightGame, type RecordVsPlay, type SimSnapshot,
+  bubble, DESERVED_GAP, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot, VERDICT_WORDS,
+  type CalibrationBin, type EloGame, type Mover, type NightGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
+import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
+import { StatTile } from "../components/StatTile";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
@@ -169,6 +174,80 @@ function Leaders({ title, note, rows, value, to }: { title: string; note: string
   );
 }
 
+
+// ---------------------------------------------------------------- your team
+
+function TeamPicker({ teams, value, size = "sm" }: { teams: EloTeam[]; value: string | null; size?: "xs" | "sm" }) {
+  return (
+    <Select aria-label="Your team" placeholder="Pick your team" size={size} w={220} searchable value={value}
+      data={[...teams].sort((a, b) => a.Team.localeCompare(b.Team)).map((t) => ({ value: t.Abbrev, label: t.Team }))}
+      onChange={(v) => setTeam(v)} comboboxProps={{ withinPortal: true }} />
+  );
+}
+
+function YourTeam({ snap, teams }: { snap: NonNullable<ReturnType<typeof teamSnapshot>>; teams: EloTeam[] }) {
+  const { last, next, play, move } = snap;
+  const where = (home: boolean, opp: string) => `${home ? "vs" : "at"} ${opp}`;
+  return (
+    <div className="panel your-team">
+      <Group justify="space-between" wrap="wrap" gap="xs">
+        <Group gap={8} align="baseline" wrap="nowrap">
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: "0.06em" }}>Your team</Text>
+          <Anchor component={Link} to={`/teams/${snap.code}`} fw={700} ff="heading" size="lg">{snap.name}</Anchor>
+        </Group>
+        <Group gap={6} wrap="nowrap">
+          <TeamPicker teams={teams} value={snap.code} size="xs" />
+          <ActionIcon variant="subtle" color="gray" aria-label="Stop following this team" onClick={() => setTeam(null)}><IconX size={16} /></ActionIcon>
+        </Group>
+      </Group>
+      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="sm" mt="sm">
+        <StatTile label="Rating" value={snap.elo} sub={`#${snap.rank} in the league`}
+          help="ELO strength rating. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice." />
+        <StatTile label="Record" value={snap.record} sub={`${snap.pts} points in ${snap.gp} games`}
+          help="Wins, regulation losses, overtime or shootout losses, and standings points." />
+        {last && <StatTile label="Last game" value={`${resultWord(last.result)} ${last.gf}–${last.ga}`}
+          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance`}
+          help="The latest result, and the model's chance of winning before the game." />}
+        {next && <StatTile label="Next game" value={where(next.home, next.opp)} sub={`${odds(next.chance)} to win · ${niceDate(next.date, false)}`}
+          help="The next scheduled game and the model's win chance, including home ice." />}
+        {snap.playoffs != null && <StatTile label="Makes the playoffs" value={odds(snap.playoffs)}
+          sub={move ? `${move.change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(move.change * 100))} since ${niceDate(move.since, false)}` : undefined}
+          help="Share of 10,000 simulated seasons in which the team makes the playoffs, and the change in percentage points over about a week." />}
+      </SimpleGrid>
+      {play && play.xg.share != null && (
+        <div style={{ marginTop: 12 }}>
+          <Group justify="space-between" align="baseline" wrap="nowrap">
+            <Text size="sm">5v5 expected-goal share: {verdictLine(play)}</Text>
+            <Text span className={`num ${play.verdict}`} fw={700} ff="heading">{(play.xg.share * 100).toFixed(1)}%</Text>
+          </Group>
+          <RangeBar r={play} />
+          <Text size="xs" c="dimmed">{play.recordAbove ? "Above" : "Below"}-average points % ({ordinal(play.ptsRank)}), {play.recordAbove === (play.xg.share > 0.5) ? "in line with" : "pointing the other way from"} its 5v5 play.</Text>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- model scorecard
+
+function Scorecard({ sc }: { sc: ReturnType<typeof scorecard> }) {
+  if (!sc.cur) return null;
+  const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+      <StatTile label="Favourite won, this season" value={pc(sc.cur.pick_pct)}
+        sub={`±${(sc.margin! * 100).toFixed(1)} · ${sc.cur.games} games`}
+        help={`Share of games won by the team the model favoured before the game. ± is the range at ${getLevel()}% confidence: a few hundred games is still a small sample.`} />
+      {sc.longRun != null && <StatTile label="Favourite won, long run" value={pc(sc.longRun)}
+        sub={`${sc.seasons} seasons, ${sc.games.toLocaleString()} games`}
+        help="The same share over every finished season since 2005-06. Hockey is close to a coin flip: even the best model gets about 4 in 10 wrong." />}
+      {sc.typical && <StatTile label="Are its odds honest?" value={pc(sc.typical.actual)}
+        sub={`won when it said ${pc(sc.typical.predicted)}`} note={`Every band with 1,000+ games within ${(sc.worst * 100).toFixed(1)} points`}
+        help="Calibration: games grouped by the favourite's pre-game chance. Teams given about 62% won about that often, so the percentages mean what they say." />}
+    </SimpleGrid>
+  );
+}
+
 // ---------------------------------------------------------------- page
 
 type Sim = SimTeam & { Conference: string };
@@ -178,25 +257,31 @@ export default function Overview() {
   const season = meta.data?.current_season;
   const data = useLoad(`overview-${season}`, async () => {
     if (!season) return null;
-    const [r, sk, teams, games, preds, xg, sim, hist] = await Promise.all([
+    const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg] = await Promise.all([
       loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
       loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<Sim>("elo_simulation.csv"), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
+      loadCsv<SeasonAccuracy>("elo_accuracy.csv").catch(() => [] as SeasonAccuracy[]),
+      loadCsv<CalibrationBin>("elo_calibration.csv").catch(() => [] as CalibrationBin[]),
+      loadCsv<TeamGameRow>("elo_team_games.csv"),
     ]);
-    return { r, sk, teams, games, preds, xg, sim, hist };
+    return { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg };
   });
   const gkInfo = useGoalieNames();
+  const myTeam = useSyncExternalStore(subscribeTeam, getTeam, () => null);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data || !data.data) return data.error ? <LoadError message={data.error} /> : <Loading />;
 
-  const { r, sk, teams, games, preds, xg, sim, hist } = data.data;
+  const { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg } = data.data;
   const code = codeByName(teams);
   const night = lastNight(games, xg, code);
   const slate = nextSlate(preds, code);
   const rog = realOrGrey(teams, xg);
   const race = movers(hist);
   const bub = bubble(sim);
+  const sc = scorecard(acc, cal, season!);
+  const snap = myTeam ? teamSnapshot(myTeam, teams, tg, preds, rog, sim, hist) : null;
 
   const info = new Map(sk.map((s) => [s.player_id, s]));
   const top = (pick: (x: RatingRow) => number | null, margin: (x: RatingRow) => number, keep: (x: RatingRow) => boolean, n = 3): Leader[] =>
@@ -222,7 +307,16 @@ export default function Overview() {
         <Text size="xs" c="dimmed" mt={6}>
           {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated every night
         </Text>
+        {!snap && (
+          <Group gap="sm" mt="md" wrap="wrap">
+            <Text size="sm" fw={500}>Follow your team:</Text>
+            <TeamPicker teams={teams} value={null} />
+            <Text size="xs" c="dimmed">Pins its card to the top of this page, on this device.</Text>
+          </Group>
+        )}
       </div>
+
+      {snap && <YourTeam snap={snap} teams={teams} />}
 
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="sm">
@@ -295,6 +389,15 @@ export default function Overview() {
           ))}
         </SimpleGrid>
       </Stack>
+
+      {sc.cur && (
+        <Stack gap="sm">
+          <SectionHead title="How the model is doing" to="/accuracy" more="Model accuracy">
+            Before every game the model gives each side a win chance. Here's how those calls have held up.
+          </SectionHead>
+          <Scorecard sc={sc} />
+        </Stack>
+      )}
 
       <Stack gap="sm">
         <SectionHead title="Player leaders">
