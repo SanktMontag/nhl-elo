@@ -15,6 +15,8 @@ games it hasn't seen.
                             each fitted only on games before its date, with their standard errors
     games_<season>_<TEAM>.csv  one row per player per game for that team (a traded player's games are in each
                             team's file): TOI, individual shots and xG, on-ice 5v5 xG and goals, team 5v5 xG
+    team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
+                            situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
     meta.json               as-of date, last game, seasons, row counts
 
 Sign convention: higher is better (ev_def / pk = fewer xG allowed per 60; fin > 1 = scores more than the shots' xG;
@@ -192,6 +194,28 @@ def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[p
     return sk.reset_index(drop=True), gk.reset_index(drop=True)
 
 
+# ---------------------------------------------------------------- team xG per game
+
+TEAM_XG_COLS = ["game_id", "team", "opp", "home", "gf", "ga", "xgf", "xga", "gf_5v5", "ga_5v5", "xgf_5v5", "xga_5v5"]
+
+
+def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Team-game goals and flurry-adjusted xG (all situations and 5v5) for `season`'s regular season, by tricode."""
+    from ..config import DATA_DIR
+    from .build import XG_OUT
+
+    g = game_xg if game_xg is not None else pd.read_csv(XG_OUT / "game_xg.csv")
+    t = teams if teams is not None else pd.read_csv(DATA_DIR / "teams.csv")
+    code = dict(zip(t["team_id"], t["tricode"]))
+    g = g.loc[(g["season"] == season) & (g["game_type"] == 2)]
+    out = pd.DataFrame({
+        "game_id": g["game_id"], "team": g["team"].map(code), "opp": g["opp"].map(code),
+        "home": g["is_home"].astype(bool).astype(int), "gf": g["gf"], "ga": g["ga"], "xgf": g["fxgf"], "xga": g["fxga"],
+        "gf_5v5": g["gf_5v5"], "ga_5v5": g["ga_5v5"], "xgf_5v5": g["fxgf_5v5"], "xga_5v5": g["fxga_5v5"],
+    })
+    return out[TEAM_XG_COLS].sort_values(["game_id", "team"]).reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- ratings
 
 RATING_COLS = ["player_id", "season", "as_of", "pos_group",
@@ -334,6 +358,7 @@ def export_players(workers: int = 3, log=print) -> dict:
         log(f"{season}: {len(sk)} skaters, {len(gk)} goalies from {out['seasons'][str(season)]['games']} games")
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
+    write_csv(_round(team_xg(current), 3), OUT / f"team_xg_{current}.csv")
     h = ratings_history(state)
     write_csv(_round(h, 3), OUT / "ratings_history.csv")
     last_game = L.loc[L["season"] == current, "date"].max()

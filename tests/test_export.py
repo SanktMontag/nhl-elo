@@ -125,3 +125,16 @@ def test_season_tables_include_onice_se_columns():
     sk, _ = E.season_tables(_game_rows())
     assert {"oi_xgf_per60_5v5_se", "rel_xgf_pct_5v5_se"} <= set(sk.columns)
     assert np.isnan(sk.iloc[0]["oi_xgf_per60_5v5_se"])        # one shift game: too few for a margin
+
+
+def test_team_xg_maps_tricodes_and_uses_flurry_xg():
+    g = pd.DataFrame({"game_id": [7, 7, 8], "season": [20262027, 20262027, 20252026], "game_type": [2, 2, 2],
+                      "team": [1, 2, 1], "opp": [2, 1, 2], "is_home": [True, False, True],
+                      "gf": [3, 2, 1], "ga": [2, 3, 0], "xgf": [2.5, 2.0, 1.0], "fxgf": [2.4, 1.9, 1.0],
+                      "xga": [2.0, 2.5, 0.5], "fxga": [1.9, 2.4, 0.5], "gf_5v5": [2, 1, 1], "ga_5v5": [1, 2, 0],
+                      "fxgf_5v5": [1.5, 1.2, 0.7], "fxga_5v5": [1.2, 1.5, 0.3]})
+    t = pd.DataFrame({"team_id": [1, 2], "tricode": ["AAA", "BBB"]})
+    d = E.team_xg(20262027, g, t)
+    assert list(d.columns) == E.TEAM_XG_COLS and len(d) == 2
+    a = d[d["team"] == "AAA"].iloc[0]
+    assert a["opp"] == "BBB" and a["home"] == 1 and a["xgf"] == 2.4 and a["xga_5v5"] == 1.2

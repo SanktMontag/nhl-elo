@@ -87,3 +87,9 @@ body { font-variant-numeric: tabular-nums; }
 /* Chart tooltip (rating over time) */
 .chart-tip { position: absolute; top: 8px; width: 150px; padding: 6px 8px; pointer-events: none;
   background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border); border-radius: 4px; }
+
+/* Categorical slots for team lines (dataviz palette slots 2–7; blue and red left out because they mean better /
+   worse on this site). Validated: light on #ffffff and dark on #13202f, all checks pass (light contrast WARN →
+   lines carry direct labels and the odds table is the table view). */
+:root { --series-1: #f47230; --series-2: #00b894; --series-3: #f2a600; --series-4: #ee7fac; --series-5: #008a17; --series-6: #6a4ce2; }
+[data-mantine-color-scheme="dark"] { --series-1: #e76624; --series-2: #00a888; --series-3: #d28e05; --series-4: #e24d8b; --series-5: #0aac23; --series-6: #9887ef; }
