@@ -8,6 +8,7 @@ import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
 import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
+import { ContextPanel } from "../components/ContextPanel";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
@@ -156,6 +157,8 @@ export default function Player() {
         <Stack gap="xs">
           <Title order={2}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
           <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
+          <Title order={2}>What's behind his on-ice numbers</Title>
+          <ContextPanel id={id} name={me.name} teams={me.teams} ownSe={rating?.ev_net_se} season={String(meta.data.current_season)} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>

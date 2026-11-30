@@ -9,6 +9,7 @@ import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
+import { ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
   type Percentiles, type Skater,
@@ -189,6 +190,17 @@ export default function Compare() {
             <div>
               <Title order={2} mb={6}>This season, by team</Title>
               <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+            </div>
+            <div>
+              <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
+              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                {[A, B].map((p, i) => (
+                  <div key={p.player_id}>
+                    <Text fw={600} mb={4}>{names[i]}</Text>
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} ownSe={p.rating?.ev_net_se} season={season} />
+                  </div>
+                ))}
+              </SimpleGrid>
             </div>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>
