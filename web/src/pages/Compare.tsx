@@ -1,6 +1,7 @@
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowsLeftRight } from "@tabler/icons-react";
 import { useMemo } from "react";
+import { HeadTip } from "../components/HeadTip";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate, useConfidence } from "../format";
@@ -57,7 +58,7 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
   const winner = g?.better === "a" ? names[0] : g?.better === "b" ? names[1] : null;
   return (
     <div className="panel cmp-block">
-      <Text fz={13} fw={600} ff="heading">{m.label}</Text>
+      <Text fz={13} fw={600} ff="heading"><HeadTip label={m.label} tip={m.def} /></Text>
       <Row who={names[0]} k={k} r={a} pct={pct} wins={g?.better === "a"} leans={g?.lean === "a"} />
       <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} leans={g?.lean === "b"} />
       <Text fz={11} c="dimmed" lh={1.3}>
