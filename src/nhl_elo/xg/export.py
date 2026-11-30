@@ -12,7 +12,9 @@ games it hasn't seen.
                             standard errors and the minutes behind them: 5v5 offence/defence (RAPM), PP and PK,
                             finishing, goaltending
     ratings_history.csv     the same ratings at every 14-day snapshot since 2022-23 (5v5/PP/PK from 2025-26),
-                            each fitted only on games before its date
+                            each fitted only on games before its date, with their standard errors
+    games_<season>_<TEAM>.csv  one row per player per game for that team (a traded player's games are in each
+                            team's file): TOI, individual shots and xG, on-ice 5v5 xG and goals, team 5v5 xG
     meta.json               as-of date, last game, seasons, row counts
 
 Sign convention: higher is better (ev_def / pk = fewer xG allowed per 60; fin > 1 = scores more than the shots' xG;
@@ -99,9 +101,69 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
 SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "toi", "toi_5v5",
                "iff", "isog", "g", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
                "oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
-               "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5"]
+               "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5",
+               "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
+GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5",
+             "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
+             "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax"]
+MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "ga", "xga_faced", "gsax",
                "gsax_per100", "sv_pct_unblocked", "xsv_pct_unblocked"]
+
+
+def onice_se(pg: pd.DataFrame, min_games: int = MIN_GAMES_FOR_SE) -> pd.DataFrame:
+    """Standard errors of each skater's 5v5 on-ice rates from game-to-game variation.
+
+    Each season rate is a ratio of sums over his games (e.g. xGF/60 = 60·ΣxGF / ΣTOI), so its variance is estimated
+    with the ratio (cluster-by-game) estimator: Var ≈ n/(n−1) · Σ eᵢ², with eᵢ each game's linearized contribution.
+    Unlike a shot-luck margin, this includes everything that moves game to game: linemates, usage, opponents, score.
+    Only games with a shift chart and 5v5 ice time count; fewer than `min_games` such games gives NaN.
+    """
+    d = pg.loc[(pg["pos"] != "G") & pg["has_shifts"].astype(bool) & (pg["toi_5v5"] > 0)].copy()
+    cols = ["oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
+    if d.empty:
+        return pd.DataFrame(columns=["player_id", *cols])
+    d["tot"] = d["oi_xgf_5v5"] + d["oi_xga_5v5"]
+    d["off_f"] = d["team_xgf_5v5"] - d["oi_xgf_5v5"]
+    d["off_a"] = d["team_xga_5v5"] - d["oi_xga_5v5"]
+    d["off_tot"] = d["off_f"] + d["off_a"]
+    out = []
+    for pid, x in d.groupby("player_id"):
+        n = len(x)
+        if n < min_games:
+            out.append((pid, *[np.nan] * 4))
+            continue
+        k = n / (n - 1)
+        T, F, A = x["toi_5v5"].to_numpy(float), x["oi_xgf_5v5"].to_numpy(float), x["oi_xga_5v5"].to_numpy(float)
+        tot, of, ot = x["tot"].to_numpy(float), x["off_f"].to_numpy(float), x["off_tot"].to_numpy(float)
+        st, stot, sot = T.sum(), tot.sum(), ot.sum()
+        se_f = 60 * np.sqrt(k * np.sum(((F - F.sum() / st * T) / st) ** 2))
+        se_a = 60 * np.sqrt(k * np.sum(((A - A.sum() / st * T) / st) ** 2))
+        p_on = F.sum() / stot if stot > 0 else np.nan
+        e_on = (F - p_on * tot) / stot if stot > 0 else np.full(n, np.nan)
+        se_pct = np.sqrt(k * np.sum(e_on ** 2))
+        p_off = of.sum() / sot if sot > 0 else np.nan
+        e_off = (of - p_off * ot) / sot if sot > 0 else np.full(n, np.nan)
+        se_rel = np.sqrt(k * np.sum((e_on - e_off) ** 2))
+        out.append((pid, se_f, se_a, se_pct, se_rel))
+    return pd.DataFrame(out, columns=["player_id", *cols])
+
+
+def game_log(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> pd.DataFrame:
+    """One row per player per game he played (TOI > 0), latest name/position, for the per-team game files."""
+    g = pg.loc[pg["toi"] > 0].copy()
+    g = g.rename(columns={"team_abbrev": "team", "opp_abbrev": "opp"})
+    if "opp" not in g:
+        g["opp"] = ""
+    last = g.sort_values(["date", "game_id"]).groupby("player_id")[["name", "pos"]].last()
+    g["name"], g["pos"] = g["player_id"].map(last["name"]), g["player_id"].map(last["pos"])
+    if meta is not None and len(meta):
+        full = meta.drop_duplicates("player_id").set_index("player_id")["name"]
+        g["name"] = g["player_id"].map(full).where(lambda x: x.notna() & (x != ""), g["name"])
+    on = ["toi_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5"]
+    g.loc[~g["has_shifts"].astype(bool), on] = np.nan
+    g["has_shifts"] = g["has_shifts"].astype(bool).astype(int)
+    return g.reindex(columns=GAME_COLS).sort_values(["date", "game_id", "team", "player_id"]).reset_index(drop=True)
 
 
 def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -123,6 +185,7 @@ def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[p
     gk["gsax_per100"] = 100 * gk["gsax"] / gk["xga_faced"]
     gk["sv_pct_unblocked"] = 1 - gk["ga"] / gk["sa_unblocked"]
     gk["xsv_pct_unblocked"] = 1 - gk["xga_faced"] / gk["sa_unblocked"]
+    sk = sk.merge(onice_se(pg), on="player_id", how="left")
     sk = sk[SKATER_COLS].sort_values("ixg", ascending=False)
     gk = gk[GOALIE_COLS].sort_values("gsax", ascending=False)
     return sk.reset_index(drop=True), gk.reset_index(drop=True)
@@ -135,7 +198,8 @@ RATING_COLS = ["player_id", "season", "as_of", "pos_group",
                "pp", "pp_se", "pp_toi", "pk", "pk_se", "pk_toi",
                "fin", "fin_sd", "fin_shots", "fin_ixg",
                "gk_q", "gk_q_sd", "gk_saved_per100", "gk_xga", "gk_ga"]
-HISTORY_COLS = ["date", "season", "player_id", "ev_off", "ev_def", "ev_net", "pp", "pk", "fin", "gk_q"]
+HISTORY_COLS = ["date", "season", "player_id", "ev_off", "ev_off_se", "ev_def", "ev_def_se", "ev_net", "ev_net_se",
+                "pp", "pp_se", "pk", "pk_se", "fin", "fin_sd", "gk_q", "gk_q_sd"]
 
 
 def _col(frame, col, ids) -> np.ndarray:
@@ -257,14 +321,20 @@ def export_players(workers: int = 3, log=print) -> dict:
         sk, gk = season_tables(pg, meta)
         write_csv(_round(sk), OUT / f"skaters_{season}.csv")
         write_csv(_round(gk), OUT / f"goalies_{season}.csv")
+        gl = _round(game_log(pg, meta), 3)
+        for team, rows in gl.groupby("team"):
+            write_csv(rows, OUT / f"games_{season}_{team}.csv")
+        five = pg.loc[(pg["pos"] != "G") & pg["has_shifts"].astype(bool) & (pg["toi_5v5"] > 0)]
+        avg = {"xgf60_5v5": float(60 * five["oi_xgf_5v5"].sum() / five["toi_5v5"].sum()) if len(five) else None}
         out["seasons"][str(season)] = {"games": int(pg["game_id"].nunique()),
                                        "games_with_shifts": int(pg.groupby("game_id")["has_shifts"].first().sum()),
-                                       "skaters": len(sk), "goalies": len(gk)}
+                                       "skaters": len(sk), "goalies": len(gk), "game_rows": len(gl),
+                                       "league_avg": avg}
         log(f"{season}: {len(sk)} skaters, {len(gk)} goalies from {out['seasons'][str(season)]['games']} games")
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
     h = ratings_history(state)
-    write_csv(_round(h), OUT / "ratings_history.csv")
+    write_csv(_round(h, 3), OUT / "ratings_history.csv")
     last_game = L.loc[L["season"] == current, "date"].max()
     out.update({"as_of": state["latest"]["date"].date().isoformat(),
                 "last_game": last_game.date().isoformat(), "current_season": current,
