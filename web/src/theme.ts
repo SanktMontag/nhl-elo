@@ -4,9 +4,9 @@ import { createTheme, type MantineColorsTuple } from "@mantine/core";
 const rink: MantineColorsTuple = [
   "#EAF1FD", "#D3E1FA", "#A6C2F4", "#76A1EE", "#4E85E8", "#3573E4", "#1D5FD1", "#164CAB", "#103B86", "#0A2961",
 ];
-// Dark mode surfaces: navy, from the ink of the top bar.
+// Dark mode surfaces: graphite, a neutral grey (deliberately not navy). Body is dark[7].
 const dark: MantineColorsTuple = [
-  "#C9D3DF", "#A9B6C6", "#8696AB", "#5E6F86", "#3B4B60", "#26354A", "#1B293A", "#13202F", "#0E1824", "#09111A",
+  "#E8ECEF", "#C3CAD0", "#9AA3AB", "#6F7880", "#4A5159", "#34393F", "#262A2F", "#1C1F23", "#16181B", "#0F1113",
 ];
 
 export const theme = createTheme({

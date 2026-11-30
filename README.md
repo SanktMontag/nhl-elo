@@ -429,6 +429,13 @@ Cloudflare Pages at https://nhl-elo.pages.dev. It has no server: at build time `
 `output/players/*` and `data/players.csv` into `web/public/data/` (plus the site model's current-season team files from `output/v2/<season>/` as `elo_*.csv`: ratings, team games, games, predictions, simulation), and the pages read those files in the browser.
 The Streamlit site keeps running until the team pages move over.
 
+**Branding.** The public name is **Grey Area** ("hockey numbers, honestly"), spelled *grey*. The mark is the
+neutral zone: two blue lines with the grey zone between and a thin red centre line. The colours and fonts are placeholders
+until a designer refines them, and all live in two places: `web/src/theme.ts` (Mantine colours, fonts) and the top of
+`web/src/app.css` (ink, zone grey, blue = clearly better, red = clearly worse, chart series). Light mode is ice
+(`#f5f8fb`); dark mode is graphite, not navy. No "NHL" in the name, no team logos, and the menu footer carries a
+non-affiliation line on every page. Planned domain and handles: greyareahockey.com, @greyareahockey.
+
 ```powershell
 cd web
 npm install            # once

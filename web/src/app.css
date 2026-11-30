@@ -1,9 +1,12 @@
 :root {
   --ink: #13202f;
+  --zone: #c9d0d7;   /* the neutral zone: Grey Area's grey */
   --good: #1d5fd1;
   --bad: #c8252c;
 }
 [data-mantine-color-scheme="dark"] {
+  --ink: #0f1113;
+  --zone: #4a5159;
   --good: #7aa6f3;
   --bad: #f07a7f;
 }
@@ -16,7 +19,7 @@ body { font-variant-numeric: tabular-nums; }
 .bad { color: var(--bad); }
 .even { color: var(--mantine-color-dimmed); }
 
-/* Top bar stays ink in both colour schemes, like a scoreboard. */
+/* Top bar: ink in light mode, near-black graphite in dark mode. */
 .topbar { background: var(--ink); color: #f2f5f9; border-bottom: 0; }
 .wordmark {
   font-family: "Barlow Semi Condensed", Barlow, sans-serif;
@@ -29,8 +32,8 @@ body { font-variant-numeric: tabular-nums; }
   align-items: center;
   gap: 0.5rem;
 }
-.lines { display: inline-flex; gap: 3px; height: 18px; }
-.lines span { width: 3px; border-radius: 1px; }
+.wordmark .area { color: #9aa3ab; }
+.mark { display: block; flex: none; }
 
 .prose { max-width: 72ch; }
 .panel { border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body); border-radius: var(--mantine-radius-sm); }
@@ -89,7 +92,7 @@ body { font-variant-numeric: tabular-nums; }
   background: var(--mantine-color-body); border: 1px solid var(--mantine-color-default-border); border-radius: 4px; }
 
 /* Categorical slots for team lines (dataviz palette slots 2–7; blue and red left out because they mean better /
-   worse on this site). Validated: light on #ffffff and dark on #13202f, all checks pass (light contrast WARN →
+   worse on this site). Validated: light on #ffffff and dark on #13202f and on graphite #1c1f23, all checks pass (light contrast WARN →
    lines carry direct labels and the odds table is the table view). */
 :root { --series-1: #f47230; --series-2: #00b894; --series-3: #f2a600; --series-4: #ee7fac; --series-5: #008a17; --series-6: #6a4ce2; }
 [data-mantine-color-scheme="dark"] { --series-1: #e76624; --series-2: #00a888; --series-3: #d28e05; --series-4: #e24d8b; --series-5: #0aac23; --series-6: #9887ef; }
