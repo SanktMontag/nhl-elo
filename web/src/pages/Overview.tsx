@@ -15,6 +15,7 @@ import {
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
+import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { LoadError, Loading } from "../components/States";
 
@@ -177,7 +178,12 @@ function Leaders({ title, note, rows, value, to }: { title: string; note: string
 }
 
 
-type Mv = Leader & { g?: number; ixg?: number; from?: number; to?: number };
+type Mv = Leader & { g?: number; ixg?: number; from?: number; to?: number; xga?: number };
+type GoalieGame = { game_id: number; date: string; player_id: number; name: string; team: string; ga: number; xga_faced: number };
+const RUN = 10;   // games in a goalie's run, as on the goalie pages
+/** "ordinary" when luck does it 1 time in 5 or more, else "about 1 in N" */
+const rarity = (p: number) => (p >= 0.2 ? "ordinary" : `a 1-in-${p < 0.01 ? "100+" : Math.round(1 / p)} run`);
+const signed1 = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
 const fmtP = (v: number) => { const r = Math.round(v); return r === 0 ? "0" : `${r > 0 ? "+" : "−"}${Math.abs(r)}`; };
 
 /** A leader box with two short lists (up and down). */
@@ -290,7 +296,7 @@ export default function Overview() {
   const season = meta.data?.current_season;
   const data = useLoad(`overview-${season}`, async () => {
     if (!season) return null;
-    const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then] = await Promise.all([
+    const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then, gg] = await Promise.all([
       loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
       loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<Sim>("elo_simulation.csv"), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
@@ -298,15 +304,16 @@ export default function Overview() {
       loadCsv<CalibrationBin>("elo_calibration.csv").catch(() => [] as CalibrationBin[]),
       loadCsv<TeamGameRow>("elo_team_games.csv"),
       loadCsv<HistoryRow>("ratings_then.csv").catch(() => [] as HistoryRow[]),
+      loadCsv<GoalieGame>("goalie_games.csv").catch(() => [] as GoalieGame[]),
     ]);
-    return { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then };
+    return { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then, gg };
   });
   const myTeam = useSyncExternalStore(subscribeTeam, getTeam, () => null);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data || !data.data) return data.error ? <LoadError message={data.error} /> : <Loading />;
 
-  const { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then } = data.data;
+  const { r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then, gg } = data.data;
   const code = codeByName(teams);
   const night = lastNight(games, xg, code);
   const slate = nextSlate(preds, code);
@@ -339,6 +346,16 @@ export default function Overview() {
     const a = skaterPelo(x, now), b = skaterPelo(x, { ...now, ev_net: t.ev_net, ev_net_se: t.ev_net_se ?? null, pp: t.pp, pp_se: t.pp_se ?? null, pk: t.pk, pk_se: t.pk_se ?? null, fin: t.fin, fin_sd: t.fin_sd ?? null });
     return a && b ? [{ id: x.player_id, name: x.name, team: x.team, v: a.pelo - b.pelo, from: b.pelo, to: a.pelo }] : [];
   });
+  // Hot goalie, or just luck? Each goalie's last RUN games in net; checked against a league of average goalies
+  const byGoalie = new Map<number, GoalieGame[]>();
+  for (const g of gg) byGoalie.set(g.player_id, [...(byGoalie.get(g.player_id) ?? []), g]);
+  const runs = [...byGoalie.values()].filter((gs) => gs.length >= RUN).map((gs) => {
+    const last = [...gs].sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id).slice(-RUN);
+    const xga = last.reduce((t, g) => t + g.xga_faced, 0), ga = last.reduce((t, g) => t + g.ga, 0);
+    return { id: last[0].player_id, name: last[0].name, team: last[RUN - 1].team, v: xga - ga, xga };
+  });
+  const hotG = [...runs].sort((a, b) => b.v - a.v).slice(0, 3), coldG = [...runs].sort((a, b) => a.v - b.v).slice(0, 3);
+  const league = hotG.length ? leagueRuns(runs, hotG[0].v, coldG[0].v) : null;
   const risers = [...moves].sort((a, b) => b.v - a.v).slice(0, 3), fallers = [...moves].sort((a, b) => a.v - b.v).slice(0, 3);
 
   return (
@@ -468,6 +485,12 @@ export default function Overview() {
               note={`Change in pELO since ${niceDate(thenDate, false)} as his ratings moved, at this season's ice time. Not coloured: no range for a two-week move.`}
               groups={[["Rising", risers], ["Falling", fallers]]}
               value={(x) => <span className="num" title={`${Math.round(x.from!)} to ${Math.round(x.to!)}`}>{fmtP(x.v)}<Text span size="xs" c="dimmed"> {fmtP(x.from!)} → {fmtP(x.to!)}</Text></span>} />
+          )}
+          {league && (
+            <UpDown title="Hot goalie, or just luck?" to="/goalies"
+              note={`Goals saved above expected, last ${RUN} games. With ${runs.length} goalies, luck alone would typically make the best ${signed1(league.typicalBest)} and the worst ${signed1(league.typicalWorst)}: so today's best (${signed1(hotG[0].v)}) is ${rarity(league.pBest)} and the worst (${signed1(coldG[0].v)}) ${rarity(league.pWorst)}.`}
+              groups={[["Hottest", hotG], ["Coldest", coldG]]}
+              value={(x) => <span className="num" title={`last ${RUN} games: ${x.v >= 0 ? "+" : "−"}${Math.abs(x.v).toFixed(1)} on ${x.xga!.toFixed(1)} expected goals against`}>{signed1(x.v)}<Text span size="xs" c="dimmed"> on {x.xga!.toFixed(1)} xGA</Text></span>} />
           )}
         </SimpleGrid>
       </Stack>

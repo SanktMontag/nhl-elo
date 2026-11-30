@@ -53,3 +53,22 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
     }
   }
 }
+
+// Goalie game logs for the current season (Overview's "Hot goalie, or just luck?"): the goalie rows of every team's
+// per-game file, a few columns, so the Overview doesn't load 32 team files.
+{
+  const pre = `games_${current}_`;
+  const rows = [];
+  for (const f of readdirSync(out).filter((x) => x.startsWith(pre) && x.endsWith(".csv"))) {
+    const [head, ...lines] = readFileSync(join(out, f), "utf8").trim().split("\n");
+    const h = head.split(",");
+    const at = (k) => h.indexOf(k);
+    for (const l of lines) {
+      const c = l.split(",");
+      if (c[at("pos")] !== "G" || !(Number(c[at("toi")]) > 0)) continue;
+      rows.push([c[at("game_id")], c[at("date")], c[at("player_id")], `"${c[at("name")].replace(/"/g, "")}"`, c[at("team")], c[at("ga")], c[at("xga_faced")]].join(","));
+    }
+  }
+  writeFileSync(join(out, "goalie_games.csv"), ["game_id,date,player_id,name,team,ga,xga_faced", ...rows].join("\n") + "\n");
+  console.log(`goalie_games.csv: ${rows.length} goalie games`);
+}
