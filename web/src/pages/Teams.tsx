@@ -1,4 +1,4 @@
-import { SimpleGrid, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Anchor, SimpleGrid, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { Link } from "react-router";
 import { loadCsv, loadTeams, useLoad, useMeta, type SkaterRow } from "../data";
 import { LoadError, Loading } from "../components/States";
@@ -24,7 +24,9 @@ export default function Teams() {
         <Title order={1}>Teams</Title>
         <Text c="dimmed" size="sm">
           Pick a team to see its current roster with every player's numbers and ratings. Team ELO ratings, playoff odds
-          and game predictions are still on the original site while they move here.
+          and game predictions are still on the{" "}
+          <Anchor href="https://nhl-elo.streamlit.app" target="_blank" rel="noopener noreferrer" size="sm">original site</Anchor> while they
+          move here.
         </Text>
       </div>
       {divisions.map((div) => (

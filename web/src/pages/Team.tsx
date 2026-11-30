@@ -68,6 +68,8 @@ export default function Team() {
         <Text c="dimmed" size="sm">
           {team ? `${team.division} Division. ` : ""}Players whose latest game this season ({seasonLabel(season!)}, through{" "}
           {niceDate(meta.data.last_game)}) was for {code}. Numbers cover their whole season, including time with other teams.
+          Team ELO rating and playoff odds:{" "}
+          <Anchor href="https://nhl-elo.streamlit.app" target="_blank" rel="noopener noreferrer" size="sm">original site</Anchor>.
         </Text>
       </div>
 

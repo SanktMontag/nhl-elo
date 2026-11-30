@@ -76,6 +76,11 @@ export default function Model() {
               <Table.Td>RAPM informed by prior estimates; finishing as goals above expected; player cards with percentiles.</Table.Td>
               <Table.Td>Their WAR and cards use weighted multi-season averages; our 5v5 and special-teams ratings are this season's fit starting from last season's, and goaltending/finishing pool every season since 2021-22.</Table.Td>
             </Table.Tr>
+            <Table.Tr>
+              <Table.Td><A href="https://hockeystats.com/methodology/box-war">Box WAR</A> (HockeyStats.com, 2026)</Table.Td>
+              <Table.Td>Credits players for on-ice expected goals for and against, adjusted for teammates, competition and usage.</Table.Td>
+              <Table.Td>Box WAR also uses NHL EDGE tracking and hand-tracked passing data, includes penalties, and is built to rate small samples down to a single game. We use play-by-play and shift charts only, and rate over a season.</Table.Td>
+            </Table.Tr>
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
@@ -105,7 +110,9 @@ export default function Model() {
           <A href="https://hockeystats.com/methodology/war">WAR methodology</A>.</List.Item>
         <List.Item>Site features reviewed: <A href="https://moneypuck.com/">MoneyPuck</A> (stats tables, player pages,
           shot maps), <A href="https://jfresh.substack.com/p/player-card-explainer">JFresh's player cards</A>{" "}
-          (percentiles), <A href="https://www.hockeystatcards.com/">HockeyStatCards</A> (game pages and Game Score cards).
+          (percentiles), JFresh and Patrick Bacon's <A href="https://hockeystats.com/box-war">Box WAR</A> (single-number
+          player value from small samples), <A href="https://www.hockeystatcards.com/">HockeyStatCards</A> (game pages and
+          Game Score cards).
           No data or code from these sites is used.</List.Item>
         <List.Item>Data: the NHL's public web API (play-by-play, shift charts, box scores, schedules). This site isn't
           affiliated with the NHL or any team.</List.Item>
