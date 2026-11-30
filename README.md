@@ -439,6 +439,13 @@ after the last game). The card code is in `web/src/lib/posts/` (shared with the 
 License) in `web/public/fonts/`; images are rendered with resvg (`@resvg/resvg-js` in the build, `@resvg/resvg-wasm` in the
 browser). `/posts` also has **Make a post**: pick any team and any of its games this season for a one-team game card
 (score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
+**Formats by platform** (`web/src/lib/posts/platforms.ts`): X, Bluesky, Threads and Instagram get 4:5 portrait images
+(1080 × 1350, the tallest single image their feeds show uncropped); Discord gets 16:9 landscape (1200 × 675). The recap,
+spotlight, movers and team-game cards are drawn in both shapes (`{kind}-portrait.png`, `{kind}-landscape.png`); Real or
+grey? and the player breakdown are portrait only. Captions are built from parts (lines in priority order plus a link) and
+fitted per platform: X 280 by X's own count (a link is 23), Bluesky 300, Threads 500, Instagram points to the link in bio,
+Discord uses markdown with the link in `< >`. The build fails if any caption is over its limit. The platform picker at
+the top of `/posts` switches every card's image and caption and shows the character count.
 
 **Branding.** The public name is **Grey Area** ("hockey numbers, honestly"), spelled *grey*. The mark is the
 neutral zone: two blue lines with the grey zone between and a thin red centre line. The colours and fonts are placeholders

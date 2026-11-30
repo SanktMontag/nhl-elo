@@ -1,5 +1,5 @@
 // Small SVG helpers for the post cards: brand colours, the mark, header and footer, text that fits its width.
-// Text width is estimated (no layout engine), so long strings are shrunk with fit() rather than wrapped.
+// Text width is estimated (no layout engine): long strings are shrunk with fit() or wrapped with wrap()/para().
 
 export const C = {
   ice: "#F5F8FB", ink: "#13202F", text2: "#3B4752", grey: "#5F6B76", greyMark: "#6B7782", line: "#DCE2E8",
@@ -51,9 +51,36 @@ export function header(W: number, pad: number, kicker: string) {
     + text(W - pad, pad + 19, kicker, { size: 16, fill: C.grey, anchor: "end" });
 }
 
-export function footer(W: number, H: number, pad: number, note: string) {
-  return `<line x1="${pad}" x2="${W - pad}" y1="${H - pad - 22}" y2="${H - pad - 22}" stroke="${C.line}" stroke-width="1"/>`
-    + text(pad, H - pad, note, { size: 13, fill: C.grey, max: W - 2 * pad - 190 })
+/** Greedy word wrap on the estimated width (with a margin for estimate error). */
+export function wrap(s: string, size: number, max: number, family = BODY, weight = 400): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of s.split(" ")) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && width(next, size, family, weight) * 1.08 > max) { out.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** A wrapped paragraph. Returns the SVG and the baseline of its last line. */
+export function para(x: number, y: number, s: string, o: { size: number; lh?: number; max: number; family?: string; weight?: number; fill?: string; lines?: number }) {
+  const lh = o.lh ?? Math.round(o.size * 1.35);
+  let ls = wrap(s, o.size, o.max, o.family, o.weight);
+  if (o.lines && ls.length > o.lines) ls = [...ls.slice(0, o.lines - 1), ls.slice(o.lines - 1).join(" ")];
+  const svgs = ls.map((l, i) => text(x, y + i * lh, l, { size: o.size, family: o.family, weight: o.weight, fill: o.fill, max: o.max }));
+  return { svg: svgs.join(""), end: y + (ls.length - 1) * lh };
+}
+
+/** Rule, note and site name. In a narrow card a long note wraps onto two lines (the rule moves up to make room). */
+export function footer(W: number, H: number, pad: number, note: string, twoLines = false) {
+  const room = W - 2 * pad - 190;
+  const ls = twoLines ? wrap(note, 13, room) : [note];
+  const two = ls.length > 1;
+  const rule = H - pad - (two ? 40 : 22);
+  return `<line x1="${pad}" x2="${W - pad}" y1="${rule}" y2="${rule}" stroke="${C.line}" stroke-width="1"/>`
+    + (two ? text(pad, H - pad - 18, ls[0], { size: 13, fill: C.grey, max: room }) + text(pad, H - pad, ls.slice(1).join(" "), { size: 13, fill: C.grey, max: room })
+      : text(pad, H - pad, note, { size: 13, fill: C.grey, max: room }))
     + text(W - pad, H - pad, "greyareahockey.com", { size: 13, fill: C.grey, anchor: "end" });
 }
 

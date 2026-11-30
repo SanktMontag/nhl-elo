@@ -1,10 +1,17 @@
 // The four post cards as SVG, plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, day, esc, fit, footer, header, pct, runs, svg, text, width } from "./svg.ts";
+import { C, HEAD, BODY, day, esc, fit, footer, header, para, pct, runs, svg, text, wrap } from "./svg.ts";
 import { DESERVED_GAP, VERDICT_WORDS, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
+import type { CaptionParts, Format } from "./platforms.ts";
 
-export interface Post { kind: string; title: string; due: boolean; why: string; svg: string; caption: string; alt: string; size: [number, number] }
+export type { Format };
+export interface Post {
+  kind: string; title: string; due: boolean; why: string; svg: string; size: [number, number]; format: Format;
+  /** Caption pieces; platforms.ts fits them to each platform. `caption` is all of them, one per line. */
+  parts: CaptionParts; caption: string; alt: string;
+}
+export const fullCaption = (p: CaptionParts) => [...p.lines.filter(Boolean), p.link ?? ""].filter(Boolean).join("\n");
 
 const SITE = "greyareahockey.com";
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -15,8 +22,9 @@ const winnerLine = (g: NightGame) => {
 
 // ------------------------------------------------------------------------------------------------ daily recap
 
-export function recap(date: string, games: NightGame[]): Post {
-  const W = 1200, H = 675, pad = 48;
+export function recap(date: string, games: NightGame[], format: Format = "landscape"): Post {
+  const tall = format === "portrait";
+  const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
   const n = games.length;
   const earned = games.filter((g) => g.verdict === "earned").length;
   const stole = games.filter((g) => g.verdict === "stole").length;
@@ -30,59 +38,93 @@ export function recap(date: string, games: NightGame[]): Post {
   const sub = `${plural(stole, "stole one", "stole one")}, ${coin === 1 ? "1 was a coin flip" : `${coin} were coin flips`}. ${upsetText}`
     .replace(/^0 stole one, /, "None stole one, ");
 
-  const top = 200, bottom = H - pad - 34;
-  const one = n <= 7;                                   // a light night: one wide column with bigger rows
+  // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night
+  let top: number, intro: string;
+  if (tall) {
+    const p = para(pad, 214, sub, { size: 23, max: W - 2 * pad, fill: C.text2, lines: 3 });
+    intro = text(pad, 166, headline, { size: 56, family: HEAD, weight: 700, max: W - 2 * pad }) + p.svg;
+    top = p.end + 36;
+  } else {
+    intro = text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
+      + text(pad, 174, sub, { size: 19, fill: C.text2, max: W - 2 * pad });
+    top = 200;
+  }
+  const bottom = H - pad - (tall ? 52 : 34);
+  const one = tall || n <= 7;
   const perCol = one ? n : Math.ceil(n / 2);
-  const rowH = Math.min(one ? 68 : 56, (bottom - top) / Math.max(perCol, 1));
+  const rowH = Math.min(tall ? 128 : one ? 68 : 56, (bottom - top) / Math.max(perCol, 1));
+  const twoLine = tall && rowH >= 100;                  // a light night in portrait: a second line per game
   const colW = one ? W - 2 * pad : (W - 2 * pad - 48) / 2;
-  const fs = Math.min(one ? 30 : 24, Math.floor(rowH * 0.5));
+  const fs = twoLine ? 40 : Math.min(tall ? 32 : one ? 30 : 24, Math.floor(rowH * 0.5));
+  const xgX = tall ? 360 : one ? 330 : Math.min(250, colW * 0.47);
   let rows = "";
   games.forEach((g, i) => {
     const col = one ? 0 : Math.floor(i / perCol), r = one ? i : i % perCol;
-    const x = pad + col * (colW + 48), y = top + r * rowH + rowH * 0.62;
+    const x = pad + col * (colW + 48), y = top + r * rowH + (twoLine ? rowH * 0.46 : rowH * 0.62);
     const homeWon = g.homeGoals > g.awayGoals;
     const st = (win: boolean) => ({ weight: win ? 700 : 500, fill: win ? C.ink : C.grey, family: HEAD });
     rows += runs(x, y, [
       { s: `${g.away} ${g.awayGoals}`, ...st(!homeWon) }, { s: " – ", fill: C.mid, family: HEAD },
       { s: `${g.homeGoals} ${g.home}`, ...st(homeWon) }, { s: g.extra ? ` ${g.extra}` : "", fill: C.grey, family: HEAD },
     ], fs);
-    if (g.awayXg != null && g.homeXg != null) rows += text(x + (one ? 330 : Math.min(250, colW * 0.47)), y, `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}`, { size: Math.min(one ? 20 : 16, fs - 4), fill: C.grey });
+    const xgs = g.awayXg != null && g.homeXg != null ? `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}` : "";
+    if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance before the game`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
+    else if (xgs) rows += text(x + xgX, y, xgs, { size: Math.min(tall ? 22 : one ? 20 : 16, fs - 4), fill: C.grey });
     const v = g.verdict ? VERDICT_WORDS[g.verdict] + (g.winnerChance < 0.5 ? " · upset" : "") : "";
-    rows += text(x + colW, y, v, { size: Math.min(one ? 22 : 18, fs - 3), weight: g.verdict === "coin flip" ? 400 : 600, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
+    rows += text(x + colW, y, v, { size: twoLine ? 28 : Math.min(tall ? 24 : one ? 22 : 18, fs - 3), weight: g.verdict === "coin flip" ? 400 : 600, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     rows += `<line x1="${x}" x2="${x + colW}" y1="${top + (r + 1) * rowH}" y2="${top + (r + 1) * rowH}" stroke="${C.line}"/>`;
   });
-  const body = header(W, pad, `Last night · ${day(date)}`)
-    + text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
-    + text(pad, 174, sub, { size: 19, fill: C.text2, max: W - 2 * pad })
-    + rows
-    + footer(W, H, pad, `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. One game is mostly luck, so nothing is coloured. Not affiliated with the NHL.`);
+  // portrait with room to spare: say what the three words mean
+  const used = top + perCol * rowH;
+  if (tall && bottom - used >= 250) {
+    const ky = used + 56;
+    const key: [string, string][] = [
+      ["Earned it", `the winner had ${DESERVED_GAP}+ more expected goals`],
+      ["Stole one", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
+      ["Coin flip", `the two sides were within ${DESERVED_GAP} expected goals`],
+    ];
+    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="190" rx="10" fill="${C.white}" stroke="${C.line}"/>`
+      + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
+      + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
+  }
+  const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
+    + footer(W, H, pad, `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. One game is mostly luck, so nothing is coloured. Not affiliated with the NHL.`, tall);
 
-  const caption = [
-    `${day(date, true)}: ${plural(n, "game")}.`,
-    n === 1 ? headline : `${earned === 1 ? "1 winner" : `${earned} winners`} earned it on expected goals, ${stole || "none"} stole one, ${coin || "none"} ${coin === 1 ? "was a coin flip" : "were coin flips"}.`,
-    upsetText,
-    `Every game, with xG: ${SITE}/games`,
-  ].join("\n");
+  const parts: CaptionParts = {
+    lines: [
+      `${day(date, true)}: ${plural(n, "game")}.`,
+      n === 1 ? headline : `${earned === 1 ? "1 winner" : `${earned} winners`} earned it on expected goals, ${stole || "none"} stole one, ${coin || "none"} ${coin === 1 ? "was a coin flip" : "were coin flips"}.`,
+      upsetText,
+    ],
+    must: 2, link: `${SITE}/games`,
+  };
   const alt = `Table of last night's ${n} scores with each side's expected goals and whether the winner earned it, stole one or won a coin flip.`;
-  return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), caption, alt, size: [W, H] };
+  return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
 // ------------------------------------------------------------------------------------------------ game spotlight
 
-export function spotlight(date: string, g: NightGame, nightMax: number, play: RecordVsPlay | null): Post {
-  const W = 1080, H = 1080, pad = 60;
+export function spotlight(date: string, g: NightGame, nightMax: number, play: RecordVsPlay | null, format: Format = "landscape"): Post {
+  const tall = format === "portrait";
+  const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 60 : 48;
   const homeWon = g.homeGoals > g.awayGoals;
-  const big = winnerLine(g).replace(" vs ", "–").replace(" at ", "–");
   const [wGoals, lGoals] = homeWon ? [g.homeGoals, g.awayGoals] : [g.awayGoals, g.homeGoals];
   const wxg = (homeWon ? g.homeXg : g.awayXg) ?? 0, lxg = (homeWon ? g.awayXg : g.homeXg) ?? 0;
   const where = homeWon ? `against ${g.loser}` : `at ${g.loser}`;
   const scoreText = `${g.winner} ${wGoals}–${lGoals} ${g.loser}${g.extra ? ` (${g.extra})` : ""}`;
-  const barX = pad + 90, barW = W - 2 * pad - 90 - 80;
+  const story = `${g.winner} won ${where}${g.extra ? ` in ${g.extra === "OT" ? "overtime" : "a shootout"}` : ""} while creating less: ${wxg.toFixed(1)} expected goals to ${lxg.toFixed(1)}.`;
+  const note = `Bars to the same scale (0–${nightMax.toFixed(1)}, the night's highest). ${g.winner} had a ${pct(g.winnerChance)} chance before the game.`;
+
+  // vertical rhythm: portrait spreads the same blocks down a taller card with bigger type
+  const L = tall
+    ? { kicker: 250, score: 410, scoreSize: 150, story: 484, storySize: 30, xgTitle: 626, bar1: 662, barGap: 66, barH: 40, label: 34, note: 818, noteSize: 20, box: 900, boxH: 180, tieSize: 28, shareSize: 66 }
+    : { kicker: 132, score: 232, scoreSize: 104, story: 280, storySize: 22, xgTitle: 340, bar1: 358, barGap: 40, barH: 24, label: 26, note: 450, noteSize: 16, box: 474, boxH: 100, tieSize: 20, shareSize: 46 };
+  const barX = pad + (tall ? 110 : 90), barW = W - 2 * pad - (tall ? 110 : 90) - (tall ? 90 : 80);
   const bar = (y: number, code: string, v: number, bold: boolean) =>
-    text(pad, y + 19, code, { size: 26, family: HEAD, weight: bold ? 700 : 500, fill: bold ? C.ink : C.grey })
-    + `<rect x="${barX}" y="${y}" width="${barW}" height="22" rx="6" fill="${C.line}"/>`
-    + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / nightMax) * barW)}" height="22" rx="6" fill="${C.greyMark}"/>`
-    + text(W - pad, y + 19, v.toFixed(1), { size: 26, family: HEAD, weight: 600, anchor: "end" });
+    text(pad, y + L.barH * 0.85, code, { size: L.label, family: HEAD, weight: bold ? 700 : 500, fill: bold ? C.ink : C.grey })
+    + `<rect x="${barX}" y="${y}" width="${barW}" height="${L.barH}" rx="6" fill="${C.line}"/>`
+    + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / nightMax) * barW)}" height="${L.barH}" rx="6" fill="${C.greyMark}"/>`
+    + text(W - pad, y + L.barH * 0.85, v.toFixed(1), { size: L.label, family: HEAD, weight: 600, anchor: "end" });
   let tie = "";
   let tieCaption = "";
   if (play && play.xg.share != null) {
@@ -91,75 +133,87 @@ export function spotlight(date: string, g: NightGame, nightMax: number, play: Re
       : play.verdict === "good" ? `Usually they earn it: ${g.winner}'s season 5v5 xG share is clearly above even.`
       : `${g.winner}'s season 5v5 xG share can't be told apart from even yet: still in the grey.`;
     tieCaption = line.replace("Not a one-off. ", "Not a one-off: ").replace(" is clearly", ` is ${s}, clearly`).replace(" can't", ` (${s}) can't`);
-    const y = 680;
-    const words = line.split(" ");
-    let l1 = "", l2 = "";
-    const room = W - 2 * pad - 210 - 40;                  // text column inside the box, with margin for estimate error
-    for (const w of words) (width(l1 + " " + w, 22) * 1.12 < room && !l2 ? (l1 = l1 ? `${l1} ${w}` : w) : (l2 = l2 ? `${l2} ${w}` : w));
-    tie = `<rect x="${pad}" y="${y}" width="${W - 2 * pad}" height="120" rx="10" fill="${C.white}" stroke="${C.line}"/>`
-      + text(pad + 26, y + 76, s, { size: 50, family: HEAD, weight: 700, fill: col })
-      + text(pad + 210, y + 52, l1, { size: 22, fill: C.text2 }) + text(pad + 210, y + 84, l2, { size: 22, fill: C.text2 });
+    const tx = pad + (tall ? 240 : 210);
+    const lh = Math.round(L.tieSize * 1.35), max = W - pad - 30 - tx;
+    const n = Math.min(wrap(line, L.tieSize, max).length, tall ? 3 : 2);   // centre the lines in the box
+    const p = para(tx, L.box + L.boxH / 2 - ((n - 1) * lh) / 2 + L.tieSize * 0.35, line, { size: L.tieSize, lh, max, fill: C.text2, lines: tall ? 3 : 2 });
+    tie = `<rect x="${pad}" y="${L.box}" width="${W - 2 * pad}" height="${L.boxH}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
+      + text(pad + 26, L.box + L.boxH / 2 + L.shareSize * 0.35, s, { size: L.shareSize, family: HEAD, weight: 700, fill: col })
+      + p.svg;
   }
   const body = header(W, pad, `Game spotlight · ${day(date)}`)
-    + text(pad, 190, "STOLE ONE", { size: 20, weight: 600, fill: C.grey })
-    + text(pad, 320, scoreText.replace(/ \((OT|SO)\)$/, ""), { size: 132, family: HEAD, weight: 700, max: W - 2 * pad })
-    + text(pad, 380, `${g.winner} won ${where}${g.extra ? ` in ${g.extra === "OT" ? "overtime" : "a shootout"}` : ""} while creating less: ${wxg.toFixed(1)} expected goals to ${lxg.toFixed(1)}.`, { size: 24, fill: C.text2, max: W - 2 * pad })
-    + text(pad, 470, "Expected goals, all situations", { size: 22, family: HEAD, weight: 600 })
-    + bar(500, g.winner, wxg, true) + bar(546, g.loser, lxg, false)
-    + text(pad, 610, `Bars to the same scale (0–${nightMax.toFixed(1)}, the night's highest). ${g.winner} had a ${pct(g.winnerChance)} chance before the game.`, { size: 17, fill: C.grey, max: W - 2 * pad })
+    + text(pad, L.kicker, "STOLE ONE", { size: tall ? 24 : 18, weight: 600, fill: C.grey })
+    + text(pad, L.score, scoreText.replace(/ \((OT|SO)\)$/, ""), { size: L.scoreSize, family: HEAD, weight: 700, max: W - 2 * pad })
+    + para(pad, L.story, story, { size: L.storySize, max: W - 2 * pad, fill: C.text2, lines: 2 }).svg
+    + text(pad, L.xgTitle, "Expected goals, all situations", { size: tall ? 28 : 21, family: HEAD, weight: 600 })
+    + bar(L.bar1, g.winner, wxg, true) + bar(L.bar1 + L.barGap, g.loser, lxg, false)
+    + para(pad, L.note, note, { size: L.noteSize, max: W - 2 * pad, fill: C.grey, lines: 2 }).svg
     + tie
-    + footer(W, H, pad, "One game is mostly luck; the season number has a range. Not affiliated with the NHL.");
-  void big;
-  const caption = [
-    `Stole one: ${scoreText}.`,
-    `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`,
-    tieCaption,
-  ].filter(Boolean).join("\n");
+    + footer(W, H, pad, "One game is mostly luck; the season number has a range. Not affiliated with the NHL.", tall);
+  const parts: CaptionParts = {
+    lines: [`Stole one: ${scoreText}.`, `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`, tieCaption],
+    must: 2, link: `${SITE}/game/${g.id}`,
+  };
   const alt = `Final score ${scoreText} with an expected-goals bar for each team${play ? ` and ${g.winner}'s season 5v5 expected-goal share` : ""}.`;
-  return { kind: "spotlight", title: "Game spotlight", due: true, why: `A winner was outchanced by ${DESERVED_GAP}+ xG`, svg: svg(W, H, body), caption, alt, size: [W, H] };
+  return { kind: "spotlight", title: "Game spotlight", due: true, why: `A winner was outchanced by ${DESERVED_GAP}+ xG`, svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
 // ------------------------------------------------------------------------------------------------ weekly movers
 
-export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean): Post {
-  const W = 1200, H = 675, pad = 48;
+export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape"): Post {
+  const tall = format === "portrait";
+  const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
   const all = [...up, ...down].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const lead = all[0];
   const pts = (m: Mover) => Math.abs(Math.round(m.change * 100));
   const headline = lead ? `${lead.name} ${lead.change > 0 ? "jumped" : "fell"} ${pts(lead)} points in a week.` : "A quiet week in the playoff race.";
-  const colW = (W - 2 * pad - 56) / 2;
+  const subText = "Biggest changes in playoff chances, from 10,000 simulated seasons rerun every night.";
+  // landscape: Up and Down side by side; portrait: Up above Down, full width
+  const colW = tall ? W - 2 * pad : (W - 2 * pad - 56) / 2;
+  const rowH = tall ? 74 : 56;
+  let intro: string, y0s: [number, number], xs: [number, number];
+  if (tall) {
+    const h = para(pad, 166, headline, { size: 56, lh: 64, family: HEAD, weight: 700, max: W - 2 * pad, lines: 2 });
+    const sb = para(pad, h.end + 48, subText, { size: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
+    intro = h.svg + sb.svg;
+    const first = sb.end + 80;
+    y0s = [first, first + 10 + Math.max(up.length, 1) * rowH + 70];
+    xs = [pad, pad];
+  } else {
+    intro = text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
+      + text(pad, 174, subText, { size: 19, fill: C.text2 });
+    y0s = [230, 230];
+    xs = [pad, pad + colW + 56];
+  }
+  const fs = tall ? { title: 26, code: 26, range: 21, change: 26, r1: 8, r2: 9 } : { title: 20, code: 20, range: 17, change: 19, r1: 6, r2: 7 };
   let cols = "";
   ([["Up", up], ["Down", down]] as const).forEach(([title, rows], c) => {
-    const x = pad + c * (colW + 56), y0 = 230;
-    cols += text(x, y0, title, { size: 20, family: HEAD, weight: 600 })
+    const x = xs[c], y0 = y0s[c];
+    cols += text(x, y0, title, { size: fs.title, family: HEAD, weight: 600 })
       + `<line x1="${x}" x2="${x + colW}" y1="${y0 + 10}" y2="${y0 + 10}" stroke="${C.ink}" stroke-width="2"/>`;
     rows.forEach((m, i) => {
-      const y = y0 + 10 + i * 56, cy = y + 30;
-      const tx = x + 66, tw = colW - 66 - 170;
+      const y = y0 + 10 + i * rowH, cy = y + rowH / 2 + 2;
+      const tx = x + (tall ? 84 : 66), tw = colW - (tall ? 84 : 66) - (tall ? 220 : 170);
       const X = (p: number) => tx + p * tw;
-      cols += text(x, cy + 7, m.code, { size: 20, family: HEAD, weight: 600 })
+      cols += text(x, cy + fs.code * 0.35, m.code, { size: fs.code, family: HEAD, weight: 600 })
         + `<line x1="${tx}" x2="${tx + tw}" y1="${cy}" y2="${cy}" stroke="${C.line}" stroke-width="2"/>`
         + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${C.mid}"/>`
         + `<line x1="${X(m.before)}" x2="${X(m.after)}" y1="${cy}" y2="${cy}" stroke="${C.mid}" stroke-width="4"/>`
-        + `<circle cx="${X(m.before)}" cy="${cy}" r="6" fill="${C.ice}" stroke="${C.mid}" stroke-width="2"/>`
-        + `<circle cx="${X(m.after)}" cy="${cy}" r="7" fill="${C.ink}" stroke="${C.ice}" stroke-width="2"/>`
-        + text(x + colW - 62, cy + 6, `${pct(m.before)} to ${pct(m.after)}`, { size: 17, fill: C.text2, anchor: "end" })
-        + text(x + colW, cy + 7, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: 19, family: HEAD, weight: 700, anchor: "end" })
-        + `<line x1="${x}" x2="${x + colW}" y1="${y + 56}" y2="${y + 56}" stroke="${C.line}"/>`;
+        + `<circle cx="${X(m.before)}" cy="${cy}" r="${fs.r1}" fill="${C.ice}" stroke="${C.mid}" stroke-width="2"/>`
+        + `<circle cx="${X(m.after)}" cy="${cy}" r="${fs.r2}" fill="${C.ink}" stroke="${C.ice}" stroke-width="2"/>`
+        + text(x + colW - (tall ? 80 : 62), cy + fs.range * 0.35, `${pct(m.before)} to ${pct(m.after)}`, { size: fs.range, fill: C.text2, anchor: "end" })
+        + text(x + colW, cy + fs.change * 0.35, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: fs.change, family: HEAD, weight: 700, anchor: "end" })
+        + `<line x1="${x}" x2="${x + colW}" y1="${y + rowH}" y2="${y + rowH}" stroke="${C.line}"/>`;
     });
   });
-  const body = header(W, pad, `The playoff race · ${day(since)} – ${day(asOf)}`)
-    + text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
-    + text(pad, 174, "Biggest changes in playoff chances, from 10,000 simulated seasons rerun every night.", { size: 19, fill: C.text2 })
-    + cols
-    + footer(W, H, pad, `Hollow dot: ${day(since)}. Solid dot: ${day(asOf)}. Scale 0–100%, line at 50%. Changes in percentage points. Not affiliated with the NHL.`);
-  const caption = [
-    `Biggest playoff-odds moves this week, from 10,000 simulated seasons:`,
-    ...all.slice(0, 4).map((m) => `${m.code} ${pct(m.before)} → ${pct(m.after)}`),
-    `Full outlook: ${SITE}/outlook`,
-  ].join("\n");
+  const body = header(W, pad, `The playoff race · ${day(since)} – ${day(asOf)}`) + intro + cols
+    + footer(W, H, pad, `Hollow dot: ${day(since)}. Solid dot: ${day(asOf)}. Scale 0–100%, line at 50%. Changes in percentage points. Not affiliated with the NHL.`, tall);
+  const parts: CaptionParts = {
+    lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
+    must: 2, link: `${SITE}/outlook`,
+  };
   const alt = `${up.length + down.length} teams, each with its playoff chance a week ago and now.`;
-  return { kind: "movers", title: "Weekly playoff movers", due, why: "Mondays", svg: svg(W, H, body), caption, alt, size: [W, H] };
+  return { kind: "movers", title: "Weekly playoff movers", due, why: "Mondays", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
 // ------------------------------------------------------------------------------------------------ weekly real or grey
@@ -197,13 +251,16 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
   body += `<line x1="${pad}" x2="${W - pad}" y1="${H - pad - 56}" y2="${H - pad - 56}" stroke="${C.line}"/>`
     + text(pad, H - pad - 30, note, { size: 15, fill: C.text2, max: W - 2 * pad })
     + text(pad, H - pad, `Blue or red only when the range clears 50%. Not affiliated with the NHL. · ${SITE}`, { size: 14, fill: C.grey });
-  const caption = [
-    `Real or grey? 5v5 expected-goal share for all ${rows.length} teams, with ${level}% ranges.`,
-    `${grey} teams still can't be told apart from even.`,
-    ...flagged.slice(0, 3).map((r) => `${r.code} (${r.record}) is clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record.`),
-  ].join("\n");
+  const parts: CaptionParts = {
+    lines: [
+      `Real or grey? 5v5 expected-goal share for all ${rows.length} teams, with ${level}% ranges.`,
+      `${grey} teams still can't be told apart from even.`,
+      ...flagged.slice(0, 3).map((r) => `${r.code} (${r.record}) is clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record.`),
+    ],
+    must: 2, link: `${SITE}/teams`,
+  };
   const alt = `All ${rows.length} teams ranked by 5v5 expected-goal share, each with a range bar; blue above even, red below, grey when the range includes 50%.`;
-  return { kind: "real-or-grey", title: "Weekly Real or grey?", due, why: "Wednesdays", svg: svg(W, H, body), caption, alt, size: [W, H] };
+  return { kind: "real-or-grey", title: "Weekly Real or grey?", due, why: "Wednesdays", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 
 export { esc, fit, BODY };

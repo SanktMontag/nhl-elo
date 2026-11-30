@@ -8,7 +8,8 @@
 // goalie stays inside by luck (± z × √xGA) and a tick at what his talent rating expects. Plain TypeScript.
 
 import type { GameRow, RatingRow } from "../../data.ts";
-import type { Post } from "./cards.ts";
+import { fullCaption, type Post } from "./cards.ts";
+import type { CaptionParts } from "./platforms.ts";
 import { C, HEAD, day, footer, header, signed, svg, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
@@ -144,14 +145,13 @@ export function breakdownCard(b: Breakdown): Post {
   const best = [...skaters].filter((l) => l.call === "above").sort((a, c) => c.net - a.net);
   const worst = [...skaters].filter((l) => l.call === "below").sort((a, c) => a.net - c.net);
   const g0 = b.goalies[0];
-  const caption = [
+  const parts: CaptionParts = { must: 2, link: `${SITE}/game/${b.id}`, lines: [
     `${result}: whose night was real?`,
     `${outside.length} of ${rated.length} skaters were outside their usual 5v5 range; the rest was noise.`,
     best.length ? `Above usual: ${best.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     worst.length ? `Below usual: ${worst.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     g0 ? `In net: ${short(g0.name)} ${signed(g0.gsax)} saved above expected (luck range ±${g0.band.toFixed(1)}).` : "",
-    `${SITE}/game/${b.id}`,
-  ].filter(Boolean).join("\n");
+  ] };
   const alt = `Bar chart of each ${b.team} player's 5v5 on-ice expected-goal difference in the game, each against a grey band for his usual range; ${outside.length} players fall outside it. Goalie's goals saved above expected against an average goalie's luck range.`;
-  return { kind: `breakdown-${b.team}-${b.id}`, title: `${b.team} player breakdown`, due: false, why: "On demand", svg: svg(W, H, body), caption, alt, size: [W, H] };
+  return { kind: `breakdown-${b.team}-${b.id}`, title: `${b.team} player breakdown`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
