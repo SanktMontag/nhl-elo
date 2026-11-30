@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { ReactNode } from "react";
 
 const A = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Anchor href={href} target="_blank" rel="noopener noreferrer">{children}</Anchor>
+  <Anchor href={href} target="_blank" rel="noopener noreferrer" fz="inherit">{children}</Anchor>
 );
 
 /** A formula on its own line. */
@@ -16,7 +16,7 @@ const TOC = [
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
   ["compare", "Compared with other public models"],
-  ["credits", "Credits, sources and limits"],
+  ["limits", "Limits"],
 ];
 
 export default function Model() {
@@ -26,7 +26,9 @@ export default function Model() {
       <Text>
         Everything on this site comes from one chain of steps that reruns every night: from the NHL's public play-by-play
         to shot values, player ratings, team ratings and 10,000 simulated seasons. This page walks through each step in
-        the order it runs, with the actual formulas and settings, and a worked example from a real game.
+        the order it runs, with the actual formulas and settings, and a worked example from a real game. The research
+        and tools it builds on, and how AI was used to build it, are on{" "}
+        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
       </Text>
       <nav aria-label="On this page" className="toc">
         <Text size="sm" fw={600} mb={4}>On this page</Text>
@@ -34,15 +36,6 @@ export default function Model() {
           {TOC.map(([id, label]) => <List.Item key={id}><Anchor href={`#${id}`} size="sm">{label}</Anchor></List.Item>)}
         </List>
       </nav>
-
-      <Title order={2}>Built with AI assistance</Title>
-      <Text>
-        This project started from the author's original team ELO model. The xG model, the player ratings, the v2 team
-        model and this website were built on top of it with the assistance of AI (Claude, by Anthropic): the AI wrote
-        most of the new code and analysis under the author's direction, and the author decided what to build and
-        approved each change before it went live. Every number is still computed by ordinary, testable code from the
-        NHL's public data; no AI is involved in producing the nightly ratings.
-      </Text>
 
       {/* ------------------------------------------------------------------ nightly */}
       <Title order={2} id="nightly">What happens every night, step by step</Title>
@@ -150,7 +143,8 @@ export default function Model() {
           average.</List.Item>
         <List.Item><b>Goaltending.</b> The same idea for goals allowed per expected goal faced, with a much heavier pull
           (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
-          equally.</List.Item>
+          equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
+          worse at every setting, so the seasons stay equal.</List.Item>
         <List.Item><b>pELO, one number per player.</b> The parts add up to goals above an average player this season:
           <F>goals = 5v5 rating × 5v5 min ÷ 60 + PP rating × PP min ÷ 60 + PK rating × PK min ÷ 60 + (finishing − 1) × ixG</F>
           (for goalies, goals saved per 100 expected goals × the expected goals he faced). Per game, that is his share of
@@ -333,42 +327,11 @@ export default function Model() {
         they may have changed since.
       </Text>
 
-      <Title order={2} id="credits">Credits and sources</Title>
-      <Text size="sm">Work this site reviewed and built on:</Text>
-      <List spacing={6} size="sm">
-        <List.Item>Arpad Elo's rating system, and FiveThirtyEight's sports adaptations of it: the NHL Elo methodology
-          (<A href="https://neilpaine.substack.com/p/how-my-nhl-elo-ratings-and-forecast">Neil Paine</A>) and the
-          margin-of-victory multiplier with its autocorrelation correction, 2.2 / (0.001 × Elo gap + 2.2), used in v2
-          (<A href="https://fivethirtyeight.com/features/how-our-nfl-predictions-work">FiveThirtyEight NFL Elo</A>).</List.Item>
-        <List.Item>Expected goals in hockey: Alan Ryder's shot-quality work (2004); Brian Macdonald's xG model; Dawson
-          Sprigings and Asmae Toumi's model with a shooting-talent term; Evolving-Hockey's{" "}
-          <A href="https://evolving-hockey.com/?p=394">history and comparison of xG models</A>.</List.Item>
-        <List.Item>The flurry adjustment, from <A href="https://moneypuck.com/about.htm">MoneyPuck</A>.</List.Item>
-        <List.Item>Rink scorekeeper bias correction: Michael Schuckers and James Curro (2013).</List.Item>
-        <List.Item>Adjusted plus-minus in hockey: Brian Macdonald,{" "}
-          <A href="https://arxiv.org/abs/1006.4310">regression-based APM</A> (2011) and{" "}
-          <A href="https://arxiv.org/abs/1201.0317">ridge-regression APM</A> (2012); Evolving-Hockey's{" "}
-          <A href="https://evolving-hockey.com/glossary/regularized-adjusted-plus-minus/">RAPM</A> and{" "}
-          <A href="https://evolving-hockey.com/glossary/goals-above-replacement/">GAR</A> write-ups, including chaining
-          each season's estimate into the next as a prior; Patrick Bacon's{" "}
-          <A href="https://hockeystats.com/methodology/war">WAR methodology</A>.</List.Item>
-        <List.Item>Site features reviewed: <A href="https://moneypuck.com/">MoneyPuck</A> (stats tables, player pages,
-          shot maps), <A href="https://jfresh.substack.com/p/player-card-explainer">JFresh's player cards</A>{" "}
-          (percentiles), JFresh and Patrick Bacon's <A href="https://hockeystats.com/box-war">Box WAR</A> (single-number
-          player value from small samples), <A href="https://www.hockeystatcards.com/">HockeyStatCards</A> (game pages and
-          Game Score cards).
-          No data or code from these sites is used.</List.Item>
-        <List.Item>Data: the NHL's public web API (play-by-play, shift charts, box scores, schedules). This site isn't
-          affiliated with or endorsed by the NHL or any of its teams. Team and player names are used only to identify
-          them, and the site uses no league or team logos.</List.Item>
-        <List.Item>Software: pandas, LightGBM, scikit-learn and SciPy for the models; React, Mantine and
-          mantine-datatable for the site; hosted on Cloudflare Pages.</List.Item>
-      </List>
-
-      <Title order={2}>Limits</Title>
+      <Title order={2} id="limits">Limits</Title>
       <List spacing={6} size="sm">
         <List.Item>Player ratings measure on-ice expected goals, not everything a player does (penalties, faceoffs and
-          passing aren't separate components), and there's no single WAR-style total yet.</List.Item>
+          passing aren't separate components). pELO adds the parts into one number, but against an average player, not a
+          replacement-level one.</List.Item>
         <List.Item>The NHL hasn't published shift charts for some games, so on-ice numbers and ratings use only the
           games that have one.</List.Item>
         <List.Item>Game predictions use each team's typical recent lineup, not confirmed lineups or starting goalies.</List.Item>
