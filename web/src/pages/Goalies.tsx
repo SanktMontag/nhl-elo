@@ -1,0 +1,90 @@
+import { Anchor, Stack, Text, Title } from "@mantine/core";
+import { DataTable, type DataTableSortStatus } from "mantine-datatable";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
+import { fmt, pct, Signed, Z90 } from "../format";
+import { ColourKey, ColumnGuide } from "../components/Guide";
+import { LoadError, Loading } from "../components/States";
+import { SeasonPicker } from "../components/SeasonPicker";
+
+type Row = GoalieRow & { saved_per100?: number | null; saved_sd?: number | null };
+
+export default function Goalies() {
+  const meta = useMeta();
+  const [params, setParams] = useSearchParams();
+  const season = params.get("season") ?? String(meta.data?.current_season ?? "");
+  const isCurrent = season === String(meta.data?.current_season);
+  const [sort, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+
+  const rows = useLoad(`goalies-${season}`, async () => {
+    const [gk, ratings] = await Promise.all([
+      loadCsv<GoalieRow>(`goalies_${season}.csv`),
+      isCurrent ? loadCsv<RatingRow>("ratings.csv") : Promise.resolve([] as RatingRow[]),
+    ]);
+    const byId = new Map(ratings.map((r) => [r.player_id, r]));
+    return gk.map((r) => {
+      const t = byId.get(r.player_id);
+      return { ...r, saved_per100: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null };
+    });
+  });
+
+  const sorted = useMemo(() => {
+    const k = sort.columnAccessor as keyof Row, dir = sort.direction === "asc" ? 1 : -1;
+    return [...(rows.data ?? [])].sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+    });
+  }, [rows.data, sort]);
+
+  if (meta.error) return <LoadError message={meta.error} />;
+  if (!meta.data) return <Loading />;
+
+  return (
+    <Stack gap="md">
+      <div>
+        <Title order={1}>Goalies</Title>
+        <Text c="dimmed" size="sm" className="prose">
+          Regular season, {seasonLabel(season)}. GSAx is goals saved above expected: the xG of the unblocked shots a goalie
+          faced minus the goals he allowed (empty-net shots left out).
+          {isCurrent && " Talent is the same idea shrunk toward average, so a hot month counts for less: goals saved per 100 expected goals faced."}
+        </Text>
+      </div>
+      <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
+        onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
+      {rows.error ? <LoadError message={rows.error} /> : (
+        <DataTable<Row>
+          withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
+          minHeight={200} idAccessor="player_id" fetching={!rows.data} records={sorted}
+          sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
+          columns={[
+            { accessor: "name", title: "Goalie", sortable: true, width: 170,
+              render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
+            { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
+            { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+            { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
+            { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
+            { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
+            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={Z90 * Math.sqrt(r.xga_faced)} /> },
+            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? Z90 * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
+            { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
+            { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
+            ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
+              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? Z90 * r.saved_sd : Infinity} /> }] : []),
+          ]}
+        />
+      )}
+      <ColourKey raw />
+      <ColumnGuide terms={[
+        { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
+        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
+        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (90% of the time)." },
+        { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
+        { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
+        ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when the 90% range still includes average." }] : []),
+      ]} />
+    </Stack>
+  );
+}

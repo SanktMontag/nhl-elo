@@ -1,0 +1,131 @@
+import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { IconArrowLeft } from "@tabler/icons-react";
+import { Link, useParams } from "react-router";
+import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { LoadError, Loading } from "../components/States";
+import { RatingTile } from "../components/Rating";
+
+function age(birth: string | null, on: string): string {
+  if (!birth) return "–";
+  const b = new Date(birth), d = new Date(on);
+  let a = d.getFullYear() - b.getFullYear();
+  if (d < new Date(d.getFullYear(), b.getMonth(), b.getDate())) a -= 1;
+  return String(a);
+}
+
+/** "31 PP min", or a warning when there are too few minutes for the rating to mean much (it's then mostly last season's). */
+function minutes(m: number | null, kind: string): string | undefined {
+  if (m == null) return `no ${kind} time`;
+  return m < 10 ? `under 10 ${kind} min` : `${Math.round(m)} ${kind} min`;
+}
+
+export default function Player() {
+  const id = Number(useParams().id);
+  const meta = useMeta();
+  const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
+  const data = useLoad(`player-${id}-${seasons.join()}`, async () => {
+    if (!seasons.length) return null;
+    const [info, ratings, ...tables] = await Promise.all([
+      loadCsv<PlayerInfo>("player_info.csv"), loadCsv<RatingRow>("ratings.csv"),
+      ...seasons.flatMap((s) => [loadCsv<SkaterRow>(`skaters_${s}.csv`), loadCsv<GoalieRow>(`goalies_${s}.csv`)]),
+    ]);
+    const rows = seasons.map((s, i) => {
+      const sk = (tables[2 * i] as SkaterRow[]).find((r) => r.player_id === id);
+      const gk = (tables[2 * i + 1] as GoalieRow[]).find((r) => r.player_id === id);
+      return { season: s, sk, gk };
+    }).filter((x) => x.sk || x.gk);
+    return {
+      info: (info as PlayerInfo[]).find((p) => p.player_id === id) ?? null,
+      rating: (ratings as RatingRow[]).find((r) => r.player_id === id) ?? null,
+      rows,
+    };
+  });
+
+  if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
+  if (!meta.data || !data.data) return <Loading />;
+  const { info, rating, rows } = data.data;
+  const latest = rows[rows.length - 1];
+  const name = info?.name ?? latest?.sk?.name ?? latest?.gk?.name;
+  if (!name) return <Stack><Title order={1}>Player not found</Title><Text>There's no player {id} in the data. <Anchor component={Link} to="/skaters">Browse skaters</Anchor>.</Text></Stack>;
+  const goalie = (info?.position ?? latest?.sk?.pos ?? latest?.gk?.pos) === "G";
+  const team = latest?.sk?.team ?? latest?.gk?.team;
+
+  return (
+    <Stack gap="lg">
+      <Anchor component={Link} to={goalie ? "/goalies" : "/skaters"} size="sm">
+        <Group gap={4}><IconArrowLeft size={14} />{goalie ? "Goalies" : "Skaters"}</Group>
+      </Anchor>
+      <div>
+        <Title order={1}>{name}</Title>
+        <Text c="dimmed" size="sm">
+          {team && <><Anchor component={Link} to={`/teams/${team}`} size="sm">{team}</Anchor>{", "}</>}
+          {[info?.position, info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
+            .filter(Boolean).join(", ")}
+        </Text>
+      </div>
+
+      {rating && !goalie && (
+        <>
+          <Title order={2}>Ratings, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
+            <RatingTile label="5v5 overall" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
+              help="Net expected goals per 60 minutes of 5-on-5 compared with an average skater: offence plus defence, after adjusting for teammates, opponents, home ice, score and zone starts. +0.30 means his team gains about 0.3 expected goals per hour of 5v5 with him instead of an average player."
+              note={rating.ev_toi ? `${Math.round(rating.ev_toi)} 5v5 min` : undefined} />
+            <RatingTile label="5v5 offence" value={rating.ev_off} sd={rating.ev_off_se} span={0.4}
+              help="Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." />
+            <RatingTile label="5v5 defence" value={rating.ev_def} sd={rating.ev_def_se} span={0.4}
+              help="Expected goals his team prevents per 60 minutes of 5v5 with him on the ice, compared with an average skater. Positive = fewer chances against." />
+            <RatingTile label="Power play" value={rating.pp} sd={rating.pp_se} span={1} tooFew={rating.pp_toi != null && rating.pp_toi < 10}
+              help="Expected goals his team creates per 60 minutes of 5-on-4 power play with him on the ice, above an average power-play skater."
+              note={minutes(rating.pp_toi, "PP")} />
+            <RatingTile label="Penalty kill" value={rating.pk} sd={rating.pk_se} span={1} tooFew={rating.pk_toi != null && rating.pk_toi < 10}
+              help="Expected goals his team prevents per 60 minutes of 4-on-5 penalty kill with him on the ice, compared with an average penalty killer. Positive = fewer chances against."
+              note={minutes(rating.pk_toi, "PK")} />
+            <RatingTile label="Finishing" value={rating.fin} sd={rating.fin_sd} avg={1} span={0.3} format={(v) => `${v.toFixed(2)}×`}
+              help="Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = he scores 20% more than an average shooter would from the same chances."
+              note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
+          </SimpleGrid>
+          <Text size="xs" c="dimmed" className="prose">
+            Each tile shows the rating, what it says about him, and its 90% range (the bar and the two numbers): we're
+            about 90% sure his true value is inside. When the range crosses average (the thin vertical line), the data
+            can't yet separate him from an average player. Tap ⓘ for what each rating measures.
+          </Text>
+        </>
+      )}
+      {rating && goalie && (
+        <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
+          <RatingTile label="Goaltending" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
+            span={8} digits={1}
+            help="Goals saved per 100 expected goals faced compared with an average goalie, using every season since 2021-22 and pulled toward average until there's enough evidence. +5 = about 5 fewer goals than an average goalie on 100 expected goals of shots."
+            note={rating.gk_xga ? `${Math.round(rating.gk_xga)} xG faced since 2021-22` : undefined} />
+        </SimpleGrid>
+      )}
+
+      <Title order={2}>By season</Title>
+      <Table.ScrollContainer minWidth={560}>
+        <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+          <Table.Thead>
+            {goalie ? (
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th><Table.Th ta="right">Sv%</Table.Th></Table.Tr>
+            ) : (
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">TOI/GP</Table.Th><Table.Th ta="right">G</Table.Th><Table.Th ta="right">ixG</Table.Th><Table.Th ta="right">5v5 xGF%</Table.Th><Table.Th ta="right">Rel xGF%</Table.Th></Table.Tr>
+            )}
+          </Table.Thead>
+          <Table.Tbody>
+            {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
+              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{gk.teams}</Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={Z90 * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td></Table.Tr>
+            ) : sk ? (
+              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{sk.teams}</Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
+            ) : null)}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Text size="xs" c="dimmed" className="prose">
+        Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is
+        that minus the team's share with him off, in percentage points. Percentiles and a rating-over-time chart are
+        coming to this page next.
+      </Text>
+    </Stack>
+  );
+}

@@ -1,0 +1,58 @@
+:root {
+  --ink: #13202f;
+  --good: #1d5fd1;
+  --bad: #c8252c;
+}
+[data-mantine-color-scheme="dark"] {
+  --good: #7aa6f3;
+  --bad: #f07a7f;
+}
+[data-mantine-color-scheme="light"] body { background: #f5f8fb; }
+
+body { font-variant-numeric: tabular-nums; }
+
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.even { color: var(--mantine-color-dimmed); }
+
+/* Top bar stays ink in both colour schemes, like a scoreboard. */
+.topbar { background: var(--ink); color: #f2f5f9; border-bottom: 0; }
+.wordmark {
+  font-family: "Barlow Semi Condensed", Barlow, sans-serif;
+  font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: 0.01em;
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lines { display: inline-flex; gap: 3px; height: 18px; }
+.lines span { width: 3px; border-radius: 1px; }
+
+.prose { max-width: 72ch; }
+.panel { border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body); border-radius: var(--mantine-radius-sm); }
+
+.mantine-datatable th { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; white-space: nowrap; }
+
+:focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.guide { margin: 0; display: grid; gap: 0.5rem; }
+.guide div { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr; gap: 0.75rem; }
+.guide dt { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; }
+.guide dd { margin: 0; color: var(--mantine-color-text); max-width: 72ch; }
+@media (max-width: 36em) { .guide div { grid-template-columns: 1fr; gap: 0; } }
+
+.tile { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.help { color: var(--mantine-color-dimmed); display: inline-flex; padding: 2px; border-radius: 4px; }
+.help:hover { color: var(--mantine-color-text); }
+
+.team-tile { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.team-tile:hover { border-color: var(--good); }
+
+/* Long-form pages: text at a readable measure, tables free to use the width. */
+.model-page > p, .model-page > ul { max-width: 72ch; }
