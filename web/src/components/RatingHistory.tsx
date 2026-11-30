@@ -22,7 +22,7 @@ const GOALIE: Series[] = [
     se: (h) => (h.gk_q_sd == null ? null : h.gk_q_sd * 100), avg: 0, fmt: sgn(1) },
 ];
 
-interface Pt { t: number; date: string; season: number; v: number; lo: number | null; hi: number | null }
+interface Pt { t: number; date: string; season: number; v: number; lo: number | null; hi: number | null; i: number }
 
 /** Rating over time: one line per snapshot date with its range as a band. Loads the 3.4 MB history file lazily. */
 export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: boolean }) {
@@ -43,7 +43,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
       const se = s.se(h);
       const ok = se != null && !Number.isNaN(se);
       return [{ t: Date.parse(`${h.date}T12:00:00Z`), date: h.date, season: h.season, v,
-        lo: ok ? v - zz * se! : null, hi: ok ? v + zz * se! : null }];
+        lo: ok ? v - zz * se! : null, hi: ok ? v + zz * se! : null, i: 0 }];
     }).sort((a, b) => a.t - b.t);
     // level is read through z(); re-run when it changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,40 +51,45 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
 
   if (hist.error) return <LoadError message={hist.error} />;
 
+  // break the line where there's a long gap (off-season, or a season he didn't play); points are spaced by snapshot,
+  // not by calendar date, so the summer doesn't take a third of the width
+  const runs: Pt[][] = [];
+  let slot = 0;
+  for (const p of pts) {
+    const last = runs[runs.length - 1];
+    if (!last || p.t - last[last.length - 1].t > 60 * 86400e3 || p.season !== last[last.length - 1].season) {
+      if (last) slot += 2;
+      runs.push([p]);
+    } else last.push(p);
+    p.i = slot++;
+  }
   const W = Math.max(width, 280), H = 220, padL = 44, padR = 12, padT = 12, padB = 28;
-  const t0 = pts[0]?.t ?? 0, t1 = pts[pts.length - 1]?.t ?? 1;
+  const t0 = 0, t1 = Math.max(slot - 1, 1);
   const ys = pts.flatMap((p) => [p.v, p.lo ?? p.v, p.hi ?? p.v]).concat(s.avg);
   const yMin = Math.min(...ys), yMax = Math.max(...ys);
   const pad = (yMax - yMin) * 0.08 || 0.1;
   const y0 = yMin - pad, y1 = yMax + pad;
-  const X = (t: number) => padL + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - padL - padR);
+  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : (i - t0) / (t1 - t0)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - (v - y0) / (y1 - y0)) * (H - padT - padB);
 
-  // break the line where there's a long gap (off-season, or a season he didn't play)
-  const runs: Pt[][] = [];
-  for (const p of pts) {
-    const last = runs[runs.length - 1];
-    if (!last || p.t - last[last.length - 1].t > 60 * 86400e3 || p.season !== last[last.length - 1].season) runs.push([p]);
-    else last.push(p);
-  }
-  const line = (r: Pt[]) => r.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  const line = (r: Pt[]) => r.map((p, i) => `${i ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
   const band = (r: Pt[]) => {
     const b = r.filter((p) => p.lo != null && p.hi != null);
     if (b.length < 2) return "";
-    return b.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.hi!).toFixed(1)}`).join("")
-      + [...b].reverse().map((p) => `L${X(p.t).toFixed(1)},${Y(p.lo!).toFixed(1)}`).join("") + "Z";
+    return b.map((p, i) => `${i ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.hi!).toFixed(1)}`).join("")
+      + [...b].reverse().map((p) => `L${X(p.i).toFixed(1)},${Y(p.lo!).toFixed(1)}`).join("") + "Z";
   };
   const ticks = niceTicks(y0, y1, 4);
   const seasons = [...new Set(pts.map((p) => p.season))].map((se) => {
     const first = pts.find((p) => p.season === se)!;
-    return { se, x: X(first.t) };
+    return { se, x: X(first.i) };
   });
   const h = hover != null ? pts[hover] : null;
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - box.left) / box.width) * W;
     let best = 0, bd = Infinity;
-    pts.forEach((p, i) => { const d = Math.abs(X(p.t) - x); if (d < bd) { bd = d; best = i; } });
+    pts.forEach((p, i) => { const d = Math.abs(X(p.i) - x); if (d < bd) { bd = d; best = i; } });
     setHover(pts.length ? best : null);
   };
   const lastPt = pts[pts.length - 1];
@@ -117,16 +122,16 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
               ))}
               {runs.map((r, i) => <path key={`b${i}`} d={band(r)} fill="var(--mantine-color-text)" opacity={0.1} />)}
               {runs.map((r, i) => <path key={`l${i}`} d={line(r)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
-              <circle cx={X(lastPt.t)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+              <circle cx={X(lastPt.i)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
               {h && (
                 <g pointerEvents="none">
-                  <line x1={X(h.t)} x2={X(h.t)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
-                  <circle cx={X(h.t)} cy={Y(h.v)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+                  <line x1={X(h.i)} x2={X(h.i)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
+                  <circle cx={X(h.i)} cy={Y(h.v)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
                 </g>
               )}
             </svg>
             {h && (
-              <div className="chart-tip" style={{ left: `clamp(8px, ${(X(h.t) / W) * 100}% - 70px, calc(100% - 158px))` }}>
+              <div className="chart-tip" style={{ left: `clamp(8px, ${(X(h.i) / W) * 100}% - 70px, calc(100% - 158px))` }}>
                 <Text fz={11} c="dimmed">{niceDate(h.date)}</Text>
                 <Text fz={13} fw={600} className="num">{s.fmt(h.v)}</Text>
                 {h.lo != null && <Text fz={11} c="dimmed" className="num">{level}% range {s.fmt(h.lo)} to {s.fmt(h.hi!)}</Text>}
