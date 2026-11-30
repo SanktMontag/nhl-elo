@@ -1,0 +1,137 @@
+import { SegmentedControl, Table, Text } from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
+import { useState } from "react";
+import type { GameRow } from "../data";
+import { mmss, niceDate } from "../format";
+
+const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
+const WINDOW = 10;
+
+/** Rolling 10-game form: on-ice 5v5 xG share, or his own xG per 60. One ink line, its season average dashed-free as a hairline. */
+export function FormChart({ games }: { games: GameRow[] }) {
+  const [metric, setMetric] = useState<"share" | "ixg">("share");
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  const g = [...games].filter((x) => x.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  if (g.length < WINDOW) return <Text size="sm" c="dimmed">Form needs at least {WINDOW} games; he has {g.length} this season.</Text>;
+  const val = (rows: GameRow[]) => {
+    if (metric === "share") {
+      const sh = rows.filter((r) => r.has_shifts);
+      const f = sh.reduce((s, r) => s + n(r.oi_xgf_5v5), 0), a = sh.reduce((s, r) => s + n(r.oi_xga_5v5), 0);
+      return f + a > 0 ? f / (f + a) : null;
+    }
+    const t = rows.reduce((s, r) => s + n(r.toi), 0);
+    return t > 0 ? (60 * rows.reduce((s, r) => s + n(r.ixg), 0)) / t : null;
+  };
+  const pts = g.slice(WINDOW - 1).map((x, i) => ({ g: x, v: val(g.slice(i, i + WINDOW)) }));
+  const season = val(g);
+  const ref0 = metric === "share" ? 0.5 : null;
+  const vs = pts.map((p) => p.v).filter((v): v is number => v != null).concat(season ?? [], ref0 ?? []);
+  const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.12 || 0.05;
+  const y0 = lo - pad, y1 = hi + pad;
+  const W = Math.max(width, 280), H = 180, padL = 40, padR = 64, padT = 10, padB = 22;
+  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const Y = (v: number) => padT + (1 - (v - y0) / (y1 - y0)) * (H - padT - padB);
+  const fmt = (v: number) => (metric === "share" ? `${(v * 100).toFixed(0)}%` : v.toFixed(2));
+  const d = pts.map((p, i) => (p.v == null ? "" : `${i && pts[i - 1].v != null ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`)).join("");
+  const h = hover != null ? pts[hover] : null;
+
+  return (
+    <div>
+      <SegmentedControl size="xs" mb={6} value={metric} onChange={(v) => setMetric(v as "share" | "ixg")}
+        data={[{ value: "share", label: "On-ice 5v5 xG share" }, { value: "ixg", label: "His xG per 60" }]} />
+      <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
+        <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+          aria-label={`Rolling ${WINDOW}-game ${metric === "share" ? "on-ice 5v5 xG share" : "individual xG per 60"}`}
+          onPointerMove={(e) => {
+            const b = e.currentTarget.getBoundingClientRect();
+            const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
+            setHover(Math.max(0, Math.min(pts.length - 1, i)));
+          }} onPointerLeave={() => setHover(null)}>
+          {[y0 + (y1 - y0) * 0.1, (y0 + y1) / 2, y1 - (y1 - y0) * 0.1].map((v) => (
+            <g key={v}>
+              <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
+              <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{fmt(v)}</text>
+            </g>
+          ))}
+          {ref0 != null && <><line x1={padL} x2={W - padR} y1={Y(ref0)} y2={Y(ref0)} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
+            <text x={W - padR + 4} y={Y(ref0) + 4} fontSize={11} fill="var(--mantine-color-dimmed)">even</text></>}
+          {season != null && <><line x1={padL} x2={W - padR} y1={Y(season)} y2={Y(season)} stroke="var(--mantine-color-text)" strokeWidth={1} opacity={0.35} />
+            <text x={W - padR + 4} y={Y(season) + (ref0 != null && Math.abs(Y(season) - Y(ref0)) < 12 ? 14 : 4)} fontSize={11} fill="var(--mantine-color-dimmed)">season</text></>}
+          <path d={d} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
+          {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+          <text x={padL} y={H - 6} fontSize={11} fill="var(--mantine-color-dimmed)">{niceDate(pts[0].g.date, false)}</text>
+          <text x={W - padR} y={H - 6} fontSize={11} textAnchor="end" fill="var(--mantine-color-dimmed)">{niceDate(pts[pts.length - 1].g.date, false)}</text>
+        </svg>
+        {h && (
+          <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover!) / W) * 100}% - 70px, calc(100% - 158px))` }}>
+            <Text fz={11} c="dimmed">{WINDOW} games to {niceDate(h.g.date, false)}</Text>
+            <Text fz={12} fw={600} className="num">{h.v == null ? "–" : fmt(h.v)}</Text>
+          </div>
+        )}
+      </div>
+      <Text size="xs" c="dimmed" mt={4} className="prose">
+        Each point covers his previous {WINDOW} games. Ten games is a small sample: swings of several points of xG share are
+        normal from luck and linemates alone, so read the shape, not single points. The faint line is his season average.
+      </Text>
+    </div>
+  );
+}
+
+/** Ice time per game by situation, with his rank among his team's skaters at his position on the power play. */
+export function UsagePanel({ games, teamRows, id, pos }: { games: GameRow[]; teamRows: GameRow[]; id: number; pos: string }) {
+  const mine = games.filter((x) => x.toi > 0);
+  if (!mine.length || !mine.some((x) => x.toi_pp != null)) return null;   // PP/PK minutes not published yet
+  const teams = [...new Set(mine.map((x) => x.team))];
+  const isD = pos === "D";
+  const row = (t: string) => {
+    const g = mine.filter((x) => x.team === t && x.has_shifts);
+    const gp = Math.max(g.length, 1);
+    const per = (k: "toi" | "toi_5v5" | "toi_pp" | "toi_pk") => g.reduce((s, x) => s + n(x[k]), 0) / gp;
+    // rank on the team (same position group, 5+ games) by PP and PK minutes per game
+    const mates = new Map<number, { gp: number; pp: number; pk: number }>();
+    for (const r of teamRows) {
+      if (r.team !== t || r.pos === "G" || (r.pos === "D") !== isD || !r.has_shifts || r.toi <= 0) continue;
+      const m = mates.get(r.player_id) ?? { gp: 0, pp: 0, pk: 0 };
+      m.gp++; m.pp += n(r.toi_pp); m.pk += n(r.toi_pk);
+      mates.set(r.player_id, m);
+    }
+    const pool = [...mates.entries()].filter(([, m]) => m.gp >= 5);
+    const rank = (k: "pp" | "pk") => {
+      const sorted = pool.map(([p, m]) => [p, m[k] / m.gp] as const).sort((a, b) => b[1] - a[1]);
+      const i = sorted.findIndex(([p]) => p === id);
+      return i < 0 ? "–" : `#${i + 1} of ${sorted.length}`;
+    };
+    return { t, gp: g.length, all: per("toi"), ev: per("toi_5v5"), pp: per("toi_pp"), pk: per("toi_pk"), rpp: rank("pp"), rpk: rank("pk") };
+  };
+  const rows = teams.map(row);
+  const word = isD ? "defencemen" : "forwards";
+  return (
+    <div>
+      <Table.ScrollContainer minWidth={560}>
+        <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+          <Table.Thead><Table.Tr>
+            {teams.length > 1 && <Table.Th>Team</Table.Th>}<Table.Th ta="right">Games</Table.Th><Table.Th ta="right">All</Table.Th>
+            <Table.Th ta="right">5v5</Table.Th><Table.Th ta="right">Power play</Table.Th><Table.Th ta="right">PP rank</Table.Th>
+            <Table.Th ta="right">Penalty kill</Table.Th><Table.Th ta="right">PK rank</Table.Th>
+          </Table.Tr></Table.Thead>
+          <Table.Tbody>
+            {rows.map((r) => (
+              <Table.Tr key={r.t}>
+                {teams.length > 1 && <Table.Td>{r.t}</Table.Td>}
+                <Table.Td ta="right" className="num">{r.gp}</Table.Td><Table.Td ta="right" className="num">{mmss(r.all)}</Table.Td>
+                <Table.Td ta="right" className="num">{mmss(r.ev)}</Table.Td><Table.Td ta="right" className="num">{mmss(r.pp)}</Table.Td>
+                <Table.Td ta="right" className="num">{r.rpp}</Table.Td><Table.Td ta="right" className="num">{mmss(r.pk)}</Table.Td>
+                <Table.Td ta="right" className="num">{r.rpk}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Text size="xs" c="dimmed" mt={4} className="prose">
+        Minutes per game in games with an NHL shift chart. Power play / penalty kill: his team had more / fewer skaters (a
+        pulled goalie doesn't count). Ranks are among the team's {word} with 5+ games, by minutes per game.
+      </Text>
+    </div>
+  );
+}

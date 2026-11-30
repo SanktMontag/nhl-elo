@@ -27,6 +27,12 @@ export function useGames(season: string, who: Who[]) {
   });
 }
 
+/** Every row of the given teams' game files this season (for team ranks). */
+export function useTeamGames(season: string, teams: string) {
+  const files = gameFiles(season, teams);
+  return useLoad(`team-games-${season}-${files.join()}`, async () => (await Promise.all(files.map((f) => loadCsv<GameRow>(f)))).flat());
+}
+
 const notYet = <Text size="sm" c="dimmed">Game-by-game numbers aren't published yet; they arrive with the next nightly update.</Text>;
 
 function SplitRow({ s, label }: { s: Split; label?: React.ReactNode }) {

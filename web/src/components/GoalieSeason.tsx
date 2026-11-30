@@ -7,6 +7,7 @@ import { fmt, mmss, niceDate, pct } from "../format";
 import { getLevel, strength, z } from "../lib/confidence";
 import { useGames } from "./GameStats";
 import { StatTile } from "./StatTile";
+import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
 
 const signed = (v: number, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
@@ -128,6 +129,10 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
               </Table>
             </div>
           )}
+          <div>
+            <Title order={2} mb={6}>Shots he faced</Title>
+            <GoalieShots id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
+          </div>
           <div>
             <Title order={2} mb={6}>Last 10 games</Title>
             <Table.ScrollContainer minWidth={480}>

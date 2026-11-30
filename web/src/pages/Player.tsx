@@ -10,6 +10,8 @@ import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
 import { ContextPanel } from "../components/ContextPanel";
 import { GoalieSeason } from "../components/GoalieSeason";
+import { FormChart, UsagePanel } from "../components/FormUsage";
+import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
@@ -170,6 +172,7 @@ export default function Player() {
           <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>What's behind his on-ice numbers</Title>
           <ContextPanel id={id} name={me.name} teams={me.teams} ownSe={rating?.ev_net_se} season={String(meta.data.current_season)} />
+          <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>
@@ -199,5 +202,26 @@ export default function Player() {
         that minus the team's share with him off, in percentage points.
       </Text>
     </Stack>
+  );
+}
+
+
+/** Usage (ice time by situation, team ranks) and rolling form, from the per-game files. */
+function SkaterFormUsage({ id, name, teams, pos, season }: { id: number; name: string; teams: string; pos: string; season: string }) {
+  const games = useGames(season, [{ id, name, teams }]);
+  const team = useTeamGames(season, teams);
+  const mine = games.data?.get(id) ?? [];
+  if (!mine.length) return null;
+  return (
+    <>
+      {team.data && mine.some((g) => g.toi_pp != null) && (
+        <>
+          <Title order={2}>Usage</Title>
+          <UsagePanel games={mine} teamRows={team.data} id={id} pos={pos} />
+        </>
+      )}
+      <Title order={2}>Form</Title>
+      <FormChart games={mine} />
+    </>
   );
 }
