@@ -5,6 +5,9 @@ import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo
 import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
+import { ColumnGuide } from "../components/Guide";
+import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
+import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -35,7 +38,10 @@ export default function Player() {
       const gk = (tables[2 * i + 1] as GoalieRow[]).find((r) => r.player_id === id);
       return { season: s, sk, gk };
     }).filter((x) => x.sk || x.gk);
+    const cur = seasons.indexOf(String(meta.data!.current_season));
+    const league = cur >= 0 ? mergeRatings(tables[2 * cur] as SkaterRow[], ratings as RatingRow[]) : [];
     return {
+      league,
       info: (info as PlayerInfo[]).find((p) => p.player_id === id) ?? null,
       rating: (ratings as RatingRow[]).find((r) => r.player_id === id) ?? null,
       rows,
@@ -44,12 +50,21 @@ export default function Player() {
 
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { info, rating, rows } = data.data;
+  const { info, rating, rows, league } = data.data;
   const latest = rows[rows.length - 1];
   const name = info?.name ?? latest?.sk?.name ?? latest?.gk?.name;
   if (!name) return <Stack><Title order={1}>Player not found</Title><Text>There's no player {id} in the data. <Anchor component={Link} to="/skaters">Browse skaters</Anchor>.</Text></Stack>;
   const goalie = (info?.position ?? latest?.sk?.pos ?? latest?.gk?.pos) === "G";
   const team = latest?.sk?.team ?? latest?.gk?.team;
+
+  // Percentiles: this season, against his position group over the leaderboard's default ice-time minimum.
+  const me = goalie ? undefined : league.find((r) => r.player_id === id);
+  const minToi = defaultMinToi(meta.data.seasons[String(meta.data.current_season)]?.games ?? 0);
+  const group = me ? posGroup(me.pos) : null;
+  const groupWord = group === "D" ? "defencemen" : "forwards";
+  const poolN = me ? league.filter((r) => posGroup(r.pos) === group && qualifies(r, minToi)).length : 0;
+  const ranks = me ? percentiles(league, minToi, undefined, new Set([id])) : new Map();
+  const under = me ? !qualifies(me, minToi) : false;
 
   return (
     <Stack gap="lg">
@@ -102,6 +117,27 @@ export default function Player() {
         </SimpleGrid>
       )}
 
+      {me && (
+        <Stack gap="sm">
+          <div>
+            <Title order={2}>Percentiles, {seasonLabel(meta.data.current_season)}</Title>
+            <Text size="sm" c="dimmed" className="prose">
+              Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season: 90th = ahead of 90% of
+              them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
+              better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
+              and raw stats with no margin (shot counts, on-ice rates) are always grey. For xGA/60, fewer chances against
+              ranks higher.
+              {under && ` He has ${Math.round(me.toi)} minutes, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
+            </Text>
+          </div>
+          <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
+          <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
+            const m = metric(k)!;
+            return { term: m.label, def: m.def };
+          })} />
+        </Stack>
+      )}
+
       <Title order={2}>By season</Title>
       <Table.ScrollContainer minWidth={560}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
@@ -123,8 +159,8 @@ export default function Player() {
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" className="prose">
         Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is
-        that minus the team's share with him off, in percentage points. Percentiles and a rating-over-time chart are
-        coming to this page next.
+        that minus the team's share with him off, in percentage points. A rating-over-time chart is coming to this
+        page next.
       </Text>
     </Stack>
   );
