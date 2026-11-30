@@ -104,8 +104,8 @@ def box_players(box: dict) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- one game
 
-def _five_on_five_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int) -> np.ndarray:
-    """Boolean per game second t (index t, counting seconds (t−1, t]): both teams 5 skaters + a goalie."""
+def _on_ice_counts(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int):
+    """Per team, skaters and goalies on the ice in each game second t (index t, counting seconds (t−1, t])."""
     n = end_t + 1
     sk = {t: np.zeros(n, int) for t in teams}
     gk = {t: np.zeros(n, int) for t in teams}
@@ -114,8 +114,24 @@ def _five_on_five_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[
             continue
         arr = gk[r.team] if r.player_id in goalies else sk[r.team]
         arr[r.start + 1: r.end + 1] += 1
+    return sk, gk
+
+
+def _five_on_five_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int) -> np.ndarray:
+    """Boolean per game second t (index t, counting seconds (t−1, t]): both teams 5 skaters + a goalie."""
+    sk, gk = _on_ice_counts(shifts, goalies, teams, end_t)
     a, b = teams
     return (sk[a] == 5) & (sk[b] == 5) & (gk[a] >= 1) & (gk[b] >= 1)
+
+
+def _special_teams_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int) -> dict:
+    """Per team, boolean per second: on the power play (more skaters than the opponent, both goalies in) and on the
+    penalty kill (fewer). Pulled-goalie extra attackers don't count as a power play."""
+    sk, gk = _on_ice_counts(shifts, goalies, teams, end_t)
+    a, b = teams
+    both = (gk[a] >= 1) & (gk[b] >= 1) & (sk[a] >= 3) & (sk[b] >= 3)
+    return {a: {"pp": both & (sk[a] > sk[b]), "pk": both & (sk[a] < sk[b])},
+            b: {"pp": both & (sk[b] > sk[a]), "pk": both & (sk[b] < sk[a])}}
 
 
 def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -152,14 +168,19 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
     out = out.merge(gk, left_on="player_id", right_index=True, how="left")
 
     # on-ice
-    on_cols = ["oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "toi_5v5"]
+    on_cols = ["oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "toi_5v5",
+               "toi_pp", "toi_pk"]
     if has_shifts:
         end_t = int(max(shifts["end"].max(), s["t"].max() if len(s) else 0))
         five = _five_on_five_seconds(shifts, goalies, (home, away), end_t)
+        special = _special_teams_seconds(shifts, goalies, (home, away), end_t)
         acc = {pid: dict.fromkeys(on_cols, 0.0) for pid in out["player_id"]}
         for r in shifts.itertuples(index=False):
             if r.player_id in acc and r.end > r.start:
                 acc[r.player_id]["toi_5v5"] += five[r.start + 1: r.end + 1].sum() / 60
+                if r.team in special:
+                    acc[r.player_id]["toi_pp"] += special[r.team]["pp"][r.start + 1: r.end + 1].sum() / 60
+                    acc[r.player_id]["toi_pk"] += special[r.team]["pk"][r.start + 1: r.end + 1].sum() / 60
         sh = shifts[~shifts["player_id"].isin(goalies)]
         st, en, sp, stm = sh["start"].to_numpy(), sh["end"].to_numpy(), sh["player_id"].to_numpy(), sh["team"].to_numpy()
         for shot in s.itertuples(index=False):
@@ -187,7 +208,8 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
         out.loc[is_g, c] = out.loc[is_g, c].fillna(0)
         out.loc[~is_g, c] = np.nan
     out["gsax"] = out["xga_faced"] - out["ga"]
-    out.loc[is_g, on_cols[:-1]] = np.nan
+    out.loc[is_g, [c for c in on_cols if not c.startswith("toi_")]] = np.nan
+    out.loc[is_g, ["toi_pp", "toi_pk"]] = np.nan
 
     # team 5v5 totals for the relative numbers (computed at season level)
     t5 = s.loc[s["ev5"]].groupby("team")["xg_flurry"].sum()
