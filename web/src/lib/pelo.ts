@@ -71,3 +71,11 @@ export const PELO_HELP =
   "up his 5v5, power-play and penalty-kill ratings times his ice time, plus his finishing (goalies: goals saved above " +
   "average), and converts goals to ELO points with the team model's own lineup weight: 1 goal per game ≈ 139 points. " +
   "Blue or red only when its range at the chosen confidence level excludes 0.";
+
+/** What a goalie's talent number is, and why it can disagree with this season's GSAx. */
+export const TALENT_HELP =
+  "Talent is our estimate of his true goaltending skill: goals saved per 100 expected goals faced, compared with an " +
+  "average goalie. It pools every season since 2021-22 and is pulled toward average until there's enough evidence, " +
+  "because a single season of saves is mostly luck. GSAx is different: it's what actually happened, this season only, " +
+  "luck included. So a goalie can have a positive GSAx this season and a negative talent (or the reverse) when his " +
+  "earlier seasons point the other way. +5 = about 5 fewer goals than an average goalie on 100 expected goals of shots.";

@@ -1,4 +1,5 @@
 import { SimpleGrid, Text } from "@mantine/core";
+import type { ReactNode } from "react";
 import { RatingTile } from "./Rating";
 import { PELO_HELP, type Pelo } from "../lib/pelo";
 
@@ -8,13 +9,14 @@ const sgn = (v: number, d = 0) => {
 };
 
 /** pELO tile plus where it comes from: each part in goals this season, as signed bars from a centre line. */
-export function PeloPanel({ p, goalie = false }: { p: Pelo; goalie?: boolean }) {
+export function PeloPanel({ p, goalie = false, lead }: { p: Pelo; goalie?: boolean; lead?: ReactNode }) {
   const parts = goalie
     ? [["Goaltending", p.parts.gk]]
     : [["5v5", p.parts.ev], ["Power play", p.parts.pp], ["Penalty kill", p.parts.pk], ["Finishing", p.parts.fin]];
   const span = Math.max(1, ...parts.map(([, v]) => Math.abs(v as number)));
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" maw={760}>
+    <SimpleGrid cols={{ base: 1, sm: lead ? 3 : 2 }} spacing="xs" maw={lead ? 1140 : 760}>
+      {lead}
       <RatingTile label="pELO" value={p.pelo} sd={p.se} span={15} format={(v) => sgn(v)} help={PELO_HELP}
         note={`≈ ${sgn(p.goals, 1)} goals above average this season${p.goalsSe != null ? ` (±${p.goalsSe.toFixed(1)} SE)` : ""}`} />
       <div className="panel tile">
@@ -33,8 +35,9 @@ export function PeloPanel({ p, goalie = false }: { p: Pelo; goalie?: boolean }) 
           );
         })}
         <Text fz={11} c="dimmed" lh={1.25}>
-          {goalie ? "Talent × expected goals faced." : "Rating × ice time for 5v5, PP and PK; (finishing − 1) × his ixG."} The parts
-          aren't coloured: the tile's range covers them all.
+          {goalie
+            ? "His talent (every season since 2021-22) × the expected goals he has faced this season. It follows his talent, not this season's GSAx."
+            : "Rating × ice time for 5v5, PP and PK; (finishing − 1) × his ixG. The parts aren't coloured: the tile's range covers them all."}
         </Text>
       </div>
     </SimpleGrid>

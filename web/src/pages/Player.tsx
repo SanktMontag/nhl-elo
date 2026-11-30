@@ -16,7 +16,7 @@ import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { PeloPanel } from "../components/PeloPanel";
-import { goaliePelo, skaterPelo } from "../lib/pelo";
+import { goaliePelo, skaterPelo, TALENT_HELP } from "../lib/pelo";
 import { Th } from "../components/HeadTip";
 
 function age(birth: string | null, on: string): string {
@@ -123,18 +123,25 @@ export default function Player() {
           <ColourKey />
         </>
       )}
-      {rating && goalie && (() => {
-        const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
-        const p = cur ? goaliePelo(cur, rating) : null;
-        return p ? <PeloPanel p={p} goalie /> : null;
-      })()}
       {rating && goalie && (
-        <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
-          <RatingTile label="Goaltending" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
-            span={8} digits={1}
-            help="Goals saved per 100 expected goals faced compared with an average goalie, using every season since 2021-22 and pulled toward average until there's enough evidence. +5 = about 5 fewer goals than an average goalie on 100 expected goals of shots."
-            note={rating.gk_xga ? `${Math.round(rating.gk_xga)} xG faced since 2021-22` : undefined} />
-        </SimpleGrid>
+        <Stack gap="xs">
+          <Title order={2}>Talent and pELO</Title>
+          <Text size="sm" c="dimmed" className="prose">
+            Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
+            evidence is strong. This season's goals saved above expected (further down) is what actually happened, luck
+            included, so the two can point different ways. The by-season table at the bottom shows where his talent comes from.
+          </Text>
+          {(() => {
+            const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
+            const p = cur ? goaliePelo(cur, rating) : null;
+            const talent = (
+              <RatingTile label="Talent (since 2021-22)" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
+              span={8} digits={1} help={TALENT_HELP}
+              note={rating.gk_xga ? `Goals saved per 100 xG · ${Math.round(rating.gk_ga ?? 0)} goals on ${Math.round(rating.gk_xga)} xG since 2021-22` : undefined} />
+            );
+            return p ? <PeloPanel p={p} goalie lead={talent} /> : talent;
+          })()}
+        </Stack>
       )}
       {goalie && (() => {
         const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
@@ -203,12 +210,27 @@ export default function Player() {
             ) : sk ? (
               <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{sk.teams}</Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
             ) : null)}
+            {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
+              // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
+              // earlier seasons are shown combined: talent's totals minus the seasons listed.
+              const listed = rows.filter((x) => x.gk && Number(x.season) >= 20212022);
+              const xga = rating.gk_xga! - listed.reduce((t, x) => t + (x.gk!.xga_faced ?? 0), 0);
+              const ga = rating.gk_ga! - listed.reduce((t, x) => t + (x.gk!.ga ?? 0), 0);
+              const first = Math.min(...rows.map((x) => Number(x.season)));
+              if (!(xga > 1) || first <= 20212022) return null;
+              const label = `${seasonLabel(20212022)} to ${seasonLabel(first - 10001)}`;
+              return (
+                <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td>
+                  <Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td><Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td /></Table.Tr>
+              );
+            })()}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" className="prose">
-        Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is
-        that minus the team's share with him off, in percentage points.
+        {goalie
+          ? "Season lines are raw results, luck included. His talent rating pools every season since 2021-22 (the earlier ones combined in one row, as the site keeps season tables only from 2024-25), then pulls the total toward average."
+          : "Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is that minus the team's share with him off, in percentage points."}
       </Text>
     </Stack>
   );
