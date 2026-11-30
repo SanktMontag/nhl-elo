@@ -112,7 +112,7 @@ SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "
                "oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
                "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5",
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
-GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5",
+GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5", "toi_pp", "toi_pk",
              "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
              "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
@@ -170,7 +170,8 @@ def game_log(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> pd.DataFrame
     if meta is not None and len(meta):
         full = meta.drop_duplicates("player_id").set_index("player_id")["name"]
         g["name"] = g["player_id"].map(full).where(lambda x: x.notna() & (x != ""), g["name"])
-    on = ["toi_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5"]
+    on = ["toi_5v5", "toi_pp", "toi_pk", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5"]
+    g = g.reindex(columns=list(dict.fromkeys([*g.columns, *on])))   # seasons cached before toi_pp/toi_pk existed
     g.loc[~g["has_shifts"].astype(bool), on] = np.nan
     g["has_shifts"] = g["has_shifts"].astype(bool).astype(int)
     return g.reindex(columns=GAME_COLS).sort_values(["date", "game_id", "team", "player_id"]).reset_index(drop=True)

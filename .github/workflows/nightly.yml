@@ -31,11 +31,11 @@ jobs:
     steps:
       # Check out main as it is now, not the commit the run was triggered on: a run that waited behind another
       # (the backup run, a manual run) would otherwise build on an old commit and its push would be rejected.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
           cache: pip
@@ -45,7 +45,7 @@ jobs:
       # The current season is still re-downloaded each night (its cache entry expires after an hour).
       # Restore and save are separate steps so the cache is saved even when a later step fails (see the end).
       - name: Restore NHL API cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: data/cache
           key: nhl-api-${{ github.run_id }}
@@ -113,7 +113,7 @@ jobs:
       # Always, so downloads from a failed or timed-out run aren't lost and the next night carries on.
       - name: Save NHL API cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: data/cache
           key: nhl-api-${{ github.run_id }}
