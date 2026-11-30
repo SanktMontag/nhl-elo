@@ -22,6 +22,7 @@ const Accuracy = lazy(() => import("./pages/Accuracy"));
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
 const Credits = lazy(() => import("./pages/Credits"));
+const Posts = lazy(() => import("./pages/Posts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const NAV = [
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/model" element={<Model />} />
           <Route path="/credits" element={<Credits />} />
+          <Route path="/posts" element={<Posts />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

@@ -429,6 +429,15 @@ Cloudflare Pages at https://nhl-elo.pages.dev. It has no server: at build time `
 `output/players/*` and `data/players.csv` into `web/public/data/` (plus the site model's current-season team files from `output/v2/<season>/` as `elo_*.csv`: ratings, team games, games, predictions, simulation), and the pages read those files in the browser.
 The Streamlit site keeps running until the team pages move over.
 
+**Social posts (drafts).** `npm run build` ends with `npm run posts` (`web/scripts/posts/build.ts`), which draws the
+day's post cards from the published data with the same `web/src/lib` code the site uses, and writes PNG + SVG images and
+`posts.json` (captions, alt text, whether each is due today) into `web/dist/posts/`. Nothing is committed: the images
+are rebuilt with every deploy. Review them at `/posts` (not in the menu, `noindex`, disallowed in robots.txt): download
+each image and copy its caption and alt text. Schedule: daily recap after any night with games, game spotlight when a
+winner was outchanced by 0.75+ xG, playoff movers on Mondays, Real or grey? on Wednesdays (the post day is the morning
+after the last game). Fonts are Barlow TTFs (SIL Open Font License) in `web/scripts/posts/fonts/`; images are rendered
+with resvg. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
+
 **Branding.** The public name is **Grey Area** ("hockey numbers, honestly"), spelled *grey*. The mark is the
 neutral zone: two blue lines with the grey zone between and a thin red centre line. The colours and fonts are placeholders
 until a designer refines them, and all live in two places: `web/src/theme.ts` (Mantine colours, fonts) and the top of
