@@ -3,22 +3,24 @@ import { useDisclosure } from "@mantine/hooks";
 import { IconArrowsLeftRight, IconBook, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
-import Overview from "./pages/Overview";
-import Skaters from "./pages/Skaters";
-import Goalies from "./pages/Goalies";
-import Player from "./pages/Player";
-import Teams from "./pages/Teams";
-import Team from "./pages/Team";
-import Compare from "./pages/Compare";
-import Outlook from "./pages/Outlook";
-import Games from "./pages/Games";
-import Accuracy from "./pages/Accuracy";
-import About from "./pages/About";
-import Model from "./pages/Model";
-import NotFound from "./pages/NotFound";
+import { Loading } from "./components/States";
+
+const Overview = lazy(() => import("./pages/Overview"));
+const Skaters = lazy(() => import("./pages/Skaters"));
+const Goalies = lazy(() => import("./pages/Goalies"));
+const Player = lazy(() => import("./pages/Player"));
+const Teams = lazy(() => import("./pages/Teams"));
+const Team = lazy(() => import("./pages/Team"));
+const Compare = lazy(() => import("./pages/Compare"));
+const Outlook = lazy(() => import("./pages/Outlook"));
+const Games = lazy(() => import("./pages/Games"));
+const Accuracy = lazy(() => import("./pages/Accuracy"));
+const About = lazy(() => import("./pages/About"));
+const Model = lazy(() => import("./pages/Model"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const NAV = [
   { to: "/", label: "Overview", icon: IconChartBar },
@@ -93,6 +95,7 @@ export default function App() {
       </AppShell.Navbar>
 
       <AppShell.Main>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/skaters" element={<Skaters />} />
@@ -108,6 +111,7 @@ export default function App() {
           <Route path="/model" element={<Model />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </AppShell.Main>
     </AppShell>
   );

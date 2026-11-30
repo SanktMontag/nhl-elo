@@ -1,0 +1,160 @@
+import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
+import { useState } from "react";
+import { Link } from "react-router";
+import type { GameRow, GoalieRow } from "../data";
+import { fmt, mmss, niceDate, pct } from "../format";
+import { getLevel, strength, z } from "../lib/confidence";
+import { useGames } from "./GameStats";
+import { StatTile } from "./StatTile";
+import { Loading } from "./States";
+
+const signed = (v: number, d = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
+
+/** good / bad / even for a GSAx total against the luck margin ±z·√xGA. */
+function gsaxClass(gsax: number, xga: number): "good" | "bad" | "even" {
+  if (xga <= 0 || Math.abs(gsax) <= z() * Math.sqrt(xga)) return "even";
+  return gsax > 0 ? "good" : "bad";
+}
+
+/** Cumulative GSAx through the season, with the band luck alone usually stays inside (±z·√cumulative xGA). */
+function GsaxChart({ games }: { games: GameRow[] }) {
+  const { ref, width } = useElementSize();
+  const [hover, setHover] = useState<number | null>(null);
+  let cg = 0, cx = 0;
+  const pts = [{ v: 0, band: 0, g: null as GameRow | null }, ...games.map((g) => {
+    cg += n(g.gsax); cx += n(g.xga_faced);
+    return { v: cg, band: z() * Math.sqrt(cx), g };
+  })];
+  const W = Math.max(width, 280), H = 200, padL = 36, padR = 10, padT = 10, padB = 22;
+  const ext = Math.max(3, ...pts.map((p) => Math.max(Math.abs(p.v), p.band))) * 1.1;
+  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const Y = (v: number) => padT + (1 - (v + ext) / (2 * ext)) * (H - padT - padB);
+  const step = [1, 2, 5, 10, 20].find((s) => (2 * ext) / s <= 6) ?? 20;
+  const ticks: number[] = [];
+  for (let v = -Math.floor(ext / step) * step; v <= ext; v += step) ticks.push(v);
+  const band = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.band).toFixed(1)}`).join("")
+    + [...pts].reverse().map((p, k) => `L${X(pts.length - 1 - k).toFixed(1)},${Y(-p.band).toFixed(1)}`).join("") + "Z";
+  const h = hover != null ? pts[hover] : null;
+  const last = pts[pts.length - 1];
+  return (
+    <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+        aria-label={`Goals saved above expected through the season: ${signed(last.v)} after ${games.length} games`}
+        onPointerMove={(e) => {
+          const b = e.currentTarget.getBoundingClientRect();
+          const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
+          setHover(Math.max(0, Math.min(pts.length - 1, i)));
+        }} onPointerLeave={() => setHover(null)}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={padL} x2={W - padR} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? "var(--mantine-color-dimmed)" : "var(--mantine-color-default-border)"} strokeWidth={1} />
+            <text x={padL - 6} y={Y(t) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{t > 0 ? `+${t}` : t}</text>
+          </g>
+        ))}
+        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} />
+        <path d={pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")} fill="none"
+          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
+        <circle cx={X(pts.length - 1)} cy={Y(last.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+      </svg>
+      {h && hover != null && (
+        <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
+          {h.g ? <>
+            <Text fz={11} c="dimmed">{niceDate(h.g.date, false)} · vs {h.g.opp}</Text>
+            <Text fz={12} fw={600} className="num">Season {signed(h.v)}</Text>
+            <Text fz={11} c="dimmed" className="num">That game {signed(n(h.g.gsax))} ({n(h.g.ga)} GA on {fmt(h.g.xga_faced, 1)} xGA)</Text>
+          </> : <Text fz={11} c="dimmed">Start of season</Text>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function GoalieSeason({ id, name, teams, season, row }: { id: number; name: string; teams: string; season: string; row: GoalieRow }) {
+  const games = useGames(season, [{ id, name, teams }]);
+  const level = getLevel();
+  const margin = z() * Math.sqrt(Math.max(row.xga_faced, 0));
+  const cls = gsaxClass(row.gsax, row.xga_faced);
+  const mine = (games.data?.get(id) ?? []).filter((g) => g.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  const byTeam = [...new Set(mine.map((g) => g.team))].map((t) => {
+    const g = mine.filter((x) => x.team === t);
+    const xga = g.reduce((s, x) => s + n(x.xga_faced), 0), ga = g.reduce((s, x) => s + n(x.ga), 0), sa = g.reduce((s, x) => s + n(x.sa_unblocked), 0);
+    return { t, gp: g.length, xga, ga, sa, gsax: xga - ga, first: g[0].date, last: g[g.length - 1].date };
+  });
+
+  return (
+    <Stack gap="md">
+      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+        <StatTile label="Goals saved above expected" value={signed(row.gsax)} cls={cls}
+          sub={cls === "even" ? `Within what luck alone produces (±${margin.toFixed(1)} at ${level}%)` : `${strength()} ${cls === "good" ? "better" : "worse"} than average`}
+          note={`This season, ${row.gp} GP`}
+          help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA)." />
+        <StatTile label="Save % (unblocked)" value={pct(row.sv_pct_unblocked)} sub={`Expected ${pct(row.xsv_pct_unblocked)}`}
+          help="Saves per unblocked shot (shots on goal plus misses), and what an average goalie would have stopped on the same shots." />
+        <StatTile label="Goals vs expected" value={`${row.ga} / ${fmt(row.xga_faced, 1)}`} sub={`GSAx per 100 xGA: ${row.gsax_per100 == null ? "–" : signed(row.gsax_per100)}`}
+          help="Goals allowed and the expected goals of the shots he faced. Per 100 xGA puts goalies with different workloads on one scale." />
+        <StatTile label="Workload" value={`${row.sa_unblocked}`} sub={`unblocked shots, ${mmss(row.toi / Math.max(row.gp, 1))} a game`}
+          help="Unblocked shots faced this season and average time in net per game." />
+      </SimpleGrid>
+
+      {!games.data ? (games.error ? <Text size="sm" c="dimmed">Game-by-game numbers aren't published yet.</Text> : <Loading />) : mine.length > 0 && (
+        <>
+          <div>
+            <Title order={2} mb={6}>Goals saved above expected, through the season</Title>
+            <GsaxChart games={mine} />
+            <Text size="xs" c="dimmed" mt={4} className="prose">
+              The line adds up each game's GSAx. The shaded band is how far luck alone usually moves an average goalie over the same
+              shots ({level}% of the time); a line outside it is a real difference so far.
+            </Text>
+          </div>
+          {byTeam.length > 1 && (
+            <div>
+              <Title order={2} mb={6}>This season, by team</Title>
+              <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+                <Table.Thead><Table.Tr><Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Table.Th ta="right">GP</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th></Table.Tr></Table.Thead>
+                <Table.Tbody>
+                  {byTeam.map((b) => (
+                    <Table.Tr key={b.t}>
+                      <Table.Td><Anchor component={Link} to={`/teams/${b.t}`} size="sm">{b.t}</Anchor></Table.Td>
+                      <Table.Td className="num">{niceDate(b.first, false)} – {niceDate(b.last, false)}</Table.Td>
+                      <Table.Td ta="right" className="num">{b.gp}</Table.Td><Table.Td ta="right" className="num">{b.ga}</Table.Td>
+                      <Table.Td ta="right" className="num">{fmt(b.xga, 1)}</Table.Td>
+                      <Table.Td ta="right" className={`num ${gsaxClass(b.gsax, b.xga)}`}>{signed(b.gsax)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </div>
+          )}
+          <div>
+            <Title order={2} mb={6}>Last 10 games</Title>
+            <Table.ScrollContainer minWidth={480}>
+              <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+                <Table.Thead><Table.Tr>
+                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Table.Th ta="right">TOI</Table.Th><Table.Th ta="right">Shots</Table.Th>
+                  <Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th><Table.Th ta="right">GSAx</Table.Th>
+                </Table.Tr></Table.Thead>
+                <Table.Tbody>
+                  {[...mine].reverse().slice(0, 10).map((g) => (
+                    <Table.Tr key={g.game_id}>
+                      <Table.Td className="num">{niceDate(g.date, false)}</Table.Td>
+                      <Table.Td>{g.opp}</Table.Td>
+                      <Table.Td ta="right" className="num">{mmss(g.toi)}</Table.Td>
+                      <Table.Td ta="right" className="num">{n(g.sa_unblocked)}</Table.Td>
+                      <Table.Td ta="right" className="num">{n(g.ga)}</Table.Td>
+                      <Table.Td ta="right" className="num">{fmt(g.xga_faced, 2)}</Table.Td>
+                      <Table.Td ta="right" className="num">{signed(n(g.gsax), 2)}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+            <Text size="xs" c="dimmed" mt={4}>Shots: unblocked shots faced. A single game is mostly luck, so these aren't coloured.</Text>
+          </div>
+        </>
+      )}
+    </Stack>
+  );
+}

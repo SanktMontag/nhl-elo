@@ -9,6 +9,7 @@ import { RatingTile } from "../components/Rating";
 import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
 import { ContextPanel } from "../components/ContextPanel";
+import { GoalieSeason } from "../components/GoalieSeason";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
@@ -124,6 +125,16 @@ export default function Player() {
             note={rating.gk_xga ? `${Math.round(rating.gk_xga)} xG faced since 2021-22` : undefined} />
         </SimpleGrid>
       )}
+      {goalie && (() => {
+        const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
+        return cur ? (
+          <Stack gap="xs">
+            <Title order={2}>This season, {seasonLabel(meta.data.current_season)}</Title>
+            <GoalieSeason id={id} name={name} teams={cur.teams} season={String(meta.data.current_season)} row={cur} />
+            <ColourKey raw />
+          </Stack>
+        ) : null;
+      })()}
 
       {me && (
         <Stack gap="sm">
