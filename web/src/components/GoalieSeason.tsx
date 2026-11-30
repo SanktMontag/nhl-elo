@@ -92,7 +92,7 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
         <StatTile label="Goals saved above expected" value={signed(row.gsax)} cls={cls}
           sub={cls === "even" ? `Within what luck alone produces (±${margin.toFixed(1)} at ${level}%)` : `${strength()} ${cls === "good" ? "better" : "worse"} than average`}
           note={`This season, ${row.gp} GP`}
-          help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA)." />
+          help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA). This season only, luck included: his talent rating above pools every season since 2021-22, so the two can point different ways." />
         <StatTile label="Save % (unblocked)" value={pct(row.sv_pct_unblocked)} sub={`Expected ${pct(row.xsv_pct_unblocked)}`}
           help="Saves per unblocked shot (shots on goal plus misses), and what an average goalie would have stopped on the same shots." />
         <StatTile label="Goals vs expected" value={`${row.ga} / ${fmt(row.xga_faced, 1)}`} sub={`GSAx per 100 xGA: ${row.gsax_per100 == null ? "–" : signed(row.gsax_per100)}`}
