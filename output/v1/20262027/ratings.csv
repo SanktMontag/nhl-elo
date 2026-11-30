@@ -1,7 +1,7 @@
 Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO L,Start ELO,Peak ELO,Season +/-
 1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1615,26,20,3,3,43,106,58,0,0,1574,1615,41
 2,27,Colorado Avalanche,COL,Western,Central,1584,26,16,7,3,35,106,74,0,0,1567,1584,17
-3,37,Minnesota Wild,MIN,Western,Central,1569,28,18,4,6,42,101,66,0,0,1526,1574,43
+3,37,Minnesota Wild,MIN,Western,Central,1565,29,18,5,6,42,103,69,0,0,1526,1574,39
 4,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1550,26,16,8,2,34,89,78,0,0,1543,1564,7
 5,30,Ottawa Senators,OTT,Eastern,Atlantic,1539,28,17,8,3,37,92,81,0,0,1525,1541,14
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1537,28,16,7,5,37,97,84,0,0,1530,1548,7
@@ -10,7 +10,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 9,1,Montréal Canadiens,MTL,Eastern,Atlantic,1522,27,14,9,4,32,80,85,0,0,1529,1544,-6
 10,19,Buffalo Sabres,BUF,Eastern,Atlantic,1520,26,11,11,4,26,81,90,0,0,1541,1539,-21
 11,23,New Jersey Devils,NJD,Eastern,Metropolitan,1519,27,19,8,0,38,101,81,0,0,1483,1519,35
-12,6,Boston Bruins,BOS,Eastern,Atlantic,1518,25,15,9,1,31,86,68,0,0,1507,1537,11
+12,6,Boston Bruins,BOS,Eastern,Atlantic,1518,26,16,9,1,33,90,71,0,0,1507,1537,12
 13,33,Florida Panthers,FLA,Eastern,Atlantic,1516,27,15,9,3,33,85,78,0,0,1503,1519,13
 14,18,St. Louis Blues,STL,Western,Central,1512,27,14,10,3,31,90,87,0,0,1505,1518,7
 15,24,Washington Capitals,WSH,Eastern,Metropolitan,1509,24,12,12,0,24,85,90,0,0,1521,1531,-12
@@ -29,5 +29,5 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 28,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1456,28,10,14,4,24,87,96,0,0,1470,1486,-14
 29,21,Calgary Flames,CGY,Western,Pacific,1454,28,11,15,2,24,70,95,0,0,1472,1466,-18
 30,29,San Jose Sharks,SJS,Western,Pacific,1429,29,12,15,2,26,78,108,0,0,1450,1453,-21
-31,11,Chicago Blackhawks,CHI,Western,Central,1423,26,10,14,2,22,69,98,0,0,1434,1431,-12
-32,20,Vancouver Canucks,VAN,Western,Pacific,1378,28,6,21,1,13,77,124,0,0,1424,1428,-46
+31,11,Chicago Blackhawks,CHI,Western,Central,1426,27,11,14,2,24,72,100,0,0,1434,1431,-8
+32,20,Vancouver Canucks,VAN,Western,Pacific,1378,29,6,21,2,14,80,128,0,0,1424,1428,-46

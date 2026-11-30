@@ -426,3 +426,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020425,2026-11-28,REG,San Jose Sharks,Colorado Avalanche,3,6,REG,False,1431,1581,73.8,2.7,1429,1584,29,27
 2026020426,2026-11-28,REG,Anaheim Ducks,Los Angeles Kings,4,5,REG,False,1470,1472,54.5,2.7,1468,1475,32,14
 2026020427,2026-11-28,REG,Edmonton Oilers,Seattle Kraken,3,2,OT,False,1532,1466,44.8,-1.2,1533,1464,25,39
+2026020428,2026-11-29,REG,Minnesota Wild,Chicago Blackhawks,2,3,REG,False,1569,1423,33.9,4.0,1565,1426,37,11
+2026020429,2026-11-29,REG,Vancouver Canucks,Boston Bruins,3,4,OT,False,1378,1518,72.7,0.1,1378,1518,20,6

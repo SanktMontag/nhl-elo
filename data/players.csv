@@ -578,6 +578,7 @@ player_id,name,position,shoots,birth_date
 8470871,Chris Porter,L,L,1984-05-29
 8470876,Nick Tarnasky,L,L,1984-11-25
 8470877,David Jones,R,R,1984-08-10
+8470880,Brian Elliott,G,L,1985-04-09
 8470886,Clayton Stoner,D,L,1985-02-19
 8470896,Steve MacIntyre,L,L,1980-08-08
 8470899,Triston Grant,L,L,1984-02-02
@@ -612,6 +613,7 @@ player_id,name,position,shoots,birth_date
 8471234,Wojtek Wolski,L,L,1986-02-24
 8471236,Andrej Meszaros,D,L,1985-10-13
 8471238,Rob Schremp,C,L,1986-07-01
+8471239,Cory Schneider,G,L,1986-03-18
 8471240,Jeff Schultz,D,L,1986-02-25
 8471241,Mark Fistric,D,L,1986-06-01
 8471242,Mike Green,D,R,1985-10-12
@@ -638,6 +640,7 @@ player_id,name,position,shoots,birth_date
 8471296,Alexei Emelin,D,L,1986-04-25
 8471299,Peter Regin,C,L,1986-04-16
 8471303,Alexander Edler,D,L,1986-04-21
+8471306,Thomas Greiss,G,L,1986-01-29
 8471309,Johan Franzen,R,L,1979-12-23
 8471310,Dustin Boyd,C,L,1986-07-16
 8471311,Tyler Kennedy,C,R,1986-07-15
@@ -671,6 +674,7 @@ player_id,name,position,shoots,birth_date
 8471409,Andrew Gordon,R,R,1985-12-13
 8471411,Chad Kolarik,C,R,1986-01-26
 8471413,Mike Vernace,D,L,1986-05-26
+8471418,Anton Khudobin,G,L,1986-05-07
 8471419,Mark Mancari,R,R,1985-07-11
 8471426,Troy Brouwer,R,R,1985-08-17
 8471428,Pierre-Luc Letourneau-Leblond,R,L,1985-06-04
@@ -841,6 +845,7 @@ player_id,name,position,shoots,birth_date
 8473493,Ben Maxwell,C,L,1988-03-30
 8473496,Oskar Osala,L,L,1987-12-26
 8473501,Ty Wishart,D,L,1988-05-19
+8473503,James Reimer,G,L,1988-03-15
 8473504,Cal Clutterbuck,R,R,1987-11-18
 8473505,Peter LeBlanc,C,L,1988-02-03
 8473507,Jeff Petry,D,R,1987-12-09
@@ -871,6 +876,7 @@ player_id,name,position,shoots,birth_date
 8473571,Jamie McBain,D,R,1988-02-25
 8473573,Artem Anisimov,C,L,1988-05-24
 8473574,Shawn Matthias,L,L,1988-02-19
+8473575,Semyon Varlamov,G,L,1988-04-27
 8473579,Nikolay Kulemin,L,L,1986-07-14
 8473580,Matthew Corrente,D,R,1988-03-17
 8473582,Ivan Vishnevskiy,D,L,1988-02-18
@@ -1081,6 +1087,7 @@ player_id,name,position,shoots,birth_date
 8474629,Shawn Lalonde,D,R,1990-03-10
 8474631,Marc-Andre Bourdon,D,L,1989-09-17
 8474634,Evgeny Grachev,C,R,1990-02-21
+8474636,Michael Hutchinson,G,R,1990-03-02
 8474638,Andrew Campbell,D,L,1988-02-04
 8474641,Adam Henrique,C,L,1990-02-06
 8474642,Lance Bouma,L,L,1990-03-25
@@ -1092,11 +1099,13 @@ player_id,name,position,shoots,birth_date
 8474660,David Warsofsky,D,L,1990-05-30
 8474661,Michal Jordan,D,L,1990-07-17
 8474666,David Ullstrom,L,L,1989-04-22
+8474667,Harri Sateri,G,L,1989-12-29
 8474668,Dale Weise,R,R,1988-08-05
 8474673,TJ Brodie,D,L,1990-06-07
 8474674,James Wright,C,L,1990-03-24
 8474679,Gustav Nyquist,R,L,1989-09-01
 8474681,Andrei Loktionov,C,L,1990-05-30
+8474682,Dustin Tokarski,G,L,1989-09-16
 8474683,Derek Grant,C,L,1990-04-20
 8474685,Matt Calvert,L,L,1989-12-24
 8474688,Greg Pateryn,D,R,1990-06-20
@@ -1132,6 +1141,7 @@ player_id,name,position,shoots,birth_date
 8474870,Tyler Johnson,C,R,1990-07-29
 8474873,Brian Lashoff,D,L,1990-07-16
 8474884,Mike Hoffman,C,L,1989-11-24
+8474889,Martin Jones,G,L,1990-01-10
 8474892,Eric Wellwood,L,L,1990-03-06
 8475060,Matt Taormina,D,L,1986-10-20
 8475085,MacGregor Sharp,C,L,1985-10-01
@@ -1210,6 +1220,7 @@ player_id,name,position,shoots,birth_date
 8475227,Chris Wideman,D,R,1990-01-07
 8475231,Casey Cizikas,C,L,1991-02-27
 8475233,David Savard,D,R,1990-10-22
+8475234,J-F Berube,G,L,1991-07-13
 8475235,Nicolas Deslauriers,L,L,1991-02-22
 8475236,Cody Eakin,C,L,1991-05-24
 8475243,Ryan Bourque,C,L,1991-01-03
@@ -1273,6 +1284,7 @@ player_id,name,position,shoots,birth_date
 8475641,Brendon Nash,D,L,1987-03-31
 8475648,Chris Breen,D,L,1989-06-29
 8475650,Brandon Bollig,L,L,1987-01-31
+8475660,Cam Talbot,G,L,1987-07-05
 8475661,Dave Dziurzynski,L,L,1989-10-06
 8475671,Matt Fraser,R,L,1990-05-20
 8475677,Linus Klasen,L,L,1986-02-19
@@ -1283,6 +1295,7 @@ player_id,name,position,shoots,birth_date
 8475714,Calle Jarnkrok,C,R,1991-09-25
 8475715,Oscar Lindberg,L,L,1991-10-29
 8475716,Martin Marincin,D,L,1992-02-18
+8475717,Calvin Pickard,G,L,1992-04-15
 8475718,Justin Holl,D,R,1992-01-30
 8475722,Jason Zucker,L,L,1992-01-16
 8475723,Petr Straka,R,L,1992-06-15
@@ -1343,6 +1356,7 @@ player_id,name,position,shoots,birth_date
 8475800,Teemu Pulkkinen,L,R,1992-01-02
 8475807,Joakim Nordstrom,C,L,1992-02-25
 8475808,Michael Chaput,C,L,1992-04-09
+8475809,Scott Wedgewood,G,L,1992-08-14
 8475810,Bryan Rust,R,R,1992-05-11
 8475815,Julian Melchiori,D,L,1991-12-06
 8475816,Stanislav Galiev,R,R,1992-01-17
@@ -1350,6 +1364,7 @@ player_id,name,position,shoots,birth_date
 8475825,Jani Hakanpää,D,R,1992-03-31
 8475826,Justin Shugg,R,R,1991-12-24
 8475829,John Ramage,D,R,1991-02-07
+8475831,Philipp Grubauer,G,L,1991-11-25
 8475832,Tom Kuhnhackl,R,L,1992-01-21
 8475833,Bill Arnold,C,R,1992-05-13
 8475834,Marcus Sorensen,L,L,1992-04-07
@@ -1374,6 +1389,7 @@ player_id,name,position,shoots,birth_date
 8475907,Micheal Ferland,L,L,1992-04-20
 8475913,Mark Stone,R,R,1992-05-13
 8475917,Jason Akeson,R,R,1990-06-03
+8475920,Michael Houser,G,L,1992-09-13
 8475949,Marek Hrivik,L,R,1991-08-28
 8475950,Marcel Mueller,C,L,1988-07-10
 8475958,Michael Sgarbossa,C,L,1992-07-25
@@ -1405,6 +1421,7 @@ player_id,name,position,shoots,birth_date
 8476224,Chay Genoway,D,L,1986-12-20
 8476225,Mike Connolly,L,L,1989-07-03
 8476227,Joe Whitney,R,L,1988-02-06
+8476234,Keith Kinkaid,G,L,1989-07-04
 8476235,Justin Fontaine,R,R,1987-11-06
 8476244,Raphael Diaz,D,R,1986-01-09
 8476278,Colin Blackwell,C,R,1993-03-28
@@ -1421,6 +1438,7 @@ player_id,name,position,shoots,birth_date
 8476304,David Broll,L,L,1993-01-04
 8476310,Lukas Sedlak,C,L,1993-02-25
 8476312,Josh Manson,D,R,1991-10-07
+8476316,Laurent Brossoit,G,L,1993-03-23
 8476322,Chase Balisy,C,L,1992-02-02
 8476323,Max McCormick,L,L,1992-05-01
 8476326,Josh Archibald,R,R,1992-10-06
@@ -1428,6 +1446,7 @@ player_id,name,position,shoots,birth_date
 8476331,Dylan DeMelo,D,R,1993-05-01
 8476336,Iiro Pakarinen,R,R,1991-08-25
 8476341,Anton Forsberg,G,L,1992-11-27
+8476343,Garret Sparks,G,L,1993-06-28
 8476344,Tyler Graovac,C,L,1993-04-27
 8476345,Gregory Hofmann,C,L,1992-11-13
 8476346,Johnny Gaudreau,L,L,1993-08-13
@@ -1478,6 +1497,7 @@ player_id,name,position,shoots,birth_date
 8476430,Tomas Jurco,R,L,1992-12-28
 8476431,Adam Clendening,D,R,1992-10-26
 8476432,Boone Jenner,C,L,1993-06-15
+8476433,Magnus Hellberg,G,L,1991-04-04
 8476434,John Gibson,G,L,1993-07-14
 8476435,Alex Khokhlachev,C,L,1993-09-09
 8476436,Dmitrij Jaskin,R,L,1993-03-23
@@ -1526,6 +1546,7 @@ player_id,name,position,shoots,birth_date
 8476483,Rickard Rakell,R,R,1993-05-05
 8476495,Seth Griffith,C,R,1993-01-04
 8476505,Turner Elson,C,L,1992-09-13
+8476509,Maxime Lagace,G,L,1993-01-12
 8476511,Samuel Henley,C,L,1993-07-25
 8476522,Adam Payerl,C,R,1991-03-04
 8476525,Colin Miller,D,R,1992-10-29
@@ -1575,6 +1596,7 @@ player_id,name,position,shoots,birth_date
 8476873,Mark Jankowski,L,L,1994-09-13
 8476874,Olli Maatta,D,L,1994-08-22
 8476875,Mike Matheson,D,L,1994-02-27
+8476876,Malcolm Subban,G,L,1993-12-21
 8476877,Jordan Schmaltz,D,R,1993-10-08
 8476878,Zemgus Girgensons,C,L,1994-01-05
 8476879,Cody Ceci,D,R,1993-12-21
@@ -1593,13 +1615,17 @@ player_id,name,position,shoots,birth_date
 8476892,Colton Parayko,D,R,1993-05-12
 8476894,Brendan Leipsic,L,L,1994-05-19
 8476897,Oskar Sundqvist,C,R,1994-03-23
+8476899,Matt Murray,G,L,1994-05-25
 8476902,Esa Lindell,D,L,1994-05-23
+8476903,Jon Gillies,G,L,1994-01-22
+8476904,Chris Driedger,G,L,1994-05-18
 8476905,Chandler Stephenson,C,L,1994-04-22
 8476906,Shayne Gostisbehere,D,L,1993-04-20
 8476907,Mackenzie MacEachern,L,L,1994-03-09
 8476910,Scott Kosmachuk,R,R,1994-01-24
 8476911,Tanner Richard,C,L,1993-04-06
 8476913,Devin Shore,C,L,1994-07-19
+8476914,Joonas Korpisalo,G,L,1994-04-28
 8476915,Jujhar Khaira,L,L,1994-08-13
 8476917,Adam Pelech,D,L,1994-08-16
 8476918,Jimmy Vesey,L,L,1993-05-26
@@ -1646,6 +1672,7 @@ player_id,name,position,shoots,birth_date
 8477021,Alexander Kerfoot,C,L,1994-08-11
 8477033,Viktor Loov,D,L,1992-11-16
 8477034,Jaycob Megna,D,L,1992-12-10
+8477035,Matt Tomkins,G,L,1994-06-19
 8477038,Nikita Gusev,L,R,1992-07-08
 8477041,Brady Austin,D,L,1993-06-16
 8477043,Christian Djoos,D,L,1994-08-06
@@ -1658,7 +1685,9 @@ player_id,name,position,shoots,birth_date
 8477091,Evan McEneny,D,L,1994-05-22
 8477126,Jayson Megna,C,R,1990-02-01
 8477149,Scott Sabourin,R,R,1992-07-30
+8477180,Aaron Dell,G,L,1989-05-04
 8477201,Kellan Lain,L,L,1989-08-11
+8477202,Andrew Hammond,G,L,1988-02-11
 8477205,Andrej Sustr,D,R,1990-11-29
 8477210,Buddy Robinson,R,R,1991-09-30
 8477213,Tim Schaller,L,L,1990-11-16
@@ -1673,6 +1702,7 @@ player_id,name,position,shoots,birth_date
 8477249,Andrew Miller,C,R,1988-09-18
 8477289,Anton Belov,D,L,1986-07-29
 8477290,Michael Raffl,L,L,1988-12-01
+8477293,Antti Raanta,G,L,1989-05-12
 8477300,Viktor Svedberg,D,L,1991-05-24
 8477314,Brian Pinho,C,R,1995-05-11
 8477320,Anton Blidh,L,L,1995-03-14
@@ -1687,6 +1717,7 @@ player_id,name,position,shoots,birth_date
 8477355,Will Butcher,D,L,1995-01-06
 8477357,Saku Maenalanen,R,L,1994-05-29
 8477359,Tucker Poolman,D,R,1993-06-08
+8477361,Cal Petersen,G,R,1994-10-19
 8477365,Connor Clifton,D,R,1995-04-28
 8477366,Luke Johnson,C,R,1994-09-19
 8477369,Carson Soucy,D,L,1994-07-27
@@ -1698,6 +1729,7 @@ player_id,name,position,shoots,birth_date
 8477401,John Hayden,C,R,1995-02-14
 8477402,Pavel Buchnevich,L,L,1995-04-17
 8477404,Jake Guentzel,C,L,1994-10-06
+8477405,Marcus Hogberg,G,L,1994-11-25
 8477406,Mattias Janmark,C,L,1992-12-08
 8477407,Anthony Duclair,L,L,1995-08-26
 8477409,Carter Verhaeghe,C,L,1995-08-14
@@ -1707,6 +1739,7 @@ player_id,name,position,shoots,birth_date
 8477416,Oliver Bjorkstrand,R,R,1995-04-10
 8477417,Peter Cehlarik,L,L,1995-08-02
 8477419,Mason Geertsen,L,L,1995-04-19
+8477424,Juuse Saros,G,L,1995-04-19
 8477425,Miles Wood,L,L,1995-09-13
 8477426,Nick Paul,L,L,1995-03-20
 8477427,Tobias Lindberg,R,L,1995-07-22
@@ -1727,6 +1760,7 @@ player_id,name,position,shoots,birth_date
 8477454,Adam Erne,L,L,1995-04-20
 8477455,Jacob de la Rose,L,L,1995-05-20
 8477456,J.T. Compher,L,R,1995-04-08
+8477457,Zach Fucale,G,L,1995-05-28
 8477458,Valentin Zykov,L,R,1995-05-15
 8477460,Laurent Dauphin,C,L,1995-03-27
 8477461,Remi Elie,L,L,1995-04-16
@@ -1743,7 +1777,9 @@ player_id,name,position,shoots,birth_date
 8477476,Artturi Lehkonen,L,L,1995-07-04
 8477478,William Carrier,L,L,1994-12-20
 8477479,Tyler Bertuzzi,L,L,1995-02-24
+8477480,Eric Comrie,G,L,1995-07-06
 8477482,Zachary Sanford,L,L,1994-11-09
+8477484,Spencer Martin,G,L,1995-06-08
 8477486,Emile Poirier,L,L,1994-12-14
 8477488,Brett Pesce,D,R,1994-11-15
 8477491,Nick Baptiste,R,R,1995-08-04
@@ -1777,6 +1813,7 @@ player_id,name,position,shoots,birth_date
 8477573,Nathan Walker,L,L,1994-02-07
 8477589,Ronalds Kenins,L,L,1991-02-28
 8477591,Josh Jooris,R,R,1990-07-14
+8477631,Brandon Baddock,L,L,1995-03-29
 8477634,Trevor Murphy,D,L,1995-07-17
 8477642,Rinat Valiev,D,L,1995-05-11
 8477666,Simon Moser,C,L,1989-03-10
@@ -1785,6 +1822,7 @@ player_id,name,position,shoots,birth_date
 8477810,Joel Hanley,D,L,1991-06-08
 8477814,Kevin Czuczman,D,L,1991-01-09
 8477816,Michael Zalewski,L,L,1992-08-18
+8477831,Pheonix Copley,G,L,1992-01-18
 8477832,Cody Kunyk,R,L,1990-05-20
 8477836,Matt Carey,L,L,1992-02-28
 8477839,Conor Sheary,L,L,1992-06-08
@@ -1841,6 +1879,7 @@ player_id,name,position,shoots,birth_date
 8477967,Thatcher Demko,G,L,1995-12-08
 8477968,Alex Nedeljkovic,G,L,1996-01-07
 8477969,Marcus Pettersson,D,L,1996-05-08
+8477970,Vitek Vanecek,G,L,1996-01-09
 8477971,Andreas Englund,D,L,1996-01-21
 8477972,Josh Jacobs,D,R,1996-02-15
 8477973,Vladislav Kamenev,C,L,1996-08-12
@@ -1851,6 +1890,8 @@ player_id,name,position,shoots,birth_date
 8477986,Brandon Montour,D,R,1994-04-11
 8477987,Ryan Donato,C,L,1996-04-09
 8477989,Christian Dvorak,C,L,1996-02-02
+8477990,Brandon Halverson,G,L,1996-03-29
+8477992,Jonas Johansson,G,L,1995-09-19
 8477993,Justin Kirkland,C,L,1996-08-02
 8477994,Dominic Turgeon,C,L,1996-02-25
 8477996,Juho Lammikko,C,L,1996-01-29
@@ -1865,6 +1906,7 @@ player_id,name,position,shoots,birth_date
 8478017,Mark Friedman,D,R,1995-12-25
 8478020,Michael Amadio,R,R,1996-05-13
 8478021,William Lagesson,D,L,1996-02-22
+8478024,Ville Husso,G,L,1995-02-06
 8478027,Lucas Wallmark,C,L,1995-09-05
 8478028,Fredrik Olofsson,L,L,1996-05-27
 8478029,Chase De Leo,L,L,1995-10-25
@@ -1907,6 +1949,7 @@ player_id,name,position,shoots,birth_date
 8478176,Joe Hicketts,D,L,1996-05-04
 8478178,Darren Raddysh,D,R,1996-02-28
 8478211,Dryden Hunt,L,L,1995-11-24
+8478224,Luke Philp,C,R,1995-11-06
 8478233,Andrew Mangiapane,L,L,1996-04-04
 8478250,Vladimir Tkachev,L,R,1995-10-05
 8478268,Jack Rodewald,R,R,1994-02-14
@@ -1942,7 +1985,9 @@ player_id,name,position,shoots,birth_date
 8478430,Oliver Kylington,D,L,1997-05-19
 8478431,Evgeny Svechnikov,L,L,1996-10-31
 8478432,Christian Fischer,R,R,1997-04-15
+8478433,Felix Sandstrom,G,L,1997-01-12
 8478434,Keegan Kolesar,R,R,1997-04-08
+8478435,Dan Vladar,G,L,1997-08-20
 8478436,David Kase,R,L,1997-01-28
 8478438,Tommy Novak,C,L,1997-04-28
 8478439,Travis Konecny,R,R,1997-03-11
@@ -1979,6 +2024,7 @@ player_id,name,position,shoots,birth_date
 8478486,Chase Pearson,C,L,1997-08-23
 8478488,Filip Chlapik,C,L,1997-06-03
 8478491,Jacob Larsson,D,L,1997-04-29
+8478492,Ilya Samsonov,G,L,1997-02-22
 8478493,Joel Eriksson Ek,C,L,1997-01-29
 8478495,Denis Gurianov,R,L,1997-06-07
 8478498,Jake DeBrusk,L,L,1996-10-17
@@ -2013,6 +2059,7 @@ player_id,name,position,shoots,birth_date
 8478843,Denis Malgin,C,R,1997-01-18
 8478844,Mikhail Vorobyev,C,L,1997-01-05
 8478846,Christian Wolanin,D,L,1995-03-17
+8478848,Ales Stezka,G,L,1997-01-06
 8478851,Alexandre Carrier,D,R,1996-10-08
 8478854,Ryan Shea,D,L,1997-02-11
 8478856,Conor Garland,R,R,1996-03-11
@@ -2022,19 +2069,24 @@ player_id,name,position,shoots,birth_date
 8478866,Dominik Simon,C,L,1994-08-08
 8478868,Christian Jaros,D,R,1996-04-02
 8478870,Rudolfs Balcers,L,L,1997-04-08
+8478872,Karel Vejmelka,G,R,1996-05-25
 8478873,Troy Terry,R,R,1997-09-10
 8478874,Adam Gaudette,R,R,1996-10-03
 8478881,Brett Seney,L,L,1996-02-28
 8478882,Vladislav Gavrikov,D,L,1995-11-21
 8478888,Cameron Hughes,C,L,1996-10-09
 8478891,Mason Appleton,C,R,1996-01-15
+8478902,Erik Kallgren,G,L,1996-10-14
+8478903,Adam Huska,G,L,1997-05-12
 8478904,Steven Lorentz,C,L,1996-04-13
+8478905,Ivan Fedotov,G,L,1996-11-28
 8478906,Markus Nutivaara,D,L,1994-06-06
 8478911,Matt Roy,D,R,1995-03-01
 8478915,Sami Niku,D,L,1996-10-10
 8478916,Joey Daccord,G,L,1996-08-19
 8478928,Sergei Plotnikov,L,L,1990-06-03
 8478949,Kole Sherwood,R,R,1997-01-22
+8478956,Samuel Laberge,L,L,1997-04-10
 8478963,Ryan Johnston,D,R,1992-02-14
 8478967,Lane Pederson,C,R,1997-08-04
 8478970,Jalen Chatfield,D,R,1996-05-15
@@ -2045,6 +2097,7 @@ player_id,name,position,shoots,birth_date
 8479026,Philippe Myers,D,R,1997-01-25
 8479066,Ryan Lomberg,L,L,1994-12-09
 8479188,David Ayres,G,L,1977-08-12
+8479193,Casey DeSmith,G,L,1991-08-13
 8479206,Tanner Fritz,C,R,1991-08-20
 8479249,Andrew Poturalski,C,R,1994-01-14
 8479250,Nick Lappin,R,R,1992-11-01
@@ -2056,6 +2109,8 @@ player_id,name,position,shoots,birth_date
 8479292,Charlie Lindgren,G,R,1993-12-18
 8479293,Brandon Tanev,L,L,1991-12-31
 8479304,Kyle Criscuolo,C,R,1992-05-05
+8479312,Alex Lyon,G,L,1992-12-09
+8479313,Zach Sawchenko,G,L,1997-12-30
 8479314,Matthew Tkachuk,L,L,1997-12-11
 8479315,Joey Anderson,R,R,1998-06-19
 8479316,Luke Kunin,C,R,1997-12-04
@@ -2088,6 +2143,7 @@ player_id,name,position,shoots,birth_date
 8479356,Kieffer Bellows,L,L,1998-06-10
 8479358,Carsen Twarynski,L,L,1997-11-24
 8479359,Beck Malenstyn,L,L,1998-02-04
+8479361,Joseph Woll,G,L,1998-07-12
 8479362,Riley Tufte,L,L,1998-04-10
 8479364,Tim Gettinger,L,L,1998-04-14
 8479365,Trent Frederic,C,L,1998-02-11
@@ -2099,6 +2155,7 @@ player_id,name,position,shoots,birth_date
 8479371,Dante Fabbro,D,R,1998-06-20
 8479372,Josh Mahura,D,L,1998-05-05
 8479373,Jonathan Dahlen,C,L,1997-12-20
+8479375,William Bitten,C,R,1998-07-10
 8479376,Victor Mete,D,L,1998-06-07
 8479378,Logan Stanley,D,L,1998-05-26
 8479379,Givani Smith,R,L,1998-02-27
@@ -2166,6 +2223,7 @@ player_id,name,position,shoots,birth_date
 8479576,Vincent Desharnais,D,R,1996-05-29
 8479578,Casey Fitzgerald,D,R,1997-02-25
 8479580,Dylan Gambrell,C,R,1996-08-26
+8479581,Jack LaFontaine,G,L,1998-01-06
 8479587,Rhett Gardner,C,L,1996-02-28
 8479591,Michael Eyssimont,C,L,1996-09-09
 8479594,Nathan Clurman,D,R,1998-05-08
@@ -2200,6 +2258,7 @@ player_id,name,position,shoots,birth_date
 8479969,Griffen Molino,C,L,1994-01-21
 8479970,Joseph Gambardella,C,L,1993-12-01
 8479972,Mason Shaw,C,L,1998-11-03
+8479973,Stuart Skinner,G,L,1998-11-01
 8479974,Nolan Patrick,C,R,1998-09-19
 8479976,Juuso Välimäki,D,L,1998-10-06
 8479977,Kailer Yamamoto,R,R,1998-09-29
@@ -2232,6 +2291,7 @@ player_id,name,position,shoots,birth_date
 8480018,Nick Suzuki,C,R,1999-08-10
 8480019,Isaac Ratcliffe,L,L,1999-02-15
 8480021,Jack Studnicka,C,R,1999-02-18
+8480022,Michael DiPietro,G,L,1999-06-09
 8480023,Robert Thomas,C,R,1999-07-02
 8480025,MacKenzie Entwistle,R,R,1999-07-14
 8480027,Jason Robertson,L,L,1999-07-22
@@ -2245,8 +2305,11 @@ player_id,name,position,shoots,birth_date
 8480037,Aleksi Heponiemi,C,L,1999-01-09
 8480039,Martin Necas,C,R,1999-01-15
 8480041,Dmitri Samorukov,D,L,1999-06-16
+8480042,Olle Eriksson Ek,G,L,1999-06-22
 8480043,Timothy Liljegren,D,R,1999-04-30
+8480045,Ukko-Pekka Luukkonen,G,L,1999-03-09
 8480049,Dylan Samberg,D,L,1999-01-24
+8480051,Cayden Primeau,G,L,1999-08-11
 8480053,Sasha Chmelevski,C,R,1999-06-09
 8480054,Reilly Walsh,D,R,1999-04-21
 8480056,Jack Rathbone,D,L,1999-05-20
@@ -2285,8 +2348,11 @@ player_id,name,position,shoots,birth_date
 8480185,Eetu Luostarinen,C,L,1998-09-02
 8480186,Alexander Volkov,R,L,1997-08-02
 8480188,Fabian Zetterlund,L,R,1999-08-25
+8480191,Matt Villalta,G,L,1999-06-03
 8480192,Johnathan Kovacevic,D,R,1997-07-12
+8480193,Daniil Tarasov,G,L,1999-03-27
 8480196,Jacob Bryson,D,L,1997-11-18
+8480199,Eetu Makiniemi,G,L,1999-04-19
 8480201,Maksim Sushko,R,L,1999-02-10
 8480205,Emil Bemstrom,C,R,1999-06-01
 8480208,Drake Batherson,R,R,1998-04-27
@@ -2295,13 +2361,17 @@ player_id,name,position,shoots,birth_date
 8480222,Sebastian Aho,D,L,1996-02-17
 8480226,Marián Studenic,R,L,1998-10-28
 8480231,Jakub Galvas,D,L,1999-06-15
+8480238,Jiri Patera,G,L,1999-02-24
 8480242,Arnaud Durandeau,L,L,1999-01-14
 8480245,Olle Lycksell,R,L,1999-08-24
 8480246,Nick Perbix,D,R,1998-06-15
 8480247,Jonathan Davidsson,R,R,1997-03-12
 8480252,Cole Guttman,C,R,1999-04-06
 8480259,Ben Jones,C,L,1999-02-26
+8480263,Dylan Ferguson,G,L,1998-09-20
 8480267,Sammy Walker,C,R,1999-06-07
+8480274,Philip Kemp,D,R,1999-02-12
+8480275,Nick Swaney,R,R,1997-09-09
 8480276,Ivan Chekhovich,L,L,1999-01-04
 8480280,Jeremy Swayman,G,L,1998-11-24
 8480281,Alexey Toropchenko,R,L,1999-06-25
@@ -2311,6 +2381,7 @@ player_id,name,position,shoots,birth_date
 8480293,Wyatt Kalynuk,D,L,1997-04-14
 8480304,Jayden Halbgewachs,L,L,1997-03-22
 8480306,Grant Hutton,D,R,1995-07-25
+8480313,Logan Thompson,G,R,1997-02-25
 8480314,Max Veronneau,R,R,1995-12-12
 8480326,Sheldon Dries,C,L,1994-04-23
 8480328,David Gust,R,R,1994-02-21
@@ -2320,6 +2391,7 @@ player_id,name,position,shoots,birth_date
 8480355,Mark Kastelic,C,R,1999-03-11
 8480382,Alexandar Georgiev,G,L,1996-02-10
 8480384,Alexander True,C,L,1997-07-17
+8480420,Collin Delia,G,L,1994-06-20
 8480426,Charle-Edouard D'Astous,D,L,1998-04-21
 8480434,Sean Durzi,D,R,1998-10-21
 8480439,Mac Hollowell,D,R,1998-09-26
@@ -2351,6 +2423,7 @@ player_id,name,position,shoots,birth_date
 8480813,Joseph Veleno,C,L,2000-01-13
 8480814,Nicolas Beaudin,D,L,1999-10-07
 8480817,K'Andre Miller,D,L,2000-01-21
+8480819,Jakub Skarek,G,L,1999-11-10
 8480820,Filip Kral,D,L,1999-10-20
 8480821,Filip Zadina,R,L,1999-11-27
 8480822,Martin Kaut,R,R,1999-10-02
@@ -2381,6 +2454,7 @@ player_id,name,position,shoots,birth_date
 8480860,Kevin Bahl,D,L,2000-06-27
 8480863,Gabriel Fortier,L,L,2000-02-06
 8480865,Noah Dobson,D,R,2000-01-07
+8480867,Kevin Mandolese,G,L,2000-08-22
 8480870,Bo Groulx,C,L,2000-02-06
 8480871,Adam Boqvist,D,R,2000-08-15
 8480873,Rasmus Sandin,D,L,2000-03-07
@@ -2391,6 +2465,7 @@ player_id,name,position,shoots,birth_date
 8480880,Jakub Lauko,C,L,2000-03-28
 8480883,Ty Smith,D,L,2000-03-24
 8480884,Calen Addison,D,R,2000-04-11
+8480885,Olivier Rodrigue,G,L,2000-07-06
 8480887,Jordan Harris,D,L,2000-07-07
 8480890,Jan Jenik,C,L,2000-09-15
 8480891,Michael Kesselring,D,R,2000-01-13
@@ -2404,16 +2479,20 @@ player_id,name,position,shoots,birth_date
 8480944,Par Lindholm,C,L,1991-10-05
 8480945,Juuso Riikola,D,L,1993-11-09
 8480946,Dominik Kahun,C,L,1995-07-02
+8480947,Kevin Lankinen,G,L,1995-04-28
 8480948,Egor Yakovlev,D,L,1991-09-17
 8480950,Ilya Lyubushkin,D,R,1994-04-06
 8480954,Jacob Nilsson,C,L,1993-10-12
 8480955,Bogdan Kiselevich,D,L,1990-02-14
 8480965,Antti Suomela,C,L,1994-03-17
+8480977,Semyon Der-Arguchintsev,C,R,2000-09-15
 8480979,Nate Smith,C,R,1998-10-19
 8480980,Connor Dewar,C,L,1999-06-26
 8480981,Joel Hofer,G,L,2000-07-30
 8480988,Riley Damiani,C,R,2000-03-20
 8480990,Declan Chisholm,D,L,2000-01-12
+8480992,Magnus Chrona,G,L,2000-08-28
+8480994,Damien Giroux,C,L,2000-03-03
 8480995,Pontus Holmberg,R,L,1999-03-09
 8481003,Hunter Drew,D,R,1998-10-21
 8481004,Josiah Slavin,L,L,1998-12-31
@@ -2422,10 +2501,14 @@ player_id,name,position,shoots,birth_date
 8481014,Alexander Romanov,D,L,2000-01-06
 8481016,Ruslan Iskhakov,C,L,2000-07-22
 8481019,David Gustafsson,C,L,2000-04-11
+8481020,Justus Annunen,G,L,2000-03-11
 8481024,Linus Karlsson,C,R,1999-11-16
 8481028,Martin Pospisil,C,L,1999-11-19
 8481030,Jack St. Ivany,D,R,1999-07-22
+8481031,Ivan Prosvetov,G,L,1999-03-05
 8481032,Paul Cotter,L,L,1999-11-16
+8481033,Akira Schmid,G,L,2000-05-12
+8481035,Samuel Ersson,G,L,1999-10-20
 8481042,Nikolai Kovalenko,R,L,1999-10-17
 8481043,Cole Koepke,L,L,1998-05-17
 8481056,Spencer Stastney,D,L,2000-01-04
@@ -2444,6 +2527,7 @@ player_id,name,position,shoots,birth_date
 8481133,Cole Reinhardt,L,L,2000-02-01
 8481147,Reese Johnson,C,R,1998-07-10
 8481161,Jake Christiansen,D,L,1999-09-12
+8481163,Chase Wouters,C,R,2000-02-08
 8481167,Brayden Pachal,D,R,1999-08-23
 8481178,Egor Zamula,D,L,2000-03-30
 8481186,Logan O'Connor,R,R,1996-08-14
@@ -2476,6 +2560,7 @@ player_id,name,position,shoots,birth_date
 8481525,Matthew Robertson,D,L,2001-03-09
 8481527,Kaedan Korczak,D,R,2001-01-29
 8481528,Dylan Cozens,C,R,2001-02-09
+8481529,Trent Miner,G,L,2001-02-05
 8481530,Brayden Tracey,L,L,2001-05-28
 8481532,Alex Turcotte,C,L,2001-02-26
 8481533,Trevor Zegras,C,L,2001-03-20
@@ -2488,6 +2573,7 @@ player_id,name,position,shoots,birth_date
 8481541,Samuel Bolduc,D,L,2000-12-09
 8481542,Moritz Seider,D,R,2001-04-06
 8481543,Nikita Alexandrov,C,L,2000-09-16
+8481544,Mads Sogaard,G,L,2000-12-13
 8481546,Cam York,D,L,2001-01-05
 8481547,Simon Lundmark,D,R,2000-10-08
 8481550,Adam Beckman,L,L,2001-05-10
@@ -2547,13 +2633,16 @@ player_id,name,position,shoots,birth_date
 8481655,Cole Schwindt,R,R,2001-04-25
 8481656,Aliaksei Protas,L,L,2001-01-06
 8481657,Viktor Lodin,C,L,1999-06-02
+8481668,Arturs Silovs,G,L,2001-03-22
 8481679,Maxence Guenette,D,R,2001-04-28
 8481683,Aidan McDonough,L,L,1999-11-06
 8481690,Tyler Angle,C,L,2000-09-30
 8481692,Dustin Wolf,G,L,2001-04-16
+8481699,Aku Raty,R,R,2001-07-05
 8481701,Santeri Hatakka,D,L,2001-01-15
 8481703,Valtteri Puustinen,R,R,1999-06-04
 8481704,Juuso Parssinen,C,L,2001-02-01
+8481707,Erik Portillo,G,L,2000-09-03
 8481708,Zac Jones,D,L,2000-10-18
 8481711,Matias Maccelli,L,L,2000-10-14
 8481712,Matěj  Blümel,R,L,2000-05-31
@@ -2587,6 +2676,7 @@ player_id,name,position,shoots,birth_date
 8482072,Jack Ahcan,D,L,1997-05-18
 8482073,Braden Schneider,D,R,2001-09-20
 8482074,Connor Zary,C,L,2001-09-25
+8482076,Nico Daws,G,L,2000-12-22
 8482077,Dylan Holloway,L,L,2001-09-23
 8482078,Lucas Raymond,L,R,2002-03-28
 8482079,Marco Rossi,C,L,2001-09-23
@@ -2615,12 +2705,14 @@ player_id,name,position,shoots,birth_date
 8482118,Sam Colangelo,R,R,2001-12-26
 8482121,Dylan Peterson,C,R,2002-01-08
 8482122,Brock Faber,D,R,2002-08-22
+8482123,Drew Commesso,G,L,2002-07-19
 8482124,Quinton Byfield,R,L,2002-08-19
 8482125,Alexander Holtz,R,R,2002-01-23
 8482126,Emil Andrae,D,L,2002-02-23
 8482131,Donovan Sebrango,D,L,2002-01-12
 8482132,Brett Berard,L,L,2002-09-09
 8482133,Thomas Bordeleau,C,L,2002-01-03
+8482137,Yaroslav Askarov,G,R,2002-06-16
 8482141,Lukas Cormier,D,L,2002-03-27
 8482142,Jamie Drysdale,D,R,2002-04-08
 8482144,Jack Thompson,D,R,2002-03-19
@@ -2652,11 +2744,14 @@ player_id,name,position,shoots,birth_date
 8482181,Tristen Robins,C,R,2001-11-15
 8482187,Ronan Seeley,D,L,2002-08-02
 8482192,Isaak Phillips,D,L,2001-09-28
+8482193,Dylan Garand,G,L,2002-06-07
 8482197,Adam Raska,R,R,2001-09-25
 8482201,Gage Goncalves,C,L,2001-01-16
 8482206,Ethan Cardwell,R,R,2002-08-30
+8482207,William Dufour,R,R,2002-01-28
 8482209,Rory Kerins,C,L,2002-04-12
 8482213,Riley Duran,C,R,2002-01-25
+8482221,Devon Levi,G,L,2001-12-27
 8482222,Alexander Barabanov,L,L,1994-06-17
 8482240,Mathias Brome,L,L,1994-07-29
 8482241,Radim Zohorna,L,L,1996-04-29
@@ -2669,6 +2764,10 @@ player_id,name,position,shoots,birth_date
 8482369,Brinson Pasichnuk,D,L,1997-11-24
 8482399,Billy Sweezey,D,R,1996-02-06
 8482408,Jeff Malott,L,L,1996-08-07
+8482411,Hunter Shepard,G,L,1995-11-07
+8482445,Devin Cooley,G,L,1997-05-25
+8482446,Joel Blomqvist,G,L,2002-01-10
+8482447,Leevi Meriläinen,G,L,2002-08-13
 8482448,Samuel Knazko,D,L,2002-08-07
 8482451,Mikael Pyyhtia,L,L,2001-12-17
 8482452,Elliot Desnoyers,L,L,2002-01-21
@@ -2679,9 +2778,11 @@ player_id,name,position,shoots,birth_date
 8482476,Emil Heineman,L,L,2001-11-16
 8482479,Trevor Kuntar,C,L,2001-06-20
 8482482,Adam Wilsby,D,L,2000-08-07
+8482487,Jakub Dobes,G,L,2001-05-27
 8482496,Nils Aman,C,L,2000-02-07
 8482507,Chase Bradley,L,L,2002-01-09
 8482511,Mason Lohrei,D,L,2001-01-17
+8482515,Artur Akhtyamov,G,L,2001-10-31
 8482516,Matthew Kessel,D,R,2000-06-23
 8482518,Lucas Mercuri,C,R,2002-03-07
 8482525,Ryan Tverberg,C,R,2002-01-30
@@ -2693,6 +2794,7 @@ player_id,name,position,shoots,birth_date
 8482652,Walker Duehr,R,R,1997-11-23
 8482654,Jackson Cates,C,L,1997-09-26
 8482655,J.J. Moser,D,L,2000-06-06
+8482657,Sebastian Cossa,G,L,2002-11-21
 8482659,Josh Doan,R,R,2002-02-01
 8482660,Kent Johnson,C,L,2002-10-18
 8482661,Jesper Wallstedt,G,L,2002-11-14
@@ -2730,6 +2832,7 @@ player_id,name,position,shoots,birth_date
 8482749,Joshua Roy,R,L,2003-08-06
 8482751,Ryan Winterton,C,R,2003-09-04
 8482758,Ville Koivunen,R,L,2003-06-13
+8482761,Carl Lindbom,G,L,2003-05-20
 8482762,Simon Edvinsson,D,L,2003-02-05
 8482763,Fabian Lysell,R,R,2003-01-19
 8482765,Isak Rosen,R,L,2003-03-15
@@ -2737,6 +2840,7 @@ player_id,name,position,shoots,birth_date
 8482768,Fedor Svechkov,C,L,2003-04-05
 8482775,Oliver Kapanen,C,R,2003-07-29
 8482781,Carson Lambos,D,L,2003-01-14
+8482783,Aleksei Kolosov,G,L,2002-01-04
 8482784,Zach Dean,C,L,2003-01-04
 8482785,Justin Robidas,C,R,2003-03-13
 8482787,Nikita Chibrikov,R,L,2003-02-16
@@ -2749,6 +2853,7 @@ player_id,name,position,shoots,birth_date
 8482815,Kirill Semyonov,C,L,1994-10-27
 8482821,Arvid Soderblom,G,L,1999-08-19
 8482824,Nick Cicek,D,L,2000-05-29
+8482829,Michael Milne,L,L,2002-09-21
 8482834,Jesper Froden,R,R,1994-09-21
 8482858,Ryker Evans,D,L,2001-12-13
 8482859,Zack Ostapchuk,C,L,2003-05-29
@@ -2760,8 +2865,10 @@ player_id,name,position,shoots,birth_date
 8482896,Tyson Kozak,C,L,2002-12-29
 8482911,Joel Nystrom,D,R,2002-05-14
 8482929,Emil Lilleberg,D,L,2001-02-02
+8482941,Shane Lachance,L,L,2003-08-30
 8482942,Alex Gagne,D,L,2002-08-12
 8482947,Zakhar Bardakov,C,L,2001-02-24
+8482949,Arsenii Sergeev,G,L,2002-12-16
 8482953,Taylor Makar,L,L,2001-03-13
 8482964,Arber Xhekaj,D,L,2001-01-30
 8482982,Jet Greaves,G,L,2001-03-30
@@ -2769,9 +2876,12 @@ player_id,name,position,shoots,birth_date
 8483012,Logan Morrison,C,R,2002-07-09
 8483017,Frederic Brunet,D,L,2003-08-21
 8483039,Tristen Nielsen,C,L,2000-02-23
+8483045,Cameron Butler,R,R,2002-06-09
+8483114,Thomas Milic,G,L,2003-04-14
 8483395,Arshdeep Bains,L,L,2001-01-09
 8483397,Marc McLaughlin,C,R,1999-07-26
 8483398,Declan Carlile,D,L,2000-05-18
+8483401,Marc Johnstone,R,R,1996-06-19
 8483406,Taylor Ward,R,R,1998-03-31
 8483407,Brandon Scanlin,D,L,1999-06-02
 8483424,Owen Beck,C,R,2004-02-03
@@ -2831,8 +2941,10 @@ player_id,name,position,shoots,birth_date
 8483526,Danil Zhilkin,C,L,2003-12-19
 8483530,Jaxson Stauber,G,L,1999-04-27
 8483531,Brian Halonen,L,R,1999-01-11
+8483532,Clay Stevenson,G,L,1999-03-03
 8483538,Owen Sillinger,C,L,1997-09-23
 8483546,Marshall Rifai,D,L,1998-03-16
+8483548,Brandon Bussi,G,R,1998-06-25
 8483549,Lucas Condotta,L,L,1997-11-06
 8483553,Marc Gatcomb,C,R,1999-07-22
 8483565,Nick Blankenburg,D,R,1998-05-12
@@ -2840,6 +2952,7 @@ player_id,name,position,shoots,birth_date
 8483569,Wyatt Aamodt,D,L,1997-11-22
 8483570,Ben Meyers,C,L,1998-11-15
 8483573,Ethen Frank,R,R,1998-02-05
+8483575,Matt Murray,G,L,1998-02-02
 8483597,Milos Kelemen,L,L,1999-07-06
 8483609,Adam Klapka,R,R,2000-09-14
 8483619,Filip Roos,D,L,1999-01-05
@@ -2858,7 +2971,9 @@ player_id,name,position,shoots,birth_date
 8483695,Amadeus Lombardi,C,L,2003-06-05
 8483696,Cole O'Hara,R,R,2002-06-20
 8483699,Angus Booth,D,L,2004-04-27
+8483703,Sergei Murashov,G,R,2004-04-01
 8483709,Abram Wiebe,D,L,2003-08-28
+8483710,Dennis Hildeby,G,L,2001-08-19
 8483712,Ludvig Jansson,D,R,2003-12-27
 8483728,Jared Davidson,C,L,2002-07-07
 8483731,Alex Bump,L,L,2003-11-20
@@ -2921,9 +3036,11 @@ player_id,name,position,shoots,birth_date
 8484258,Sam Malinski,D,R,1998-07-27
 8484259,Ondrej Pavel,C,L,2000-08-29
 8484262,Travis Mitchell,D,L,1999-11-25
+8484268,Nikita Tolopilo,G,L,2000-04-06
 8484287,Cole McWard,D,R,2001-06-09
 8484304,Uvis Balinskis,D,L,1996-08-01
 8484305,Zach Metsa,D,R,1998-10-19
+8484312,Georgii Romanov,G,L,1999-12-15
 8484314,Jiri Smejkal,L,L,1996-11-05
 8484321,Nikolas Matinpalo,D,R,1998-10-05
 8484325,Waltteri Merela,C,R,1998-07-06
@@ -2964,7 +3081,9 @@ player_id,name,position,shoots,birth_date
 8484859,Stian Solberg,D,L,2005-12-29
 8484860,Matvei Gridin,R,L,2006-03-01
 8484873,Cole Hutson,D,L,2006-06-28
+8484900,Cooper Black,G,L,2001-06-14
 8484901,Jacob Quillan,C,L,2002-02-02
+8484910,Victor Ostman,G,L,2000-10-03
 8484911,Collin Graf,R,R,2002-09-21
 8484929,Juha Jaaska,L,L,1998-02-09
 8484933,Mikulas Hovorka,D,R,2001-07-01
@@ -2979,6 +3098,7 @@ player_id,name,position,shoots,birth_date
 8485105,Nikita Prishchepov,C,L,2004-02-20
 8485251,Kai Uchacz,C,R,2003-06-24
 8485366,Matthew Schaefer,D,L,2007-09-05
+8485385,Braeden Cootes,C,R,2007-02-09
 8485388,Victor Eklund,R,R,2006-10-03
 8485391,Anton Frondell,C,L,2007-05-07
 8485395,James Hagens,C,L,2006-11-03
@@ -2994,6 +3114,7 @@ player_id,name,position,shoots,birth_date
 8485493,David Tomasek,R,R,1996-02-10
 8485511,Quinn Hutson,R,R,2002-01-01
 8485512,Tim Washe,C,L,2001-08-25
+8485545,Michal Postava,G,L,2002-02-28
 8485554,Dillon Boucher,L,L,1997-04-16
 8485594,Yegor Borikov,R,L,2005-08-28
 8485702,Maxim Shabanov,R,L,2000-10-07

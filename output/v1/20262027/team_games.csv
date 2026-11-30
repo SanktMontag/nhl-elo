@@ -853,3 +853,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-11-28,REG,Anaheim Ducks,1470,Los Angeles Kings,1472,Away,45.5,4,5,L,-2.7,1468,2026020426,32,14
 2026-11-28,REG,Seattle Kraken,1466,Edmonton Oilers,1532,Home,44.8,2,3,OTL,-1.2,1464,2026020427,39,25
 2026-11-28,REG,Edmonton Oilers,1532,Seattle Kraken,1466,Away,55.2,3,2,OTW,1.2,1533,2026020427,25,39
+2026-11-29,REG,Chicago Blackhawks,1423,Minnesota Wild,1569,Home,33.9,3,2,W,4.0,1426,2026020428,11,37
+2026-11-29,REG,Minnesota Wild,1569,Chicago Blackhawks,1423,Away,66.1,2,3,L,-4.0,1565,2026020428,37,11
+2026-11-29,REG,Boston Bruins,1518,Vancouver Canucks,1378,Home,72.7,4,3,OTW,0.1,1518,2026020429,6,20
+2026-11-29,REG,Vancouver Canucks,1378,Boston Bruins,1518,Away,27.3,3,4,OTL,-0.1,1378,2026020429,20,6
