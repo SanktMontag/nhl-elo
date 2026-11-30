@@ -417,6 +417,7 @@ the export fails and yesterday's files stay. Higher is better in every rating co
 | `context_<season>.csv` (current season) | skater × team (+ `ALL` if traded) | what explains his raw 5v5 on-ice net xG/60: `raw_net60` = `own` (his rating) + `teammates` + `opponents` + `zone` + `score_home` + `luck` (exact, from the 5v5 rating model's terms over his stints); `qot`/`qoc` (average net rating of teammates / opponents, time-weighted), `oz_pct` (offensive share of his O/D zone starts), `xgf60`, `xga60`, `toi_5v5` (`src/nhl_elo/xg/context.py`) |
 | `linemates_<season>.csv` (current season) | skater × team × linemate | top 3 5v5 linemates (10+ min): `toi_with`, `xgf_with`, `xga_with`, and the same without that linemate |
 | `team_xg_<season>.csv` (current season) | team × game | `game_id`, `team`, `opp`, `home`, `gf`, `ga`, flurry-adjusted `xgf`, `xga`, and the same at 5v5 (from `output/xg/game_xg.csv`) |
+| `../games/<season>/<game_id>.csv` (current season, `output/games/`) | unblocked shot | `period`, `t` (seconds into the game), `team`, `shooter`, `goalie` (blank = empty net), `result` (G/S/M), `shot_type`, `x`, `y` (feet; the shooting team attacks the +x net), `state` (EV/PP/SH/EN), `xg`, `xg_flurry`. Only new or changed games are rewritten. |
 | `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts), row counts and `league_avg.xgf60_5v5` |
 
 Names come from `data/players.csv` (NHL player landing pages), which the export extends to every dressed player.
