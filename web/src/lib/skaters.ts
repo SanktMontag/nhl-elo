@@ -344,3 +344,34 @@ export function toCsv(rows: Skater[], metrics: Metric[], pct: Percentiles): stri
   }
   return lines.join("\n") + "\n";
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Comparing two players
+
+export interface Gap {
+  diff: number;             // a − b, in the metric's units
+  margin: number;           // half-width of the 90% range of the difference
+  text: string;             // the difference, formatted like the metric
+  /** "a" / "b" = that player is clearly better; "even" = can't tell them apart; null = no margin to judge by. */
+  better: "a" | "b" | "even" | null;
+}
+
+/**
+ * The gap between two players on one metric and whether it's bigger than the uncertainty in both numbers:
+ * margin = √(margin_a² + margin_b²), treating the two estimates as independent (roughly true for players who rarely
+ * shared the ice; for linemates the ratings are negatively correlated and the true margin is wider).
+ */
+export function gap(m: Metric, a: Skater, b: Skater): Gap | null {
+  const x = m.get(a), y = m.get(b);
+  if (x == null || y == null || Number.isNaN(x) || Number.isNaN(y) || m.tooFew?.(a) || m.tooFew?.(b)) return null;
+  const diff = x - y;
+  const signedFmt: Metric = { ...m, signed: true, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format };
+  const text = formatValue(signedFmt, diff);
+  if (!m.margin) return { diff, margin: NaN, text, better: null };
+  const ma = m.margin(a), mb = m.margin(b);
+  if (!Number.isFinite(ma) || !Number.isFinite(mb)) return { diff, margin: Infinity, text, better: "even" };
+  const margin = Math.sqrt(ma * ma + mb * mb);
+  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even" };
+  const aBetter = m.better === "lower" ? diff < 0 : diff > 0;
+  return { diff, margin, text, better: aBetter ? "a" : "b" };
+}

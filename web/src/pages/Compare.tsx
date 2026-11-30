@@ -1,0 +1,183 @@
+import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { IconArrowsLeftRight } from "@tabler/icons-react";
+import { useMemo } from "react";
+import { Link, useSearchParams } from "react-router";
+import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { mmss, niceDate } from "../format";
+import { ColourKey, ColumnGuide } from "../components/Guide";
+import { BAR_GROUPS } from "../components/PercentileBars";
+import { LoadError, Loading } from "../components/States";
+import {
+  defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
+  type Percentiles, type Skater,
+} from "../lib/skaters";
+
+function age(birth: string | null | undefined, on: string): number | null {
+  if (!birth) return null;
+  const b = new Date(birth), d = new Date(on);
+  let a = d.getFullYear() - b.getFullYear();
+  if (d < new Date(d.getFullYear(), b.getMonth(), b.getDate())) a -= 1;
+  return a;
+}
+
+/** Short names for the bar labels: last names, or full names when they share one (the Hughes brothers). */
+function shortNames(a: string, b: string): [string, string] {
+  const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
+  return last(a) === last(b) ? [a, b] : [last(a), last(b)];
+}
+
+function Row({ who, k, r, pct }: { who: string; k: string; r: Skater; pct: Percentiles }) {
+  const m = metric(k)!;
+  const p = pct.get(r.player_id)?.[k];
+  const tooFew = m.tooFew?.(r);
+  const vd = verdictOf(m, r);
+  const cls = vd === "good" || vd === "bad" ? vd : "even";
+  const value = formatValue(m, m.get(r));
+  const label = tooFew ? `${who}, ${m.label}: too few minutes to rate` : `${who}, ${m.label} ${value}${p != null ? `, ${ordinal(p)} percentile` : ""}`;
+  return (
+    <div className="cmp-row" title={label} aria-label={label} role="img">
+      <Text fz={12} truncate className="cmp-who">{who}</Text>
+      <div className="pbar-track" aria-hidden>
+        <div className="pbar-mid" />
+        {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
+      </div>
+      <Text fz={12} fw={600} className="num cmp-pct">{tooFew || p == null ? "–" : ordinal(p)}</Text>
+      <Text fz={12} className={`num cmp-val ${vd === "none" ? "" : vd}`}>{tooFew ? "too few min" : value}</Text>
+    </div>
+  );
+}
+
+function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names: [string, string]; pct: Percentiles }) {
+  const m = metric(k)!;
+  const g = gap(m, a, b);
+  const winner = g?.better === "a" ? names[0] : g?.better === "b" ? names[1] : null;
+  return (
+    <div className="panel cmp-block">
+      <Text fz={13} fw={600} ff="heading">{m.label}</Text>
+      <Row who={names[0]} k={k} r={a} pct={pct} />
+      <Row who={names[1]} k={k} r={b} pct={pct} />
+      <Text fz={11} c="dimmed" lh={1.3}>
+        {!g ? "No gap to compare"
+          : g.better === null ? <>Gap <span className="num">{g.text}</span> (raw, no margin)</>
+          : winner ? <>Gap <span className="num">{g.text}</span>: <span className="good">{winner} clearly better</span></>
+          : <>Gap <span className="num">{g.text}</span>: can't tell them apart{Number.isFinite(g.margin) ? <> (±<span className="num">{formatValue({ ...m, signed: false, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format }, g.margin).replace(/^[+−]/, "")}</span>)</> : ""}</>}
+      </Text>
+    </div>
+  );
+}
+
+export default function Compare() {
+  const meta = useMeta();
+  const [params, setParams] = useSearchParams();
+  const a = Number(params.get("a")) || null;
+  const b = Number(params.get("b")) || null;
+  const season = meta.data ? String(meta.data.current_season) : "";
+
+  const data = useLoad(`compare-${season}`, async () => {
+    if (!season) return null;
+    const [sk, ratings, info] = await Promise.all([
+      loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<RatingRow>("ratings.csv"), loadCsv<PlayerInfo>("player_info.csv"),
+    ]);
+    return { league: mergeRatings(sk, ratings), info: new Map(info.map((p) => [p.player_id, p])) };
+  });
+
+  const league = data.data?.league ?? [];
+  const minToi = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
+  const pct = useMemo(() => percentiles(league, minToi, undefined, new Set([a ?? 0, b ?? 0])), [league, minToi, a, b]);
+  const options = useMemo(() => [...league].sort((x, y) => x.name.localeCompare(y.name))
+    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${r.pos})` })), [league]);
+
+  if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
+  if (!meta.data || !data.data) return <Loading />;
+
+  const A = league.find((r) => r.player_id === a);
+  const B = league.find((r) => r.player_id === b);
+  const set = (k: "a" | "b", v: string | null) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set(k, v); else next.delete(k);
+    setParams(next, { replace: true });
+  };
+  const pool = (r: Skater) => {
+    const g = posGroup(r.pos);
+    const n = league.filter((x) => posGroup(x.pos) === g && qualifies(x, minToi)).length;
+    return `${n} ${g === "D" ? "defencemen" : "forwards"}`;
+  };
+
+  const header = (r: Skater) => {
+    const i = data.data!.info.get(r.player_id);
+    const yrs = age(i?.birth_date, meta.data!.as_of);
+    return (
+      <div className="panel" style={{ padding: "8px 10px" }}>
+        <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} ff="heading" fz={18}>{r.name}</Anchor>
+        <Text size="xs" c="dimmed" className="num">
+          {r.teams} · {r.pos}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
+        </Text>
+        <Text size="xs" c="dimmed">
+          Ranked among {pool(r)} with {minToi}+ min{!qualifies(r, minToi) && ` (he has ${Math.round(r.toi)}: under the minimum, so read his ranks with caution)`}
+        </Text>
+      </div>
+    );
+  };
+
+  return (
+    <Stack gap="md">
+      <div>
+        <Title order={1}>Compare skaters</Title>
+        <Text c="dimmed" size="sm" className="prose">
+          Regular season {seasonLabel(season)}, through {niceDate(meta.data.last_game)}. Pick two skaters to see where
+          each ranks and whether the gap between them is bigger than the uncertainty.
+        </Text>
+      </div>
+
+      <Group gap="sm" wrap="wrap" align="flex-end">
+        <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={{ base: "100%", xs: 280 }}
+          data={options} value={a ? String(a) : null} onChange={(v) => set("a", v)} nothingFoundMessage="No skater by that name" />
+        <ActionIcon variant="subtle" color="gray" size="lg" mb={2} aria-label="Swap the two players" title="Swap"
+          onClick={() => { const next = new URLSearchParams(params); if (b) next.set("a", String(b)); else next.delete("a"); if (a) next.set("b", String(a)); else next.delete("b"); setParams(next, { replace: true }); }}>
+          <IconArrowsLeftRight size={18} />
+        </ActionIcon>
+        <Select label="Second player" placeholder="Search a name" searchable clearable limit={40} w={{ base: "100%", xs: 280 }}
+          data={options} value={b ? String(b) : null} onChange={(v) => set("b", v)} nothingFoundMessage="No skater by that name" />
+      </Group>
+
+      {(a && !A) || (b && !B) ? (
+        <Text size="sm">One of these players hasn't played this season. Pick another skater.</Text>
+      ) : !A || !B ? (
+        <Text size="sm" c="dimmed">Pick two skaters to compare.</Text>
+      ) : (() => {
+        const names = shortNames(A.name, B.name);
+        return (
+          <>
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
+            {posGroup(A.pos) !== posGroup(B.pos) && (
+              <Text size="sm" className="prose">
+                One is a forward and one a defenceman, so each is ranked within his own position group: the bars compare
+                ranks, not like for like.
+              </Text>
+            )}
+            <Text size="xs" c="dimmed" className="prose">
+              Season totals cover every team each player played for this season. The bar is his percentile (the line is
+              the 50th); it's blue or red only when his value is clearly better or worse than average. The gap is first
+              minus second and says "clearly better" only when it's bigger than both players' margins of uncertainty
+              combined (90%).
+            </Text>
+            {BAR_GROUPS.map((g) => (
+              <div key={g.title}>
+                <Title order={2} mb={6}>{g.title}</Title>
+                <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="xs">
+                  {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} />)}
+                </SimpleGrid>
+              </div>
+            ))}
+            <ColourKey />
+            <ColumnGuide title="What the numbers mean" terms={[
+              ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
+              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a 90% margin, √(margin₁² + margin₂²); only a gap bigger than that says one is clearly better. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
+              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100, higher = better (for xGA/60, fewer chances against ranks higher).` },
+            ]} />
+          </>
+        );
+      })()}
+    </Stack>
+  );
+}
