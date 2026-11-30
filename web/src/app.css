@@ -63,3 +63,12 @@ body { font-variant-numeric: tabular-nums; }
 .skater-card .rank { display: inline-block; min-width: 2.5ch; margin-right: 6px; color: var(--mantine-color-dimmed); font-weight: 500; }
 .card-stat { min-width: 0; }
 .card-stat.sorted { box-shadow: inset 0 -2px 0 var(--mantine-color-default-border); }
+
+/* Percentile bars (player card): a meter list, 0–100, thin bar with a rounded data end and a mid-line at 50 */
+.pbar { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pbar-head { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.pbar-track { position: relative; height: 8px; border-radius: 0 4px 4px 0; background: var(--mantine-color-default-border); }
+.pbar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: currentColor; }
+.pbar-fill.even { color: var(--mantine-color-gray-6); }
+[data-mantine-color-scheme="dark"] .pbar-fill.even { color: var(--mantine-color-dark-1); }
+.pbar-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--mantine-color-dimmed); z-index: 1; }

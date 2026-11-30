@@ -246,11 +246,12 @@ export type Percentiles = Map<number, Record<string, number>>;
 
 /**
  * Percentile of each player within his position group (F / D) among skaters over `minToi`, for every metric with a
- * direction. Ties share the midpoint. Players with too few minutes for a metric get no percentile for it.
+ * direction (plus anyone in `include`). Ties share the midpoint. Players with too few minutes for a metric get no percentile for it.
  */
-export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = METRICS): Percentiles {
+export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = METRICS, include?: Set<number>): Percentiles {
   const out: Percentiles = new Map();
-  const pool = rows.filter((r) => qualifies(r, minToi));
+  // `include`: players ranked against the pool even though they're under the minimum (e.g. the player on his own card)
+  const pool = rows.filter((r) => qualifies(r, minToi) || include?.has(r.player_id));
   for (const group of ["F", "D"] as const) {
     const g = pool.filter((r) => posGroup(r.pos) === group);
     for (const m of metrics) {
