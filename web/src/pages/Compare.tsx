@@ -26,7 +26,7 @@ function shortNames(a: string, b: string): [string, string] {
   return last(a) === last(b) ? [a, b] : [last(a), last(b)];
 }
 
-function Row({ who, k, r, pct, wins }: { who: string; k: string; r: Skater; pct: Percentiles; wins: boolean }) {
+function Row({ who, k, r, pct, wins, leans }: { who: string; k: string; r: Skater; pct: Percentiles; wins: boolean; leans: boolean }) {
   const m = metric(k)!;
   const p = pct.get(r.player_id)?.[k];
   const tooFew = m.tooFew?.(r);
@@ -34,9 +34,9 @@ function Row({ who, k, r, pct, wins }: { who: string; k: string; r: Skater; pct:
   const cls = vd === "good" || vd === "bad" ? vd : "even";
   const value = formatValue(m, m.get(r));
   const label = (tooFew ? `${who}, ${m.label}: too few minutes to rate` : `${who}, ${m.label} ${value}${p != null ? `, ${ordinal(p)} percentile` : ""}`)
-    + (wins ? ", clearly better of the two" : "");
+    + (wins ? ", clearly better of the two" : leans ? ", probably better of the two" : "");
   return (
-    <div className={wins ? "cmp-row cmp-win" : "cmp-row"} title={label} aria-label={label} role="img">
+    <div className={wins ? "cmp-row cmp-win" : leans ? "cmp-row cmp-lean" : "cmp-row"} title={label} aria-label={label} role="img">
       <Text fz={12} fw={wins ? 600 : 400} truncate className="cmp-who">{who}</Text>
       <div className="pbar-track" aria-hidden>
         <div className="pbar-mid" />
@@ -55,12 +55,13 @@ function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names
   return (
     <div className="panel cmp-block">
       <Text fz={13} fw={600} ff="heading">{m.label}</Text>
-      <Row who={names[0]} k={k} r={a} pct={pct} wins={g?.better === "a"} />
-      <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} />
+      <Row who={names[0]} k={k} r={a} pct={pct} wins={g?.better === "a"} leans={g?.lean === "a"} />
+      <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} leans={g?.lean === "b"} />
       <Text fz={11} c="dimmed" lh={1.3}>
         {!g ? "No gap to compare"
           : g.better === null ? <>Gap <span className="num">{g.text}</span> (raw, no margin)</>
           : winner ? <>Gap <span className="num">{g.text}</span>: <span className="good">{winner} clearly better</span></>
+          : g.lean ? <>Gap <span className="num">{g.text}</span>: {g.lean === "a" ? names[0] : names[1]} probably better, within the margin</>
           : <>Gap <span className="num">{g.text}</span>: can't tell them apart{Number.isFinite(g.margin) ? <> (±<span className="num">{formatValue({ ...m, signed: false, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format }, g.margin).replace(/^[+−]/, "")}</span>)</> : ""}</>}
       </Text>
     </div>
@@ -148,14 +149,20 @@ export default function Compare() {
       ) : (() => {
         const names = shortNames(A.name, B.name);
         const gaps = BAR_GROUPS.flatMap((g) => g.keys).map((k) => gap(metric(k)!, A, B)).filter((g) => g && g.better);
-        const tally = { a: 0, b: 0, even: 0 };
-        for (const g of gaps) tally[g!.better as "a" | "b" | "even"] += 1;
+        const tally = { a: 0, b: 0, even: 0, la: 0, lb: 0 };
+        for (const g of gaps) {
+          tally[g!.better as "a" | "b" | "even"] += 1;
+          if (g!.lean === "a") tally.la += 1;
+          if (g!.lean === "b") tally.lb += 1;
+        }
         return (
           <>
             <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
             <Text size="sm">
               <b>Clearly better:</b> {names[0]} <span className="num">{tally.a}</span> · {names[1]}{" "}
-              <span className="num">{tally.b}</span> · can't tell apart <span className="num">{tally.even}</span>
+              <span className="num">{tally.b}</span>. <b>Probably better:</b> {names[0]} <span className="num">{tally.la}</span>{" "}
+              · {names[1]} <span className="num">{tally.lb}</span>. <b>Can't tell apart:</b>{" "}
+              <span className="num">{tally.even - tally.la - tally.lb}</span>
               <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; raw rates and counts aren't judged)</Text>
             </Text>
             {posGroup(A.pos) !== posGroup(B.pos) && (
@@ -168,9 +175,13 @@ export default function Compare() {
               Season totals cover every team each player played for this season. The bar is his percentile (the line is
               the 50th); it's blue or red only when his value is clearly better or worse than average. The gap is first
               minus second and says "clearly better" only when it's bigger than both players' margins of uncertainty
-              combined (90%); the winner's row is then shaded blue. No shading means the
-              data can't separate them yet.
+              combined (90%).
             </Text>
+            <Group gap="lg" wrap="wrap">
+              <Text size="xs"><span className="cmp-key cmp-win">Dark</span> clearly better: the gap beats the 90% margin (about a 95% chance he's truly better)</Text>
+              <Text size="xs"><span className="cmp-key cmp-lean">Light</span> probably better: at least one standard error but inside the margin (about 84–95%)</Text>
+              <Text size="xs">No shading: too close to call</Text>
+            </Group>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>
                 <Title order={2} mb={6}>{g.title}</Title>
@@ -182,7 +193,7 @@ export default function Compare() {
             <ColourKey />
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
-              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a 90% margin, √(margin₁² + margin₂²); only a gap bigger than that says one is clearly better. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
+              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a 90% margin, √(margin₁² + margin₂²). A gap bigger than that says one is clearly better (dark shading); a gap of at least one standard error (60% of the margin) but inside it says probably better (light shading); anything smaller is too close to call. That margin treats the two players' numbers as independent, which understates it for linemates. Raw on-ice rates and counts have no margin, so their gaps aren't judged." },
               { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100, higher = better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>

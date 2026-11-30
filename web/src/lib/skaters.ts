@@ -354,6 +354,13 @@ export interface Gap {
   text: string;             // the difference, formatted like the metric
   /** "a" / "b" = that player is clearly better; "even" = can't tell them apart; null = no margin to judge by. */
   better: "a" | "b" | "even" | null;
+  /**
+   * Weaker evidence inside the 90% margin: "a" / "b" when the gap is at least one standard error (z ≥ 1, about an 84%
+   * chance that player is truly better) but short of the 90% margin (z 1.645, ~95%). Null otherwise. Used only for the
+   * light "probably better" shading on the compare page; never call it "clearly" anything.
+   */
+  lean: "a" | "b" | null;
+  z: number | null;         // |gap| / standard error of the gap
 }
 
 /**
@@ -367,11 +374,12 @@ export function gap(m: Metric, a: Skater, b: Skater): Gap | null {
   const diff = x - y;
   const signedFmt: Metric = { ...m, signed: true, format: m.format === "mult" ? "dec2" : m.format === "pct" ? "pts" : m.format };
   const text = formatValue(signedFmt, diff);
-  if (!m.margin) return { diff, margin: NaN, text, better: null };
+  if (!m.margin) return { diff, margin: NaN, text, better: null, lean: null, z: null };
   const ma = m.margin(a), mb = m.margin(b);
-  if (!Number.isFinite(ma) || !Number.isFinite(mb)) return { diff, margin: Infinity, text, better: "even" };
+  if (!Number.isFinite(ma) || !Number.isFinite(mb)) return { diff, margin: Infinity, text, better: "even", lean: null, z: null };
   const margin = Math.sqrt(ma * ma + mb * mb);
-  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even" };
-  const aBetter = m.better === "lower" ? diff < 0 : diff > 0;
-  return { diff, margin, text, better: aBetter ? "a" : "b" };
+  const z = margin > 0 ? (Math.abs(diff) / margin) * Z90 : Infinity;
+  const side = (m.better === "lower" ? diff < 0 : diff > 0) ? "a" : "b";
+  if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even", lean: z >= 1 ? side : null, z };
+  return { diff, margin, text, better: side, lean: null, z };
 }
