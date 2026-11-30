@@ -1,6 +1,6 @@
 // Copies the pipeline's published files into public/data so the static site can fetch them.
 // Run before `vite` / `vite build` (npm run dev / build do it). Source of truth: ../output/players, ../data/players.csv.
-import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,7 +12,14 @@ mkdirSync(out, { recursive: true });
 const players = join(root, "output", "players");
 const files = readdirSync(players).filter((f) => f.endsWith(".csv") || f.endsWith(".json"));
 for (const f of files) cpSync(join(players, f), join(out, f));
+// Team ELO files of the site's model (v2) for the current season, prefixed elo_ (ratings, games, odds, predictions).
+const current = JSON.parse(readFileSync(join(players, "meta.json"), "utf8")).current_season;
+const elo = join(root, "output", "v2", String(current));
+let nElo = 0;
+for (const f of ["ratings.csv", "team_games.csv", "games.csv", "predictions.csv", "simulation.csv", "simulation_meta.json"]) {
+  if (existsSync(join(elo, f))) { cpSync(join(elo, f), join(out, `elo_${f}`)); nElo++; }
+}
 cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
 cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));
-console.log(`copied ${files.length + 3} data files to web/public/data`);
+console.log(`copied ${files.length + nElo + 3} data files to web/public/data`);

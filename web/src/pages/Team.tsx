@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
+import { TeamOverview } from "../components/TeamOverview";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
@@ -66,15 +67,17 @@ export default function Team() {
       <div className="prose">
         <Title order={1}>{team?.name ?? code}</Title>
         <Text c="dimmed" size="sm">
-          {team ? `${team.division} Division. ` : ""}Players whose latest game this season ({seasonLabel(season!)}, through{" "}
-          {niceDate(meta.data.last_game)}) was for {code}. Numbers cover their whole season, including time with other teams.
-          Team ELO rating and playoff odds:{" "}
-          <Anchor href="https://nhl-elo.streamlit.app" target="_blank" rel="noopener noreferrer" size="sm">original site</Anchor>.
+          {team ? `${team.division} Division · ` : ""}{seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}
         </Text>
       </div>
       <ConfidencePicker />
+      <TeamOverview code={code} season={season!} />
 
       <Title order={2}>Skaters</Title>
+      <Text size="xs" c="dimmed" className="prose" mt={-8}>
+        Players whose latest game this season was for {code}. Their numbers cover the whole season, including time with
+        other teams.
+      </Text>
       <DataTable<Sk>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={skaters} sortStatus={skSort} onSortStatusChange={setSkSort}

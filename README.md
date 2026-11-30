@@ -414,6 +414,7 @@ the export fails and yesterday's files stay. Higher is better in every rating co
 | `ratings.csv` | skater dressed / goalie who played this season | as of the day after the last game: `ev_off`, `ev_def`, `ev_net` (5v5 RAPM, xG/60 vs average) with `_se` and `ev_toi`; `ev_source` = `season` (fitted on this season's games, chained to last season) or `prior` (no 5v5 minutes yet: last season's estimate × 0.75); `pp`, `pk` (5-on-4 / 4-on-5 xG/60) with `_se`, `_toi`; `fin` (finishing multiplier, 1 = average) with `fin_sd`, `fin_shots`, `fin_ixg`; goalies: `gk_q` (goals allowed per expected goal, shrunk), `gk_q_sd`, `gk_saved_per100` = (1 − q) × 100, `gk_xga`, `gk_ga` |
 | `ratings_history.csv` | player × 14-day snapshot | `date`, `season`, `ev_off`, `ev_def`, `ev_net`, `pp`, `pk`, `fin`, `gk_q` and their standard errors (`_se`, `fin_sd`, `gk_q_sd`), each fitted on games before `date` only (5v5/PP/PK from 2025-26, finishing and goalies from 2022-23) |
 | `games_<season>_<TEAM>.csv` (from 2024-25) | player × game, one file per team | `game_id`, `date`, `team`, `opp`, `has_shifts`, `toi`, `toi_5v5`, `iff`, `isog`, `g`, `ixg`, `g_5v5`, `ixg_5v5`, on-ice 5v5 `oi_xgf/xga/gf/ga_5v5`, team 5v5 `team_xgf/xga_5v5`, goalie `sa_unblocked`, `ga`, `xga_faced`, `gsax`; a traded player's games are in each team's file |
+| `team_xg_<season>.csv` (current season) | team × game | `game_id`, `team`, `opp`, `home`, `gf`, `ga`, flurry-adjusted `xgf`, `xga`, and the same at 5v5 (from `output/xg/game_xg.csv`) |
 | `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts), row counts and `league_avg.xgf60_5v5` |
 
 Names come from `data/players.csv` (NHL player landing pages), which the export extends to every dressed player.
@@ -422,7 +423,7 @@ Names come from `data/players.csv` (NHL player landing pages), which the export 
 
 The new site lives in `web/` (React, TypeScript, Mantine, built with Vite) and is served as static files from
 Cloudflare Pages at https://nhl-elo.pages.dev. It has no server: at build time `web/scripts/copy-data.mjs` copies
-`output/players/*` and `data/players.csv` into `web/public/data/`, and the pages read those files in the browser.
+`output/players/*` and `data/players.csv` into `web/public/data/` (plus the site model's current-season team files from `output/v2/<season>/` as `elo_*.csv`: ratings, team games, games, predictions, simulation), and the pages read those files in the browser.
 The Streamlit site keeps running until the team pages move over.
 
 ```powershell
