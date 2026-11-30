@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
@@ -21,6 +21,7 @@ const Game = lazy(() => import("./pages/Game"));
 const Accuracy = lazy(() => import("./pages/Accuracy"));
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
+const Credits = lazy(() => import("./pages/Credits"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const NAV = [
@@ -34,6 +35,7 @@ const NAV = [
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
   { to: "/accuracy", label: "Model accuracy", icon: IconTarget },
   { to: "/model", label: "How the model works", icon: IconBook },
+  { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
 /** The neutral-zone mark: two blue lines, the grey zone between them, the red centre line. */
@@ -102,7 +104,7 @@ export default function App() {
             active={pathname.startsWith(to)} />
         ))}
         <Text size="xs" c="dimmed" px="sm" mt="auto" pb="xs">
-          Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/model" size="xs">Details</Anchor>
+          Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/credits" size="xs">Details</Anchor>
           <br />Not affiliated with or endorsed by the NHL or its teams.
         </Text>
       </AppShell.Navbar>
@@ -123,6 +125,7 @@ export default function App() {
           <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/about" element={<About />} />
           <Route path="/model" element={<Model />} />
+          <Route path="/credits" element={<Credits />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
