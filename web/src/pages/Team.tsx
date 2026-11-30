@@ -9,12 +9,13 @@ import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { PELO_HELP, goaliePelo, skaterPelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
-  "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">>;
-type Gk = GoalieRow & { saved?: number | null; saved_sd?: number | null };
+  "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">> & { pelo?: number | null; pelo_se?: number | null };
+type Gk = GoalieRow & { saved?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
 
 /** Margin for a rating: none (grey) when there's no standard error or too few minutes behind it. */
 const m = (se: number | null | undefined, minutes?: number | null) =>
@@ -46,10 +47,14 @@ export default function Team() {
     const r = new Map(ratings.map((x) => [x.player_id, x]));
     return {
       team: teams.get(code) ?? null,
-      skaters: sk.filter((x) => x.team === code).map((x) => ({ ...r.get(x.player_id), ...x })) as Sk[],
+      skaters: sk.filter((x) => x.team === code).map((x) => {
+        const p = skaterPelo(x, r.get(x.player_id));
+        return { ...r.get(x.player_id), ...x, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
+      }) as Sk[],
       goalies: gk.filter((x) => x.team === code).map((x) => {
         const t = r.get(x.player_id);
-        return { ...x, saved: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null };
+        const p = goaliePelo(x, t);
+        return { ...x, saved: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
       }) as Gk[],
     };
   });
@@ -65,6 +70,7 @@ export default function Team() {
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
 
   const guide: Term[] = [
+        { term: "pELO", def: PELO_HELP },
         { term: "TOI/GP", def: "Average ice time per game, all situations." },
         { term: "ixG", def: "Individual expected goals: goals an average shooter would score from his own shots." },
         { term: "5v5 xGF%", def: "His team's share of expected goals with him on the ice at 5-on-5 (raw, not adjusted). 50% is even." },
@@ -104,6 +110,7 @@ export default function Team() {
           { accessor: "g", title: "G", sortable: true, textAlign: "right" },
           { accessor: "ixg", title: "ixG", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg, 1)}</span> },
           { accessor: "oi_xgf_pct_5v5", title: "5v5 xGF%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.oi_xgf_pct_5v5)}</span> },
+          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
           { accessor: "ev_net", title: "5v5 overall", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_net} margin={m(r.ev_net_se)} /> },
           { accessor: "ev_off", title: "Offence", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_off} margin={m(r.ev_off_se)} /> },
           { accessor: "ev_def", title: "Defence", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_def} margin={m(r.ev_def_se)} /> },
@@ -126,6 +133,7 @@ export default function Team() {
           { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
           { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
           { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
+          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
           { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },
         ], tipsFrom(guide))}
       />

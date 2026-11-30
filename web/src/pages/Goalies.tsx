@@ -5,12 +5,13 @@ import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
 import { fmt, pct, Signed, z } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { PELO_HELP, goaliePelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
-type Row = GoalieRow & { saved_per100?: number | null; saved_sd?: number | null };
+type Row = GoalieRow & { saved_per100?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
 
 export default function Goalies() {
   const meta = useMeta();
@@ -27,7 +28,9 @@ export default function Goalies() {
     const byId = new Map(ratings.map((r) => [r.player_id, r]));
     return gk.map((r) => {
       const t = byId.get(r.player_id);
-      return { ...r, saved_per100: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null };
+      const p = goaliePelo(r, t);
+      return { ...r, saved_per100: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null,
+        pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
     });
   });
 
@@ -50,6 +53,7 @@ export default function Goalies() {
         { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
         { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
         { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
+        ...(isCurrent ? [{ term: "pELO", def: PELO_HELP }] : []),
         ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." }] : []),
       ];
   return (
@@ -83,7 +87,9 @@ export default function Goalies() {
             { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
             { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
-              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
+              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> },
+              { accessor: "pelo" as const, title: "pELO", sortable: true, textAlign: "right" as const,
+              render: (r: Row) => <Signed v={r.pelo ?? null} digits={0} margin={r.pelo_se != null ? z() * r.pelo_se : Infinity} /> }] : []),
           ], tipsFrom(guide))}
         />
       )}

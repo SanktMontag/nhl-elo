@@ -1,7 +1,10 @@
 // Short definitions of column headers used across the site, shown when a reader hovers (or taps) a header.
 // A page's own "What the columns mean" list takes precedence over these (see components/HeadTip.tsx).
 
+import { PELO_HELP } from "./pelo.ts";
+
 export const GLOSSARY: Record<string, string> = {
+  pELO: PELO_HELP,
   GP: "Games played.",
   G: "Goals, all situations.",
   GA: "Goals allowed.",

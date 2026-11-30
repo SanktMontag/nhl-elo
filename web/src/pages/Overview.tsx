@@ -14,6 +14,7 @@ import {
   type CalibrationBin, type EloGame, type Mover, type NightGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
+import { skaterPelo } from "../lib/pelo";
 import { StatTile } from "../components/StatTile";
 import { LoadError, Loading } from "../components/States";
 
@@ -284,6 +285,7 @@ export default function Overview() {
   const snap = myTeam ? teamSnapshot(myTeam, teams, tg, preds, rog, sim, hist) : null;
 
   const info = new Map(sk.map((s) => [s.player_id, s]));
+  const byId = new Map(r.map((x) => [x.player_id, x]));
   const top = (pick: (x: RatingRow) => number | null, margin: (x: RatingRow) => number, keep: (x: RatingRow) => boolean, n = 3): Leader[] =>
     r.filter((x) => keep(x) && pick(x) != null && info.has(x.player_id))
       .sort((a, b) => pick(b)! - pick(a)!).slice(0, n)
@@ -403,7 +405,13 @@ export default function Overview() {
         <SectionHead title="Player leaders">
           Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
         </SectionHead>
-        <SimpleGrid cols={{ base: 1, md: 2, xl: 4 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
+          <Leaders title="pELO, skaters" to="/skaters?view=ratings" note="ELO points he adds to his team per game (team ratings are centred at 1500)."
+            value={(v, m) => withRange(v, m, 0)}
+            rows={sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5)
+              .map((x) => ({ x, p: skaterPelo(x, byId.get(x.player_id)) })).filter((o) => o.p)
+              .sort((a, b) => b.p!.pelo - a.p!.pelo).slice(0, 3)
+              .map(({ x, p }) => ({ id: x.player_id, name: x.name, team: x.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))} />
           <Leaders title="5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=ratings&pos=F"
             note="Net expected goals per 60 at 5-on-5, vs average." />
           <Leaders title="5v5 defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=ratings&pos=D"

@@ -3,7 +3,7 @@ import { formatValue, metric, ordinal, verdictOf, type Percentiles, type Skater 
 
 /** The groups of bars on a skater's card, in reading order. Keys are metrics in lib/skaters.ts. */
 export const BAR_GROUPS: { title: string; keys: string[]; currentOnly?: boolean }[] = [
-  { title: "Ratings", keys: ["ev_net", "ev_off", "ev_def", "pp", "pk", "fin"], currentOnly: true },
+  { title: "Ratings", keys: ["pelo", "ev_net", "ev_off", "ev_def", "pp", "pk", "fin"], currentOnly: true },
   { title: "Shooting", keys: ["g", "ixg", "ixg_per60", "g_minus_ixg", "isog"] },
   { title: "On-ice 5v5", keys: ["xgf60", "xga60", "xgf_pct", "rel_xgf", "gf_ga"] },
 ];

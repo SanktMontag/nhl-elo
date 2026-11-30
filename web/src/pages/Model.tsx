@@ -151,6 +151,15 @@ export default function Model() {
         <List.Item><b>Goaltending.</b> The same idea for goals allowed per expected goal faced, with a much heavier pull
           (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
           equally.</List.Item>
+        <List.Item><b>pELO, one number per player.</b> The parts add up to goals above an average player this season:
+          <F>goals = 5v5 rating × 5v5 min ÷ 60 + PP rating × PP min ÷ 60 + PK rating × PK min ÷ 60 + (finishing − 1) × ixG</F>
+          (for goalies, goals saved per 100 expected goals × the expected goals he faced). Per game, that is his share of
+          the lineup strength the team model uses below, and the model moves a game's log-odds by 0.8 per goal of lineup
+          edge, which is 139 ELO points. So
+          <F>pELO = goals above average per game × 139</F>
+          is his share of his team's ELO rating, which is centred at 1500: an otherwise average team with him in place of
+          an average player would rate about 1500 + his pELO. Its range combines the parts' standard errors, and like
+          everything else it's coloured only when the range excludes 0; this early in a season most players are grey.</List.Item>
         <List.Item><b>Standard errors.</b> Every rating comes with one, which is where the ± and the colours come from.{" "}
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
       </List>
