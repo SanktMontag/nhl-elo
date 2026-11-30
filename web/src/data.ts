@@ -30,7 +30,7 @@ export interface SkaterRow {
 /** One player in one game (games_<season>_<TEAM>.csv). */
 export interface GameRow {
   game_id: number; date: string; player_id: number; name: string; pos: string; team: string; opp: string;
-  has_shifts: number; toi: number; toi_5v5: Num; iff: Num; isog: Num; g: Num; ixg: Num; g_5v5: Num; ixg_5v5: Num;
+  has_shifts: number; toi: number; toi_5v5: Num; toi_pp?: Num; toi_pk?: Num; iff: Num; isog: Num; g: Num; ixg: Num; g_5v5: Num; ixg_5v5: Num;
   oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num; team_xgf_5v5: Num; team_xga_5v5: Num;
   sa_unblocked: Num; ga: Num; xga_faced: Num; gsax: Num;
 }
