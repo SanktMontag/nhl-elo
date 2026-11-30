@@ -435,8 +435,10 @@ day's post cards from the published data with the same `web/src/lib` code the si
 are rebuilt with every deploy. Review them at `/posts` (not in the menu, `noindex`, disallowed in robots.txt): download
 each image and copy its caption and alt text. Schedule: daily recap after any night with games, game spotlight when a
 winner was outchanced by 0.75+ xG, playoff movers on Mondays, Real or grey? on Wednesdays (the post day is the morning
-after the last game). Fonts are Barlow TTFs (SIL Open Font License) in `web/scripts/posts/fonts/`; images are rendered
-with resvg. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
+after the last game). The card code is in `web/src/lib/posts/` (shared with the site). Fonts are Barlow TTFs (SIL Open Font
+License) in `web/public/fonts/`; images are rendered with resvg (`@resvg/resvg-js` in the build, `@resvg/resvg-wasm` in the
+browser). `/posts` also has **Make a post**: pick any team and any of its games this season for a one-team game card
+(score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
 
 **Branding.** The public name is **Grey Area** ("hockey numbers, honestly"), spelled *grey*. The mark is the
 neutral zone: two blue lines with the grey zone between and a thin red centre line. The colours and fonts are placeholders

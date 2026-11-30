@@ -1,14 +1,13 @@
 // The four post cards as SVG, plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, day, esc, fit, footer, header, pct, runs, signed, svg, text, width } from "./svg.ts";
-import { DESERVED_GAP, VERDICT_WORDS, type Mover, type NightGame, type RecordVsPlay } from "../../src/lib/overview.ts";
+import { C, HEAD, BODY, day, esc, fit, footer, header, pct, runs, svg, text, width } from "./svg.ts";
+import { DESERVED_GAP, VERDICT_WORDS, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 
 export interface Post { kind: string; title: string; due: boolean; why: string; svg: string; caption: string; alt: string; size: [number, number] }
 
 const SITE = "greyareahockey.com";
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const score = (g: NightGame) => `${g.away} ${g.awayGoals}–${g.homeGoals} ${g.home}${g.extra ? ` (${g.extra})` : ""}`;
 const winnerLine = (g: NightGame) => {
   const homeWon = g.homeGoals > g.awayGoals;
   return homeWon ? `${g.home} ${g.homeGoals}–${g.awayGoals} vs ${g.away}` : `${g.away} ${g.awayGoals}–${g.homeGoals} at ${g.home}`;

@@ -16,14 +16,14 @@ import resvg from "@resvg/resvg-js";
 import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
-import { movers, realOrGrey, recap, spotlight, type Post } from "./cards.ts";
+import { movers, realOrGrey, recap, spotlight, type Post } from "../../src/lib/posts/cards.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
 const here = new URL(".", import.meta.url).pathname;
 const DATA = join(here, "../../public/data");
 const OUT = process.argv[2] ?? join(here, "../../dist/posts");
 const FONTS = ["Barlow-Regular", "Barlow-Medium", "Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold"]
-  .map((f) => join(here, "fonts", `${f}.ttf`));
+  .map((f) => join(here, "../../public/fonts", `${f}.ttf`));
 
 const csv = <T>(f: string): T[] =>
   Papa.parse<T>(readFileSync(join(DATA, f), "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
