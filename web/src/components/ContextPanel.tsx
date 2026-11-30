@@ -21,14 +21,16 @@ export function useContext(season: string) {
 }
 
 /** One bar of the breakdown: signed, from a centre line, scaled to the biggest part shown. */
-function PartBar({ label, v, max, cls = "even", help }: { label: string; v: number; max: number; cls?: string; help: string }) {
+function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v: number; max: number; cls?: string; help: string; typ?: number | null }) {
   const half = Math.min(Math.abs(v) / max, 1) * 50;
+  const tick = typ == null ? null : 50 + Math.max(-1, Math.min(1, typ / max)) * 50;
   return (
     <div className="ctx-row" title={help}>
       <Text fz={12} truncate>{label}</Text>
       <div className="ctx-track" aria-hidden>
         <div className="ctx-mid" />
         <div className={`ctx-fill ${cls}`} style={v >= 0 ? { left: "50%", width: `${half}%` } : { left: `${50 - half}%`, width: `${half}%` }} />
+        {tick != null && <div className="ctx-typ" style={{ left: `${tick}%` }} />}
       </div>
       <Text fz={12} className={`num ${cls === "even" ? "" : cls}`} ta="right">{signed(v)}</Text>
     </div>
@@ -46,7 +48,7 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
   const tabs = [...(mine.some((r) => r.team === "ALL") ? ["ALL"] : []), ...order.filter((t) => mine.some((r) => r.team === t))];
   const team = pick && tabs.includes(pick) ? pick : tabs[0];
   const r = mine.find((x) => x.team === team) ?? mine[0];
-  const max = Math.max(0.2, Math.abs(r.raw_net60), ...PARTS.map((p) => Math.abs(r[p.key] as number)));
+  const max0 = Math.max(0.2, Math.abs(r.raw_net60), ...PARTS.map((p) => Math.abs(r[p.key] as number)));
   const ownCls = ownSe == null ? "even" : Math.abs(r.own) <= z() * ownSe ? "even" : r.own > 0 ? "good" : "bad";
 
   // percentiles for the descriptions: same position group, one row per skater (his whole season), 100+ 5v5 minutes
@@ -55,6 +57,12 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
   for (const x of d.data.ctx) if (x.team === "ALL" || !season1.has(x.player_id)) season1.set(x.player_id, x);
   const pool = [...season1.values()].filter((x) => x.toi_5v5 >= 100 && posGroup(d.data!.pos.get(x.player_id) ?? "C") === group);
   const pr = (k: "qot" | "qoc" | "oz_pct") => rankIn(pool.map((x) => x[k] as number), r[k] as number);
+  const median = (k: keyof ContextRow) => {
+    const xs = pool.map((x) => x[k] as number).filter((x) => x != null && !Number.isNaN(x)).sort((a, b) => a - b);
+    return xs.length ? xs[Math.floor(xs.length / 2)] : null;
+  };
+  const typ = Object.fromEntries([...PARTS.map((p) => p.key), "raw_net60"].map((k) => [k, median(k as keyof ContextRow)])) as Record<string, number | null>;
+  const max = Math.max(max0, ...Object.values(typ).map((v) => Math.abs(v ?? 0)));
   const groupWord = group === "D" ? "defencemen" : "forwards";
   const mates = d.data.lm.filter((m) => m.player_id === id && (team === "ALL" ? true : m.team === team))
     .sort((a, b) => b.toi_with - a.toi_with).slice(0, team === "ALL" ? 4 : 3);
@@ -70,12 +78,14 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
       </Text>
       <div className="panel" style={{ padding: "8px 10px" }}>
         {PARTS.map((p) => (
-          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls={p.key === "own" ? ownCls : "even"} />
+          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls={p.key === "own" ? ownCls : "even"} typ={typ[p.key as string]} />
         ))}
-        <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." /></div>
+        <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typ.raw_net60} /></div>
       </div>
       <Text size="xs" c="dimmed" className="prose">
-        Net expected goals per 60 minutes of 5v5; the parts add up to the raw number. Only "his own play" is coloured, and only
+        Net expected goals per 60 minutes of 5v5; the parts add up to the raw number. The small tick on each row is the
+        typical value for {groupWord} with 100+ minutes. The players on the ice are better than the average skater (the
+        best play the most), so for a typical player linemates add and opponents take away; compare each bar with its tick. Only "his own play" is coloured, and only
         when it's clear of average at the chosen confidence level.
       </Text>
       <Text size="sm">
@@ -97,7 +107,7 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
                   {team === "ALL" && <Table.Td>{m.team}</Table.Td>}
                   <Table.Td ta="right" className="num">{Math.round(m.toi_with)}</Table.Td>
                   <Table.Td ta="right" className="num">{pct(xgPct(m.xgf_with, m.xga_with))}</Table.Td>
-                  <Table.Td ta="right" className="num">{m.toi_without >= 10 ? pct(xgPct(m.xgf_without, m.xga_without)) : "–"}</Table.Td>
+                  <Table.Td ta="right" className="num">{m.toi_without >= 30 ? pct(xgPct(m.xgf_without, m.xga_without)) : "–"}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -108,7 +118,7 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
         ...PARTS.map((p) => ({ term: p.label, def: p.def })),
         { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
         { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
-        { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate. A few dozen minutes is a small sample." },
+        { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
       ]} />
     </Stack>
   );

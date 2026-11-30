@@ -106,3 +106,4 @@ body { font-variant-numeric: tabular-nums; }
 .ctx-fill.even { color: var(--mantine-color-gray-6); }
 [data-mantine-color-scheme="dark"] .ctx-fill.even { color: var(--mantine-color-dark-1); }
 .ctx-sum { border-top: 1px solid var(--mantine-color-default-border); margin-top: 4px; padding-top: 4px; font-weight: 600; }
+.ctx-typ { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); border-radius: 1px; }
