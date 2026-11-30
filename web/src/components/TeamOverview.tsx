@@ -117,7 +117,7 @@ export function TeamOverview({ code, season }: { code: string; season: number })
                     <Table.Tr key={g.game_id}>
                       <Table.Td className="num">{niceDate(g.Date, false)}</Table.Td>
                       <Table.Td>{g.Side === "Home" ? "vs" : "at"} <Anchor component={Link} to={`/teams/${code_(g.Opponent)}`} size="sm">{code_(g.Opponent)}</Anchor></Table.Td>
-                      <Table.Td><span className={isWin(g.Result) ? "" : "even"}>{resultWord(g.Result)} {g.GF}–{g.GA}</span></Table.Td>
+                      <Table.Td><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" c={isWin(g.Result) ? undefined : "dimmed"}>{resultWord(g.Result)} {g.GF}–{g.GA}</Anchor></Table.Td>
                       <Table.Td ta="right" className="num">{x ? `${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : "–"}</Table.Td>
                       <Table.Td ta="right" className="num">{Math.round(g["Win %"])}%</Table.Td>
                       <Table.Td ta="right" className="num">{signed(g["+/- ELO"], 1)}</Table.Td>

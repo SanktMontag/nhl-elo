@@ -24,7 +24,14 @@ for (const f of ["accuracy.csv", "calibration.csv", "history.csv", "checkpoints.
   const src = join(root, "output", "v2", f);
   if (existsSync(src)) { cpSync(src, join(out, `elo_${f}`)); nElo++; }
 }
+// Per-game shot files for the game pages (current season): output/games/<season>/<game_id>.csv -> data/games/<season>/
+const shotsDir = join(root, "output", "games", String(current));
+let nShots = 0;
+if (existsSync(shotsDir)) {
+  cpSync(shotsDir, join(out, "games", String(current)), { recursive: true });
+  nShots = readdirSync(shotsDir).length;
+}
 cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
 cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));
-console.log(`copied ${files.length + nElo + 3} data files to web/public/data`);
+console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game shot files to web/public/data`);
