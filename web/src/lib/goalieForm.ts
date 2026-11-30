@@ -76,3 +76,31 @@ export function oneIn(p: number): string {
   if (p >= 0.5) return `about ${Math.round(p * 100)}% of the time`;
   return `about 1 in ${Math.round(1 / p)}`;
 }
+
+export interface LeagueRuns {
+  /** Median (over simulations) of the league's best and worst last-n GSAx if every goalie were average. */
+  typicalBest: number; typicalWorst: number;
+  /** Share of simulated weeks whose league-best run is at least `best` / league-worst at most `worst`. */
+  pBest: number; pWorst: number;
+}
+
+/**
+ * The league-wide check for "who's hottest right now": with dozens of goalies, someone always has a hot last-n games.
+ * Each goalie's current window is redrawn as an average goalie facing the same expected goals; the best and worst
+ * across the league are compared with the real ones.
+ */
+export function leagueRuns(windows: { xga: number }[], best: number, worst: number, sims = 3000): LeagueRuns | null {
+  if (!windows.length) return null;
+  const r = rng(windows.length * 104729 + Math.round(best * 1000));
+  const hi: number[] = [], lo: number[] = [];
+  let atLeastBest = 0, atMostWorst = 0;
+  for (let s = 0; s < sims; s++) {
+    let mx = -Infinity, mn = Infinity;
+    for (const w of windows) { const g = w.xga - poisson(w.xga, r); if (g > mx) mx = g; if (g < mn) mn = g; }
+    hi.push(mx); lo.push(mn);
+    if (mx >= best - 1e-9) atLeastBest++;
+    if (mn <= worst + 1e-9) atMostWorst++;
+  }
+  const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  return { typicalBest: med(hi), typicalWorst: med(lo), pBest: atLeastBest / sims, pWorst: atMostWorst / sims };
+}
