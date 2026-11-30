@@ -2,7 +2,7 @@
 // site uses), so a post never says something the site doesn't.
 
 import { C, HEAD, BODY, day, esc, fit, footer, header, para, pct, runs, svg, text, wrap } from "./svg.ts";
-import { DESERVED_GAP, VERDICT_WORDS, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
+import { DESERVED_GAP, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
 export type { Format };
@@ -29,14 +29,13 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const earned = games.filter((g) => g.verdict === "earned").length;
   const stole = games.filter((g) => g.verdict === "stole").length;
   const coin = games.filter((g) => g.verdict === "coin flip").length;
-  const upsets = games.filter((g) => g.winnerChance < 0.5).sort((a, b) => a.winnerChance - b.winnerChance);
+  const upsets = games.filter((g) => isUpset(g.winnerChance)).sort((a, b) => a.winnerChance - b.winnerChance);
   const headline = n === 1 ? (earned ? "The winner earned it." : stole ? "The winner stole one." : "A coin flip.")
     : `${earned} of ${n} winners earned it.`;
   const upsetText = upsets.length === 0 ? "Every favourite won."
     : `${upsets.length === 1 ? "The only upset by the odds" : `${upsets.length} upsets by the odds`}: ${upsets.slice(0, 2)
       .map((g) => `${g.winner} (${pct(g.winnerChance)}) won ${winnerLine(g).replace(/^[A-Z]{3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
-  const sub = `${plural(stole, "stole one", "stole one")}, ${coin === 1 ? "1 was a coin flip" : `${coin} were coin flips`}. ${upsetText}`
-    .replace(/^0 stole one, /, "None stole one, ");
+  const sub = `${stole ? `${stole} stole one` : "None stole one"}, ${coin === 1 ? "1 was a coin flip" : `${coin || "none"} were coin flips`}. ${upsetText}`;
 
   // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night
   let top: number, intro: string;
@@ -52,13 +51,44 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const bottom = H - pad - (tall ? 52 : 34);
   const one = tall || n <= 7;
   const perCol = one ? n : Math.ceil(n / 2);
-  const rowH = Math.min(tall ? 128 : one ? 68 : 56, (bottom - top) / Math.max(perCol, 1));
-  const twoLine = tall && rowH >= 100;                  // a light night in portrait: a second line per game
+  // A light night (a third of game nights have 1–3 games): each game gets a panel with its expected-goals bars.
+  const roomEach = (bottom - top - (tall ? 270 : 0)) / Math.max(n, 1);
+  const rich = roomEach >= (tall ? 190 : 170);
+  const rowH = rich ? Math.min(tall ? (n === 1 ? 340 : 250) : 200, roomEach) : Math.min(tall ? 128 : one ? 68 : 56, (bottom - top) / Math.max(perCol, 1));
+  const twoLine = !rich && tall && rowH >= 100;         // a lighter night in portrait: a second line per game
   const colW = one ? W - 2 * pad : (W - 2 * pad - 48) / 2;
   const fs = twoLine ? 40 : Math.min(tall ? 32 : one ? 30 : 24, Math.floor(rowH * 0.5));
   const xgX = tall ? 360 : one ? 330 : Math.min(250, colW * 0.47);
   let rows = "";
-  games.forEach((g, i) => {
+  const scale = Math.max(3, ...games.flatMap((g) => [g.awayXg ?? 0, g.homeXg ?? 0]));
+  const richRow = (g: NightGame, y0: number) => {
+    const x = pad, w = W - 2 * pad, homeWon = g.homeGoals > g.awayGoals;
+    const st = (win: boolean) => ({ weight: win ? 700 : 500, fill: win ? C.ink : C.grey, family: HEAD });
+    const sc = tall && n === 1 ? 1.5 : 1;                  // a one-game night in portrait: everything bigger
+    const sy = y0 + (tall ? 50 : 44) * sc, big = (tall ? 48 : 40) * sc;
+    const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
+    let out = runs(x, sy, [
+      { s: `${g.away} ${g.awayGoals}`, ...st(!homeWon) }, { s: " – ", fill: C.mid, family: HEAD },
+      { s: `${g.homeGoals} ${g.home}`, ...st(homeWon) }, { s: g.extra ? ` ${g.extra}` : "", fill: C.grey, family: HEAD },
+    ], big)
+      + text(x + w, sy, v, { size: (tall ? 30 : 26) * sc, family: HEAD, weight: g.verdict === "coin flip" ? 500 : 700, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
+    const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 64 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
+    const by = sy + (tall ? 30 : 24) * sc;
+    ([[g.away, g.awayXg, !homeWon], [g.home, g.homeXg, homeWon]] as const).forEach(([code, xg], j) => {
+      const yy = by + j * gap;
+      out += text(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, fill: C.text2 })
+        + `<rect x="${bx}" y="${yy}" width="${bw}" height="${bh}" rx="4" fill="${C.line}"/>`
+        + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, (xg / scale) * bw)}" height="${bh}" rx="4" fill="${j === (homeWon ? 1 : 0) ? C.greyMark : C.zone}"/>` : "")
+        + text(x + w, yy + bh - 2, xg == null ? "–" : xg.toFixed(1), { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, anchor: "end" });
+    });
+    out += text(x, by + 2 * gap + (tall ? 22 : 18) * sc, `Expected goals, all situations · ${g.winner} had a ${pct(g.winnerChance)} chance before the game`, { size: (tall ? 18 : 15) * (sc > 1 ? 1.2 : 1), fill: C.grey, max: w });
+    return out;
+  };
+  if (rich) games.forEach((g, i) => {
+    rows += richRow(g, top + i * rowH)
+      + (i < n - 1 ? `<line x1="${pad}" x2="${W - pad}" y1="${top + (i + 1) * rowH - 8}" y2="${top + (i + 1) * rowH - 8}" stroke="${C.line}"/>` : "");
+  });
+  else games.forEach((g, i) => {
     const col = one ? 0 : Math.floor(i / perCol), r = one ? i : i % perCol;
     const x = pad + col * (colW + 48), y = top + r * rowH + (twoLine ? rowH * 0.46 : rowH * 0.62);
     const homeWon = g.homeGoals > g.awayGoals;
@@ -70,12 +100,12 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     const xgs = g.awayXg != null && g.homeXg != null ? `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}` : "";
     if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance before the game`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
     else if (xgs) rows += text(x + xgX, y, xgs, { size: Math.min(tall ? 22 : one ? 20 : 16, fs - 4), fill: C.grey });
-    const v = g.verdict ? VERDICT_WORDS[g.verdict] + (g.winnerChance < 0.5 ? " · upset" : "") : "";
+    const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
     rows += text(x + colW, y, v, { size: twoLine ? 28 : Math.min(tall ? 24 : one ? 22 : 18, fs - 3), weight: g.verdict === "coin flip" ? 400 : 600, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     rows += `<line x1="${x}" x2="${x + colW}" y1="${top + (r + 1) * rowH}" y2="${top + (r + 1) * rowH}" stroke="${C.line}"/>`;
   });
   // portrait with room to spare: say what the three words mean
-  const used = top + perCol * rowH;
+  const used = top + (rich ? n : perCol) * rowH;
   if (tall && bottom - used >= 250) {
     const ky = used + 56;
     const key: [string, string][] = [
@@ -160,6 +190,11 @@ export function spotlight(date: string, g: NightGame, nightMax: number, play: Re
 
 // ------------------------------------------------------------------------------------------------ weekly movers
 
+const SIMS = 10_000;
+/** Is a change in playoff chance bigger than what re-running 10,000 simulations alone would give (90%)? */
+export const clearMove = (m: Mover) =>
+  Math.abs(m.change) > 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
+
 export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape"): Post {
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
@@ -193,21 +228,24 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
       + `<line x1="${x}" x2="${x + colW}" y1="${y0 + 10}" y2="${y0 + 10}" stroke="${C.ink}" stroke-width="2"/>`;
     rows.forEach((m, i) => {
       const y = y0 + 10 + i * rowH, cy = y + rowH / 2 + 2;
+      // Blue up / red down, but only when the move is bigger than the simulations' own noise at 90%
+      const col = clearMove(m) ? (m.change > 0 ? C.blue : C.red) : C.mid;
+      const ink = col === C.mid ? C.ink : col;
       const tx = x + (tall ? 84 : 66), tw = colW - (tall ? 84 : 66) - (tall ? 220 : 170);
       const X = (p: number) => tx + p * tw;
       cols += text(x, cy + fs.code * 0.35, m.code, { size: fs.code, family: HEAD, weight: 600 })
         + `<line x1="${tx}" x2="${tx + tw}" y1="${cy}" y2="${cy}" stroke="${C.line}" stroke-width="2"/>`
         + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${C.mid}"/>`
-        + `<line x1="${X(m.before)}" x2="${X(m.after)}" y1="${cy}" y2="${cy}" stroke="${C.mid}" stroke-width="4"/>`
+        + `<line x1="${X(m.before)}" x2="${X(m.after)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${tall ? 6 : 4}" stroke-linecap="round"/>`
         + `<circle cx="${X(m.before)}" cy="${cy}" r="${fs.r1}" fill="${C.ice}" stroke="${C.mid}" stroke-width="2"/>`
-        + `<circle cx="${X(m.after)}" cy="${cy}" r="${fs.r2}" fill="${C.ink}" stroke="${C.ice}" stroke-width="2"/>`
+        + `<circle cx="${X(m.after)}" cy="${cy}" r="${fs.r2}" fill="${ink}" stroke="${C.ice}" stroke-width="2"/>`
         + text(x + colW - (tall ? 80 : 62), cy + fs.range * 0.35, `${pct(m.before)} to ${pct(m.after)}`, { size: fs.range, fill: C.text2, anchor: "end" })
-        + text(x + colW, cy + fs.change * 0.35, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: fs.change, family: HEAD, weight: 700, anchor: "end" })
+        + text(x + colW, cy + fs.change * 0.35, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: fs.change, family: HEAD, weight: 700, fill: ink, anchor: "end" })
         + `<line x1="${x}" x2="${x + colW}" y1="${y + rowH}" y2="${y + rowH}" stroke="${C.line}"/>`;
     });
   });
   const body = header(W, pad, `The playoff race · ${day(since)} – ${day(asOf)}`) + intro + cols
-    + footer(W, H, pad, `Hollow dot: ${day(since)}. Solid dot: ${day(asOf)}. Scale 0–100%, line at 50%. Changes in percentage points. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, `Hollow dot: ${day(since)}. Solid dot: ${day(asOf)}. Scale 0–100%, line at 50%. Changes in percentage points; blue / red when bigger than the simulations' own noise (90%). Not affiliated with the NHL.`, tall);
   const parts: CaptionParts = {
     lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
     must: 2, link: `${SITE}/outlook`,

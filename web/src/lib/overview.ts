@@ -20,6 +20,9 @@ export interface SimSnapshot { Abbrev: string; Team: string; Conference: string;
 export const DESERVED_GAP = 0.75;
 
 export type GameVerdict = "earned" | "stole" | "coin flip";
+/** An upset: the winner's pre-game chance, as shown (rounded to a whole percent), was under 50%. */
+export const isUpset = (winnerChance: number) => Math.round(winnerChance * 100) < 50;
+
 export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Earned it", stole: "Stole one", "coin flip": "Coin flip" };
 
 /**
