@@ -2,10 +2,11 @@ import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/c
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
-import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
+import { getLevel } from "../lib/confidence";
 import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
-import { ColumnGuide } from "../components/Guide";
+import { ColourKey, ColumnGuide } from "../components/Guide";
 import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 
@@ -103,10 +104,11 @@ export default function Player() {
               note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
           </SimpleGrid>
           <Text size="xs" c="dimmed" className="prose">
-            Each tile shows the rating, what it says about him, and its 90% range (the bar and the two numbers): we're
-            about 90% sure his true value is inside. When the range crosses average (the thin vertical line), the data
+            Each tile shows the rating, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
+            we're about {getLevel()}% sure his true value is inside. When the range crosses average (the thin vertical line), the data
             can't yet separate him from an average player. Tap ⓘ for what each rating measures.
           </Text>
+          <ColourKey />
         </>
       )}
       {rating && goalie && (
@@ -151,7 +153,7 @@ export default function Player() {
           </Table.Thead>
           <Table.Tbody>
             {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
-              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{gk.teams}</Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={Z90 * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td></Table.Tr>
+              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{gk.teams}</Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td></Table.Tr>
             ) : sk ? (
               <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td>{sk.teams}</Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
             ) : null)}

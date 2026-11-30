@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { getLevel, subscribe } from "./lib/confidence";
 import type { Num } from "./data";
 
 export const fmt = (v: Num | undefined, digits = 2) => (v == null || Number.isNaN(v) ? "–" : v.toFixed(digits));
@@ -10,8 +12,8 @@ export function mmss(minutes: Num | undefined): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** z for a 90% range: a result counts as clearly above or below average only when its 90% range excludes average. */
-export const Z90 = 1.645;
+/** z for the reader's chosen confidence level (90% by default): a result is coloured only when its range excludes average. */
+export { z } from "./lib/confidence";
 
 /**
  * A signed number, with an explicit sign so colour isn't the only cue.
@@ -37,4 +39,9 @@ export function niceDate(iso: string | undefined, withYear = true): string {
   if (!iso) return "–";
   const d = new Date(`${iso}T12:00:00Z`);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
+}
+
+/** The reader's confidence level; re-renders the caller when it changes. */
+export function useConfidence() {
+  return useSyncExternalStore(subscribe, getLevel, getLevel);
 }

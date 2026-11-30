@@ -5,7 +5,7 @@ import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { useEffect } from "react";
 import { useMeta } from "./data";
-import { niceDate } from "./format";
+import { niceDate, useConfidence } from "./format";
 import Overview from "./pages/Overview";
 import Skaters from "./pages/Skaters";
 import Goalies from "./pages/Goalies";
@@ -45,6 +45,7 @@ export default function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   const meta = useMeta();
+  useConfidence();   // re-render every page when the reader changes the confidence level
   useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
 
   return (

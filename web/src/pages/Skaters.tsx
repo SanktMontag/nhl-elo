@@ -25,7 +25,7 @@ const natural = (key: string): "asc" | "desc" => {
 };
 const CARD_PAGE = 20;
 
-/** One metric value: coloured by the 90% rule, with its percentile beside it when asked for. */
+/** One metric value: coloured by the confidence rule (90% by default), with its percentile beside it when asked for. */
 function Cell({ m, r, pct, showPct }: { m: Metric; r: Skater; pct: Percentiles; showPct: boolean }) {
   if (m.tooFew?.(r)) return <span className="even" title="Too few minutes this season to rate" style={{ fontSize: 11 }}>too few min</span>;
   const v = m.get(r);

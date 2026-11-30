@@ -4,7 +4,7 @@ import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
-import { fmt, mmss, niceDate, pct, Signed, Z90 } from "../format";
+import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { ColourKey, ColumnGuide } from "../components/Guide";
 
@@ -14,7 +14,7 @@ type Gk = GoalieRow & { saved?: number | null; saved_sd?: number | null };
 
 /** Margin for a rating: none (grey) when there's no standard error or too few minutes behind it. */
 const m = (se: number | null | undefined, minutes?: number | null) =>
-  se == null || (minutes != null && minutes < 10) ? Infinity : Z90 * se;
+  se == null || (minutes != null && minutes < 10) ? Infinity : z() * se;
 
 function sortRows<T>(rows: T[], s: DataTableSortStatus<T>): T[] {
   const k = s.columnAccessor as keyof T, dir = s.direction === "asc" ? 1 : -1;
@@ -93,7 +93,7 @@ export default function Team() {
           { accessor: "pk", title: "PK", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pk} margin={m(r.pk_se, r.pk_toi)} /> },
           { accessor: "fin", title: "Finishing", sortable: true, textAlign: "right",
             render: (r) => r.fin == null ? <span className="num">–</span> :
-              <span className={`num ${Math.abs(r.fin - 1) <= Z90 * (r.fin_sd ?? Infinity) ? "even" : r.fin > 1 ? "good" : "bad"}`}>{fmt(r.fin)}×</span> },
+              <span className={`num ${Math.abs(r.fin - 1) <= z() * (r.fin_sd ?? Infinity) ? "even" : r.fin > 1 ? "good" : "bad"}`}>{fmt(r.fin)}×</span> },
         ]}
       />
 
@@ -107,7 +107,7 @@ export default function Team() {
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
           { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
           { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
-          { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={Z90 * Math.sqrt(r.xga_faced)} /> },
+          { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
           { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },
         ]}
       />
@@ -122,7 +122,7 @@ export default function Team() {
         { term: "PP, PK", def: "Expected goals created per 60 minutes on the 5-on-4 power play, and prevented per 60 on the 4-on-5 penalty kill, vs an average player in that role. Grey with under 10 minutes this season." },
         { term: "Finishing", def: "Goals per expected goal on his own shots since 2021-22, pulled toward 1.00× (average) until he has enough shots." },
         { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
-        { term: "Colours", def: "Blue or red only when the 90% range excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
+        { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
       ]} />
     </Stack>
   );

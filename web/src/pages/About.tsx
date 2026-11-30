@@ -41,6 +41,13 @@ export default function About() {
         is grey unless his GSAx is beyond about ±16. Rel xGF% isn't coloured at all, because it isn't adjusted for
         linemates or opponents.
       </Text>
+      <Text>
+        90% is the default because it's a common standard and keeps false alarms rare: a truly average player shows
+        blue or red by chance only about 1 time in 10. Early in a season that leaves most players grey, so the colour
+        key on each page has a confidence setting (50%, 68%, 80%, 90%, 95%). Lower levels narrow the ranges and colour
+        more players, at the cost of more false alarms (about 1 in 3 at 68%), and the words soften to match: "clearly"
+        at 90% and above, "likely" at 80%, "leans" below. The setting is remembered on your device.
+      </Text>
       <Title order={2}>Percentiles</Title>
       <Text>
         A percentile ranks a player among skaters of the same position group (forwards or defencemen) who have played
