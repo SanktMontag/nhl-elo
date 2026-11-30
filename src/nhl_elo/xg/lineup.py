@@ -74,12 +74,8 @@ def _prior_only(fit: dict, shrink: float) -> tuple[pd.Series, pd.Series]:
     return r["off_xgf60"] * shrink, r["def_xga60"] * shrink
 
 
-def snapshots(seasons: list[int], lineups: pd.DataFrame, shots: pd.DataFrame, ev_rows: pd.DataFrame,
-              pp_rows: pd.DataFrame, use: pd.DataFrame, rapm_seasons: list[int]) -> dict:
-    """Rating snapshots every SNAPSHOT_DAYS for `seasons`, each from games before its date only.
-
-    rapm_seasons: seasons with stints, in order; the first is the chain's start (needs no prior), so RAPM
-    snapshots exist from the second one on. shots, ev_rows, pp_rows and use need a `date` column."""
+def prior_fits(ev_rows: pd.DataFrame, pp_rows: pd.DataFrame, rapm_seasons: list[int]) -> dict:
+    """season -> (5v5 fit, PP fit) of the full previous season, chained from the first of rapm_seasons."""
     prior_fit = {}
     e_prev = p_prev = None
     for s in rapm_seasons:
@@ -89,6 +85,18 @@ def snapshots(seasons: list[int], lineups: pd.DataFrame, shots: pd.DataFrame, ev
         e_prev = R.fit_ridge(er, R.LAMBDA_FIRST if e_prev is None else R.LAMBDA_PRIOR,
                              prior=None if e_prev is None else R.as_prior(e_prev, R.PRIOR_SHRINK))
         p_prev = R.fit_ridge(pr, R.LAMBDA_PP, prior=None if p_prev is None else R.as_prior(p_prev, R.PRIOR_SHRINK_PP))
+    return prior_fit
+
+
+def snapshots(seasons: list[int], lineups: pd.DataFrame, shots: pd.DataFrame, ev_rows: pd.DataFrame,
+              pp_rows: pd.DataFrame, use: pd.DataFrame, rapm_seasons: list[int],
+              priors: dict | None = None) -> dict:
+    """Rating snapshots every SNAPSHOT_DAYS for `seasons`, each from games before its date only.
+
+    rapm_seasons: seasons with stints, in order; the first is the chain's start (needs no prior), so RAPM
+    snapshots exist from the second one on. shots, ev_rows, pp_rows and use need a `date` column.
+    priors: prior_fits(...) if already computed."""
+    prior_fit = priors if priors is not None else prior_fits(ev_rows, pp_rows, rapm_seasons)
     out = {}
     for season in seasons:
         sd = lineups.loc[lineups["season"] == season, "date"]
@@ -101,10 +109,12 @@ def snapshot(d, season, lineups, shots, ev_rows, pp_rows, use, prior) -> dict:
     s = {"date": d, "season": season}
     before = shots[shots["date"] < d]
     ss = FN.shooter_seasons(before)
-    s["fin"] = FN.estimate(ss, season if (ss["season"] == season).any() else season - 10001).set_index("player_id")["f"]
+    s["fin_r"] = FN.estimate(ss, season if (ss["season"] == season).any() else season - 10001).set_index("player_id")
+    s["fin"] = s["fin_r"]["f"]
     gs = GL.goalie_seasons(before)
-    s["q"] = GL.estimate(gs, season if (gs["season"] == season).any() else season - 10001, GL.K, GL.DECAY) \
-        .set_index("player_id")["f"]
+    s["q_r"] = GL.estimate(gs, season if (gs["season"] == season).any() else season - 10001, GL.K, GL.DECAY) \
+        .set_index("player_id")
+    s["q"] = s["q_r"]["f"]
     lo = d - pd.Timedelta(days=WINDOW_DAYS)
     recent = before[(before["date"] >= lo) & (before["state"] != "EN")]
     ixg = recent.groupby("shooter")["xg"].sum()
@@ -119,10 +129,17 @@ def snapshot(d, season, lineups, shots, ev_rows, pp_rows, use, prior) -> dict:
         s["pp_prior"], s["pk_prior"] = _prior_only(p_p, R.PRIOR_SHRINK_PP)
         er = ev_rows[(ev_rows["season"] == season) & (ev_rows["date"] < d)]
         pr = pp_rows[(pp_rows["season"] == season) & (pp_rows["date"] < d)]
-        s["ev"] = (R.ratings(R.fit_ridge(er, R.LAMBDA_PRIOR, prior=R.as_prior(e_p, R.PRIOR_SHRINK)))
-                   .set_index("player_id")["net_xg60"] if len(er) else s["ev_prior"])
+        # the full ratings tables (with standard errors and TOI) are kept for the player export
+        s["ev_off_prior"], s["ev_def_prior"] = o, df
+        if len(er):
+            s["ev_r"] = R.ratings(R.fit_ridge(er, R.LAMBDA_PRIOR, prior=R.as_prior(e_p, R.PRIOR_SHRINK))) \
+                .set_index("player_id")
+            s["ev"] = s["ev_r"]["net_xg60"]
+        else:
+            s["ev"] = s["ev_prior"]
         if len(pr):
             r = R.ratings(R.fit_ridge(pr, R.LAMBDA_PP, prior=R.as_prior(p_p, R.PRIOR_SHRINK_PP))).set_index("player_id")
+            s["pp_r"] = r
             s["pp"], s["pk"] = r["off_xgf60"], r["def_xga60"]
         else:
             s["pp"], s["pk"] = s["pp_prior"], s["pk_prior"]

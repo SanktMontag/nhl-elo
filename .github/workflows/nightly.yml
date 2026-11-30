@@ -69,6 +69,16 @@ jobs:
           nhl run --method v2 --top 5
           nhl simulate --method v2 --top 5
 
+      # Player tables and ratings for the new website (output/players/), from what the v2 step just cached.
+      # The first run downloads ~3,000 box scores; after that only the new night's games. A failure here keeps
+      # yesterday's output/players/ and doesn't touch the v1/v2 results.
+      - name: Player export
+        id: export
+        if: steps.lineup.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: nhl xg export
+
       - name: Commit and push results
         run: |
           git config user.name "github-actions[bot]"
@@ -79,6 +89,10 @@ jobs:
               git checkout -- "$p" 2>/dev/null || true   # one at a time: a path git doesn't track yet is skipped
               git clean -fdq -- "$p"
             done
+          fi
+          if [ "${{ steps.export.outcome }}" == "failure" ]; then
+            git checkout -- output/players 2>/dev/null || true
+            git clean -fdq -- output/players
           fi
           git add data output
           # run_meta.json always changes (it records when the run happened); only commit for real changes.
@@ -100,8 +114,13 @@ jobs:
 
       # v1 results are committed above either way; this makes a failed or timed-out v2 step visible
       # (red run, GitHub's failure email) instead of passing silently.
-      - name: Report v2 failure
-        if: steps.lineup.outcome != 'success' && steps.lineup.outcome != 'skipped'
+      - name: Report v2 or player export failure
+        if: (steps.lineup.outcome != 'success' && steps.lineup.outcome != 'skipped') || steps.export.outcome == 'failure'
         run: |
-          echo "::error::Lineup-aware v2 step ${{ steps.lineup.outcome }}; its outputs were not committed. A timeout on the first runs is expected while the cache fills."
+          if [ "${{ steps.lineup.outcome }}" != "success" ]; then
+            echo "::error::Lineup-aware v2 step ${{ steps.lineup.outcome }}; its outputs were not committed. A timeout on the first runs is expected while the cache fills."
+          fi
+          if [ "${{ steps.export.outcome }}" == "failure" ]; then
+            echo "::error::Player export failed; output/players/ was left as it was."
+          fi
           exit 1

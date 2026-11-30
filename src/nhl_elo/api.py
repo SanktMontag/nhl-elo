@@ -9,6 +9,7 @@ Community reference: https://github.com/Zmalski/NHL-API-Reference
 
 from __future__ import annotations
 
+import http.client
 import json
 import time
 import urllib.error
@@ -70,7 +71,8 @@ class Client:
             except urllib.error.HTTPError as e:
                 if e.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
                     raise ApiError(f"HTTP {e.code} for {url}") from e
-            except (urllib.error.URLError, TimeoutError) as e:
+            # URLError, timeouts, and connections dropped mid-response (ConnectionResetError, IncompleteRead)
+            except (OSError, http.client.HTTPException) as e:
                 if attempt == tries - 1:
                     raise ApiError(f"{e} for {url}") from e
             time.sleep(2 ** attempt * 2)

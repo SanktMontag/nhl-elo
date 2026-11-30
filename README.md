@@ -247,6 +247,7 @@ src/nhl_elo/              api.py, fetch.py, engine.py, backtest.py, simulate.py,
 src/nhl_elo/xg/           pbp.py, shots.py, players.py, rink.py, model.py, build.py, evaluate.py
 data/players.csv          shooter handedness and position (for the off-wing feature)
 output/xg/                game_xg.csv (team xG per game), shot_scores.csv, rink_bias.csv, predictive_*.csv
+output/players/           player tables and ratings for the website (`nhl xg export`, see section 9)
 app/                      Streamlit site (streamlit_app.py + pages/)
 tests/                    pytest suite
 ```
@@ -396,3 +397,20 @@ only on the last five seasons; against the full build it differs by 0.009 xG per
 backtest is unchanged). Finished seasons are cached in `data/cache/xg/`; a normal run takes about 3 minutes, a first run
 about 40 minutes of downloads. The nightly workflow runs it, then `nhl run`/`nhl simulate --method v2`, in a step that
 can fail or time out without blocking the v1 update (the site then shows the previous night's v2).
+
+### Player export for the website (`nhl xg export`)
+
+Runs after `nhl xg lineups` (the nightly workflow does both) and writes `output/players/` from what that step cached.
+It downloads only box scores it hasn't seen (`data/cache/box/`, ~3,000 on a first run). Higher is better in every
+rating column. All rates are per 60 minutes of the stated situation; xG on-ice numbers are flurry-adjusted.
+
+| File | One row per | Columns |
+|---|---|---|
+| `skaters_<season>.csv` (from 2024-25) | skater, regular season | `team` (latest), `teams` (all, in order), `gp`, `gp_shifts` (games with a shift chart: on-ice and 5v5 TOI cover only these), `toi`, `toi_5v5`, `iff`, `isog`, `g`, `ixg`, `g_minus_ixg`, `ixg_per60`, `g_5v5`, `ixg_5v5`, on-ice `oi_xgf/xga/gf/ga` (all and `_5v5`), `oi_xgf_pct_5v5`, `rel_xgf_pct_5v5`, `oi_xgf/xga/xg_pm_per60_5v5` |
+| `goalies_<season>.csv` | goalie, regular season | `gp`, `toi`, `sa_unblocked`, `ga`, `xga_faced`, `gsax` (= xGA − GA), `gsax_per100`, `sv_pct_unblocked`, `xsv_pct_unblocked` |
+| `ratings.csv` | player dressed this season | as of the day after the last game: `ev_off`, `ev_def`, `ev_net` (5v5 RAPM, xG/60 vs average) with `_se` and `ev_toi`; `ev_source` = `season` (fitted on this season's games, chained to last season) or `prior` (no 5v5 minutes yet: last season's estimate × 0.75); `pp`, `pk` (5-on-4 / 4-on-5 xG/60) with `_se`, `_toi`; `fin` (finishing multiplier, 1 = average) with `fin_sd`, `fin_shots`, `fin_ixg`; goalies: `gk_q` (goals allowed per expected goal, shrunk), `gk_q_sd`, `gk_saved_per100` = (1 − q) × 100, `gk_xga`, `gk_ga` |
+| `ratings_history.csv` | player × 14-day snapshot | `date`, `season`, `ev_off`, `ev_def`, `ev_net`, `pp`, `pk`, `fin`, `gk_q`, each fitted on games before `date` only (5v5/PP/PK from 2025-26, finishing and goalies from 2022-23) |
+| `meta.json` | — | `as_of`, `last_game`, `current_season`, per-season game counts (with shift charts) and row counts |
+
+Names come from `data/players.csv` (NHL player landing pages), which the export extends to every dressed player.
+
