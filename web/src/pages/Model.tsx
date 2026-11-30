@@ -115,7 +115,8 @@ export default function Model() {
           Game Score cards).
           No data or code from these sites is used.</List.Item>
         <List.Item>Data: the NHL's public web API (play-by-play, shift charts, box scores, schedules). This site isn't
-          affiliated with the NHL or any team.</List.Item>
+          affiliated with or endorsed by the NHL or any of its teams. Team and player names are used only to identify
+          them, and the site uses no league or team logos.</List.Item>
         <List.Item>Software: pandas, LightGBM, scikit-learn and SciPy for the models; React, Mantine and
           mantine-datatable for the site; hosted on Cloudflare Pages.</List.Item>
       </List>
