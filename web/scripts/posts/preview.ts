@@ -9,7 +9,7 @@ import type { GameRow, GoalieRow, RatingRow, SkaterRow } from "../../src/data.ts
 import { realOrGrey, type EloGame } from "../../src/lib/overview.ts";
 import { codeByName, type EloTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
-import { gamePreview, gamePreviewCard } from "../../src/lib/posts/preview.ts";
+import { gamePreview, gamePreviewCard, type LiveLineups, type LineupNote } from "../../src/lib/posts/preview.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
 const here = new URL(".", import.meta.url).pathname;
@@ -31,8 +31,28 @@ for (const t of teams) {
   if (existsSync(join(DATA, f))) logs.set(t.Abbrev, csv<GameRow>(f));
 }
 const start = process.env.START_UTC ?? null;
+
+// Live look at the NHL's rosters and the last game sheets (healthy scratches), plus the hand-kept notes (data/lineup_notes.csv)
+const API = "https://api-web.nhle.com/v1";
+const get = async (path: string) => (await (await fetch(`${API}/${path}`)).json()) as any;   // eslint-disable-line @typescript-eslint/no-explicit-any
+const live: LiveLineups = { roster: new Map(), scratches: new Map() };
+const pred = csv<{ game_id: number; Away: string; Home: string }>("elo_predictions.csv").find((p) => p.game_id === gameId);
+for (const name of [pred?.Away, pred?.Home]) {
+  const t = teams.find((x) => x.Team === name);
+  if (!t) continue;
+  try {
+    const r = await get(`roster/${t.Abbrev}/current`);
+    live.roster.set(t.Abbrev, [...r.forwards, ...r.defensemen, ...r.goalies].map((x: any) => ({ id: x.id, name: `${x.firstName.default} ${x.lastName.default}`, pos: x.positionCode })));
+    const rows = logs.get(t.Abbrev) ?? [];
+    const last = rows.reduce((m, r) => (r.date > m.date || (r.date === m.date && r.game_id > m.game_id) ? r : m), rows[0]);
+    const info = (await get(`gamecenter/${last.game_id}/right-rail`)).gameInfo, bx = await get(`gamecenter/${last.game_id}/boxscore`);
+    live.scratches.set(t.Abbrev, new Set((info[bx.homeTeam.abbrev === t.Abbrev ? "homeTeam" : "awayTeam"].scratches ?? []).map((x: any) => x.id)));
+  } catch (e) { console.warn(`live lineups unavailable for ${t.Abbrev}: ${e}`); }
+}
+const notesFile = join(here, "../../../data/lineup_notes.csv");
+const notes = existsSync(notesFile) ? Papa.parse<LineupNote>(readFileSync(notesFile, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data : [];
 const g = gamePreview({
-  gameId, start,
+  gameId, start, live, notes,
   pred: csv(`elo_predictions.csv`), teams: teams as never, play,
   skaters: csv<SkaterRow>(`skaters_${meta.current_season}.csv`), goalies: csv<GoalieRow>(`goalies_${meta.current_season}.csv`),
   ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), logs,
