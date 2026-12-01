@@ -193,7 +193,7 @@ export default function Compare() {
                 ))}
               </SimpleGrid>
               <div style={{ marginTop: 8 }}>
-                <ContextGuide group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "his position group"} />
+                <ContextGuide group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "players in his position group"} />
               </div>
             </div>
             {BAR_GROUPS.map((g) => (

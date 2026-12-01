@@ -110,10 +110,17 @@ export function ContextPanel({ id, name, teams, season, guide = true }: { id: nu
   );
 }
 
-/** Definitions for the context panel. Compare shows one box under both players' panels. */
-export function ContextGuide({ group }: { group?: string }) {
+/** How to read the breakdown and what each part means, in one expander. Compare shows one under both players. */
+export function ContextGuide({ group = "players in his position group" }: { group?: string }) {
   const terms = [
-    ...PARTS.map((p) => ({ term: p.label, def: p.def })),
+    { term: "The bars", def: "How much each part added to his 5v5 net expected goals per 60 minutes (right of the centre line) or took away (left of it). The parts add up to the raw on-ice net." },
+    { term: "The tick", def: `A typical value for ${group} with 100+ minutes. Right of the tick is a better situation than a typical player's, left is worse. Ticks for linemates sit right of centre and for opponents left of it, because the players who get the most ice time are better than average.` },
+    { term: "His own play", def: "His 5v5 rating (offence + defence): the part of the result the model credits to him after everything below. Right of the tick: he's better than a typical player." },
+    { term: "His linemates", def: "The ratings of the other four skaters on the ice with him, averaged over his shifts. Right of the tick: better linemates than a typical player gets." },
+    { term: "Opponents faced", def: "The ratings of the five skaters he faced. Left of the tick: tougher opponents than a typical player faces." },
+    { term: "Zone starts", def: "Shifts that started with an offensive-zone faceoff add expected goals for; defensive-zone starts add against. Right of the tick: more offensive-zone starts than typical." },
+    { term: "Score and home ice", def: "Teams that trail push and generate more; home teams do slightly better. Right of the tick: friendlier game situations than typical." },
+    { term: "Not explained", def: "What's left over: the run of the shots, goalies and everything else, often luck. Over a few hundred minutes this can be the biggest part." },
     { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
     { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
     { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
@@ -123,36 +130,11 @@ export function ContextGuide({ group }: { group?: string }) {
       <Accordion.Item value="guide">
         <Accordion.Control><Text size="sm" fw={500}>How to read these bars, and what the parts mean</Text></Accordion.Control>
         <Accordion.Panel>
-          <ContextNote group={group} />
-          <dl className="guide" style={{ marginTop: 10 }}>
+          <dl className="guide">
             {terms.map((t) => <div key={t.term}><dt>{t.term}</dt><dd>{t.def}</dd></div>)}
           </dl>
         </Accordion.Panel>
       </Accordion.Item>
     </Accordion>
-  );
-}
-
-/** How to read the "Where that comes from" bars. Compare shows it once under both players. */
-export function ContextNote({ group = "his position group" }: { group?: string }) {
-  return (
-    <div className="ctx-note">
-            <ul>
-        <li><b>Centre line = zero.</b> Each bar is how much that part added to his net (to the right) or took away (to the
-          left), in expected goals per 60 minutes of 5v5. The parts add up to the raw on-ice net.</li>
-        <li><b>The small tick = a typical player.</b> It marks the usual value for {group} with 100+ minutes. Typical
-          linemates add a little and typical opponents take a little away, because the players who get the most ice
-          time are better than average.</li>
-        <li><b>Right of the tick = a better situation than a typical player's; left = worse.</b>
-          <ul className="ctx-rows">
-            <li><b>His own play:</b> right = he's better than typical</li>
-            <li><b>His linemates:</b> right = better linemates</li>
-            <li><b>Opponents faced:</b> left = tougher opponents</li>
-            <li><b>Zone starts:</b> right = more offensive-zone starts</li>
-            <li><b>Score and home ice:</b> right = friendlier game situations</li>
-            <li><b>Not explained:</b> what's left over, often luck</li>
-          </ul></li>
-      </ul>
-    </div>
   );
 }
