@@ -173,7 +173,7 @@ export function gamePreview(o: {
       .map((s) => ({ s, pe: skaterPelo(s, rating.get(s.player_id)) })).filter((x) => x.pe)
       .sort((a, b) => b.pe!.pelo - a.pe!.pelo);
     const piece = (x: (typeof ranked)[number], lowest = false): Piece => ({ name: x.s.name, pos: x.s.pos, pelo: x.pe!.pelo, se: x.pe!.se, lowest });
-    const pieces: Piece[] = [...ranked.slice(0, 2).map((x) => piece(x)), ...(ranked.length > 2 ? [piece(ranked[ranked.length - 1], true)] : [])];
+    const pieces: Piece[] = [...ranked.slice(0, 1).map((x) => piece(x)), ...(ranked.length > 1 ? [piece(ranked[ranked.length - 1], true)] : [])];
     const gk = rows.filter((r) => r.pos === "G").sort((a, b) => b.date.localeCompare(a.date) || b.game_id - a.game_id)[0];
     const gs = gk ? o.goalies.find((g) => g.player_id === gk.player_id) : null;
     return {
@@ -204,12 +204,15 @@ const when = (start: string | null) =>
 
 export function gamePreviewCard(g: GamePreview, level: number): Post {
   const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
-  const fav = g.home.chance >= g.away.chance ? g.home : g.away, dog = fav === g.home ? g.away : g.home;
-  const word = favouriteWord(fav.chance);
-  const headline = Math.abs(fav.chance - 0.5) < 0.05
+  // the headline and bar use the projected lineups; the model's own pre-game figure (typical lineups) sits underneath
+  const hc = g.adjHome, ac = 1 - g.adjHome;
+  const fav = hc >= ac ? g.home : g.away, dog = fav === g.home ? g.away : g.home;
+  const favChance = hc >= ac ? hc : ac;
+  const word = favouriteWord(favChance);
+  const headline = Math.abs(favChance - 0.5) < 0.05
     ? `${g.away.code} at ${g.home.code} looks like a coin flip.`
     : `${fav.code} is ${word} over ${dog.code}.`;
-  const sub = `Pre-game chance to win: ${fav.code} ${pct(fav.chance)}, ${dog.code} ${pct(dog.chance)}. Lineups aren't confirmed yet.`;
+  const sub = `Chance to win with projected lineups: ${fav.code} ${pct(favChance)}, ${dog.code} ${pct(1 - favChance)}. Lineups aren't confirmed yet.`;
   const kicker = `${g.away.code} at ${g.home.code} · ${day(g.date)}${g.start ? " · " + when(g.start) : ""}`;
 
   const h = para(pad, 166, headline, { size: 54, lh: 62, family: HEAD, weight: 700, max: full, lines: 2 });
@@ -218,14 +221,13 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
 
   // win-chance bar: away on the left, home on the right (grey tones: a win chance is not a "clear" claim)
   let y = sb.end + 46;
-  const bh = 34, aw = Math.round(full * g.away.chance);
-  body += `<rect x="${pad}" y="${y}" width="${aw}" height="${bh}" rx="6" fill="${g.away.chance >= g.home.chance ? C.greyMark : C.zone}"/>`
-    + `<rect x="${pad + aw + 3}" y="${y}" width="${full - aw - 3}" height="${bh}" rx="6" fill="${g.home.chance > g.away.chance ? C.greyMark : C.zone}"/>`
-    + text(pad + 14, y + 25, `${g.away.code} ${pct(g.away.chance)}`, { size: 22, family: HEAD, weight: 700, fill: g.away.chance >= g.home.chance ? C.white : C.ink })
-    + text(W - pad - 14, y + 25, `${pct(g.home.chance)} ${g.home.code}`, { size: 22, family: HEAD, weight: 700, fill: g.home.chance > g.away.chance ? C.white : C.ink, anchor: "end" });
+  const bh = 34, aw = Math.round(full * ac);
+  body += `<rect x="${pad}" y="${y}" width="${aw}" height="${bh}" rx="6" fill="${ac >= hc ? C.greyMark : C.zone}"/>`
+    + `<rect x="${pad + aw + 3}" y="${y}" width="${full - aw - 3}" height="${bh}" rx="6" fill="${hc > ac ? C.greyMark : C.zone}"/>`
+    + text(pad + 14, y + 25, `${g.away.code} ${pct(ac)}`, { size: 22, family: HEAD, weight: 700, fill: ac >= hc ? C.white : C.ink })
+    + text(W - pad - 14, y + 25, `${pct(hc)} ${g.home.code}`, { size: 22, family: HEAD, weight: 700, fill: hc > ac ? C.white : C.ink, anchor: "end" });
   y += bh + 40;
-  const adjAway = 1 - g.adjHome;
-  const s2 = para(pad, y, `Adjusting for tonight's expected lineups (a rough estimate): ${g.away.code} ${pct(adjAway)}, ${g.home.code} ${pct(g.adjHome)}.`, { size: 21, max: full, fill: C.text2, lines: 2 });
+  const s2 = para(pad, y, `Projected from tonight's expected lineups (a rough estimate). The model's pre-game chance, before lineup news: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`, { size: 21, max: full, fill: C.text2, lines: 2 });
   body += s2.svg;
   y = s2.end + 58;
 
@@ -267,7 +269,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     cy += hMiss + GAP;
     out += list(x, cy, "CALLED UP", newItems(t)).svg;
     cy += hNew + GAP;
-    out += text(x, cy, "BEST AND LOWEST PIECES (PELO)", { size: LAB, weight: 600, fill: C.grey });
+    out += text(x, cy, "HIGHEST AND LOWEST PELO", { size: LAB, weight: 600, fill: C.grey });
     cy += 42;
     for (const p of t.pieces) {
       const lo = p.se == null ? null : p.pelo - zFor(level as Level) * p.se, hi = p.se == null ? null : p.pelo + zFor(level as Level) * p.se;
@@ -291,8 +293,8 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   const parts: CaptionParts = {
     lines: [
       headline,
-      `Pre-game chance to win: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`,
-      `Adjusting for expected lineups (rough estimate): ${g.away.code} ${pct(1 - g.adjHome)}, ${g.home.code} ${pct(g.adjHome)}.`,
+      `Chance to win with projected lineups (rough estimate): ${g.away.code} ${pct(ac)}, ${g.home.code} ${pct(hc)}.`,
+      `The model's pre-game chance, before lineup news: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`,
       ...[g.away, g.home].map((t) => t.missing.filter((m) => m.status !== "scratch").length ? `${t.code} without: ${t.missing.filter((m) => m.status !== "scratch").map((m) => `${lastName(m.name)}${m.status === "injured" ? " (injured)" : m.status === "day-to-day" ? " (day-to-day)" : ""}`).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.fresh.length ? `${t.code} called up: ${t.fresh.map((m) => lastName(m.name)).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.play?.xg.share != null ? `${t.code} 5v5 xG share ${pct(t.play.xg.share, 1)}.` : ""),
