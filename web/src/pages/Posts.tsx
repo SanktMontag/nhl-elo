@@ -1,5 +1,6 @@
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { IconShare } from "@tabler/icons-react";
 import { loadCsv, loadJson, useLoad, type GameRow, type Meta, type RatingRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
@@ -53,6 +54,16 @@ function PostCard({ title, badge, src, width, height, alt, caption, download, pl
 }) {
   const info = platformInfo(platform), n = captionLength(caption, platform);
   const fmt = width > height ? "landscape" : width === height ? "square" : "portrait";
+  const share = useShareFile(src, download);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const onShare = () => {
+    if (!share) return;
+    // Copy the caption too: some apps (Instagram) drop shared text, so it's ready to paste.
+    navigator.clipboard?.writeText(caption).catch(() => {});
+    navigator.share({ files: [share], text: caption, title }).then(
+      () => setShareMsg("Shared. The caption is also on your clipboard if the app left it out."),
+      (e: Error) => { if (e.name !== "AbortError") setShareMsg(`Couldn't share: ${e.message}`); });
+  };
   return (
     <div className="panel" style={{ padding: 12 }}>
       <Group justify="space-between" mb={8} wrap="nowrap">
@@ -70,7 +81,8 @@ function PostCard({ title, badge, src, width, height, alt, caption, download, pl
         description={<span style={{ color: n > info.limit ? "var(--mantine-color-red-7)" : undefined }}>{n} / {info.limit}{platform === "x" ? " (X's count)" : ""} · {info.note}</span>} />
       <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
       <Group gap="xs" mt="sm">
-        <Button component="a" href={src ?? undefined} download={download} size="xs" variant="filled" disabled={!src}>Download image</Button>
+        {share && <Button size="xs" variant="filled" leftSection={<IconShare size={14} />} onClick={onShare}>Share to {info.label}…</Button>}
+        <Button component="a" href={src ?? undefined} download={download} size="xs" variant={share ? "light" : "filled"} disabled={!src}>Download image</Button>
         <CopyButton value={caption}>
           {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Caption copied" : "Copy caption"}</Button>}
         </CopyButton>
@@ -78,8 +90,28 @@ function PostCard({ title, badge, src, width, height, alt, caption, download, pl
           {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Alt text copied" : "Copy alt text"}</Button>}
         </CopyButton>
       </Group>
+      {shareMsg && <Text size="xs" c="dimmed" mt={6}>{shareMsg}</Text>}
     </div>
   );
+}
+
+/**
+ * The card's image as a File the phone's share sheet can take, or null where sharing files isn't supported (most
+ * desktop browsers). Fetched ahead of the tap: browsers only allow share() straight from a click.
+ */
+function useShareFile(src: string | null, name: string): File | null {
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => {
+    setFile(null);
+    if (!src || typeof navigator === "undefined" || !navigator.canShare) return;
+    let live = true;
+    fetch(src).then((r) => r.blob()).then((b) => {
+      const f = new File([b], name, { type: "image/png" });
+      if (live && navigator.canShare({ files: [f] })) setFile(f);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [src, name]);
+  return file;
 }
 
 /** Make a post on demand: one team's side of any game this season. */
@@ -191,7 +223,7 @@ export default function Posts() {
           Cards marked "Due today" are on the schedule for that day; the others are ready if you want them. Check each card,
           then download the image and copy the caption and alt text. Pick where you're posting: X, Bluesky, Threads and
           Instagram get 4:5 portrait images, Discord gets 16:9 landscape, and each caption is cut to fit that platform's limit
-          (lowest-priority lines go first). This page isn't in the menu or search results.{" "}
+          (lowest-priority lines go first). On a phone, <b>Share</b> sends the image and caption straight to the X, Threads or Instagram app (posting by hand is free; Bluesky posts automatically after you approve). This page isn't in the menu or search results.{" "}
           <Anchor href="#make" size="sm">Make a post for any team's game ↓</Anchor>
         </Text>
       </div>
