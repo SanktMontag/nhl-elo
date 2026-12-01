@@ -18,7 +18,7 @@ games it hasn't seen.
     context_<season>.csv    what explains each skater's raw 5v5 on-ice net xG/60 this season: his own rating,
                             teammates, opponents, zone starts, score/home, luck; quality of teammates and
                             competition; offensive-zone start share (per team, plus "ALL" for traded players)
-    linemates_<season>.csv  each skater's top 3 5v5 linemates per team: minutes and on-ice xG together and apart
+    linemates_<season>.csv  each skater's top 3 forward and top 3 defence 5v5 linemates per team: minutes and on-ice xG together and apart
     team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
                             situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
     ../games/<season>/<game_id>.csv  every unblocked shot of each final regular-season game this season: period,
@@ -281,8 +281,10 @@ def player_context_tables(state: dict, current: int) -> tuple[pd.DataFrame, pd.D
     fit = C.season_fit(rows, state["latest"])
     t = pd.read_csv(DATA_DIR / "teams.csv")
     code = dict(zip(t["team_id"], t["tricode"]))
-    rec = C._records(rows, fit)
-    return C.player_context(rows, fit, code, rec), C.linemates(rec, code)
+    players = pd.read_csv(DATA_DIR / "players.csv")
+    pos = dict(zip(players["player_id"], players["position"]))
+    rec = C._records(rows, fit, pos)
+    return C.player_context(rows, fit, code, rec, pos), C.linemates(rec, code, top=3, top_d=3, pos=pos)
 
 
 # ---------------------------------------------------------------- ratings
