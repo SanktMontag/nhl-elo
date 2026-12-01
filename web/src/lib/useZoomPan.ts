@@ -22,7 +22,10 @@ interface Options {
  * (trackpad) pans. Spread `bind` on the <svg> and give it a ref from `svgRef`.
  */
 export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, onTap }: Options) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const nodeRef = useRef<SVGSVGElement | null>(null);
+  const [node, setNode] = useState<SVGSVGElement | null>(null);
+  /** Pass as `ref` on the <svg>; works for charts that mount after data loads. */
+  const svgRef = useCallback((n: SVGSVGElement | null) => { nodeRef.current = n; setNode(n); }, []);
   const [view, setViewState] = useState<Range | null>(null);
   const [dragging, setDragging] = useState(false);
   const [d0, d1] = domain;
@@ -49,7 +52,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
 
   /** clientX → the chart's x unit (null when the svg isn't laid out). */
   const toX = useCallback((clientX: number): number | null => {
-    const el = svgRef.current, L = live.current;
+    const el = nodeRef.current, L = live.current;
     if (!el) return null;
     const box = el.getBoundingClientRect();
     if (!box.width) return null;
@@ -57,7 +60,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
     return L.v[0] + ((vb - L.padL) / (L.W - L.padL - L.padR)) * (L.v[1] - L.v[0]);
   }, []);
   const pxPerUnit = () => {
-    const el = svgRef.current, L = live.current;
+    const el = nodeRef.current, L = live.current;
     const box = el?.getBoundingClientRect();
     return box && box.width ? ((L.W - L.padL - L.padR) * (box.width / L.W)) / (L.v[1] - L.v[0]) : 1;   // screen px per x unit
   };
@@ -72,7 +75,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
 
   // wheel needs a non-passive listener to stop the page scrolling while the pointer is over the chart
   useEffect(() => {
-    const el = svgRef.current;
+    const el = node;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       const L = live.current;
@@ -92,7 +95,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [setView]);
+  }, [node, setView]);
 
   const pointers = useRef(new Map<number, number>());   // pointerId → clientX
   const gesture = useRef<{ x0: number; view0: Range; moved: boolean; pinch?: { dist: number; center: number; span: number } } | null>(null);
@@ -123,7 +126,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
         const next = g.pinch.span * (g.pinch.dist / Math.max(Math.abs(x1 - x2), 1));
         // keep the x under the original midpoint under the fingers' midpoint
         const L = live.current;
-        const box = svgRef.current?.getBoundingClientRect();
+        const box = nodeRef.current?.getBoundingClientRect();
         const frac = box && box.width ? Math.min(Math.max((((((x1 + x2) / 2 - box.left) / box.width) * L.W) - L.padL) / (L.W - L.padL - L.padR), 0), 1) : 0.5;
         setView(g.pinch.center - next * frac, g.pinch.center + next * (1 - frac));
         return;
@@ -133,7 +136,7 @@ export function useZoomPan({ domain, minSpan, W, padL, padR, resetKey, onHover, 
       if (!g.moved) { g.moved = true; setDragging(true); }
       const span = g.view0[1] - g.view0[0];
       const L = live.current;
-      const box = svgRef.current?.getBoundingClientRect();
+      const box = nodeRef.current?.getBoundingClientRect();
       if (!box) return;
       const unit = span / (((L.W - L.padL - L.padR) * box.width) / L.W);   // x units per screen px at drag start
       setView(g.view0[0] - dx * unit, g.view0[1] - dx * unit);

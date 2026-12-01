@@ -1,6 +1,8 @@
+import { useZoomPan } from "../lib/useZoomPan";
+import { ZoomBar } from "./ZoomControls";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { loadCsv, seasonLabel, useLoad, type HistoryRow, type Num } from "../data";
 import { niceDate } from "../format";
 import { getLevel, z } from "../lib/confidence";
@@ -49,8 +51,6 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hist.data, playerId, s, level]);
 
-  if (hist.error) return <LoadError message={hist.error} />;
-
   // break the line where there's a long gap (off-season, or a season he didn't play); points are spaced by snapshot,
   // not by calendar date, so the summer doesn't take a third of the width
   const runs: Pt[][] = [];
@@ -65,11 +65,21 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
   }
   const W = Math.max(width, 280), H = 220, padL = 44, padR = 12, padT = 12, padB = 28;
   const t0 = 0, t1 = Math.max(slot - 1, 1);
+  const zoomId = useId().replace(/:/g, "");
+  const pickR = (x: number) => {
+    let best = 0, bd = Infinity;
+    pts.forEach((p, i) => { const d = Math.abs(p.i - x); if (d < bd) { bd = d; best = i; } });
+    setHover(pts.length ? best : null);
+  };
+  const zp = useZoomPan({ domain: [t0, t1], minSpan: 4, W, padL, padR, resetKey: `${playerId}|${key}`, onHover: pickR, onTap: pickR });
+  const [va, vb] = zp.view;
+  const inView = (x: number) => x >= padL - 0.5 && x <= W - padR + 0.5;
+  if (hist.error) return <LoadError message={hist.error} />;
   const ys = pts.flatMap((p) => [p.v, p.lo ?? p.v, p.hi ?? p.v]).concat(s.avg);
   const yMin = Math.min(...ys), yMax = Math.max(...ys);
   const pad = (yMax - yMin) * 0.08 || 0.1;
   const y0 = yMin - pad, y1 = yMax + pad;
-  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : (i - t0) / (t1 - t0)) * (W - padL - padR);
+  const X = (i: number) => padL + ((i - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - (v - y0) / (y1 - y0)) * (H - padT - padB);
 
   const line = (r: Pt[]) => r.map((p, i) => `${i ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
@@ -85,13 +95,6 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
     return { se, x: X(first.i) };
   });
   const h = hover != null ? pts[hover] : null;
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - box.left) / box.width) * W;
-    let best = 0, bd = Infinity;
-    pts.forEach((p, i) => { const d = Math.abs(X(p.i) - x); if (d < bd) { bd = d; best = i; } });
-    setHover(pts.length ? best : null);
-  };
   const lastPt = pts[pts.length - 1];
 
   return (
@@ -103,9 +106,10 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
           <Text size="sm" c="dimmed" p="sm">No {s.label} rating history for him yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
         ) : (
           <>
-            <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" onPointerMove={onMove} onPointerLeave={() => setHover(null)}
+            <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
               aria-label={`${s.label} rating over time: ${s.fmt(pts[0].v)} on ${niceDate(pts[0].date)}, ${s.fmt(lastPt.v)} on ${niceDate(lastPt.date)}`}
-              style={{ display: "block", touchAction: "pan-y" }}>
+              style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
+              <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
               {ticks.map((tk) => (
                 <g key={tk}>
                   <line x1={padL} x2={W - padR} y1={Y(tk)} y2={Y(tk)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
@@ -114,23 +118,23 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
               ))}
               <line x1={padL} x2={W - padR} y1={Y(s.avg)} y2={Y(s.avg)} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
               <text x={W - padR} y={Y(s.avg) - 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">average</text>
-              {seasons.map(({ se, x }) => (
+              {seasons.filter(({ x }) => inView(x)).map(({ se, x }) => (
                 <g key={se}>
                   <line x1={x} x2={x} y1={padT} y2={H - padB} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
                   <text x={x + 3} y={H - padB + 16} fontSize={11} fill="var(--mantine-color-dimmed)">{seasonLabel(se)}</text>
                 </g>
               ))}
-              {runs.map((r, i) => <path key={`b${i}`} d={band(r)} fill="var(--mantine-color-text)" opacity={0.1} />)}
-              {runs.map((r, i) => <path key={`l${i}`} d={line(r)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />)}
-              <circle cx={X(lastPt.i)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
-              {h && (
+              {runs.map((r, i) => <path key={`b${i}`} d={band(r)} fill="var(--mantine-color-text)" opacity={0.1} clipPath={`url(#${zoomId})`} />)}
+              {runs.map((r, i) => <path key={`l${i}`} d={line(r)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#${zoomId})`} />)}
+              <circle cx={X(lastPt.i)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`} />
+              {h && inView(X(h.i)) && (
                 <g pointerEvents="none">
                   <line x1={X(h.i)} x2={X(h.i)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
                   <circle cx={X(h.i)} cy={Y(h.v)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
                 </g>
               )}
             </svg>
-            {h && (
+            {h && inView(X(h.i)) && (
               <div className="chart-tip" style={{ left: `clamp(8px, ${(X(h.i) / W) * 100}% - 70px, calc(100% - 158px))` }}>
                 <Text fz={11} c="dimmed">{niceDate(h.date)}</Text>
                 <Text fz={13} fw={600} className="num">{s.fmt(h.v)}</Text>
@@ -140,6 +144,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
           </>
         )}
       </div>
+      {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
       <Text size="xs" c="dimmed" className="prose">
         Each point is his rating as of that date, fitted only on games played before it (every 14 days). The shaded band
         is its {level}% range; where it covers the average line, he couldn't yet be told apart from average.
