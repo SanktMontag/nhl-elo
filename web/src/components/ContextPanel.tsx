@@ -2,7 +2,7 @@ import { Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
-import { pct } from "../format";
+import { pct, useConfidence } from "../format";
 import { z } from "../lib/confidence";
 import { PARTS, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { posGroup } from "../lib/skaters";
@@ -37,7 +37,7 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
   );
 }
 
-export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; name: string; teams: string; ownSe?: number | null; season: string }) {
+export function ContextPanel({ id, name, teams, ownSe, season, guide = true }: { id: number; name: string; teams: string; ownSe?: number | null; season: string; guide?: boolean }) {
   const d = useContext(season);
   const order = String(teams).split("/").filter(Boolean);
   const [pick, setPick] = useState<string | null>(null);
@@ -82,12 +82,7 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
         ))}
         <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typ.raw_net60} /></div>
       </div>
-      <Text size="xs" c="dimmed" className="prose">
-        Net expected goals per 60 minutes of 5v5; the parts add up to the raw number. The small tick on each row is the
-        typical value for {groupWord} with 100+ minutes. The players on the ice are better than the average skater (the
-        best play the most), so for a typical player linemates add and opponents take away; compare each bar with its tick. Only "his own play" is coloured, and only
-        when it's clear of average at the chosen confidence level.
-      </Text>
+      {guide && <ContextNote group={groupWord} />}
       <Text size="sm">
         Linemates' average rating <b className="num">{signed(r.qot)}</b>{pr("qot") != null && <> ({ordinal(pr("qot")!)} percentile of {groupWord})</>};
         opponents' <b className="num">{signed(r.qoc)}</b>{pr("qoc") != null && <> ({ordinal(pr("qoc")!)})</>};
@@ -114,12 +109,38 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
           </Table>
         </Table.ScrollContainer>
       )}
-      <ColumnGuide title="What the parts mean" terms={[
+      {guide && <ContextGuide />}
+    </Stack>
+  );
+}
+
+/** Definitions for the context panel. Compare shows one box under both players' panels. */
+export function ContextGuide() {
+  return <ColumnGuide title="What the parts mean" terms={[
         ...PARTS.map((p) => ({ term: p.label, def: p.def })),
         { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
         { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
         { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
-      ]} />
-    </Stack>
+      ]} />;
+}
+
+/** How to read the "Where that comes from" bars. Compare shows it once under both players. */
+export function ContextNote({ group = "his position group" }: { group?: string }) {
+  const level = useConfidence();
+  return (
+    <div className="ctx-note">
+      <Text size="xs" fw={600} mb={2}>How to read these bars</Text>
+      <ul>
+        <li><b>Centre line = zero.</b> Each bar is how much that part added to his net (to the right) or took away (to the
+          left), in expected goals per 60 minutes of 5v5. The parts add up to the raw on-ice net.</li>
+        <li><b>The small tick = a typical player.</b> It marks the usual value for {group} with 100+ minutes. Typical
+          linemates add a little and typical opponents take a little away, because the players who get the most ice
+          time are better than average.</li>
+        <li><b>Past the tick to the right</b> on <b>His own play</b> means he's better than a typical player; short of it,
+          worse. On the other rows, past the tick means that part <b>boosted</b> his raw numbers more than usual (they
+          flatter him); short of it means it <b>held them down</b>.</li>
+        <li>Only <b>His own play</b> is coloured, and only when it's clear of average at {level}%.</li>
+      </ul>
+    </div>
   );
 }
