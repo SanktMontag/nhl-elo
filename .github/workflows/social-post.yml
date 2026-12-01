@@ -1,0 +1,126 @@
+name: Social posts
+
+# Posts the day's due cards (recap, spotlight, Monday movers, Wednesday Real or grey?) after a human approves.
+#   1. "prepare" runs after a nightly-triggered site deploy: it takes the post cards that deploy built, lists what's
+#      due, and skips if today's cards were already posted or if they're from another day.
+#   2. "post" uses the "social" environment, which has a required reviewer: GitHub emails the reviewer (and pushes a
+#      GitHub Mobile notification). Review the cards at https://greyareahockey.com/posts, then "Approve and deploy"
+#      to post, or "Reject" to skip the day. Unapproved runs expire after 30 days; a run approved on a later day
+#      refuses to post stale cards.
+# Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD. Manual run: Actions > Social posts > Run workflow.
+on:
+  workflow_run:
+    workflows: ["Deploy site"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated platforms"
+        default: "bluesky"
+
+permissions:
+  contents: read
+  actions: read   # to download the post cards from the deploy run
+
+# One at a time: a second deploy the same day waits, then sees the day was already posted and stops.
+concurrency:
+  group: social-posts
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    # Only deploys of main that the nightly update triggered (not every merge), or a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      go: ${{ steps.final.outputs.go }}
+      post_day: ${{ steps.check.outputs.post_day }}
+      run_id: ${{ steps.run.outputs.id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Which deploy run
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "id=${{ github.event.workflow_run.id }}" >> "$GITHUB_OUTPUT"
+          else
+            id=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy-site.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+            echo "id=$id" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v5
+        with:
+          name: posts
+          path: posts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Due today?
+        id: check
+        run: |
+          day=$(jq -r .post_day posts/posts.json)
+          today=$(TZ=America/Los_Angeles date +%F)
+          due=$(jq '[.items[] | select(.due)] | length' posts/posts.json)
+          echo "post_day=$day" >> "$GITHUB_OUTPUT"
+          if [ "$day" != "$today" ]; then echo "Cards are for $day, today is $today: not posting."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$due" = 0 ]; then echo "Nothing due."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - name: Already posted today?
+        id: posted
+        if: steps.check.outputs.go == 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-posted-${{ steps.check.outputs.post_day }}
+          lookup-only: true
+      - name: Preview
+        id: final
+        if: steps.check.outputs.go == 'yes'
+        run: |
+          if [ "${{ steps.posted.outputs.cache-hit }}" = "true" ]; then
+            echo "Already posted for ${{ steps.check.outputs.post_day }}." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky' }}" --dry-run
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Review the cards at https://greyareahockey.com/posts, then approve or reject the **post** job." >> "$GITHUB_STEP_SUMMARY"
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+  post:
+    needs: prepare
+    if: needs.prepare.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: social
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/download-artifact@v5
+        with:
+          name: posts
+          path: posts
+          run-id: ${{ needs.prepare.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Still today?
+        run: |
+          today=$(TZ=America/Los_Angeles date +%F)
+          if [ "${{ needs.prepare.outputs.post_day }}" != "$today" ]; then
+            echo "::error::Approved on $today but the cards are for ${{ needs.prepare.outputs.post_day }}: not posting stale cards."; exit 1
+          fi
+      - name: Post
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky' }}"
+      - name: Remember the day
+        run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
+      - uses: actions/cache/save@v4
+        with:
+          path: .posted
+          key: social-posted-${{ needs.prepare.outputs.post_day }}

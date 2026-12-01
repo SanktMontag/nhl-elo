@@ -439,6 +439,15 @@ after the last game). The card code is in `web/src/lib/posts/` (shared with the 
 License) in `web/public/fonts/`; images are rendered with resvg (`@resvg/resvg-js` in the build, `@resvg/resvg-wasm` in the
 browser). `/posts` also has **Make a post**: pick any team and any of its games this season for a one-team game card
 (score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
+**Posting with approval** (`.github/workflows/social-post.yml`, `web/scripts/posts/publish.ts`). After each
+nightly-triggered deploy, the "Social posts" workflow takes that deploy's post cards (an artifact named `posts`), lists
+what's due today and waits: its `post` job uses the GitHub environment `social`, which has a required reviewer, so
+GitHub emails (and GitHub Mobile notifies) the reviewer. Review the cards at https://greyareahockey.com/posts, then
+**Approve and deploy** to post or **Reject** to skip the day. It posts each due card once per day (a cache key per
+post day), never cards from another day, and only to the platforms set up (Bluesky so far: environment secrets
+`BSKY_HANDLE` and `BSKY_APP_PASSWORD`, an app password). `node web/scripts/posts/publish.ts <dir> --dry-run` prints
+what would be posted.
+
 **Formats by platform** (`web/src/lib/posts/platforms.ts`): X, Bluesky, Threads and Instagram get 4:5 portrait images
 (1080 × 1350, the tallest single image their feeds show uncropped); Discord gets 16:9 landscape (1200 × 675). The recap,
 spotlight, movers and team-game cards are drawn in both shapes (`{kind}-portrait.png`, `{kind}-landscape.png`); Real or
