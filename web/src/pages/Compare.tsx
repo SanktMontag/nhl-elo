@@ -10,7 +10,7 @@ import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
-import { ContextGuide, ContextNote, ContextPanel } from "../components/ContextPanel";
+import { ContextGuide, ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
   type Percentiles, type Skater,
@@ -178,8 +178,34 @@ export default function Compare() {
                 ranks, not like for like.
               </Text>
             )}
+            <div>
+              <Title order={2} mb={6}>This season, by team</Title>
+              <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+            </div>
+            <div>
+              <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
+              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                {[A, B].map((p, i) => (
+                  <div key={p.player_id}>
+                    <Text fw={600} mb={4}>{names[i]}</Text>
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} />
+                  </div>
+                ))}
+              </SimpleGrid>
+              <div style={{ marginTop: 8 }}>
+                <ContextGuide group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "his position group"} />
+              </div>
+            </div>
+            {BAR_GROUPS.map((g) => (
+              <div key={g.title}>
+                <Title order={2} mb={6}>{g.title}</Title>
+                <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="xs">
+                  {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} />)}
+                </SimpleGrid>
+              </div>
+            ))}
             <div className="panel cmp-howto">
-              <Text fz={13} fw={600} ff="heading" mb={4}>How to read the bars</Text>
+              <Text fz={13} fw={600} ff="heading" mb={4}>How to read the rating bars</Text>
               <ul className="cmp-howto-list">
                 <li>
                   <b>Length = rank.</b> Each bar is the player's percentile among his position group (0 to 100). The tick
@@ -202,33 +228,6 @@ export default function Compare() {
               </ul>
               <Text fz={11} c="dimmed" mt={4}>Season totals cover every team each player played for this season.</Text>
             </div>
-            <div>
-              <Title order={2} mb={6}>This season, by team</Title>
-              <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
-            </div>
-            <div>
-              <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-                {[A, B].map((p, i) => (
-                  <div key={p.player_id}>
-                    <Text fw={600} mb={4}>{names[i]}</Text>
-                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} />
-                  </div>
-                ))}
-              </SimpleGrid>
-              <div style={{ marginTop: 8 }}>
-                <ContextNote group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "his position group"} />
-              </div>
-              <div style={{ marginTop: 8 }}><ContextGuide /></div>
-            </div>
-            {BAR_GROUPS.map((g) => (
-              <div key={g.title}>
-                <Title order={2} mb={6}>{g.title}</Title>
-                <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="xs">
-                  {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} />)}
-                </SimpleGrid>
-              </div>
-            ))}
             <ColourKey />
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),

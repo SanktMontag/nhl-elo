@@ -1,11 +1,10 @@
-import { Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
+import { Accordion, Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
 import { pct } from "../format";
 import { PARTS, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { posGroup } from "../lib/skaters";
-import { ColumnGuide } from "./Guide";
 import { ordinal } from "../lib/skaters";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
@@ -80,7 +79,6 @@ export function ContextPanel({ id, name, teams, season, guide = true }: { id: nu
         ))}
         <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typ.raw_net60} /></div>
       </div>
-      {guide && <ContextNote group={groupWord} />}
       <Text size="sm">
         Linemates' average rating <b className="num">{signed(r.qot)}</b>{pr("qot") != null && <> ({ordinal(pr("qot")!)} percentile of {groupWord})</>};
         opponents' <b className="num">{signed(r.qoc)}</b>{pr("qoc") != null && <> ({ordinal(pr("qoc")!)})</>};
@@ -107,27 +105,39 @@ export function ContextPanel({ id, name, teams, season, guide = true }: { id: nu
           </Table>
         </Table.ScrollContainer>
       )}
-      {guide && <ContextGuide />}
+      {guide && <ContextGuide group={groupWord} />}
     </Stack>
   );
 }
 
 /** Definitions for the context panel. Compare shows one box under both players' panels. */
-export function ContextGuide() {
-  return <ColumnGuide title="What the parts mean" terms={[
-        ...PARTS.map((p) => ({ term: p.label, def: p.def })),
-        { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
-        { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
-        { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
-      ]} />;
+export function ContextGuide({ group }: { group?: string }) {
+  const terms = [
+    ...PARTS.map((p) => ({ term: p.label, def: p.def })),
+    { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
+    { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
+    { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
+  ];
+  return (
+    <Accordion variant="contained" radius="sm">
+      <Accordion.Item value="guide">
+        <Accordion.Control><Text size="sm" fw={500}>How to read these bars, and what the parts mean</Text></Accordion.Control>
+        <Accordion.Panel>
+          <ContextNote group={group} />
+          <dl className="guide" style={{ marginTop: 10 }}>
+            {terms.map((t) => <div key={t.term}><dt>{t.term}</dt><dd>{t.def}</dd></div>)}
+          </dl>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  );
 }
 
 /** How to read the "Where that comes from" bars. Compare shows it once under both players. */
 export function ContextNote({ group = "his position group" }: { group?: string }) {
   return (
     <div className="ctx-note">
-      <Text size="xs" fw={600} mb={2}>How to read these bars</Text>
-      <ul>
+            <ul>
         <li><b>Centre line = zero.</b> Each bar is how much that part added to his net (to the right) or took away (to the
           left), in expected goals per 60 minutes of 5v5. The parts add up to the raw on-ice net.</li>
         <li><b>The small tick = a typical player.</b> It marks the usual value for {group} with 100+ minutes. Typical
