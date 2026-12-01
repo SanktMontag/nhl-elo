@@ -101,6 +101,15 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9-]+\.'"$PROJECT"'\.pages\.dev' deploy.log | head -1)
           echo "deployment-url=$url" >> "$GITHUB_OUTPUT"
 
+      # The day's post cards, for the "Social posts" workflow (which waits for approval before posting).
+      - name: Keep the post cards
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: posts
+          path: ${{ env.SITE_DIR }}/posts
+          retention-days: 3
+
       # One comment per PR with the preview links, updated on each push (so the link reaches GitHub notifications).
       - name: Post preview link on the PR
         if: github.event_name == 'pull_request'
