@@ -1,3 +1,5 @@
+import { useZoomPan } from "../lib/useZoomPan";
+import { ZoomControls } from "../components/ZoomControls";
 import { Anchor, Group, MultiSelect, SegmentedControl, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
@@ -162,8 +164,13 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);
   const W = Math.max(width, 280), H = 240, padL = 40, padR = 46, padT = 10, padB = 24;
-  const X = (i: number) => padL + (dates.length === 1 ? 0.5 : i / (dates.length - 1)) * (W - padL - padR);
+  const nD = Math.max(dates.length - 1, 1);
+  const pickD = (x: number) => setHover(Math.max(0, Math.min(dates.length - 1, Math.round(x))));
+  const zp = useZoomPan({ domain: [0, nD], minSpan: 4, W, padL, padR, resetKey: `${key}|${teams.join(",")}`, onHover: pickD, onTap: pickD });
+  const [va, vb] = zp.view;
+  const X = (i: number) => padL + ((i - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - v) * (H - padT - padB);
+  const dateEvery = Math.max(1, Math.ceil((vb - va) / Math.max((W - padL - padR) / 70, 1)));
   const series = teams.map((t, i) => ({ t, slot: slotOf(t, i), pts: dates.map((d) => hist.find((h) => h.Abbrev === t && h.Date === d)?.[key] ?? null) }));
   const allTeams = [...new Set(hist.map((h) => h.Abbrev))].sort();
   // end labels: nudge apart so they never overlap (at least 12px between them)
@@ -190,37 +197,35 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
         <Text size="sm" c="dimmed">The odds history builds up as the nightly update runs; there isn't enough of it yet.</Text>
       ) : (
         <div ref={ref} className="panel viz-root" style={{ padding: 8, position: "relative" }}>
-          <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${key} odds over time for ${teams.join(", ")}`}
-            onPointerMove={(e) => {
-              const b = e.currentTarget.getBoundingClientRect();
-              const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(dates.length - 1, 1)));
-              setHover(Math.max(0, Math.min(dates.length - 1, i)));
-            }} onPointerLeave={() => setHover(null)} style={{ display: "block", touchAction: "pan-y" }}>
+          <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${key} odds over time for ${teams.join(", ")}. Scroll to zoom, drag to pan, double-click to reset.`}
+            {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
+            style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
+            <defs><clipPath id="odds-clip"><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
             {[0, 0.25, 0.5, 0.75, 1].map((v) => (
               <g key={v}>
                 <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
                 <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{v * 100}%</text>
               </g>
             ))}
-            {dates.map((d, i) => (i === 0 || i === dates.length - 1 || i % Math.ceil(dates.length / 6) === 0) && (
-              <text key={d} x={X(i)} y={H - 6} fontSize={11} textAnchor={i === 0 ? "start" : i === dates.length - 1 ? "end" : "middle"} fill="var(--mantine-color-dimmed)">{niceDate(d, false)}</text>
+            {dates.map((d, i) => X(i) >= padL && X(i) <= W - padR && (i === dates.length - 1 || i % dateEvery === 0) && (
+              <text key={d} x={X(i)} y={H - 6} fontSize={11} textAnchor={X(i) < padL + 30 ? "start" : X(i) > W - padR - 30 ? "end" : "middle"} fill="var(--mantine-color-dimmed)">{niceDate(d, false)}</text>
             ))}
             {series.map(({ t, slot, pts }) => {
               const path = pts.map((v, i) => (v == null ? "" : `${i && pts[i - 1] != null ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
               const li = pts.map((v, i) => (v == null ? -1 : i)).reduce((a, b) => Math.max(a, b), -1);
               return (
                 <g key={t}>
-                  <path d={path} fill="none" stroke={SLOTS[slot]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                  {li >= 0 && <>
+                  <path d={path} fill="none" stroke={SLOTS[slot]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" clipPath="url(#odds-clip)" />
+                  {li >= 0 && X(li) <= W - padR + 0.5 && <>
                     <circle cx={X(li)} cy={Y(pts[li]!)} r={4} fill={SLOTS[slot]} stroke="var(--mantine-color-body)" strokeWidth={2} />
                     <text x={X(li) + 7} y={labelY.get(t)} fontSize={11} fill="var(--mantine-color-text)">{t}</text>
                   </>}
                 </g>
               );
             })}
-            {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+            {hover != null && X(hover) >= padL && X(hover) <= W - padR && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
           </svg>
-          {hover != null && (
+          {hover != null && X(hover) >= padL && X(hover) <= W - padR && (
             <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
               <Text fz={11} c="dimmed">{niceDate(dates[hover])}</Text>
               {series.map(({ t, slot, pts }) => (
@@ -230,6 +235,10 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
           )}
           <Group gap="md" mt={4} wrap="wrap" aria-hidden>
             {series.map(({ t, slot }) => <Text key={t} fz={12}><span style={{ color: SLOTS[slot] }}>●</span> {t}</Text>)}
+          </Group>
+          <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mt={4}>
+            <Text size="xs" c="dimmed">Scroll to zoom, drag to pan, double-click to reset (on a phone: pinch and drag, tap a date to read it).</Text>
+            <ZoomControls zoomed={zp.zoomed} onIn={() => zp.zoom(0.5)} onOut={() => zp.zoom(2)} onReset={zp.reset} />
           </Group>
         </div>
       )}

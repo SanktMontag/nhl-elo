@@ -84,3 +84,10 @@ export function nearestGame(times: number[], t: number): number {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (times[m] <= t) lo = m; else hi = m; }
   return Math.abs(times[lo] - t) <= Math.abs(times[hi] - t) ? lo : hi;
 }
+
+/** First index whose time is >= t (times sorted ascending). */
+export function lowerBound(times: number[], t: number): number {
+  let lo = 0, hi = times.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (times[m] < t) lo = m + 1; else hi = m; }
+  return lo;
+}
