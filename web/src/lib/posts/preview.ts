@@ -275,7 +275,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
       const lo = p.se == null ? null : p.pelo - zFor(level as Level) * p.se, hi = p.se == null ? null : p.pelo + zFor(level as Level) * p.se;
       const col = lo != null && lo > 0 ? C.blue : hi != null && hi < 0 ? C.red : C.ink;
       out += text(x, cy, `${p.name.split(" ")[0][0]}. ${lastName(p.name)}`, { size: 27, family: HEAD, weight: 700, max: colW - 250 })
-        + (p.lowest ? text(x + colW - 170, cy, "LOWEST", { size: 15, weight: 600, fill: C.grey, anchor: "end" }) : "")
+        + text(x + colW - 170, cy, p.lowest ? "LOWEST" : "HIGHEST", { size: 15, weight: 600, fill: C.grey, anchor: "end" })
         + text(x + colW, cy, `${signed(p.pelo)}${p.se != null ? ` ±${(zFor(level as Level) * p.se).toFixed(1)}` : ""}`, { size: 27, family: HEAD, weight: 700, fill: col, anchor: "end" });
       cy += 42;
     }
