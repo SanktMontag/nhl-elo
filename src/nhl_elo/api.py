@@ -69,7 +69,8 @@ class Client:
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     return json.loads(resp.read().decode("utf-8"))
             except urllib.error.HTTPError as e:
-                if e.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
+                # 520–524: Cloudflare edge errors in front of the NHL API (2026-12-01: a 520 on shiftcharts failed the nightly)
+                if e.code not in (429, 500, 502, 503, 504, 520, 521, 522, 523, 524) or attempt == tries - 1:
                     raise ApiError(f"HTTP {e.code} for {url}") from e
             # URLError, timeouts, and connections dropped mid-response (ConnectionResetError, IncompleteRead)
             except (OSError, http.client.HTTPException) as e:
