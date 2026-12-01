@@ -14,7 +14,7 @@ import { GoalieSeason } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
-import { defaultMinToi, mergeRatings, metric, percentiles, posGroup, qualifies } from "../lib/skaters";
+import { defaultMinToi, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { PeloPanel } from "../components/PeloPanel";
 import { goaliePelo, skaterPelo, TALENT_HELP } from "../lib/pelo";
@@ -74,6 +74,9 @@ export default function Player() {
   const minToi = defaultMinToi(meta.data.seasons[String(meta.data.current_season)]?.games ?? 0);
   const group = me ? posGroup(me.pos) : null;
   const groupWord = group === "D" ? "defencemen" : "forwards";
+  const perGame = typicalToiPerGame(league, group ?? undefined);
+  const gamesAtMin = `${gamesWord(minToi, perGame)} for a regular ${regularWord(group ?? undefined)}`;
+  const evPerGame = typicalEvPerGame(league, group ?? undefined);
   const poolN = me ? league.filter((r) => posGroup(r.pos) === group && qualifies(r, minToi)).length : 0;
   const ranks = me ? percentiles(league, minToi, undefined, new Set([id])) : new Map();
   const under = me ? !qualifies(me, minToi) : false;
@@ -161,12 +164,12 @@ export default function Player() {
           <div>
             <Title order={2}>Percentiles, {seasonLabel(meta.data.current_season)}</Title>
             <Text size="sm" c="dimmed" className="prose">
-              Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season: 90th = ahead of 90% of
+              Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season ({gamesAtMin}): 90th = ahead of 90% of
               them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
               better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
               and shot counts, which have no margin, are always grey. For xGA/60, fewer chances against
               ranks higher.
-              {under && ` He has ${Math.round(me.toi)} minutes, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
+              {under && ` He has ${Math.round(me.toi)} minutes in ${me.gp} games, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
             </Text>
           </div>
           <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
@@ -189,7 +192,7 @@ export default function Player() {
           <Title order={2}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
           <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>What's behind his on-ice numbers</Title>
-          <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} />
+          <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} evPerGame={evPerGame} />
           <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />

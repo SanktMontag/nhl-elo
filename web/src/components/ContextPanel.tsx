@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
 import { pct } from "../format";
 import { PARTS, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
-import { posGroup } from "../lib/skaters";
+import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
@@ -35,7 +35,13 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
   );
 }
 
-export function ContextPanel({ id, name, teams, season, guide = true }: { id: number; name: string; teams: string; season: string; guide?: boolean }) {
+/** Minimum 5v5 minutes for the comparison pool (percentiles and the tick). */
+const POOL_MIN = 100;
+
+/** "100+ minutes (about 8 games for a regular)" when the typical 5v5 minutes per game is known. */
+const poolMin = (evPerGame?: number) => `${POOL_MIN}+ 5v5 minutes${evPerGame ? ` (${gamesWord(POOL_MIN, evPerGame)} for a regular player)` : ""}`;
+
+export function ContextPanel({ id, name, teams, season, guide = true, evPerGame }: { id: number; name: string; teams: string; season: string; guide?: boolean; evPerGame?: number }) {
   const d = useContext(season);
   const order = String(teams).split("/").filter(Boolean);
   const [pick, setPick] = useState<string | null>(null);
@@ -52,7 +58,7 @@ export function ContextPanel({ id, name, teams, season, guide = true }: { id: nu
   const group = posGroup(d.data.pos.get(id) ?? "C");
   const season1 = new Map<number, ContextRow>();
   for (const x of d.data.ctx) if (x.team === "ALL" || !season1.has(x.player_id)) season1.set(x.player_id, x);
-  const pool = [...season1.values()].filter((x) => x.toi_5v5 >= 100 && posGroup(d.data!.pos.get(x.player_id) ?? "C") === group);
+  const pool = [...season1.values()].filter((x) => x.toi_5v5 >= POOL_MIN && posGroup(d.data!.pos.get(x.player_id) ?? "C") === group);
   const pr = (k: "qot" | "qoc" | "oz_pct") => rankIn(pool.map((x) => x[k] as number), r[k] as number);
   const median = (k: keyof ContextRow) => {
     const xs = pool.map((x) => x[k] as number).filter((x) => x != null && !Number.isNaN(x)).sort((a, b) => a - b);
@@ -105,23 +111,23 @@ export function ContextPanel({ id, name, teams, season, guide = true }: { id: nu
           </Table>
         </Table.ScrollContainer>
       )}
-      {guide && <ContextGuide group={groupWord} />}
+      {guide && <ContextGuide group={groupWord} evPerGame={evPerGame} />}
     </Stack>
   );
 }
 
 /** How to read the breakdown and what each part means, in one expander. Compare shows one under both players. */
-export function ContextGuide({ group = "players in his position group" }: { group?: string }) {
+export function ContextGuide({ group = "players in his position group", evPerGame }: { group?: string; evPerGame?: number }) {
   const terms = [
     { term: "The bars", def: "How much each part added to his 5v5 net expected goals per 60 minutes (right of the centre line) or took away (left of it). The parts add up to the raw on-ice net." },
-    { term: "The tick", def: `A typical value for ${group} with 100+ minutes. Right of the tick is a better situation than a typical player's, left is worse. Ticks for linemates sit right of centre and for opponents left of it, because the players who get the most ice time are better than average.` },
+    { term: "The tick", def: `A typical value for ${group} with ${poolMin(evPerGame)}. Right of the tick is a better situation than a typical player's, left is worse. Ticks for linemates sit right of centre and for opponents left of it, because the players who get the most ice time are better than average.` },
     { term: "His own play", def: "His 5v5 rating (offence + defence): the part of the result the model credits to him after everything below. Right of the tick: he's better than a typical player." },
     { term: "His linemates", def: "The ratings of the other four skaters on the ice with him, averaged over his shifts. Right of the tick: better linemates than a typical player gets." },
     { term: "Opponents faced", def: "The ratings of the five skaters he faced. Left of the tick: tougher opponents than a typical player faces." },
     { term: "Zone starts", def: "Shifts that started with an offensive-zone faceoff add expected goals for; defensive-zone starts add against. Right of the tick: more offensive-zone starts than typical." },
     { term: "Score and home ice", def: "Teams that trail push and generate more; home teams do slightly better. Right of the tick: friendlier game situations than typical." },
     { term: "Not explained", def: "What's left over: the run of the shots, goalies and everything else, often luck. Over a few hundred minutes this can be the biggest part." },
-    { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
+    { term: "Linemates' / opponents' rating", def: `Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have ${poolMin(evPerGame)}.` },
     { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
     { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
   ];
