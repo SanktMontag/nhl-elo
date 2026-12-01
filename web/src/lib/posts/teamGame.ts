@@ -7,7 +7,7 @@ import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 import type { Breakdown, SkaterLine } from "./breakdown.ts";
-import { BODY, C, HEAD, day, footer, header, para, pct, runs, signed, svg, text, width, fit } from "./svg.ts";
+import { BODY, C, HEAD, band, coded, day, footer, header, para, pct, runs, signed, svg, text, width, fit } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const last = (name: string) => name.split(" ").slice(1).join(" ") || name;
@@ -137,7 +137,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const themCol = edge >= DESERVED_GAP - 1e-9 ? C.zone : edge <= -DESERVED_GAP + 1e-9 ? C.mid : C.zone;
   const bx = pad + (tall ? 84 : 70), bw = tall ? full - 84 - 80 : 380;
   const bar = (by: number, label: string, v: number | null, strong: boolean) =>
-    text(pad, by + F.barH * 0.85, label, { size: F.label, family: HEAD, weight: strong ? 700 : 500, fill: strong ? C.ink : C.grey })
+    coded(pad, by + F.barH * 0.85, label, { size: F.label, weight: strong ? 700 : 500, fill: strong ? C.ink : C.grey })
     + `<rect x="${bx}" y="${by}" width="${bw}" height="${F.barH}" rx="5" fill="${C.line}"/>`
     + (v != null ? `<rect x="${bx}" y="${by}" width="${Math.max(3, (v / maxX) * bw)}" height="${F.barH}" rx="5" fill="${strong ? usCol : themCol}"/>` : "")
     + text(bx + bw + 16, by + F.barH * 0.85, v == null ? "–" : v.toFixed(1), { size: F.val, family: HEAD, weight: 600 });
@@ -224,6 +224,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     }
   }
   const body = header(W, pad, `${d.team} ${d.home ? "vs" : "at"} ${d.opp} · ${day(d.date)}`)
+    + band(pad, pad + 40, full, d.team)
     + intro + left + right + season
     + footer(W, H, pad, `Coloured only when it's clear: xG bars when one side won the chances by ${DESERVED_GAP}+, players outside their usual range, the season share outside even. Not affiliated with the NHL.`, tall);
 

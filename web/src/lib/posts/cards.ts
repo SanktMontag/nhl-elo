@@ -1,7 +1,7 @@
 // The four post cards as SVG, plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, day, esc, fit, footer, header, para, pct, runs, svg, text, wrap } from "./svg.ts";
+import { C, HEAD, BODY, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, wrap } from "./svg.ts";
 import { DESERVED_GAP, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
@@ -19,6 +19,22 @@ const winnerLine = (g: NightGame) => {
   const homeWon = g.homeGoals > g.awayGoals;
   return homeWon ? `${g.home} ${g.homeGoals}–${g.awayGoals} vs ${g.away}` : `${g.away} ${g.awayGoals}–${g.homeGoals} at ${g.home}`;
 };
+
+
+/** "▮MIN 2 – 3 ▮CHI OT" in fixed columns (so the stripes and digits line up whatever the widths). Returns the SVG and its right edge. */
+function scoreLine(x: number, y: number, fs: number, g: NightGame) {
+  const homeWon = g.homeGoals > g.awayGoals;
+  const st = (win: boolean) => ({ weight: win ? 700 : 500, fill: win ? C.ink : C.grey });
+  const codeW = 2.05 * fs, digit = 0.62 * fs, gap = 0.3 * fs, sw = Math.max(6, Math.round(fs * 0.78 * 0.36)) + Math.round(fs * 0.25);
+  const ag = x + sw + codeW + digit, dash = ag + 0.5 * fs, hg = dash + 0.5 * fs, hc = hg + digit + gap;
+  const out = coded(x, y, g.away, { size: fs, ...st(!homeWon) })
+    + text(ag, y, String(g.awayGoals), { size: fs, family: HEAD, anchor: "end", ...st(!homeWon) })
+    + text(dash, y, "–", { size: fs, family: HEAD, fill: C.mid, anchor: "middle" })
+    + text(hg, y, String(g.homeGoals), { size: fs, family: HEAD, ...st(homeWon) })
+    + coded(hc, y, g.home, { size: fs, ...st(homeWon) })
+    + (g.extra ? text(hc + sw + codeW + gap * 0.3, y, g.extra, { size: fs, family: HEAD, fill: C.grey }) : "");
+  return out;
+}
 
 // ------------------------------------------------------------------------------------------------ daily recap
 
@@ -63,20 +79,16 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const scale = Math.max(3, ...games.flatMap((g) => [g.awayXg ?? 0, g.homeXg ?? 0]));
   const richRow = (g: NightGame, y0: number) => {
     const x = pad, w = W - 2 * pad, homeWon = g.homeGoals > g.awayGoals;
-    const st = (win: boolean) => ({ weight: win ? 700 : 500, fill: win ? C.ink : C.grey, family: HEAD });
     const sc = tall && n === 1 ? 1.5 : 1;                  // a one-game night in portrait: everything bigger
     const sy = y0 + (tall ? 50 : 44) * sc, big = (tall ? 48 : 40) * sc;
     const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
-    let out = runs(x, sy, [
-      { s: `${g.away} ${g.awayGoals}`, ...st(!homeWon) }, { s: " – ", fill: C.mid, family: HEAD },
-      { s: `${g.homeGoals} ${g.home}`, ...st(homeWon) }, { s: g.extra ? ` ${g.extra}` : "", fill: C.grey, family: HEAD },
-    ], big)
+    let out = scoreLine(x, sy, big, g)
       + text(x + w, sy, v, { size: (tall ? 30 : 26) * sc, family: HEAD, weight: g.verdict === "coin flip" ? 500 : 700, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 64 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
     const by = sy + (tall ? 30 : 24) * sc;
     ([[g.away, g.awayXg, !homeWon], [g.home, g.homeXg, homeWon]] as const).forEach(([code, xg], j) => {
       const yy = by + j * gap;
-      out += text(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, fill: C.text2 })
+      out += coded(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, weight: 600, fill: C.text2 })
         + `<rect x="${bx}" y="${yy}" width="${bw}" height="${bh}" rx="4" fill="${C.line}"/>`
         + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, (xg / scale) * bw)}" height="${bh}" rx="4" fill="${j === (homeWon ? 1 : 0) ? C.greyMark : C.zone}"/>` : "")
         + text(x + w, yy + bh - 2, xg == null ? "–" : xg.toFixed(1), { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, anchor: "end" });
@@ -91,12 +103,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   else games.forEach((g, i) => {
     const col = one ? 0 : Math.floor(i / perCol), r = one ? i : i % perCol;
     const x = pad + col * (colW + 48), y = top + r * rowH + (twoLine ? rowH * 0.46 : rowH * 0.62);
-    const homeWon = g.homeGoals > g.awayGoals;
-    const st = (win: boolean) => ({ weight: win ? 700 : 500, fill: win ? C.ink : C.grey, family: HEAD });
-    rows += runs(x, y, [
-      { s: `${g.away} ${g.awayGoals}`, ...st(!homeWon) }, { s: " – ", fill: C.mid, family: HEAD },
-      { s: `${g.homeGoals} ${g.home}`, ...st(homeWon) }, { s: g.extra ? ` ${g.extra}` : "", fill: C.grey, family: HEAD },
-    ], fs);
+    rows += scoreLine(x, y, fs, g);
     const xgs = g.awayXg != null && g.homeXg != null ? `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}` : "";
     if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance before the game`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
     else if (xgs) rows += text(x + xgX, y, xgs, { size: Math.min(tall ? 22 : one ? 20 : 16, fs - 4), fill: C.grey });
@@ -151,7 +158,7 @@ export function spotlight(date: string, g: NightGame, nightMax: number, play: Re
     : { kicker: 132, score: 232, scoreSize: 104, story: 280, storySize: 22, xgTitle: 340, bar1: 358, barGap: 40, barH: 24, label: 26, note: 450, noteSize: 16, box: 474, boxH: 100, tieSize: 20, shareSize: 46 };
   const barX = pad + (tall ? 110 : 90), barW = W - 2 * pad - (tall ? 110 : 90) - (tall ? 90 : 80);
   const bar = (y: number, code: string, v: number, bold: boolean) =>
-    text(pad, y + L.barH * 0.85, code, { size: L.label, family: HEAD, weight: bold ? 700 : 500, fill: bold ? C.ink : C.grey })
+    coded(pad, y + L.barH * 0.85, code, { size: L.label, weight: bold ? 700 : 500, fill: bold ? C.ink : C.grey })
     + `<rect x="${barX}" y="${y}" width="${barW}" height="${L.barH}" rx="6" fill="${C.line}"/>`
     + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / nightMax) * barW)}" height="${L.barH}" rx="6" fill="${C.greyMark}"/>`
     + text(W - pad, y + L.barH * 0.85, v.toFixed(1), { size: L.label, family: HEAD, weight: 600, anchor: "end" });
@@ -233,7 +240,7 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
       const ink = col === C.mid ? C.ink : col;
       const tx = x + (tall ? 84 : 66), tw = colW - (tall ? 84 : 66) - (tall ? 220 : 170);
       const X = (p: number) => tx + p * tw;
-      cols += text(x, cy + fs.code * 0.35, m.code, { size: fs.code, family: HEAD, weight: 600 })
+      cols += coded(x, cy + fs.code * 0.35, m.code, { size: fs.code, weight: 600 })
         + `<line x1="${tx}" x2="${tx + tw}" y1="${cy}" y2="${cy}" stroke="${C.line}" stroke-width="2"/>`
         + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${C.mid}"/>`
         + `<line x1="${X(m.before)}" x2="${X(m.after)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${tall ? 6 : 4}" stroke-linecap="round"/>`
@@ -276,7 +283,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${top - 2}" y2="${top + rows.length * rh}" stroke="${C.mid}"/>`;
   rows.forEach((r, i) => {
     const cy = top + i * rh + rh / 2, s = r.xg.share!;
-    body += text(pad, cy + 6, r.code, { size: 18, family: HEAD, weight: 600 })
+    body += coded(pad, cy + 6, r.code, { size: 18, weight: 600 })
       + `<line x1="${bx}" x2="${bx + bw}" y1="${cy}" y2="${cy}" stroke="${C.line}"/>`
       + (r.lo != null ? `<rect x="${X(r.lo)}" y="${cy - 4.5}" width="${X(r.hi!) - X(r.lo)}" height="9" rx="4.5" fill="${col(r.verdict)}" opacity="0.3"/>` : "")
       + `<circle cx="${X(s)}" cy="${cy}" r="5.5" fill="${col(r.verdict)}" stroke="${C.ice}" stroke-width="2"/>`

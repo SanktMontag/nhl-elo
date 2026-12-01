@@ -10,7 +10,7 @@
 import type { GameRow, RatingRow } from "../../data.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { C, HEAD, day, footer, header, signed, svg, text } from "./svg.ts";
+import { band, C, day, footer, HEAD, header, signed, svg, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
@@ -90,6 +90,7 @@ export function breakdownCard(b: Breakdown): Post {
   const rated = skaters.filter((l) => l.call !== "few games");
 
   let body = header(W, pad, `${b.team} ${b.home ? "vs" : "at"} ${b.opp} · ${day(b.date)}`)
+    + band(pad, pad + 40, W - 2 * pad, b.team)
     + text(pad, 140, `${result}: whose night was real?`, { size: 40, family: HEAD, weight: 700, max: W - 2 * pad })
     + text(pad, 176, `${outside.length} of ${rated.length} skaters were outside their usual range at 5-on-5. The rest was ordinary noise.`, { size: 19, fill: C.text2, max: W - 2 * pad })
     + text(pad, 206, `Bar: 5v5 on-ice xG for minus against. Grey band: his usual range at this ice time (${b.level}%). Tick: his typical night. Blue / red: above / below it.`, { size: 15, fill: C.grey, max: W - 2 * pad })
