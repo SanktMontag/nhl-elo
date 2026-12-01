@@ -136,9 +136,8 @@ export function ContextNote({ group = "his position group" }: { group?: string }
         <li><b>The small tick = a typical player.</b> It marks the usual value for {group} with 100+ minutes. Typical
           linemates add a little and typical opponents take a little away, because the players who get the most ice
           time are better than average.</li>
-        <li><b>Past the tick to the right</b> on <b>His own play</b> means he's better than a typical player; short of it,
-          worse. On the other rows, past the tick means that part <b>boosted</b> his raw numbers more than usual (they
-          flatter him); short of it means it <b>held them down</b>.</li>
+        <li><b>Right of the tick is better</b> than a typical player, <b>left of it is worse</b>. On His own play that's
+          him; on the other rows it's what he was given (linemates, opponents, zone starts).</li>
         <li>Only <b>His own play</b> is coloured, and only when it's clear of average at {level}%.</li>
       </ul>
     </div>
