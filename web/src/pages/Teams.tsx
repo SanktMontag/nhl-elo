@@ -1,7 +1,7 @@
 import { Anchor, Select, Stack, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
-import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useMemo } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { TeamStripe } from "../components/TeamStripe";
 import { seasonLabel, useMeta } from "../data";
 import { niceDate, pct } from "../format";
@@ -11,6 +11,8 @@ import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { useTeamElo } from "../components/TeamOverview";
 import { shareVerdict, xgShare, type XgShare } from "../lib/teams";
+import { realOrGrey } from "../lib/overview";
+import { AllTeams } from "../components/RealOrGrey";
 
 interface Row {
   code: string; name: string; conf: string; div: string; rank: number; elo: number; delta: number; gp: number;
@@ -52,6 +54,12 @@ export default function Teams() {
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
   }, [rows, group, sort.columnAccessor, sort.direction]);
+
+  const { hash } = useLocation();
+  useEffect(() => {   // the Overview links to #real-or-grey; the section only exists once the data is in
+    if (hash === "#real-or-grey" && d.data) document.getElementById("real-or-grey")?.scrollIntoView();
+  }, [hash, d.data]);
+  const grey = useMemo(() => (d.data ? realOrGrey(d.data.ratings, d.data.xg) : { teams: [] }), [d.data]);
 
   if (meta.error || d.error) return <LoadError message={(meta.error ?? d.error)!} />;
   if (!meta.data || !d.data) return <Loading />;
@@ -103,6 +111,14 @@ export default function Teams() {
         ], tipsFrom(guide))} />
       <ColourKey />
       <ColumnGuide terms={guide} />
+      <div id="real-or-grey" style={{ scrollMarginTop: 72 }}>
+        <Title order={2}>Real or grey?</Title>
+        <Text size="sm" c="dimmed" className="prose" mb="xs">
+          Every team's share of 5v5 expected goals, best first. The dot is the share, the band its range at the chosen
+          confidence, the line 50%. Blue or red only when the band clears 50%; grey teams are still in the grey area.
+        </Text>
+        <AllTeams rows={grey.teams} />
+      </div>
     </Stack>
   );
 }

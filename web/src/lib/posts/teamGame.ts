@@ -102,7 +102,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
   const full = W - 2 * pad;
   const headline = `${d.team} ${d.won ? "beat" : "lost to"} ${d.opp} ${d.gf}–${d.ga}${extraWord(d.extra)}.`;
-  const sub = [shotsLine(d), `${d.team} had a ${pct(d.chance)} chance before the game`].filter(Boolean).join(". ") + ".";
+  const sub = [shotsLine(d), `${d.team} had a ${pct(d.chance)} chance to win going in`].filter(Boolean).join(". ") + ".";
   // size set: landscape is the original two-column card; portrait stacks the same blocks with bigger type
   const F = tall
     ? { title: 26, label: 26, barH: 28, barGap: 44, val: 26, small: 20, lab: 15, value: 22, pillW: 66, pillH: 22, pill: 12, name: 22, nameW: 210, rowGap: 46, rowVal: 22 }
@@ -196,7 +196,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   let season = "";
   if (d.play && d.play.xg.share != null) {
     const v = d.play.verdict, col = v === "good" ? C.blue : v === "bad" ? C.red : C.grey;
-    const words = v === "good" ? "clearly above even" : v === "bad" ? "clearly below even" : "can't tell from even yet";
+    const words = v === "good" ? "clearly above 50%" : v === "bad" ? "clearly below 50%" : "still in the grey area";
     const move = d.playoffs != null && d.playoffsBefore != null ? Math.round(d.playoffs * 100) - Math.round(d.playoffsBefore * 100) : null;   // from the shown (rounded) figures
     const odd = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">99%" : pct(p));
     // When the nightly snapshots either side of this game are missing, the nearest ones span other games too: say their dates.
@@ -232,7 +232,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const parts: CaptionParts = {
     lines: [
       headline,
-      shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance before the game.` : ""}` : "",
+      shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance to win going in.` : ""}` : "",
       show.some((l) => l.call === "above") ? `Above their usual: ${show.filter((l) => l.call === "above").map((l) => `${lastName(l)} ${signed(l.net, 2)}`).join(", ")}.` : "",
       show.some((l) => l.call === "below") ? `Below their usual: ${show.filter((l) => l.call === "below").map((l) => `${lastName(l)} ${signed(l.net, 2)}`).join(", ")}.` : "",
       d.goalie ? `${d.goalie.name}: ${d.goalie.ga} goals on ${d.goalie.xga.toFixed(1)} expected (${signed(d.goalie.gsax)}).` : "",

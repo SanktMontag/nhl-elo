@@ -1,7 +1,7 @@
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type RatingRow, type SkaterRow } from "../data";
 import { niceDate, Signed, z } from "../format";
@@ -18,6 +18,7 @@ import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
+import { AllTeams, RangeBar } from "../components/RealOrGrey";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
@@ -64,7 +65,7 @@ function GameCard({ g }: { g: NightGame }) {
         {g.extra ? `Final (${g.extra})` : "Final"}{g.verdict && <> · <Text span size="xs" fw={600} c="var(--mantine-color-text)">{VERDICT_WORDS[g.verdict]}</Text></>}
       </Text>
       <Text size="xs" c="dimmed">
-        {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance` : `${g.winner} had a ${odds(g.winnerChance)} chance`}
+        {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance to win going in` : `${g.winner} had a ${odds(g.winnerChance)} chance to win going in`}
       </Text>
     </Link>
   );
@@ -95,60 +96,9 @@ function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
 
 // ---------------------------------------------------------------- real or grey
 
-const AXIS: [number, number] = [0.38, 0.62];
-const at = (v: number) => `${Math.min(100, Math.max(0, ((v - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100))}%`;
-
-/** The 5v5 xG share as a dot, its range as a band, 50% as the centre line. Coloured only when the band clears 50%. */
-function RangeBar({ r }: { r: RecordVsPlay }) {
-  const s = r.xg.share;
-  if (s == null) return null;
-  return (
-    <div className={`rbar ${r.verdict}`} role="img"
-      aria-label={`5v5 xG share ${(s * 100).toFixed(1)}%${r.lo != null ? `, range ${(r.lo * 100).toFixed(1)} to ${(r.hi! * 100).toFixed(1)}%` : ""}`}>
-      <div className="rbar-axis" />
-      <div className="rbar-mid" style={{ left: "50%" }} />
-      {r.lo != null && <div className="rbar-band" style={{ left: at(r.lo), width: `calc(${at(r.hi!)} - ${at(r.lo)})` }} />}
-      <div className="rbar-dot" style={{ left: at(s) }} />
-    </div>
-  );
-}
-
 function verdictLine(r: RecordVsPlay) {
-  if (r.verdict === "even") return "can't tell yet: within the range of even";
-  return r.verdict === "good" ? "clearly above even" : "clearly below even";
-}
-
-/** Every team, best 5v5 play first: the site version of the weekly "Real or grey?" card. */
-function AllTeams({ rows }: { rows: RecordVsPlay[] }) {
-  const sorted = [...rows].filter((r) => r.xg.share != null).sort((a, b) => b.xg.share! - a.xg.share!);
-  const flagged = new Set(sorted.filter((r) => r.verdict !== "even" && r.recordAbove !== (r.xg.share! > 0.5)).map((r) => r.code));
-  return (
-    <div className="panel rog-all">
-      <div className="rog-all-row rog-all-head" aria-hidden>
-        <span />
-        <div className="rog-all-axis">
-          {[0.4, 0.5, 0.6].map((v) => <span key={v} style={{ left: at(v) }} className={v === 0.5 ? "mid" : ""}>{v * 100}%</span>)}
-        </div>
-        <span className="num">xG share</span>
-        <span className="num">Record</span>
-      </div>
-      {sorted.map((r) => (
-        <div key={r.code} className="rog-all-row">
-          <Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600} ff="heading" style={{ whiteSpace: "nowrap" }}>
-            <TeamStripe code={r.code} h={14} />{r.code}
-          </Anchor>
-          <RangeBar r={r} />
-          <Text span size="sm" fw={600} className={`num ${r.verdict}`} ta="right">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>
-          <Text span size="xs" c="dimmed" className="num" ta="right">{r.record}{flagged.has(r.code) ? " *" : ""}</Text>
-        </div>
-      ))}
-      <Text size="xs" c="dimmed" mt={6}>
-        {flagged.size
-          ? <>* Record and 5v5 play point opposite ways: {[...flagged].join(", ")}.</>
-          : "No team's record clearly disagrees with its 5v5 play right now."}
-      </Text>
-    </div>
-  );
+  if (r.verdict === "even") return "still in the grey area: not yet clearly above or below 50%";
+  return r.verdict === "good" ? "clearly above 50%" : "clearly below 50%";
 }
 
 function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
@@ -286,7 +236,7 @@ function YourTeam({ snap, teams }: { snap: NonNullable<ReturnType<typeof teamSna
         <StatTile label="Record" value={snap.record} sub={`${snap.pts} points in ${snap.gp} games`}
           help="Wins, regulation losses, overtime or shootout losses, and standings points." />
         {last && <StatTile label="Last game" value={`${resultWord(last.result)} ${last.gf}–${last.ga}`}
-          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance`}
+          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance to win going in`}
           help="The latest result, and the model's chance of winning before the game." />}
         {next && <StatTile label="Next game" value={where(next.home, next.opp)} sub={`${odds(next.chance)} to win · ${niceDate(next.date, false)}`}
           help="The next scheduled game and the model's win chance, including home ice." />}
@@ -332,20 +282,14 @@ function Scorecard({ sc }: { sc: ReturnType<typeof scorecard> }) {
 
 type Sim = SimTeam & { Conference: string };
 
-/** The hero's opening line. Three wordings for review (TEMP: pick one, then drop the others and ?intro). */
-function Intro({ grey, n, v }: { grey: number; n: number; v: string }) {
-  const count = (k: number) => <a href="#real-or-grey" className="num hero-count">{k} of {n}</a>;
-  if (v === "b") return <>{count(grey)} teams are too close to call: their share of 5v5 expected goals could still be
-    above or below 50%.</>;
-  if (v === "c") return <>Only {count(n - grey)} teams are clearly better or worse than average at 5v5 so far. The other{" "}
-    <span className="num">{grey}</span> are still in the grey area.</>;
-  return <>{count(grey)} teams are still in the grey area: on 5v5 expected goals, we can't yet tell whether
-    they're better or worse than an average team.</>;
+/** The hero's opening line; the count jumps to the Real or grey section. */
+function Intro({ grey, n }: { grey: number; n: number }) {
+  return <><a href="#real-or-grey" className="num hero-count">{grey} of {n}</a> teams are still in the grey area: on 5v5
+    expected goals, we can't yet tell whether they're better or worse than an average team.</>;
 }
 
 export default function Overview() {
   const meta = useMeta();
-  const [params] = useSearchParams();
   const season = meta.data?.current_season;
   const data = useLoad(`overview-${season}`, async () => {
     if (!season) return null;
@@ -371,7 +315,6 @@ export default function Overview() {
   const night = lastNight(games, xg, code);
   const slate = nextSlate(preds, code);
   const rog = realOrGrey(teams, xg);
-  const intro = params.get("intro") ?? "a";   // TEMP (review): ?intro=a|b|c switches the hero wording; remove once one is chosen
   const race = movers(hist);
   const bub = bubble(sim);
   const sc = scorecard(acc, cal, season!);
@@ -417,7 +360,7 @@ export default function Overview() {
       <div className="prose hero">
         <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
         <Text size="lg" mt={6}>
-          <Intro grey={rog.grey} n={rog.teams.length} v={intro} />{" "}
+          <Intro grey={rog.grey} n={rog.teams.length} />{" "}
           Every number here comes with its range, and gets colour only when the range is clear.
         </Text>
         <Text size="xs" c="dimmed" mt={6}>
@@ -467,8 +410,12 @@ export default function Overview() {
             <RecordRows rows={rog.flattered.slice(0, 3)} empty="No team's record is ahead of its play right now." />
           </div>
         </SimpleGrid>
-        <Text fw={600} ff="heading" mt="xs">All {rog.teams.length} teams, best 5v5 play first</Text>
-        <AllTeams rows={rog.teams} />
+        <Group justify="space-between" align="baseline" mt="xs" wrap="nowrap" gap="sm">
+          <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
+          <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>
+        </Group>
+        <Text size="xs" c="dimmed" mt={-8}>Their range still includes 50%: not yet clearly better or worse than average at 5v5.</Text>
+        <AllTeams rows={rog.teams} only="even" />
       </Stack>
 
       <Stack gap="sm">
