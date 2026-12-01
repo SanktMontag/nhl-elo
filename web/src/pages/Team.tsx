@@ -1,8 +1,8 @@
-import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
@@ -14,6 +14,7 @@ import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../componen
 import { PELO_HELP, goaliePelo, skaterPelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
+import { TOI_STEPS, gamesWord, posGroup, typicalToiPerGame } from "../lib/skaters";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
   "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">> & { pelo?: number | null; pelo_se?: number | null };
@@ -38,6 +39,14 @@ export default function Team() {
   const meta = useMeta();
   const season = meta.data?.current_season;
   const [skSort, setSkSort] = useState<DataTableSortStatus<Sk>>({ columnAccessor: "toi", direction: "desc" });
+  const [params, setParams] = useSearchParams();
+  const pos = params.get("pos") === "F" || params.get("pos") === "D" ? params.get("pos")! : "all";
+  const minToi = Number(params.get("min")) || 0;
+  const setParam = (k: string, v: string | null) => {
+    const next = new URLSearchParams(params);
+    if (v == null) next.delete(k); else next.set(k, v);
+    setParams(next, { replace: true });
+  };
   const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
 
   const data = useLoad(`team-${code}-${season}`, async () => {
@@ -48,6 +57,7 @@ export default function Team() {
     ]);
     const r = new Map(ratings.map((x) => [x.player_id, x]));
     return {
+      league: sk,
       team: teams.get(code) ?? null,
       skaters: sk.filter((x) => x.team === code).map((x) => {
         const p = skaterPelo(x, r.get(x.player_id));
@@ -60,13 +70,15 @@ export default function Team() {
       }) as Gk[],
     };
   });
-  const skaters = useMemo(() => sortRows(data.data?.skaters ?? [], skSort), [data.data, skSort]);
+  const skaters = useMemo(() => sortRows((data.data?.skaters ?? [])
+    .filter((r) => (pos === "all" || posGroup(r.pos) === pos) && r.toi >= minToi), skSort), [data.data, skSort, pos, minToi]);
+  const perGame = useMemo(() => typicalToiPerGame(data.data?.league ?? [], pos === "all" ? undefined : (pos as "F" | "D")), [data.data, pos]);
   const goalies = useMemo(() => sortRows(data.data?.goalies ?? [], gkSort), [data.data, gkSort]);
 
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
   const { team } = data.data;
-  if (!team && !skaters.length) {
+  if (!team && !data.data.skaters.length) {
     return <Stack><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
   }
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
@@ -99,12 +111,19 @@ export default function Team() {
       <Title order={2}>Skaters</Title>
       <Text size="xs" c="dimmed" className="prose" mt={-8}>
         Players whose latest game this season was for {code}. Their numbers cover the whole season, including time with
-        other teams.
+        other teams.{minToi > 0 && ` Showing ${minToi}+ minutes (${gamesWord(minToi, perGame)} for a regular player). Minutes, not games, because a 6-minute game and a 22-minute game aren't the same sample.`}
       </Text>
+      <Group gap="sm" wrap="wrap">
+        <SegmentedControl value={pos} onChange={(v) => setParam("pos", v === "all" ? null : v)}
+          data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />
+        <Select aria-label="Minimum ice time" w={190} allowDeselect={false} value={String(minToi)}
+          data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ min · ~${gamesWord(s, perGame).replace("about ", "")}` }))}
+          onChange={(v) => setParam("min", v === "0" ? null : v)} />
+      </Group>
       <DataTable<Sk>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={skaters} sortStatus={skSort} onSortStatusChange={setSkSort}
-        noRecordsText="No skaters this season"
+        noRecordsText={minToi || pos !== "all" ? "No skaters match these filters" : "No skaters this season"}
         columns={withTips([
           { accessor: "name", title: "Player", sortable: true, width: 160, render: (r) => playerLink(r.player_id, r.name) },
           { accessor: "pos", title: "Pos", sortable: true },
