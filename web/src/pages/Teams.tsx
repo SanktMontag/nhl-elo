@@ -2,6 +2,7 @@ import { Anchor, Select, Stack, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
+import { TeamStripe } from "../components/TeamStripe";
 import { seasonLabel, useMeta } from "../data";
 import { niceDate, pct } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
@@ -87,7 +88,7 @@ export default function Teams() {
         onSortStatusChange={(s) => set({ sort: s.columnAccessor === "elo" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })}
         columns={withTips([
           { accessor: "name", title: "Team", sortable: true, width: 190,
-            render: (r) => <Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={500}>{r.name}</Anchor> },
+            render: (r) => <span style={{ whiteSpace: "nowrap" }}><TeamStripe code={r.code} /><Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={500}>{r.name}</Anchor></span> },
           { accessor: "div", title: "Division", sortable: true },
           { accessor: "elo", title: "ELO", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.elo}</span> },
           { accessor: "rank", title: "Rank", sortable: true, textAlign: "right", render: (r) => <span className="num">#{r.rank}</span> },

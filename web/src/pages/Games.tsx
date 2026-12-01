@@ -1,5 +1,6 @@
 import { Anchor, Group, SegmentedControl, Select, Stack, Table, Text, Title } from "@mantine/core";
 import { Link, useSearchParams } from "react-router";
+import { TeamStripe } from "../components/TeamStripe";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
@@ -115,9 +116,9 @@ export default function Games() {
                 <Table.Tbody>
                   {rows.map(({ g, homeWon, chance, upset, swing, ax, hx, verdict }) => (
                     <Table.Tr key={g.game_id}>
-                      <Table.Td fw={homeWon ? 400 : 600}><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
+                      <Table.Td fw={homeWon ? 400 : 600}><TeamStripe code={c(g.Away)} /><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
                       <Table.Td ta="center" className="num"><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" title="Game page: xG flow and shot map">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Anchor></Table.Td>
-                      <Table.Td><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
+                      <Table.Td><TeamStripe code={c(g.Home)} /><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
                       <Table.Td ta="center" className="num" c="dimmed">{ax != null && hx != null ? `${ax.toFixed(1)}–${hx.toFixed(1)}` : "–"}</Table.Td>
                       <Table.Td style={{ whiteSpace: "nowrap" }}>
                         {verdict && <Text span size="sm" fw={verdict === "coin flip" ? 400 : 600}>{VERDICT_WORDS[verdict]}</Text>}
@@ -158,9 +159,9 @@ export default function Games() {
                   <Table.Tr key={d} className="day-row"><Table.Td colSpan={4}><Text size="xs" fw={600}>{weekday(d)}</Text></Table.Td></Table.Tr>,
                   ...upcoming.filter((p) => p.Date === d).map((p) => (
                     <Table.Tr key={p.game_id}>
-                      <Table.Td><Anchor component={Link} to={`/teams/${c(p.Away)}`} size="sm">{c(p.Away)}</Anchor></Table.Td>
+                      <Table.Td><TeamStripe code={c(p.Away)} /><Anchor component={Link} to={`/teams/${c(p.Away)}`} size="sm">{c(p.Away)}</Anchor></Table.Td>
                       <Table.Td><Chance p={p["Away Win %"]} bold={p["Away Win %"] > 50} /></Table.Td>
-                      <Table.Td><Anchor component={Link} to={`/teams/${c(p.Home)}`} size="sm">{c(p.Home)}</Anchor></Table.Td>
+                      <Table.Td><TeamStripe code={c(p.Home)} /><Anchor component={Link} to={`/teams/${c(p.Home)}`} size="sm">{c(p.Home)}</Anchor></Table.Td>
                       <Table.Td><Chance p={p["Home Win %"]} bold={p["Home Win %"] > 50} /></Table.Td>
                     </Table.Tr>
                   )),

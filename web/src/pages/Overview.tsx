@@ -17,6 +17,7 @@ import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
+import { TeamStripe } from "../components/TeamStripe";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
@@ -49,7 +50,7 @@ function localDay(offset: number) {
 function GameCard({ g }: { g: NightGame }) {
   const side = (code: string, goals: number, xg: number | null) => (
     <div className="gc-row">
-      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg">{code}</Text>
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}><TeamStripe code={code} h={18} />{code}</Text>
       <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" className="num">{goals}</Text>
       <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
     </div>
@@ -81,7 +82,7 @@ function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
         <Table.Tbody>
           {games.map((g) => (
             <Table.Tr key={g.id}>
-              <Table.Td><Anchor component={Link} to={`/teams/${g.away}`} size="sm">{g.away}</Anchor> at <Anchor component={Link} to={`/teams/${g.home}`} size="sm">{g.home}</Anchor></Table.Td>
+              <Table.Td><TeamStripe code={g.away} /><Anchor component={Link} to={`/teams/${g.away}`} size="sm">{g.away}</Anchor> at <TeamStripe code={g.home} /><Anchor component={Link} to={`/teams/${g.home}`} size="sm">{g.home}</Anchor></Table.Td>
               <Table.Td ta="right" className="num">{odds(g.awayChance)} – {odds(g.homeChance)}</Table.Td>
             </Table.Tr>
           ))}
@@ -124,7 +125,7 @@ function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
       {rows.map((r) => (
         <div key={r.code} className="rog-row">
           <Group justify="space-between" align="baseline" wrap="nowrap" gap="xs">
-            <Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600}>{r.name}</Anchor>
+            <span><TeamStripe code={r.code} /><Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600}>{r.name}</Anchor></span>
             <Text span className={`num ${r.verdict}`} fw={700} ff="heading">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>
           </Group>
           <RangeBar r={r} />
@@ -141,7 +142,7 @@ function MoverRow({ m }: { m: Mover }) {
   const pts = Math.round(m.change * 100);
   return (
     <Table.Tr>
-      <Table.Td><Anchor component={Link} to={`/teams/${m.code}`} size="sm">{m.name}</Anchor></Table.Td>
+      <Table.Td><TeamStripe code={m.code} /><Anchor component={Link} to={`/teams/${m.code}`} size="sm">{m.name}</Anchor></Table.Td>
       <Table.Td ta="right" className="num">{odds(m.before)} → {odds(m.after)}</Table.Td>
       <Table.Td ta="right" className="num" fw={600}>{pts > 0 ? `▲ ${pts}` : `▼ ${-pts}`}</Table.Td>
     </Table.Tr>
@@ -239,7 +240,7 @@ function YourTeam({ snap, teams }: { snap: NonNullable<ReturnType<typeof teamSna
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Group gap={8} align="baseline" wrap="nowrap">
           <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: "0.06em" }}>Your team</Text>
-          <Anchor component={Link} to={`/teams/${snap.code}`} fw={700} ff="heading" size="lg">{snap.name}</Anchor>
+          <span><TeamStripe code={snap.code} h={22} /><Anchor component={Link} to={`/teams/${snap.code}`} fw={700} ff="heading" size="lg">{snap.name}</Anchor></span>
         </Group>
         <Group gap={6} wrap="nowrap">
           <TeamPicker teams={teams} value={snap.code} size="xs" />
@@ -447,7 +448,7 @@ export default function Overview() {
                 <Table.Tbody>
                   {ts.map((t) => (
                     <Table.Tr key={t.Abbrev}>
-                      <Table.Td><Anchor component={Link} to={`/teams/${t.Abbrev}`} size="sm">{t.Team}</Anchor></Table.Td>
+                      <Table.Td><TeamStripe code={t.Abbrev} /><Anchor component={Link} to={`/teams/${t.Abbrev}`} size="sm">{t.Team}</Anchor></Table.Td>
                       <Table.Td w={84}><Meter p={t.Playoffs} /></Table.Td>
                       <Table.Td ta="right" className="num" w={48}>{odds(t.Playoffs)}</Table.Td>
                     </Table.Tr>

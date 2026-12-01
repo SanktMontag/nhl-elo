@@ -9,6 +9,7 @@ import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
+import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { PELO_HELP, goaliePelo, skaterPelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
@@ -85,6 +86,7 @@ export default function Team() {
   return (
     <Stack gap="md">
       <Anchor component={Link} to="/teams" size="sm"><Group gap={4}><IconArrowLeft size={14} />Teams</Group></Anchor>
+      <TeamBand code={code} />
       <div className="prose">
         <Title order={1}>{team?.name ?? code}</Title>
         <Text c="dimmed" size="sm">
