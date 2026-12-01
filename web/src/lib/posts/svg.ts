@@ -1,6 +1,8 @@
 // Small SVG helpers for the post cards: brand colours, the mark, header and footer, text that fits its width.
 // Text width is estimated (no layout engine): long strings are shrunk with fit() or wrapped with wrap()/para().
 
+import { TEAM_COLOURS } from "../teamColours.ts";
+
 export const C = {
   ice: "#F5F8FB", ink: "#13202F", text2: "#3B4752", grey: "#5F6B76", greyMark: "#6B7782", line: "#DCE2E8",
   zone: "#C9D0D7", mid: "#8A949E", blue: "#1D5FD1", red: "#C8252C", white: "#FFFFFF",
@@ -94,3 +96,28 @@ export const signed = (v: number, d = 1) => {
 export const pct = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 export const day = (iso: string, long = false) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US",
   { weekday: long ? "long" : "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+/** The team colour stripe (as on the site): identity only, beside a team code. `y` is the stripe's top. Returns its width. */
+export function stripe(x: number, y: number, h: number, code: string): { svg: string; w: number } {
+  const c = TEAM_COLOURS[code];
+  if (!c) return { svg: "", w: 0 };
+  const w = Math.max(6, Math.round(h * 0.36)), half = w / 2;
+  return {
+    w,
+    svg: `<rect x="${x}" y="${y}" width="${half}" height="${h}" fill="${c[0]}"/><rect x="${x + half}" y="${y}" width="${half}" height="${h}" fill="${c[1]}"/>`
+      + `<rect x="${x - 0.5}" y="${y - 0.5}" width="${w + 1}" height="${h + 1}" rx="1.5" fill="none" stroke="${C.ink}" stroke-opacity="0.18"/>`,
+  };
+}
+
+/** A thin two-colour band across the card (team-specific cards), like the band on a team page. */
+export function band(x: number, y: number, w: number, code: string, h = 6) {
+  const c = TEAM_COLOURS[code];
+  if (!c) return "";
+  return `<rect x="${x}" y="${y}" width="${w / 2}" height="${h}" fill="${c[0]}"/><rect x="${x + w / 2}" y="${y}" width="${w / 2}" height="${h}" fill="${c[1]}"/>`;
+}
+
+/** Code with its stripe in front, as text at baseline `y`. */
+export function coded(x: number, y: number, code: string, o: { size: number; weight?: number; fill?: string; family?: string }) {
+  const h = Math.round(o.size * 0.78), s = stripe(x, y - h + Math.round(o.size * 0.04), h, code);
+  return s.svg + text(x + (s.w ? s.w + Math.round(o.size * 0.25) : 0), y, code, { family: o.family ?? HEAD, ...o });
+}

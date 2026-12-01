@@ -19,3 +19,12 @@ export function TeamBand({ code }: { code: string }) {
     <div className="team-band" aria-hidden="true"><span style={{ background: c[0] }} /><span style={{ background: c[1] }} /></div>
   );
 }
+
+/** "ANA/SEA" (a traded player's season) as codes, each with its stripe. */
+export function TeamCodes({ teams }: { teams: string }) {
+  return (
+    <span style={{ whiteSpace: "nowrap" }}>
+      {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamStripe code={t} h={14} />{t}</span>)}
+    </span>
+  );
+}
