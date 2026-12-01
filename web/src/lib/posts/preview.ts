@@ -162,9 +162,9 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     return { svg: text(x, ly, label, { size: LAB, weight: 600, fill: C.grey }) + ls.map((l, k) => text(x, ly + 36 + k * LH, l, { size: BIG, fill: C.text2 })).join(""), h: 36 + ls.length * LH };
   };
   const missItems = (t: PreviewTeam) => (t.missing.length ? t.missing.map(missingText) : ["Nobody who regularly dresses"]);
-  const newItems = (t: PreviewTeam) => (t.fresh.length ? t.fresh.map((m) => `${m.name} (${m.pos}): ${m.gp} game${m.gp === 1 ? "" : "s"} with ${t.code} this season`) : ["Nobody new on the roster"]);
+  const newItems = (t: PreviewTeam) => (t.fresh.length ? t.fresh.map((m) => `${m.name} (${m.pos}): ${m.gp} game${m.gp === 1 ? "" : "s"} this season`) : ["Nobody new on the roster"]);
   const hMiss = Math.max(...cols.map((t) => list(0, 0, "", missItems(t)).h)), hNew = Math.max(...cols.map((t) => list(0, 0, "", newItems(t)).h));
-  const GAP = 30;
+  const GAP = 26;
   let out = "";
   cols.forEach((t, i) => {
     const x = cx[i];
