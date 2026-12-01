@@ -6,10 +6,10 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 5,38,Vegas Golden Knights,VGK,Western,Pacific,1522,28,16,7,5,37,97,84,0,0,1515,1524,7
 6,23,New Jersey Devils,NJD,Eastern,Metropolitan,1518,27,19,8,0,38,101,81,0,0,1498,1519,20
 7,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1511,26,16,8,2,34,89,78,0,0,1511,1516,0
-8,19,Buffalo Sabres,BUF,Eastern,Atlantic,1510,26,11,11,4,26,81,90,0,0,1521,1522,-11
-9,40,Utah Mammoth,UTA,Western,Central,1509,28,14,11,3,31,96,100,0,0,1498,1510,11
+8,19,Buffalo Sabres,BUF,Eastern,Atlantic,1510,26,11,11,4,26,81,90,0,0,1521,1523,-11
+9,40,Utah Mammoth,UTA,Western,Central,1509,29,15,11,3,33,97,100,0,0,1498,1510,11
 10,33,Florida Panthers,FLA,Eastern,Atlantic,1505,27,15,9,3,33,85,78,0,0,1497,1508,8
-11,1,Montréal Canadiens,MTL,Eastern,Atlantic,1505,27,14,9,4,32,80,85,0,0,1512,1515,-7
+11,1,Montréal Canadiens,MTL,Eastern,Atlantic,1505,28,14,9,5,33,80,86,0,0,1512,1515,-7
 12,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1505,30,10,14,6,26,78,102,0,0,1517,1512,-11
 13,25,Edmonton Oilers,EDM,Western,Pacific,1501,29,18,7,4,40,109,88,0,0,1501,1509,0
 14,34,Nashville Predators,NSH,Western,Central,1501,27,14,7,6,34,84,81,0,0,1493,1505,8
