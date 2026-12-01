@@ -12,7 +12,7 @@ import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
 import { ContextGuide, ContextPanel } from "../components/ContextPanel";
 import {
-  defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
+  defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame, verdictOf,
   type Percentiles, type Skater,
 } from "../lib/skaters";
 
@@ -105,6 +105,9 @@ export default function Compare() {
     if (v) next.set(k, v); else next.delete(k);
     setParams(next, { replace: true });
   };
+  const perGame = (g: "F" | "D") => typicalToiPerGame(league, g);
+  const games = (r: Skater) => `${gamesWord(minToi, perGame(posGroup(r.pos)))} for a regular ${regularWord(posGroup(r.pos))}`;
+  const evPerGame = typicalEvPerGame(league, A && B && posGroup(A.pos) === posGroup(B.pos) ? posGroup(A.pos) : undefined);
   const pool = (r: Skater) => {
     const g = posGroup(r.pos);
     const n = league.filter((x) => posGroup(x.pos) === g && qualifies(x, minToi)).length;
@@ -121,7 +124,7 @@ export default function Compare() {
           {r.teams} · {r.pos}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
         </Text>
         <Text size="xs" c="dimmed">
-          Ranked among {pool(r)} with {minToi}+ min{!qualifies(r, minToi) && ` (he has ${Math.round(r.toi)}: under the minimum, so read his ranks with caution)`}
+          Ranked among {pool(r)} with {minToi}+ min ({games(r)}){!qualifies(r, minToi) && `. He has ${Math.round(r.toi)} minutes in ${r.gp} games: under the minimum, so read his ranks with caution`}
         </Text>
       </div>
     );
@@ -188,12 +191,12 @@ export default function Compare() {
                 {[A, B].map((p, i) => (
                   <div key={p.player_id}>
                     <Text fw={600} mb={4}>{names[i]}</Text>
-                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} />
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} evPerGame={typicalEvPerGame(league, posGroup(p.pos))} />
                   </div>
                 ))}
               </SimpleGrid>
               <div style={{ marginTop: 8 }}>
-                <ContextGuide group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "players in his position group"} />
+                <ContextGuide evPerGame={evPerGame} group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "players in his position group"} />
               </div>
             </div>
             {BAR_GROUPS.map((g) => (
@@ -232,7 +235,7 @@ export default function Compare() {
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
               { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },
-              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100. The bar's middle tick is the 50th: past it is better than the typical player, short of it worse. Higher is always better (for xGA/60, fewer chances against ranks higher).` },
+              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season (${gamesWord(minToi, perGame("F"))} for a regular forward, ${gamesWord(minToi, perGame("D"))} for a defenceman), 0 to 100. The bar's middle tick is the 50th: past it is better than the typical player, short of it worse. Higher is always better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>
         );

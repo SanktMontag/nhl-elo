@@ -415,6 +415,15 @@ export function typicalToiPerGame(rows: { pos: string; gp: number; toi: number }
   return xs.length ? xs[Math.floor(xs.length / 2)] : group === "D" ? 19 : 16;
 }
 
+/** Median 5v5 minutes per game (games with a shift chart) among skaters with 10+ such games (all, or one position group). */
+export function typicalEvPerGame(rows: { pos: string; gp_shifts: number; toi_5v5: number | null }[], group?: "F" | "D"): number {
+  const xs = rows.filter((r) => r.gp_shifts >= 10 && r.toi_5v5 != null && (!group || posGroup(r.pos) === group)).map((r) => (r.toi_5v5 as number) / r.gp_shifts).sort((a, b) => a - b);
+  return xs.length ? xs[Math.floor(xs.length / 2)] : group === "D" ? 15 : 12;
+}
+
+/** "forward" / "defenceman" / "skater" for "about 13 games for a regular forward". */
+export const regularWord = (group?: "F" | "D") => (group === "D" ? "defenceman" : group === "F" ? "forward" : "skater");
+
 /** "about 13 games" for a minutes threshold at a typical ice time per game. */
 export function gamesWord(minutes: number, perGame: number): string {
   const g = Math.max(1, Math.round(minutes / perGame));
