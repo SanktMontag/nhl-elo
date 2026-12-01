@@ -8,7 +8,7 @@
 
 import type { GameRow, GoalieRow, RatingRow, SkaterRow } from "../../data.ts";
 import { zFor, type Level } from "../confidence.ts";
-import { skaterPelo } from "../pelo.ts";
+import { goaliePelo, skaterPelo } from "../pelo.ts";
 import type { RecordVsPlay } from "../overview.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
@@ -64,11 +64,47 @@ export function lineupChanges(rows: GameRow[], team: string, current: Map<number
   return { missing, fresh, teamGames: n };
 }
 
+/** Tonight's expected lineup against the model's baseline (the mean of the team's last 10 lineups), in ELO points. */
+export interface LineupEffect { elo: number; se: number | null; moves: { name: string; d: number }[] }
+
 export interface PreviewTeam {
+  effect: LineupEffect;
   code: string; name: string; elo: number; record: string; chance: number; play: RecordVsPlay | null;
   missing: Absence[]; fresh: Newcomer[]; pieces: Piece[]; goalie: { name: string; gp: number; gsax: number } | null;
 }
-export interface GamePreview { id: number; date: string; start: string | null; away: PreviewTeam; home: PreviewTeam }
+export interface GamePreview {
+  id: number; date: string; start: string | null; away: PreviewTeam; home: PreviewTeam;
+  /** Home win chance if the lineup effects are added on the log-odds scale, as the model itself does (a rough estimate). */
+  adjHome: number;
+}
+
+/**
+ * How much the expected lineup differs from what the model assumes. The model's pre-game chance uses each team's mean
+ * lineup strength over its last 10 games, and a player's pELO is his ELO points per game, so
+ *   effect = Σ pELO × (1 if in tonight's lineup − share of the last 10 games he dressed in).
+ * Tonight's lineup = who dressed in the last game, minus those out, plus call-ups (a player with no rating counts as
+ * average, 0, which flatters a call-up). Range from the pELO ranges of the players who changed (null if one has none).
+ */
+export function lineupEffect(rows: GameRow[], out: Set<number>, fresh: number[], lastGame: Set<number>,
+  pelo: Map<number, { pelo: number; se: number | null; name: string }>): LineupEffect {
+  const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b).slice(-10);
+  const share = new Map<number, number>();
+  const inGames = new Set(games);
+  for (const r of rows) if (inGames.has(r.game_id)) share.set(r.player_id, (share.get(r.player_id) ?? 0) + 1 / games.length);
+  const tonight = new Set([...lastGame].filter((id) => !out.has(id)));
+  for (const id of fresh) tonight.add(id);
+  let elo = 0, variance = 0, seOk = true;
+  const moves: { name: string; d: number }[] = [];
+  for (const id of new Set([...share.keys(), ...tonight])) {
+    const w = (tonight.has(id) ? 1 : 0) - (share.get(id) ?? 0), pe = pelo.get(id);
+    if (!pe || Math.abs(w) < 1e-9) continue;
+    elo += w * pe.pelo;
+    if (Math.abs(w) > 0.05) { if (pe.se == null) seOk = false; else variance += (w * pe.se) ** 2; }
+    moves.push({ name: pe.name, d: w * pe.pelo });
+  }
+  moves.sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  return { elo, se: seOk ? Math.sqrt(variance) : null, moves: moves.slice(0, 3) };
+}
 
 export function gamePreview(o: {
   live?: LiveLineups | null; notes?: LineupNote[];
@@ -82,6 +118,9 @@ export function gamePreview(o: {
   const rating = new Map(o.ratings.map((r) => [r.player_id, r]));
   const current = new Map<number, string>([...o.skaters, ...o.goalies].map((s) => [s.player_id, s.team]));
   const gpTotal = new Map<number, number>([...o.skaters, ...o.goalies].map((s) => [s.player_id, s.gp]));
+  const peloOf = new Map<number, { pelo: number; se: number | null; name: string }>();
+  for (const s of o.skaters) { const x = skaterPelo(s, rating.get(s.player_id)); if (x) peloOf.set(s.player_id, { pelo: x.pelo, se: x.se, name: s.name }); }
+  for (const g of o.goalies) { const x = goaliePelo(g, rating.get(g.player_id)); if (x) peloOf.set(g.player_id, { pelo: x.pelo, se: x.se, name: g.name }); }
   const side = (teamName: string, chance: number): PreviewTeam | null => {
     const t = o.teams.find((x) => x.Team === teamName);
     if (!t) return null;
@@ -111,10 +150,13 @@ export function gamePreview(o: {
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
+      effect: lineupEffect(rows, out, ch.fresh.map((f) => f.id), lastGame, peloOf),
     };
   };
   const away = side(p.Away, p["Away Win %"] / 100), home = side(p.Home, p["Home Win %"] / 100);
-  return away && home ? { id: p.game_id, date: p.Date, start: o.start ?? null, away, home } : null;
+  if (!away || !home) return null;
+  const logit = Math.log(home.chance / (1 - home.chance)) + ((home.effect.elo - away.effect.elo) * Math.LN10) / 400;
+  return { id: p.game_id, date: p.Date, start: o.start ?? null, away, home, adjHome: 1 / (1 + Math.exp(-logit)) };
 }
 
 /** "close to a coin flip" under 55%, "a slight favourite" to 60%, then "a clear favourite" by words only (no colour). */
@@ -150,7 +192,11 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     + `<rect x="${pad + aw + 3}" y="${y}" width="${full - aw - 3}" height="${bh}" rx="6" fill="${g.home.chance > g.away.chance ? C.greyMark : C.zone}"/>`
     + text(pad + 14, y + 25, `${g.away.code} ${pct(g.away.chance)}`, { size: 22, family: HEAD, weight: 700, fill: g.away.chance >= g.home.chance ? C.white : C.ink })
     + text(W - pad - 14, y + 25, `${pct(g.home.chance)} ${g.home.code}`, { size: 22, family: HEAD, weight: 700, fill: g.home.chance > g.away.chance ? C.white : C.ink, anchor: "end" });
-  y += bh + 60;
+  y += bh + 40;
+  const adjAway = 1 - g.adjHome;
+  const s2 = para(pad, y, `Adjusting for tonight's expected lineups (a rough estimate): ${g.away.code} ${pct(adjAway)}, ${g.home.code} ${pct(g.adjHome)}.`, { size: 21, max: full, fill: C.text2, lines: 2 });
+  body += s2.svg;
+  y = s2.end + 58;
 
   // two columns; each section is as tall as the taller of the two so the rows line up
   const colW = (full - 48) / 2, cx = [pad, pad + colW + 48];
@@ -164,7 +210,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   const missItems = (t: PreviewTeam) => (t.missing.length ? t.missing.map(missingText) : ["Nobody who regularly dresses"]);
   const newItems = (t: PreviewTeam) => (t.fresh.length ? t.fresh.map((m) => `${m.name} (${m.pos}): ${m.gp} game${m.gp === 1 ? "" : "s"} this season`) : ["Nobody new on the roster"]);
   const hMiss = Math.max(...cols.map((t) => list(0, 0, "", missItems(t)).h)), hNew = Math.max(...cols.map((t) => list(0, 0, "", newItems(t)).h));
-  const GAP = 26;
+  const GAP = 20;
   let out = "";
   cols.forEach((t, i) => {
     const x = cx[i];
@@ -173,7 +219,12 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
       + text(x + colW, cy, i === 0 ? "AWAY" : "HOME", { size: LAB, weight: 600, fill: C.grey, anchor: "end" });
     cy += 52;
     out += text(x, cy, `ELO ${t.elo}  ·  ${t.record}`, { size: 28, family: HEAD, weight: 600 });
-    cy += 56;
+    cy += 44;
+    const e = t.effect, rng = e.se == null ? null : zFor(level as Level) * e.se;
+    const ecol = rng != null && Math.abs(e.elo) > rng ? (e.elo > 0 ? C.blue : C.red) : C.ink;
+    out += text(x, cy, "LINEUP VS LAST 10 GAMES", { size: LAB, weight: 600, fill: C.grey })
+      + text(x + colW, cy, `${signed(e.elo)}${rng != null ? ` ±${rng.toFixed(1)}` : ""} ELO`, { size: 24, family: HEAD, weight: 700, fill: ecol, anchor: "end" });
+    cy += 48;
     if (t.play?.xg.share != null) {
       const v = t.play.verdict, col = v === "good" ? C.blue : v === "bad" ? C.red : C.grey;
       const words = v === "good" ? "clearly above 50%" : v === "bad" ? "clearly below 50%" : "still in the grey area";
@@ -203,7 +254,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   });
   body += out;
   body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 80}" stroke="${C.line}"/>`;
-  body += footer(W, H, pad, `Out = a regular not playing who isn't on the game sheet's healthy-scratch list (injured, IR or not with the team); injuries named by the team are marked. pELO = ELO points a player adds per game, range at ${level}%. Coloured only when it's clear. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO, call-ups counted as average. pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
 
   const parts: CaptionParts = {
     lines: [

@@ -65,5 +65,5 @@ const base = join(OUT, `${post.kind}-portrait`);
 writeFileSync(`${base}.svg`, post.svg);
 writeFileSync(`${base}.png`, new Resvg(post.svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: "Barlow" }, fitTo: { mode: "original" } }).render().asPng());
 writeFileSync(`${base}.txt`, `${post.caption}\n\nALT: ${post.alt}\n`);
-console.log(JSON.stringify({ away: g.away, home: g.home }, null, 1).slice(0, 3000));
+console.log(JSON.stringify({ away: g.away.effect, home: g.home.effect, adjHome: g.adjHome }, null, 1));
 console.log(post.caption, "\n→", base);
