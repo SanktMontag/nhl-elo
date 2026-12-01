@@ -59,7 +59,12 @@ export default function Teams() {
   useEffect(() => {   // the Overview links to #real-or-grey; the section only exists once the data is in
     if (hash === "#real-or-grey" && d.data) document.getElementById("real-or-grey")?.scrollIntoView();
   }, [hash, d.data]);
-  const grey = useMemo(() => (d.data ? realOrGrey(d.data.ratings, d.data.xg) : { teams: [] }), [d.data]);
+  const grey = useMemo(() => {
+    if (!d.data) return { teams: [] };
+    const all = realOrGrey(d.data.ratings, d.data.xg);
+    const keep = new Set(rows.filter((r) => group === "NHL" || r.conf === group || r.div === group).map((r) => r.code));
+    return { ...all, teams: all.teams.filter((t) => keep.has(t.code)) };   // follows the Show dropdown
+  }, [d.data, rows, group]);
 
   if (meta.error || d.error) return <LoadError message={(meta.error ?? d.error)!} />;
   if (!meta.data || !d.data) return <Loading />;
@@ -115,7 +120,7 @@ export default function Teams() {
         <Title order={2}>Real or grey?</Title>
         <Text size="sm" c="dimmed" className="prose" mb="xs">
           Every team's share of 5v5 expected goals, best first. The dot is the share, the band its range at the chosen
-          confidence, the line 50%. Blue or red only when the band clears 50%; grey teams are still in the grey area.
+          confidence, the line 50%. Blue or red only when the band clears 50%; grey teams are still in the grey area.{group !== "NHL" && <> Showing {group}.</>}
         </Text>
         <AllTeams rows={grey.teams} />
       </div>
