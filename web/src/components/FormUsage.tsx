@@ -1,6 +1,8 @@
+import { useZoomPan } from "../lib/useZoomPan";
+import { ZoomBar } from "./ZoomControls";
 import { SegmentedControl, Table, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { GameRow } from "../data";
 import { mmss, niceDate } from "../format";
 import { Th } from "./HeadTip";
@@ -14,6 +16,11 @@ export function FormChart({ games }: { games: GameRow[] }) {
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);
   const g = [...games].filter((x) => x.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  const W = Math.max(width, 280), padL = 40, padR = 64;
+  const zoomId = useId().replace(/:/g, "");
+  const pickI = (x: number) => setHover(Math.max(0, Math.min(g.length - WINDOW, Math.round(x))));
+  const zp = useZoomPan({ domain: [0, Math.max(g.length - WINDOW, 1)], minSpan: 4, W, padL, padR, resetKey: g[0]?.game_id ?? 0, onHover: pickI, onTap: pickI });
+  const [va, vb] = zp.view;
   if (g.length < WINDOW) return <Text size="sm" c="dimmed">Form needs at least {WINDOW} games; he has {g.length} this season.</Text>;
   const val = (rows: GameRow[]) => {
     if (metric === "share") {
@@ -30,8 +37,8 @@ export function FormChart({ games }: { games: GameRow[] }) {
   const vs = pts.map((p) => p.v).filter((v): v is number => v != null).concat(season ?? [], ref0 ?? []);
   const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.12 || 0.05;
   const y0 = lo - pad, y1 = hi + pad;
-  const W = Math.max(width, 280), H = 180, padL = 40, padR = 64, padT = 10, padB = 22;
-  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const H = 180, padT = 10, padB = 22;
+  const X = (i: number) => padL + ((i - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - (v - y0) / (y1 - y0)) * (H - padT - padB);
   const fmt = (v: number) => (metric === "share" ? `${(v * 100).toFixed(0)}%` : v.toFixed(2));
   const d = pts.map((p, i) => (p.v == null ? "" : `${i && pts[i - 1].v != null ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`)).join("");
@@ -42,13 +49,10 @@ export function FormChart({ games }: { games: GameRow[] }) {
       <SegmentedControl size="xs" mb={6} value={metric} onChange={(v) => setMetric(v as "share" | "ixg")}
         data={[{ value: "share", label: "On-ice 5v5 xG share" }, { value: "ixg", label: "His xG per 60" }]} />
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
-        <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+        <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}
           aria-label={`Rolling ${WINDOW}-game ${metric === "share" ? "on-ice 5v5 xG share" : "individual xG per 60"}`}
-          onPointerMove={(e) => {
-            const b = e.currentTarget.getBoundingClientRect();
-            const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
-            setHover(Math.max(0, Math.min(pts.length - 1, i)));
-          }} onPointerLeave={() => setHover(null)}>
+          {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}>
+          <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
           {[y0 + (y1 - y0) * 0.1, (y0 + y1) / 2, y1 - (y1 - y0) * 0.1].map((v) => (
             <g key={v}>
               <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
@@ -59,18 +63,19 @@ export function FormChart({ games }: { games: GameRow[] }) {
             <text x={W - padR + 4} y={Y(ref0) + 4} fontSize={11} fill="var(--mantine-color-dimmed)">even</text></>}
           {season != null && <><line x1={padL} x2={W - padR} y1={Y(season)} y2={Y(season)} stroke="var(--mantine-color-text)" strokeWidth={1} opacity={0.35} />
             <text x={W - padR + 4} y={Y(season) + (ref0 != null && Math.abs(Y(season) - Y(ref0)) < 12 ? 14 : 4)} fontSize={11} fill="var(--mantine-color-dimmed)">season</text></>}
-          <path d={d} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
-          {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
-          <text x={padL} y={H - 6} fontSize={11} fill="var(--mantine-color-dimmed)">{niceDate(pts[0].g.date, false)}</text>
-          <text x={W - padR} y={H - 6} fontSize={11} textAnchor="end" fill="var(--mantine-color-dimmed)">{niceDate(pts[pts.length - 1].g.date, false)}</text>
+          <path d={d} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />
+          {hover != null && X(hover) >= padL && X(hover) <= W - padR && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+          <text x={padL} y={H - 6} fontSize={11} fill="var(--mantine-color-dimmed)">{niceDate(pts[Math.min(pts.length - 1, Math.max(0, Math.ceil(va)))].g.date, false)}</text>
+          <text x={W - padR} y={H - 6} fontSize={11} textAnchor="end" fill="var(--mantine-color-dimmed)">{niceDate(pts[Math.max(0, Math.min(pts.length - 1, Math.floor(vb)))].g.date, false)}</text>
         </svg>
-        {h && (
+        {h && hover != null && X(hover) >= padL && X(hover) <= W - padR && (
           <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover!) / W) * 100}% - 70px, calc(100% - 158px))` }}>
             <Text fz={11} c="dimmed">{WINDOW} games to {niceDate(h.g.date, false)}</Text>
             <Text fz={12} fw={600} className="num">{h.v == null ? "–" : fmt(h.v)}</Text>
           </div>
         )}
       </div>
+      <ZoomBar zp={zp} />
       <Text size="xs" c="dimmed" mt={4} className="prose">
         Each point covers his previous {WINDOW} games. Ten games is a small sample: swings of several points of xG share are
         normal from luck and linemates alone, so read the shape, not single points. The faint line is his season average.

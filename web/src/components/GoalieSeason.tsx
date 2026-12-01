@@ -1,6 +1,6 @@
 import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { GameRow, GoalieRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
@@ -10,6 +10,8 @@ import { StatTile } from "./StatTile";
 import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
+import { useZoomPan } from "../lib/useZoomPan";
+import { ZoomBar } from "./ZoomControls";
 import { oneIn, rolling, runLuck, type RollingPoint } from "../lib/goalieForm";
 
 const RUN = 10;   // games per run
@@ -33,8 +35,13 @@ function GsaxChart({ games }: { games: GameRow[] }) {
     return { v: cg, band: z() * Math.sqrt(cx), g };
   })];
   const W = Math.max(width, 280), H = 200, padL = 36, padR = 10, padT = 10, padB = 22;
+  const zoomId = useId().replace(/:/g, "");
+  const pickI = (x: number) => setHover(Math.max(0, Math.min(pts.length - 1, Math.round(x))));
+  const zp = useZoomPan({ domain: [0, Math.max(pts.length - 1, 1)], minSpan: 4, W, padL, padR, resetKey: games[0]?.game_id ?? 0, onHover: pickI, onTap: pickI });
+  const [va, vb] = zp.view;
+  const inView = (x: number) => x >= padL && x <= W - padR;
   const ext = Math.max(3, ...pts.map((p) => Math.max(Math.abs(p.v), p.band))) * 1.1;
-  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const X = (i: number) => padL + ((i - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - (v + ext) / (2 * ext)) * (H - padT - padB);
   const step = [1, 2, 5, 10, 20].find((s) => (2 * ext) / s <= 6) ?? 20;
   const ticks: number[] = [];
@@ -44,27 +51,25 @@ function GsaxChart({ games }: { games: GameRow[] }) {
   const h = hover != null ? pts[hover] : null;
   const last = pts[pts.length - 1];
   return (
+    <div>
     <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
-      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+      <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}
         aria-label={`Goals saved above expected through the season: ${signed(last.v)} after ${games.length} games`}
-        onPointerMove={(e) => {
-          const b = e.currentTarget.getBoundingClientRect();
-          const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
-          setHover(Math.max(0, Math.min(pts.length - 1, i)));
-        }} onPointerLeave={() => setHover(null)}>
+        {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}>
+        <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={padL} x2={W - padR} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? "var(--mantine-color-dimmed)" : "var(--mantine-color-default-border)"} strokeWidth={1} />
             <text x={padL - 6} y={Y(t) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{t > 0 ? `+${t}` : t}</text>
           </g>
         ))}
-        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} />
+        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} clipPath={`url(#${zoomId})`} />
         <path d={pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")} fill="none"
-          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
-        <circle cx={X(pts.length - 1)} cy={Y(last.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
-        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />
+        <circle cx={X(pts.length - 1)} cy={Y(last.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`} />
+        {hover != null && inView(X(hover)) && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
       </svg>
-      {h && hover != null && (
+      {h && hover != null && inView(X(hover)) && (
         <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
           {h.g ? <>
             <Text fz={11} c="dimmed">{niceDate(h.g.date, false)} · vs {h.g.opp}</Text>
@@ -73,6 +78,8 @@ function GsaxChart({ games }: { games: GameRow[] }) {
           </> : <Text fz={11} c="dimmed">Start of season</Text>}
         </div>
       )}
+    </div>
+    <ZoomBar zp={zp} />
     </div>
   );
 }
@@ -83,8 +90,13 @@ function RunsChart({ games, roll, best, worst }: { games: GameRow[]; roll: Rolli
   const [hover, setHover] = useState<number | null>(null);
   const pts = roll.map((p) => ({ ...p, band: z() * Math.sqrt(p.xga) }));
   const W = Math.max(width, 280), H = 180, padL = 36, padR = 10, padT = 10, padB = 22;
+  const zoomId = useId().replace(/:/g, "");
+  const pickI = (x: number) => setHover(Math.max(0, Math.min(pts.length - 1, Math.round(x))));
+  const zp = useZoomPan({ domain: [0, Math.max(pts.length - 1, 1)], minSpan: 4, W, padL, padR, resetKey: games[0]?.game_id ?? 0, onHover: pickI, onTap: pickI });
+  const [va, vb] = zp.view;
+  const inView = (x: number) => x >= padL && x <= W - padR;
   const ext = Math.max(3, ...pts.map((p) => Math.max(Math.abs(p.gsax), p.band))) * 1.1;
-  const X = (i: number) => padL + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - padL - padR);
+  const X = (i: number) => padL + ((i - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - (v + ext) / (2 * ext)) * (H - padT - padB);
   const step = [1, 2, 5, 10].find((s) => (2 * ext) / s <= 6) ?? 10;
   const ticks: number[] = [];
@@ -95,34 +107,34 @@ function RunsChart({ games, roll, best, worst }: { games: GameRow[]; roll: Rolli
   const h = hover != null ? pts[hover] : null;
   const span = (p: RollingPoint) => `${niceDate(games[p.start].date, false)} – ${niceDate(games[p.end].date, false)}`;
   return (
+    <div>
     <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
-      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+      <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}
         aria-label={`Goals saved above expected over each 10-game run: best ${signed(best.gsax)}, worst ${signed(worst.gsax)}`}
-        onPointerMove={(e) => {
-          const b = e.currentTarget.getBoundingClientRect();
-          const i = Math.round((((e.clientX - b.left) / b.width) * W - padL) / ((W - padL - padR) / Math.max(pts.length - 1, 1)));
-          setHover(Math.max(0, Math.min(pts.length - 1, i)));
-        }} onPointerLeave={() => setHover(null)}>
+        {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}>
+        <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={padL} x2={W - padR} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? "var(--mantine-color-dimmed)" : "var(--mantine-color-default-border)"} strokeWidth={1} />
             <text x={padL - 6} y={Y(t) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{t > 0 ? `+${t}` : t}</text>
           </g>
         ))}
-        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} />
+        <path d={band} fill="var(--mantine-color-text)" opacity={0.08} clipPath={`url(#${zoomId})`} />
         <path d={pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.gsax).toFixed(1)}`).join("")} fill="none"
-          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" />
-        {bi >= 0 && <circle cx={X(bi)} cy={Y(best.gsax)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />}
-        {wi >= 0 && wi !== bi && <circle cx={X(wi)} cy={Y(worst.gsax)} r={5} fill="var(--mantine-color-body)" stroke="var(--mantine-color-text)" strokeWidth={2} />}
-        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+          stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />
+        {bi >= 0 && <circle cx={X(bi)} cy={Y(best.gsax)} r={5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`} />}
+        {wi >= 0 && wi !== bi && <circle cx={X(wi)} cy={Y(worst.gsax)} r={5} fill="var(--mantine-color-body)" stroke="var(--mantine-color-text)" strokeWidth={2} clipPath={`url(#${zoomId})`} />}
+        {hover != null && inView(X(hover)) && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
       </svg>
-      {h && hover != null && (
+      {h && hover != null && inView(X(hover)) && (
         <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
           <Text fz={11} c="dimmed">{span(h)}</Text>
           <Text fz={12} fw={600} className="num">10 games {signed(h.gsax)}</Text>
           <Text fz={11} c="dimmed" className="num">Luck band ±{h.band.toFixed(1)} on {fmt(h.xga, 1)} xGA</Text>
         </div>
       )}
+    </div>
+    <ZoomBar zp={zp} />
     </div>
   );
 }

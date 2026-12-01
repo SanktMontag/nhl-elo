@@ -72,3 +72,32 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
   writeFileSync(join(out, "goalie_games.csv"), ["game_id,date,player_id,name,team,ga,xga_faced", ...rows].join("\n") + "\n");
   console.log(`goalie_games.csv: ${rows.length} goalie games`);
 }
+
+// Per-game history of every franchise (Franchise history chart on the team pages): one small file per franchise,
+// `elo_franchise_<id>.csv`, a row per game since 2005-06 with the ELO before and after it. Built from the model's
+// per-season team_games.csv (two rows per game, one per team), so it follows relocations and renames by franchise id.
+{
+  const v2 = join(root, "output", "v2");
+  const by = new Map();
+  const seasons = readdirSync(v2).filter((d) => /^\d{8}$/.test(d)).sort();
+  for (const s of seasons) {
+    const f = join(v2, s, "team_games.csv");
+    if (!existsSync(f)) continue;
+    const [head, ...lines] = readFileSync(f, "utf8").trim().split("\n");
+    const h = head.split(",");
+    const at = (k) => h.indexOf(k);
+    const col = ["Date", "Game Type", "Opponent", "Side", "GF", "GA", "Result", "ELO", "ELO Post Game", "game_id", "franchise"].map(at);
+    if (col.some((i) => i < 0)) continue;
+    for (const l of lines) {
+      const c = l.split(",");
+      const [date, type, opp, side, gf, ga, res, pre, post, id, fr] = col.map((i) => c[i]);
+      if (!by.has(fr)) by.set(fr, []);
+      by.get(fr).push([date, id, type === "PO" ? 1 : 0, opp, side === "Home" ? "H" : "A", gf, ga, res, pre, post]);
+    }
+  }
+  for (const [fr, rows] of by) {
+    rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : Number(a[1]) - Number(b[1])));
+    writeFileSync(join(out, `elo_franchise_${fr}.csv`), ["date,game_id,po,opp,side,gf,ga,res,pre,post", ...rows.map((r) => r.join(","))].join("\n") + "\n");
+  }
+  console.log(`elo_franchise_<id>.csv: ${by.size} franchises, ${[...by.values()].reduce((n, r) => n + r.length, 0)} team games`);
+}

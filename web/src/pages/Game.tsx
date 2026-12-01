@@ -1,7 +1,9 @@
+import { useZoomPan } from "../lib/useZoomPan";
+import { ZoomBar } from "../components/ZoomControls";
 import { Anchor, Group, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo } from "../data";
 import { fmt, mmss, niceDate } from "../format";
@@ -89,6 +91,7 @@ export default function Game() {
 function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; names: Map<number, string> }) {
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);
+  const live = useRef<[number, number]>([0, 1]);
   const end = Math.max(3600, ...shots.map((s) => s.t + 1));
   const series = [A, H].map((tm) => {
     let c = 0;
@@ -99,7 +102,17 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
   });
   const top = Math.max(1, ...series.map((s) => s.pts[s.pts.length - 1].v)) * 1.1;
   const W = Math.max(width, 280), H0 = 220, padL = 30, padR = 40, padT = 10, padB = 22;
-  const X = (t: number) => padL + (t / end) * (W - padL - padR);
+  const zoomId = useId().replace(/:/g, "");
+  const pickT = (t: number) => {
+    let best = -1, bd = Infinity;
+    shots.forEach((s, i) => { const d = Math.abs(s.t - t); if (d < bd) { bd = d; best = i; } });
+    setHover(bd < (live.current[1] - live.current[0]) / 40 ? best : null);
+  };
+  const zp = useZoomPan({ domain: [0, end], minSpan: 120, W, padL, padR, resetKey: shots.length, onHover: pickT, onTap: pickT });
+  const [va, vb] = zp.view;
+  live.current = zp.view;
+  const inView = (x: number) => x >= padL - 0.5 && x <= W - padR + 0.5;
+  const X = (t: number) => padL + ((t - va) / Math.max(vb - va, 1e-6)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - v / top) * (H0 - padT - padB);
   const step = (pts: { t: number; v: number }[]) => pts.map((p, i) => i ? `H${X(p.t).toFixed(1)}V${Y(p.v).toFixed(1)}` : `M${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
   const goals = shots.filter((s) => s.result === "G");
@@ -110,37 +123,32 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
 
   return (
     <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
-      <svg width="100%" viewBox={`0 0 ${W} ${H0}`} role="img" style={{ display: "block", touchAction: "pan-y" }}
+      <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H0}`} role="img" style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}
         aria-label={`Cumulative expected goals: ${A} ${series[0].pts[series[0].pts.length - 1].v.toFixed(1)}, ${H} ${series[1].pts[series[1].pts.length - 1].v.toFixed(1)}`}
-        onPointerMove={(e) => {
-          const b = e.currentTarget.getBoundingClientRect();
-          const t = ((((e.clientX - b.left) / b.width) * W - padL) / (W - padL - padR)) * end;
-          let best = -1, bd = Infinity;
-          shots.forEach((s, i) => { const d = Math.abs(s.t - t); if (d < bd) { bd = d; best = i; } });
-          setHover(bd < end / 40 ? best : null);
-        }} onPointerLeave={() => setHover(null)}>
+        {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}>
+        <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H0} /></clipPath></defs>
         {ticks.map((v) => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
             <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{v}</text>
           </g>
         ))}
-        {[1200, 2400, ...(end > 3600 ? [3600] : [])].map((t) => (
+        {[1200, 2400, ...(end > 3600 ? [3600] : [])].filter((t) => inView(X(t))).map((t) => (
           <line key={t} x1={X(t)} x2={X(t)} y1={padT} y2={H0 - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
         ))}
-        {["1st", "2nd", "3rd", ...(end > 3600 ? ["OT"] : [])].map((p, i) => (
+        {["1st", "2nd", "3rd", ...(end > 3600 ? ["OT"] : [])].map((p, i) => [p, i] as const).filter(([, i]) => inView(X(i * 1200 + Math.min(600, (end - i * 1200) / 2)))).map(([p, i]) => (
           <text key={p} x={X(i * 1200 + Math.min(600, (end - i * 1200) / 2))} y={H0 - 6} textAnchor="middle" fontSize={11} fill="var(--mantine-color-dimmed)">{p}</text>
         ))}
-        {series.map((s) => <path key={s.tm} d={step(s.pts)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" />)}
+        {series.map((s) => <path key={s.tm} d={step(s.pts)} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />)}
         {goals.map((s, i) => {
           const sr = series.find((x) => x.tm === s.team)!;
           const p = sr.pts.find((q) => q.s === s)!;
-          return <circle key={i} cx={X(s.t)} cy={Y(p.v)} r={5} fill={sr.color} stroke="var(--mantine-color-body)" strokeWidth={2}><title>{`Goal ${s.team} ${clock(s.t)}`}</title></circle>;
+          return <circle key={i} cx={X(s.t)} cy={Y(p.v)} r={5} fill={sr.color} stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`}><title>{`Goal ${s.team} ${clock(s.t)}`}</title></circle>;
         })}
         {ends.map((e) => <text key={e.tm} x={W - padR + 6} y={e.y} fontSize={12} fontWeight={600} fill="var(--mantine-color-text)">{e.tm}</text>)}
-        {hv && <line x1={X(hv.t)} x2={X(hv.t)} y1={padT} y2={H0 - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
+        {hv && inView(X(hv.t)) && <line x1={X(hv.t)} x2={X(hv.t)} y1={padT} y2={H0 - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
       </svg>
-      {hv && (
+      {hv && inView(X(hv.t)) && (
         <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hv.t) / W) * 100}% - 70px, calc(100% - 158px))` }}>
           <Text fz={11} c="dimmed">{clock(hv.t)} · {hv.team} · {hv.state}</Text>
           <Text fz={12} fw={600}>{hv.result === "G" ? "Goal" : hv.result === "S" ? "Shot on goal" : "Missed"} ({hv.shot_type})</Text>
@@ -152,7 +160,8 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
         <Text fz={12}><span style={{ color: HOME }}>●</span> {H} (home)</Text>
         <Text fz={12} c="dimmed">Dots: goals</Text>
       </Group>
-      <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover for the shot.</Text>
+      <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
+      <ZoomBar zp={zp} />
     </div>
   );
 }
