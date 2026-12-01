@@ -12,7 +12,7 @@ import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
-  DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, formatValue, mergeRatings, metric, metricsFor,
+  DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, formatValue, mergeRatings, metric, metricsFor,
   ordinal, percentiles, posGroup, qualifies, sortSkaters, teamsOf, toCsv, verdictOf,
   type Metric, type Percentiles, type PosGroup, type Skater, type View,
 } from "../lib/skaters";
@@ -93,6 +93,8 @@ export default function Skaters() {
 
   const all = rows.data ?? [];
   const pct = useMemo(() => percentiles(all, minToi), [all, minToi]);
+  const perGame = useMemo(() => typicalToiPerGame(all, pos === "F" || pos === "D" ? pos : undefined), [all, pos]);
+  const gamesAt = (m: number) => `${gamesWord(m, perGame)} for a regular${pos === "D" ? " defenceman" : pos === "F" ? " forward" : ""}`;
   const pool = useMemo(() => {
     const q = all.filter((r) => qualifies(r, minToi));
     return { F: q.filter((r) => posGroup(r.pos) === "F").length, D: q.filter((r) => posGroup(r.pos) === "D").length };
@@ -138,7 +140,7 @@ export default function Skaters() {
         { term: "GP", def: "Games played." },
         ...metrics.map((m) => ({ term: m.label, def: m.def })),
         { term: "Percentile", def: `Turn on "Percentiles" to see where each value ranks among skaters of the same position group (forwards or defencemen) over the minimum ice time, 0 to 100, higher = better (for xGA/60, lower against counts as better). Raw percentiles say nothing about luck: a 95th-percentile G − ixG can still be grey.` },
-        { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far." },
+        { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far. Each option also shows roughly how many games that is for a regular player. Why minutes, not games: a 6-minute game and a 22-minute game aren't the same sample." },
         { term: "CSV", def: "Downloads every skater matching the filters (not just this page) with this view's columns at full precision, plus percentiles and, for coloured columns, whether the value is clearly better, clearly worse or within the margin." },
       ];
   return (
@@ -158,8 +160,8 @@ export default function Skaters() {
           data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />
         <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
           data={teams} onChange={(v) => set({ team: v })} />
-        <Select aria-label="Minimum ice time" w={150} allowDeselect={false} value={String(minToi)}
-          data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ minutes` }))}
+        <Select aria-label="Minimum ice time" w={190} allowDeselect={false} value={String(minToi)}
+          data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ min · ~${gamesWord(s, perGame).replace("about ", "")}` }))}
           onChange={(v) => set({ min: Number(v) === autoMin ? null : v })} />
         <TextInput placeholder="Player or team" aria-label="Search players or teams" leftSection={<IconSearch size={16} />}
           value={q} onChange={(e) => set({ q: e.currentTarget.value })} w={{ base: "100%", xs: 200 }} />
@@ -182,9 +184,9 @@ export default function Skaters() {
       <Text size="sm" className="prose">
         <b>{viewInfo.label}.</b> {viewInfo.blurb}
         {view === "onice" && " Only games with an NHL shift chart count."}
-        {" "}{filtered.length} skaters with {minToi ? `${minToi}+ minutes` : "any ice time"}
+        {" "}{filtered.length} skaters with {minToi ? `${minToi}+ minutes (${gamesAt(minToi)})` : "any ice time"}
         {minToi === autoMin && minToi > 0 && " (the default: about 8 minutes per team game so far)"}.
-        {showPct && ` The small number after each value is his percentile among ${groupWord} with ${minToi ? `${minToi}+ minutes` : "any ice time"} this season (${pool.F} forwards, ${pool.D} defencemen): 90 = better than 90% of them. Team and search filters don't change it.`}
+        {showPct && ` The small number after each value is his percentile among ${groupWord} with ${minToi ? `${minToi}+ minutes (${gamesWord(minToi, perGame)})` : "any ice time"} this season (${pool.F} forwards, ${pool.D} defencemen): 90 = better than 90% of them. Team and search filters don't change it.`}
       </Text>
 
       {rows.error ? <LoadError message={rows.error} /> : layout === "table" ? (

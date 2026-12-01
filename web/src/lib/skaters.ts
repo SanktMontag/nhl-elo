@@ -405,3 +405,18 @@ export function gap(m: Metric, a: Skater, b: Skater): Gap | null {
   if (Math.abs(diff) <= margin) return { diff, margin, text, better: "even", lean: zScore >= 1 ? side : null, z: zScore };
   return { diff, margin, text, better: side, lean: null, z: zScore };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Games-played context for minutes thresholds: minutes are the fairer cut-off, games the intuitive one.
+
+/** Median all-situations minutes per game among skaters with 10+ games (all, or one position group). */
+export function typicalToiPerGame(rows: { pos: string; gp: number; toi: number }[], group?: "F" | "D"): number {
+  const xs = rows.filter((r) => r.gp >= 10 && (!group || posGroup(r.pos) === group)).map((r) => r.toi / r.gp).sort((a, b) => a - b);
+  return xs.length ? xs[Math.floor(xs.length / 2)] : group === "D" ? 19 : 16;
+}
+
+/** "about 13 games" for a minutes threshold at a typical ice time per game. */
+export function gamesWord(minutes: number, perGame: number): string {
+  const g = Math.max(1, Math.round(minutes / perGame));
+  return `about ${g} game${g === 1 ? "" : "s"}`;
+}
