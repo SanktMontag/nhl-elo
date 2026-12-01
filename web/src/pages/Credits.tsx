@@ -14,6 +14,14 @@ export default function Credits() {
         Who and what this site builds on, where its data comes from, and how it was made. For how the numbers are
         computed, see <Anchor component={Link} to="/model">How the model works</Anchor>.
       </Text>
+      <Text size="sm" c="dimmed">
+        Questions, corrections or ideas: <Anchor href="mailto:hello@greyareahockey.com" size="sm">hello@greyareahockey.com</Anchor>.
+        Follow along on <Anchor href="https://x.com/greyareahockey" size="sm" target="_blank" rel="noopener noreferrer">X</Anchor>,{" "}
+        <Anchor href="https://bsky.app/profile/greyareahockey.com" size="sm" target="_blank" rel="noopener noreferrer">Bluesky</Anchor>,{" "}
+        <Anchor href="https://www.instagram.com/greyareahockey" size="sm" target="_blank" rel="noopener noreferrer">Instagram</Anchor>,{" "}
+        <Anchor href="https://www.threads.com/@greyareahockey" size="sm" target="_blank" rel="noopener noreferrer">Threads</Anchor> and{" "}
+        <Anchor href="https://www.reddit.com/user/greyareahockey" size="sm" target="_blank" rel="noopener noreferrer">Reddit</Anchor>.
+      </Text>
 
       <Title order={2}>Built with AI assistance</Title>
       <Text>
