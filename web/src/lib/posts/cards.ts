@@ -135,7 +135,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     ],
     must: 2, link: `${SITE}/games`,
   };
-  const alt = `Table of last night's ${n} scores with each side's expected goals and whether the winner earned it, stole one or won a coin flip.`;
+  const alt = `Table of last night's ${n === 1 ? "score" : `${n} scores`} with each side's expected goals and whether the winner earned it, stole one or won a coin flip.`;
   return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
