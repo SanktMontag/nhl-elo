@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
@@ -19,6 +19,22 @@ const Outlook = lazy(() => import("./pages/Outlook"));
 const Games = lazy(() => import("./pages/Games"));
 const Game = lazy(() => import("./pages/Game"));
 const Accuracy = lazy(() => import("./pages/Accuracy"));
+const SOCIAL = [
+  { href: "https://x.com/greyareahockey", label: "X", icon: IconBrandX },
+  { href: "https://bsky.app/profile/greyareahockey.com", label: "Bluesky", icon: IconBrandBluesky },
+  { href: "https://www.instagram.com/greyareahockey", label: "Instagram", icon: IconBrandInstagram },
+  { href: "https://www.threads.com/@greyareahockey", label: "Threads", icon: IconBrandThreads },
+  { href: "https://www.reddit.com/user/greyareahockey", label: "Reddit", icon: IconBrandReddit },
+];
+
+/** Search engines get one address per page: greyareahockey.com plus the path (index.html carries the homepage's). */
+function useCanonical(pathname: string) {
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link) link.href = `https://greyareahockey.com${pathname === "/" ? "/" : pathname}`;
+  }, [pathname]);
+}
+
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
 const Credits = lazy(() => import("./pages/Credits"));
@@ -69,6 +85,7 @@ function ThemeToggle() {
 export default function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
+  useCanonical(pathname);
   const meta = useMeta();
   useConfidence();   // re-render every page when the reader changes the confidence level
   useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
@@ -104,7 +121,14 @@ export default function App() {
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={pathname.startsWith(to)} />
         ))}
-        <Text size="xs" c="dimmed" px="sm" mt="auto" pb="xs">
+        <Group gap={10} px="sm" mt="auto" pb={6}>
+          {SOCIAL.map(({ href, label, icon: Icon }) => (
+            <Anchor key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Grey Area on ${label}`} title={label} c="dimmed">
+              <Icon size={18} stroke={1.6} />
+            </Anchor>
+          ))}
+        </Group>
+        <Text size="xs" c="dimmed" px="sm" pb="xs">
           Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/credits" size="xs">Details</Anchor>
           <br />Not affiliated with or endorsed by the NHL or its teams.
         </Text>

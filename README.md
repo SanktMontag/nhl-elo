@@ -425,7 +425,7 @@ Names come from `data/players.csv` (NHL player landing pages), which the export 
 ## 10. The website
 
 The new site lives in `web/` (React, TypeScript, Mantine, built with Vite) and is served as static files from
-Cloudflare Pages at https://nhl-elo.pages.dev. It has no server: at build time `web/scripts/copy-data.mjs` copies
+Cloudflare Pages at https://greyareahockey.com (the project's pages.dev address redirects there; grayareahockey.com too). It has no server: at build time `web/scripts/copy-data.mjs` copies
 `output/players/*` and `data/players.csv` into `web/public/data/` (plus the site model's current-season team files from `output/v2/<season>/` as `elo_*.csv`: ratings, team games, games, predictions, simulation), and the pages read those files in the browser.
 The Streamlit site keeps running until the team pages move over.
 
@@ -452,7 +452,7 @@ neutral zone: two blue lines with the grey zone between and a thin red centre li
 until a designer refines them, and all live in two places: `web/src/theme.ts` (Mantine colours, fonts) and the top of
 `web/src/app.css` (ink, zone grey, blue = clearly better, red = clearly worse, chart series). Light mode is ice
 (`#f5f8fb`); dark mode is graphite, not navy. No "NHL" in the name, no team logos, and the menu footer carries a
-non-affiliation line on every page. Planned domain and handles: greyareahockey.com, @greyareahockey.
+non-affiliation line on every page. Domain: greyareahockey.com (grayareahockey.com redirects). Social: @greyareahockey on X, Instagram, Threads and Reddit; @greyareahockey.com on Bluesky (a `_atproto` TXT record in Cloudflare DNS). Contact: hello@greyareahockey.com (Cloudflare Email Routing). `/posts` is behind Cloudflare Access (Zero Trust app on `greyareahockey.com/posts*`, one allowed email). Link previews use `web/public/og.png`; `web/scripts/sitemap.mjs` writes `dist/sitemap.xml` at build.
 
 ```powershell
 cd web
