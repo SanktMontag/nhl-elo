@@ -18,6 +18,7 @@ import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
+import { AllTeams, RangeBar } from "../components/RealOrGrey";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
@@ -64,7 +65,7 @@ function GameCard({ g }: { g: NightGame }) {
         {g.extra ? `Final (${g.extra})` : "Final"}{g.verdict && <> · <Text span size="xs" fw={600} c="var(--mantine-color-text)">{VERDICT_WORDS[g.verdict]}</Text></>}
       </Text>
       <Text size="xs" c="dimmed">
-        {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance` : `${g.winner} had a ${odds(g.winnerChance)} chance`}
+        {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance to win going in` : `${g.winner} had a ${odds(g.winnerChance)} chance to win going in`}
       </Text>
     </Link>
   );
@@ -95,27 +96,9 @@ function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
 
 // ---------------------------------------------------------------- real or grey
 
-const AXIS: [number, number] = [0.38, 0.62];
-const at = (v: number) => `${Math.min(100, Math.max(0, ((v - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100))}%`;
-
-/** The 5v5 xG share as a dot, its range as a band, 50% as the centre line. Coloured only when the band clears 50%. */
-function RangeBar({ r }: { r: RecordVsPlay }) {
-  const s = r.xg.share;
-  if (s == null) return null;
-  return (
-    <div className={`rbar ${r.verdict}`} role="img"
-      aria-label={`5v5 xG share ${(s * 100).toFixed(1)}%${r.lo != null ? `, range ${(r.lo * 100).toFixed(1)} to ${(r.hi! * 100).toFixed(1)}%` : ""}`}>
-      <div className="rbar-axis" />
-      <div className="rbar-mid" style={{ left: "50%" }} />
-      {r.lo != null && <div className="rbar-band" style={{ left: at(r.lo), width: `calc(${at(r.hi!)} - ${at(r.lo)})` }} />}
-      <div className="rbar-dot" style={{ left: at(s) }} />
-    </div>
-  );
-}
-
 function verdictLine(r: RecordVsPlay) {
-  if (r.verdict === "even") return "can't tell yet: within the range of even";
-  return r.verdict === "good" ? "clearly above even" : "clearly below even";
+  if (r.verdict === "even") return "still in the grey area: not yet clearly above or below 50%";
+  return r.verdict === "good" ? "clearly above 50%" : "clearly below 50%";
 }
 
 function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
@@ -253,7 +236,7 @@ function YourTeam({ snap, teams }: { snap: NonNullable<ReturnType<typeof teamSna
         <StatTile label="Record" value={snap.record} sub={`${snap.pts} points in ${snap.gp} games`}
           help="Wins, regulation losses, overtime or shootout losses, and standings points." />
         {last && <StatTile label="Last game" value={`${resultWord(last.result)} ${last.gf}–${last.ga}`}
-          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance`}
+          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance to win going in`}
           help="The latest result, and the model's chance of winning before the game." />}
         {next && <StatTile label="Next game" value={where(next.home, next.opp)} sub={`${odds(next.chance)} to win · ${niceDate(next.date, false)}`}
           help="The next scheduled game and the model's win chance, including home ice." />}
@@ -298,6 +281,12 @@ function Scorecard({ sc }: { sc: ReturnType<typeof scorecard> }) {
 // ---------------------------------------------------------------- page
 
 type Sim = SimTeam & { Conference: string };
+
+/** The hero's opening line; the count jumps to the Real or grey section. */
+function Intro({ grey, n }: { grey: number; n: number }) {
+  return <><a href="#real-or-grey" className="num hero-count">{grey} of {n}</a> teams are still in the grey area: on 5v5
+    expected goals, we can't yet tell whether they're better or worse than an average team.</>;
+}
 
 export default function Overview() {
   const meta = useMeta();
@@ -371,8 +360,8 @@ export default function Overview() {
       <div className="prose hero">
         <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
         <Text size="lg" mt={6}>
-          <Text span fw={700} className="num">{rog.grey} of {rog.teams.length}</Text> teams still can't be told apart from even
-          on 5v5 expected goals. Every number here comes with its range, and gets colour only when the range is clear.
+          <Intro grey={rog.grey} n={rog.teams.length} />{" "}
+          Every number here comes with its range, and gets colour only when the range is clear.
         </Text>
         <Text size="xs" c="dimmed" mt={6}>
           {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated every night
@@ -403,7 +392,7 @@ export default function Overview() {
         </Stack>
       )}
 
-      <Stack gap="sm">
+      <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         <SectionHead title="Real or grey?" to="/teams" more="All teams">
           Teams whose record and 5v5 play point opposite ways. The dot is the team's share of 5v5 expected goals, the band
           its range at {getLevel()}% confidence, the line 50%. Blue or red only when the band clears 50%.
@@ -421,6 +410,12 @@ export default function Overview() {
             <RecordRows rows={rog.flattered.slice(0, 3)} empty="No team's record is ahead of its play right now." />
           </div>
         </SimpleGrid>
+        <Group justify="space-between" align="baseline" mt="xs" wrap="nowrap" gap="sm">
+          <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
+          <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>
+        </Group>
+        <Text size="xs" c="dimmed" mt={-8}>Their range still includes 50%: not yet clearly better or worse than average at 5v5.</Text>
+        <AllTeams rows={rog.teams} only="even" />
       </Stack>
 
       <Stack gap="sm">

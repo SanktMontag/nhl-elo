@@ -10,7 +10,7 @@ import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
-import { ContextPanel } from "../components/ContextPanel";
+import { ContextGuide, ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, verdictOf,
   type Percentiles, type Skater,
@@ -178,16 +178,6 @@ export default function Compare() {
                 ranks, not like for like.
               </Text>
             )}
-            <Text size="xs" c="dimmed" className="prose">
-              Season totals cover every team each player played for this season. The bar is his percentile (the line is
-              the 50th); it's blue or red only when his value's {level}% range excludes average. The gap is first minus
-              second, judged against both players' margins of uncertainty combined at {level}%.
-            </Text>
-            <Group gap="lg" wrap="wrap">
-              <Text size="xs"><span className="cmp-key cmp-win">Dark</span> {strength(level).toLowerCase()} better: the gap beats the {level}% margin (at least a {sure}% chance he's truly better)</Text>
-              {level > 68 && <Text size="xs"><span className="cmp-key cmp-lean">Light</span> probably better: at least one standard error but inside the margin (about 84–{sure}%)</Text>}
-              <Text size="xs">No shading: too close to call</Text>
-            </Group>
             <div>
               <Title order={2} mb={6}>This season, by team</Title>
               <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
@@ -198,10 +188,13 @@ export default function Compare() {
                 {[A, B].map((p, i) => (
                   <div key={p.player_id}>
                     <Text fw={600} mb={4}>{names[i]}</Text>
-                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} ownSe={p.rating?.ev_net_se} season={season} />
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} />
                   </div>
                 ))}
               </SimpleGrid>
+              <div style={{ marginTop: 8 }}>
+                <ContextGuide group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "players in his position group"} />
+              </div>
             </div>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>
@@ -211,11 +204,35 @@ export default function Compare() {
                 </SimpleGrid>
               </div>
             ))}
+            <div className="panel cmp-howto">
+              <Text fz={13} fw={600} ff="heading" mb={4}>How to read the rating bars</Text>
+              <ul className="cmp-howto-list">
+                <li>
+                  <b>Length = rank.</b> Each bar is the player's percentile among his position group (0 to 100). The tick
+                  in the middle is the 50th: <b>past the tick (to the right) is better</b> than the typical player,{" "}
+                  <b>short of it is worse</b>. Further right is always better, including chances against (xGA/60), where
+                  fewer ranks higher.
+                </li>
+                <li>
+                  <b>Colour = how sure.</b> <span className="good">Blue</span> is {strength(level).toLowerCase()} better than
+                  average, <span className="bad">red</span> {strength(level).toLowerCase()} worse, <span className="even">grey</span>{" "}
+                  can't tell yet at {level}%. A long grey bar means good so far, but not enough evidence to be sure.
+                </li>
+                <li>
+                  <b>Shading = who's better of the two.</b>{" "}
+                  <span className="cmp-key cmp-win">Dark</span> {strength(level).toLowerCase()} better: the gap beats the {level}% margin
+                  (at least a {sure}% chance he's truly better).{" "}
+                  {level > 68 && <><span className="cmp-key cmp-lean">Light</span> probably better (about 84–{sure}%). </>}
+                  No shading: too close to call.
+                </li>
+              </ul>
+              <Text fz={11} c="dimmed" mt={4}>Season totals cover every team each player played for this season.</Text>
+            </div>
             <ColourKey />
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
               { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },
-              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100, higher = better (for xGA/60, fewer chances against ranks higher).` },
+              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season, 0 to 100. The bar's middle tick is the 50th: past it is better than the typical player, short of it worse. Higher is always better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>
         );

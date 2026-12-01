@@ -50,7 +50,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     : `${earned} of ${n} winners earned it.`;
   const upsetText = upsets.length === 0 ? "Every favourite won."
     : `${upsets.length === 1 ? "The only upset by the odds" : `${upsets.length} upsets by the odds`}: ${upsets.slice(0, 2)
-      .map((g) => `${g.winner} (${pct(g.winnerChance)}) won ${winnerLine(g).replace(/^[A-Z]{3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
+      .map((g) => `${g.winner} (${pct(g.winnerChance)} to win going in) won ${winnerLine(g).replace(/^[A-Z]{3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
   const sub = `${stole ? `${stole} stole one` : "None stole one"}, ${coin === 1 ? "1 was a coin flip" : `${coin || "none"} were coin flips`}. ${upsetText}`;
 
   // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night
@@ -76,7 +76,6 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const fs = twoLine ? 40 : Math.min(tall ? 32 : one ? 30 : 24, Math.floor(rowH * 0.5));
   const xgX = tall ? 360 : one ? 330 : Math.min(250, colW * 0.47);
   let rows = "";
-  const scale = Math.max(3, ...games.flatMap((g) => [g.awayXg ?? 0, g.homeXg ?? 0]));
   const richRow = (g: NightGame, y0: number) => {
     const x = pad, w = W - 2 * pad, homeWon = g.homeGoals > g.awayGoals;
     const sc = tall && n === 1 ? 1.5 : 1;                  // a one-game night in portrait: everything bigger
@@ -86,14 +85,15 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       + text(x + w, sy, v, { size: (tall ? 30 : 26) * sc, family: HEAD, weight: g.verdict === "coin flip" ? 500 : 700, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 64 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
     const by = sy + (tall ? 30 : 24) * sc;
+    const cols = xgBarColours(g.awayXg, g.homeXg), gmax = Math.max(g.awayXg ?? 0, g.homeXg ?? 0, 0.1);
     ([[g.away, g.awayXg, !homeWon], [g.home, g.homeXg, homeWon]] as const).forEach(([code, xg], j) => {
       const yy = by + j * gap;
       out += coded(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, weight: 600, fill: C.text2 })
         + `<rect x="${bx}" y="${yy}" width="${bw}" height="${bh}" rx="4" fill="${C.line}"/>`
-        + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, (xg / scale) * bw)}" height="${bh}" rx="4" fill="${j === (homeWon ? 1 : 0) ? C.greyMark : C.zone}"/>` : "")
+        + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, (xg / gmax) * bw)}" height="${bh}" rx="4" fill="${cols[j]}"/>` : "")
         + text(x + w, yy + bh - 2, xg == null ? "–" : xg.toFixed(1), { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, anchor: "end" });
     });
-    out += text(x, by + 2 * gap + (tall ? 22 : 18) * sc, `Expected goals, all situations · ${g.winner} had a ${pct(g.winnerChance)} chance before the game`, { size: (tall ? 18 : 15) * (sc > 1 ? 1.2 : 1), fill: C.grey, max: w });
+    out += text(x, by + 2 * gap + (tall ? 22 : 18) * sc, `Expected goals, all situations · ${g.winner} had a ${pct(g.winnerChance)} chance to win going in`, { size: (tall ? 18 : 15) * (sc > 1 ? 1.2 : 1), fill: C.grey, max: w });
     return out;
   };
   if (rich) games.forEach((g, i) => {
@@ -105,7 +105,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     const x = pad + col * (colW + 48), y = top + r * rowH + (twoLine ? rowH * 0.46 : rowH * 0.62);
     rows += scoreLine(x, y, fs, g);
     const xgs = g.awayXg != null && g.homeXg != null ? `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}` : "";
-    if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance before the game`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
+    if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance to win going in`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
     else if (xgs) rows += text(x + xgX, y, xgs, { size: Math.min(tall ? 22 : one ? 20 : 16, fs - 4), fill: C.grey });
     const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
     rows += text(x + colW, y, v, { size: twoLine ? 28 : Math.min(tall ? 24 : one ? 22 : 18, fs - 3), weight: g.verdict === "coin flip" ? 400 : 600, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
@@ -113,19 +113,20 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   });
   // portrait with room to spare: say what the three words mean
   const used = top + (rich ? n : perCol) * rowH;
-  if (tall && bottom - used >= 250) {
+  if (tall && bottom - used >= (rich ? 290 : 250)) {
     const ky = used + 56;
     const key: [string, string][] = [
       ["Earned it", `the winner had ${DESERVED_GAP}+ more expected goals`],
       ["Stole one", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
       ["Coin flip", `the two sides were within ${DESERVED_GAP} expected goals`],
+      ...(rich ? [["Blue bar", `the side that won the chances by ${DESERVED_GAP}+`] as [string, string]] : []),
     ];
-    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="190" rx="10" fill="${C.white}" stroke="${C.line}"/>`
+    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="${190 + (rich ? 38 : 0)}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
       + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
   const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
-    + footer(W, H, pad, `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. One game is mostly luck, so nothing is coloured. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, rich ? `Blue bar: won the chances by ${DESERVED_GAP}+ xG. One game is mostly luck. Not affiliated with the NHL.` : `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. One game is mostly luck, so nothing is coloured. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
     lines: [
@@ -141,7 +142,18 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
 
 // ------------------------------------------------------------------------------------------------ game spotlight
 
-export function spotlight(date: string, g: NightGame, nightMax: number, play: RecordVsPlay | null, format: Format = "landscape"): Post {
+/**
+ * Neutral single-game xG bars (recap panels, spotlight): the same rule as the team game card, seen from neither side.
+ * The side that won the chances by DESERVED_GAP+ (rounded figures) gets the blue bar, the other a light one;
+ * a coin flip stays grey for both. Bars are scaled to this game's higher figure.
+ */
+export function xgBarColours(a: number | null, b: number | null): [string, string] {
+  if (a == null || b == null) return [C.greyMark, C.greyMark];
+  const edge = Math.round(a * 10) / 10 - Math.round(b * 10) / 10;
+  return edge >= DESERVED_GAP - 1e-9 ? [C.blue, C.zone] : edge <= -DESERVED_GAP + 1e-9 ? [C.zone, C.blue] : [C.greyMark, C.greyMark];
+}
+
+export function spotlight(date: string, g: NightGame, _nightMax: number, play: RecordVsPlay | null, format: Format = "landscape"): Post {
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 60 : 48;
   const homeWon = g.homeGoals > g.awayGoals;
@@ -150,32 +162,36 @@ export function spotlight(date: string, g: NightGame, nightMax: number, play: Re
   const where = homeWon ? `against ${g.loser}` : `at ${g.loser}`;
   const scoreText = `${g.winner} ${wGoals}–${lGoals} ${g.loser}${g.extra ? ` (${g.extra})` : ""}`;
   const story = `${g.winner} won ${where}${g.extra ? ` in ${g.extra === "OT" ? "overtime" : "a shootout"}` : ""} while creating less: ${wxg.toFixed(1)} expected goals to ${lxg.toFixed(1)}.`;
-  const note = `Bars to the same scale (0–${nightMax.toFixed(1)}, the night's highest). ${g.winner} had a ${pct(g.winnerChance)} chance before the game.`;
+  const note = `Blue bar: won the chances by ${DESERVED_GAP}+ expected goals. ${g.winner} had a ${pct(g.winnerChance)} chance to win going in.`;
+  const [wCol, lCol] = xgBarColours(wxg, lxg), gmax = Math.max(wxg, lxg, 0.1);
 
   // vertical rhythm: portrait spreads the same blocks down a taller card with bigger type
   const L = tall
     ? { kicker: 250, score: 410, scoreSize: 150, story: 484, storySize: 30, xgTitle: 626, bar1: 662, barGap: 66, barH: 40, label: 34, note: 818, noteSize: 20, box: 900, boxH: 180, tieSize: 28, shareSize: 66 }
     : { kicker: 132, score: 232, scoreSize: 104, story: 280, storySize: 22, xgTitle: 340, bar1: 358, barGap: 40, barH: 24, label: 26, note: 450, noteSize: 16, box: 474, boxH: 100, tieSize: 20, shareSize: 46 };
   const barX = pad + (tall ? 110 : 90), barW = W - 2 * pad - (tall ? 110 : 90) - (tall ? 90 : 80);
-  const bar = (y: number, code: string, v: number, bold: boolean) =>
+  const bar = (y: number, code: string, v: number, bold: boolean, fill: string) =>
     coded(pad, y + L.barH * 0.85, code, { size: L.label, weight: bold ? 700 : 500, fill: bold ? C.ink : C.grey })
     + `<rect x="${barX}" y="${y}" width="${barW}" height="${L.barH}" rx="6" fill="${C.line}"/>`
-    + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / nightMax) * barW)}" height="${L.barH}" rx="6" fill="${C.greyMark}"/>`
+    + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / gmax) * barW)}" height="${L.barH}" rx="6" fill="${fill}"/>`
     + text(W - pad, y + L.barH * 0.85, v.toFixed(1), { size: L.label, family: HEAD, weight: 600, anchor: "end" });
   let tie = "";
   let tieCaption = "";
   if (play && play.xg.share != null) {
     const s = pct(play.xg.share, 1), col = play.verdict === "good" ? C.blue : play.verdict === "bad" ? C.red : C.grey;
-    const line = play.verdict === "bad" ? `Not a one-off. ${g.winner}'s season 5v5 xG share is clearly below even, despite a ${play.record} record.`
-      : play.verdict === "good" ? `Usually they earn it: ${g.winner}'s season 5v5 xG share is clearly above even.`
-      : `${g.winner}'s season 5v5 xG share can't be told apart from even yet: still in the grey.`;
-    tieCaption = line.replace("Not a one-off. ", "Not a one-off: ").replace(" is clearly", ` is ${s}, clearly`).replace(" can't", ` (${s}) can't`);
+    const line = play.verdict === "bad" ? `Not a one-off. ${g.winner}'s season 5v5 xG share is clearly below 50%, despite a ${play.record} record.`
+      : play.verdict === "good" ? `Usually they earn it: ${g.winner}'s season 5v5 xG share is clearly above 50%.`
+      : `${g.winner}'s season 5v5 xG share is still in the grey area: not yet clearly better or worse than average.`;
+    tieCaption = line.replace("Not a one-off. ", "Not a one-off: ").replace(" is clearly", ` is ${s}, clearly`).replace(" is still", ` (${s}) is still`);
+    const range = play.lo != null && play.hi != null ? `range ${pct(play.lo, 1)}–${pct(play.hi, 1)}` : "";
     const tx = pad + (tall ? 240 : 210);
     const lh = Math.round(L.tieSize * 1.35), max = W - pad - 30 - tx;
     const n = Math.min(wrap(line, L.tieSize, max).length, tall ? 3 : 2);   // centre the lines in the box
     const p = para(tx, L.box + L.boxH / 2 - ((n - 1) * lh) / 2 + L.tieSize * 0.35, line, { size: L.tieSize, lh, max, fill: C.text2, lines: tall ? 3 : 2 });
     tie = `<rect x="${pad}" y="${L.box}" width="${W - 2 * pad}" height="${L.boxH}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
-      + text(pad + 26, L.box + L.boxH / 2 + L.shareSize * 0.35, s, { size: L.shareSize, family: HEAD, weight: 700, fill: col })
+      + text(pad + 26, L.box + (tall ? 40 : 24), "SEASON · 5v5 xG SHARE", { size: tall ? 15 : 12, weight: 600, fill: C.grey })
+      + text(pad + 26, L.box + L.boxH / 2 + L.shareSize * 0.35 + (tall ? 6 : 4), s, { size: L.shareSize, family: HEAD, weight: 700, fill: col })
+      + (range ? text(pad + 26, L.box + L.boxH - (tall ? 22 : 12), range, { size: tall ? 15 : 12, fill: C.grey }) : "")
       + p.svg;
   }
   const body = header(W, pad, `Game spotlight · ${day(date)}`)
@@ -183,7 +199,7 @@ export function spotlight(date: string, g: NightGame, nightMax: number, play: Re
     + text(pad, L.score, scoreText.replace(/ \((OT|SO)\)$/, ""), { size: L.scoreSize, family: HEAD, weight: 700, max: W - 2 * pad })
     + para(pad, L.story, story, { size: L.storySize, max: W - 2 * pad, fill: C.text2, lines: 2 }).svg
     + text(pad, L.xgTitle, "Expected goals, all situations", { size: tall ? 28 : 21, family: HEAD, weight: 600 })
-    + bar(L.bar1, g.winner, wxg, true) + bar(L.bar1 + L.barGap, g.loser, lxg, false)
+    + bar(L.bar1, g.winner, wxg, true, wCol) + bar(L.bar1 + L.barGap, g.loser, lxg, false, lCol)
     + para(pad, L.note, note, { size: L.noteSize, max: W - 2 * pad, fill: C.grey, lines: 2 }).svg
     + tie
     + footer(W, H, pad, "One game is mostly luck; the season number has a range. Not affiliated with the NHL.", tall);
@@ -276,7 +292,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
   let body = header(W, pad, `Weekly · through ${day(asOf)}`)
     + text(pad, 150, "Real or grey?", { size: 52, family: HEAD, weight: 700 })
     + runs(pad, 188, [{ s: "Every team's share of 5v5 expected goals, with its " + level + "% range. ", fill: C.text2 }], 19)
-    + runs(pad, 214, [{ s: `${grey} of ${rows.length}`, weight: 700 }, { s: " still can't be told apart from even.", fill: C.text2 }], 19)
+    + runs(pad, 214, [{ s: `${grey} of ${rows.length}`, weight: 700 }, { s: " are still in the grey area: not yet clearly better or worse than average.", fill: C.text2 }], 19)
     + [0.4, 0.5, 0.6].map((v) => text(X(v), top - 10, pct(v), { size: 13, fill: v === 0.5 ? C.ink : C.grey, weight: v === 0.5 ? 600 : 400, anchor: "middle" })).join("")
     + text(W - pad - 104 - 14, top - 10, "xG share", { size: 13, fill: C.grey, anchor: "end" })
     + text(W - pad, top - 10, "Record", { size: 13, fill: C.grey, anchor: "end" })
@@ -299,7 +315,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
   const parts: CaptionParts = {
     lines: [
       `Real or grey? 5v5 expected-goal share for all ${rows.length} teams, with ${level}% ranges.`,
-      `${grey} teams still can't be told apart from even.`,
+      `${grey} teams are still in the grey area: not yet clearly better or worse than average.`,
       ...flagged.slice(0, 3).map((r) => `${r.code} (${r.record}) is clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record.`),
     ],
     must: 2, link: `${SITE}/teams`,

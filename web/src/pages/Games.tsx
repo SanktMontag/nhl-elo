@@ -17,7 +17,7 @@ export interface EloGame {
 
 const TIPS = new Map([
   ["xG", "Expected goals for each side, away–home, all situations: how many goals an average team would score from those shots."],
-  ["Verdict", `Earned it: the winner was ahead on expected goals by ${DESERVED_GAP} or more. Stole one: behind by that much. Coin flip: in between. Upset: the winner had under a 50% chance before the game.`],
+  ["Verdict", `Earned it: the winner was ahead on expected goals by ${DESERVED_GAP} or more. Stole one: behind by that much. Coin flip: in between. Upset: the winner had under a 50% chance to win going in.`],
   ["Winner's chance", "The model's win chance, before the game, for the team that won."],
 ]);
 

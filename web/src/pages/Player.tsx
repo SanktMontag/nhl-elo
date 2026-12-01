@@ -189,7 +189,7 @@ export default function Player() {
           <Title order={2}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
           <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>What's behind his on-ice numbers</Title>
-          <ContextPanel id={id} name={me.name} teams={me.teams} ownSe={rating?.ev_net_se} season={String(meta.data.current_season)} />
+          <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} />
           <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />

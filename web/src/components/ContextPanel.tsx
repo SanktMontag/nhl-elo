@@ -1,12 +1,10 @@
-import { Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
+import { Accordion, Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
 import { pct } from "../format";
-import { z } from "../lib/confidence";
 import { PARTS, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { posGroup } from "../lib/skaters";
-import { ColumnGuide } from "./Guide";
 import { ordinal } from "../lib/skaters";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
@@ -37,7 +35,7 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
   );
 }
 
-export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; name: string; teams: string; ownSe?: number | null; season: string }) {
+export function ContextPanel({ id, name, teams, season, guide = true }: { id: number; name: string; teams: string; season: string; guide?: boolean }) {
   const d = useContext(season);
   const order = String(teams).split("/").filter(Boolean);
   const [pick, setPick] = useState<string | null>(null);
@@ -49,7 +47,6 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
   const team = pick && tabs.includes(pick) ? pick : tabs[0];
   const r = mine.find((x) => x.team === team) ?? mine[0];
   const max0 = Math.max(0.2, Math.abs(r.raw_net60), ...PARTS.map((p) => Math.abs(r[p.key] as number)));
-  const ownCls = ownSe == null ? "even" : Math.abs(r.own) <= z() * ownSe ? "even" : r.own > 0 ? "good" : "bad";
 
   // percentiles for the descriptions: same position group, one row per skater (his whole season), 100+ 5v5 minutes
   const group = posGroup(d.data.pos.get(id) ?? "C");
@@ -78,16 +75,10 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
       </Text>
       <div className="panel" style={{ padding: "8px 10px" }}>
         {PARTS.map((p) => (
-          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls={p.key === "own" ? ownCls : "even"} typ={typ[p.key as string]} />
+          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls="even" typ={typ[p.key as string]} />
         ))}
         <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typ.raw_net60} /></div>
       </div>
-      <Text size="xs" c="dimmed" className="prose">
-        Net expected goals per 60 minutes of 5v5; the parts add up to the raw number. The small tick on each row is the
-        typical value for {groupWord} with 100+ minutes. The players on the ice are better than the average skater (the
-        best play the most), so for a typical player linemates add and opponents take away; compare each bar with its tick. Only "his own play" is coloured, and only
-        when it's clear of average at the chosen confidence level.
-      </Text>
       <Text size="sm">
         Linemates' average rating <b className="num">{signed(r.qot)}</b>{pr("qot") != null && <> ({ordinal(pr("qot")!)} percentile of {groupWord})</>};
         opponents' <b className="num">{signed(r.qoc)}</b>{pr("qoc") != null && <> ({ordinal(pr("qoc")!)})</>};
@@ -114,12 +105,36 @@ export function ContextPanel({ id, name, teams, ownSe, season }: { id: number; n
           </Table>
         </Table.ScrollContainer>
       )}
-      <ColumnGuide title="What the parts mean" terms={[
-        ...PARTS.map((p) => ({ term: p.label, def: p.def })),
-        { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
-        { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
-        { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
-      ]} />
+      {guide && <ContextGuide group={groupWord} />}
     </Stack>
+  );
+}
+
+/** How to read the breakdown and what each part means, in one expander. Compare shows one under both players. */
+export function ContextGuide({ group = "players in his position group" }: { group?: string }) {
+  const terms = [
+    { term: "The bars", def: "How much each part added to his 5v5 net expected goals per 60 minutes (right of the centre line) or took away (left of it). The parts add up to the raw on-ice net." },
+    { term: "The tick", def: `A typical value for ${group} with 100+ minutes. Right of the tick is a better situation than a typical player's, left is worse. Ticks for linemates sit right of centre and for opponents left of it, because the players who get the most ice time are better than average.` },
+    { term: "His own play", def: "His 5v5 rating (offence + defence): the part of the result the model credits to him after everything below. Right of the tick: he's better than a typical player." },
+    { term: "His linemates", def: "The ratings of the other four skaters on the ice with him, averaged over his shifts. Right of the tick: better linemates than a typical player gets." },
+    { term: "Opponents faced", def: "The ratings of the five skaters he faced. Left of the tick: tougher opponents than a typical player faces." },
+    { term: "Zone starts", def: "Shifts that started with an offensive-zone faceoff add expected goals for; defensive-zone starts add against. Right of the tick: more offensive-zone starts than typical." },
+    { term: "Score and home ice", def: "Teams that trail push and generate more; home teams do slightly better. Right of the tick: friendlier game situations than typical." },
+    { term: "Not explained", def: "What's left over: the run of the shots, goalies and everything else, often luck. Over a few hundred minutes this can be the biggest part." },
+    { term: "Linemates' / opponents' rating", def: "Average 5v5 rating of the skaters he played with / against, weighted by time together. Percentiles compare him with skaters of his position group who have 100+ 5v5 minutes." },
+    { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
+    { term: "Linemates table", def: "His most common 5v5 linemates, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
+  ];
+  return (
+    <Accordion variant="contained" radius="sm">
+      <Accordion.Item value="guide">
+        <Accordion.Control><Text size="sm" fw={500}>How to read these bars, and what the parts mean</Text></Accordion.Control>
+        <Accordion.Panel>
+          <dl className="guide">
+            {terms.map((t) => <div key={t.term}><dt>{t.term}</dt><dd>{t.def}</dd></div>)}
+          </dl>
+        </Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
   );
 }
