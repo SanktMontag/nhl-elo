@@ -3,6 +3,7 @@ import { useElementSize } from "@mantine/hooks";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { TeamStripe } from "../components/TeamStripe";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
 import { ColumnGuide, type Term } from "../components/Guide";
@@ -74,7 +75,7 @@ export default function Outlook() {
   const hasPath = sim.some((r) => r.WC1 != null);
 
   const team: DataTableColumn<Sim> = { accessor: "Team", title: "Team", sortable: true, width: 180,
-    render: (r) => <Anchor component={Link} to={`/teams/${r.Abbrev}`} size="sm" fw={500}>{r.Team}</Anchor> };
+    render: (r) => <span style={{ whiteSpace: "nowrap" }}><TeamStripe code={r.Abbrev} /><Anchor component={Link} to={`/teams/${r.Abbrev}`} size="sm" fw={500}>{r.Team}</Anchor></span> };
   const common: DataTableColumn<Sim>[] = [
     team,
     { accessor: "PTS", title: "Points now", sortable: true, textAlign: "right" },
