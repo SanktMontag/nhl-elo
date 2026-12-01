@@ -79,3 +79,55 @@ def test_export_reads_cached_stints(tmp_path, monkeypatch):
     assert list(ctx.columns) == C.CONTEXT_COLS and list(lm.columns) == C.LINEMATE_COLS
     assert len(ctx) == 24 and len(lm) > 0
     assert set(ctx["team"]) <= {"10", "20"} | set(pd.read_csv("data/teams.csv")["tricode"])
+
+
+def _pos():
+    # team A: players 1-4 defencemen, 5-12 forwards; team B: 101-104 defencemen, the rest forwards
+    return {p: "D" for p in (1, 2, 3, 4, 101, 102, 103, 104)} | {p: "C" for p in list(range(5, 13)) + list(range(105, 113))}
+
+
+def test_teammate_split_adds_up_and_matches_a_hand_calculation():
+    rows = _rows()
+    fit = R.fit_ridge(rows, 2000.0)
+    pos = _pos()
+    ctx = C.player_context(rows, fit, {10: "AAA", 20: "BBB"}, pos=pos)
+    assert np.allclose(ctx["teammates_f"] + ctx["teammates_d"], ctx["teammates"], atol=1e-9)
+    # the whole decomposition still adds up
+    parts = ctx[["own", "teammates_f", "teammates_d", "opponents", "zone", "score_home", "luck"]].sum(axis=1)
+    assert np.allclose(parts, ctx["raw_net60"], atol=1e-9)
+    # without positions everyone is a forward: all the teammate effect is the forward part
+    flat = C.player_context(rows, fit, {10: "AAA", 20: "BBB"})
+    assert np.allclose(flat["teammates_d"], 0.0) and np.allclose(flat["teammates_f"], flat["teammates"])
+
+    # hand calculation of qot_f / qot_d for one skater: average net rating of the forwards / defencemen on his side
+    _, _, off, dfn = C._coefs(fit)
+    net = {p: off.get(p, 0.0) - dfn.get(p, 0.0) for p in set(off) | set(dfn)}
+    pid, tot = 5, {"F": [0.0, 0.0], "D": [0.0, 0.0]}      # [Σ w·net, Σ w·count]
+    for _, r in rows[rows["off"].map(lambda t: pid in t)].iterrows():
+        for m in r["off"]:
+            if m != pid:
+                g = tot[C.pos_group(pos[m])]
+                g[0] += r["w"] * net[m]
+                g[1] += r["w"]
+    row = ctx[(ctx["player_id"] == pid) & (ctx["team"] == "AAA")].iloc[0]
+    assert np.isclose(row["qot_f"], tot["F"][0] / tot["F"][1], atol=1e-9)
+    assert np.isclose(row["qot_d"], tot["D"][0] / tot["D"][1], atol=1e-9)
+    # a mix of the two (weighted by how many slots each filled) is the old overall figure
+    nf, nd = tot["F"][1], tot["D"][1]
+    assert np.isclose(row["qot"], (row["qot_f"] * nf + row["qot_d"] * nd) / (nf + nd), atol=1e-9)
+
+
+def test_linemates_keep_forwards_and_defence_apart():
+    rows = _rows()
+    fit = R.fit_ridge(rows, 2000.0)
+    pos = _pos()
+    rec = C._records(rows, fit, pos)
+    lm = C.linemates(rec, {10: "AAA", 20: "BBB"}, top=2, top_d=1, pos=pos, min_minutes=1)
+    assert list(lm.columns) == C.LINEMATE_COLS
+    for (_, _), g in lm.groupby(["player_id", "team"]):
+        assert (g["mate_pos"] == "F").sum() <= 2 and (g["mate_pos"] == "D").sum() <= 1
+    # every row's group matches the mate's position
+    assert all(C.pos_group(pos[m]) == p for m, p in zip(lm["mate_id"], lm["mate_pos"]))
+    # a forward gets forwards and a defenceman even when forwards share more time with him
+    f5 = lm[lm["player_id"] == 5]
+    assert set(f5["mate_pos"]) == {"F", "D"}
