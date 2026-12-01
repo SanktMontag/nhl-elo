@@ -1,0 +1,59 @@
+name: Clean up branches
+
+# Deletes every branch except the default branch (main) that has no open pull request: finished PR branches and
+# throwaway test branches. Run it by hand: Actions > Clean up branches > Run workflow. The first run with
+# "dry run" ticked lists what it would delete without deleting anything.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only list what would be deleted"
+        type: boolean
+        default: true
+      keep:
+        description: "Branches to keep anyway (comma-separated)"
+        default: ""
+
+permissions:
+  contents: write        # delete branches
+  pull-requests: read    # find open pull requests
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          KEEP: ${{ inputs.keep }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const dry = process.env.DRY_RUN === "true";
+            const keep = new Set(process.env.KEEP.split(",").map((s) => s.trim()).filter(Boolean));
+            const { data: info } = await github.rest.repos.get({ owner, repo });
+            keep.add(info.default_branch);
+            const branches = await github.paginate(github.rest.repos.listBranches, { owner, repo, per_page: 100 });
+            const open = await github.paginate(github.rest.pulls.list, { owner, repo, state: "open", per_page: 100 });
+            const openHeads = new Set(open.filter((p) => p.head.repo?.full_name === `${owner}/${repo}`).map((p) => p.head.ref));
+            const rows = [];
+            for (const b of branches) {
+              let action;
+              if (keep.has(b.name)) action = "kept (default or listed)";
+              else if (b.protected) action = "kept (protected)";
+              else if (openHeads.has(b.name)) action = "kept (open pull request)";
+              else if (dry) action = "would delete";
+              else {
+                try { await github.rest.git.deleteRef({ owner, repo, ref: `heads/${b.name}` }); action = "deleted"; }
+                catch (e) { action = `failed: ${e.message}`; }
+              }
+              rows.push([b.name, action]);
+            }
+            const n = (a) => rows.filter((r) => r[1] === a).length;
+            await core.summary
+              .addHeading(dry ? "Dry run: nothing deleted" : "Branch cleanup")
+              .addRaw(`${dry ? `${n("would delete")} would be deleted` : `${n("deleted")} deleted`}, ${rows.length - n(dry ? "would delete" : "deleted")} kept.`)
+              .addTable([[{ data: "Branch", header: true }, { data: "Result", header: true }], ...rows])
+              .write();
+            if (rows.some((r) => r[1].startsWith("failed"))) core.setFailed("Some branches could not be deleted (see the summary).");
