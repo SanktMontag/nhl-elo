@@ -59,6 +59,8 @@ export interface RatingRow {
 
 export interface PlayerInfo {
   player_id: number; name: string | null; position: string | null; shoots: string | null; birth_date: string | null;
+  /** NHL regular-season games per season, "20252026:66;20262027:24" (for rookie status). */
+  nhl_gp?: string | null;
 }
 
 const cache = new Map<string, Promise<unknown>>();

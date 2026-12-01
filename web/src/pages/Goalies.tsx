@@ -1,8 +1,10 @@
-import { Anchor, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow } from "../data";
+import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow } from "../data";
+import { ROOKIE_HELP, isRookie } from "../lib/rookie";
+import { RookieTag } from "../components/RookieTag";
 import { fmt, pct, Signed, z } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { PELO_HELP, goaliePelo } from "../lib/pelo";
@@ -34,20 +36,24 @@ export default function Goalies() {
     });
   });
 
+  const info = useLoad("player-info", () => loadCsv<PlayerInfo>("player_info.csv"));
+  const rookies = useMemo(() => new Set((info.data ?? []).filter((p) => isRookie(p.birth_date, p.nhl_gp, season)).map((p) => p.player_id)), [info.data, season]);
+  const rookieOnly = params.get("rookie") === "1";
   const sorted = useMemo(() => {
     const k = sort.columnAccessor as keyof Row, dir = sort.direction === "asc" ? 1 : -1;
-    return [...(rows.data ?? [])].sort((a, b) => {
+    return [...(rows.data ?? [])].filter((r) => !rookieOnly || rookies.has(r.player_id)).sort((a, b) => {
       const x = a[k], y = b[k];
       if (x == null) return 1;
       if (y == null) return -1;
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
-  }, [rows.data, sort]);
+  }, [rows.data, sort, rookieOnly, rookies]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
   const guide: Term[] = [
+        { term: "R tag, Rookies", def: ROOKIE_HELP },
         { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
         { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
         { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
@@ -67,8 +73,12 @@ export default function Goalies() {
         </Text>
       </div>
       <ConfidencePicker />
-      <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
-        onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
+      <Group gap="sm" align="center">
+        <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
+          onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
+        <Switch size="sm" label="Rookies" checked={rookieOnly}
+          onChange={(e) => { const next = new URLSearchParams(params); if (e.currentTarget.checked) next.set("rookie", "1"); else next.delete("rookie"); setParams(next, { replace: true }); }} />
+      </Group>
       {rows.error ? <LoadError message={rows.error} /> : (
         <DataTable<Row>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
@@ -76,7 +86,7 @@ export default function Goalies() {
           sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
           columns={withTips([
             { accessor: "name", title: "Goalie", sortable: true, width: 170,
-              render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
+              render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
             { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
             { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
             { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },

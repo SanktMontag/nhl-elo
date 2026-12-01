@@ -4,7 +4,9 @@ import { IconDownload, IconSearch } from "@tabler/icons-react";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { ROOKIE_HELP, isRookie } from "../lib/rookie";
+import { RookieTag } from "../components/RookieTag";
 import { mmss, niceDate } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
@@ -84,6 +86,10 @@ export default function Skaters() {
     return mergeRatings(sk, ratings, meta.data?.seasons[season]?.league_avg?.xgf60_5v5);
   });
 
+  const info = useLoad("player-info", () => loadCsv<PlayerInfo>("player_info.csv"));
+  const rookies = useMemo(() => new Set((info.data ?? []).filter((p) => isRookie(p.birth_date, p.nhl_gp, season)).map((p) => p.player_id)), [info.data, season]);
+  const rookieOnly = params.get("rookie") === "1";
+
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) (v == null || v === "" ? next.delete(k) : next.set(k, v));
@@ -101,8 +107,8 @@ export default function Skaters() {
   }, [all, minToi]);
   const teams = useMemo(() => [...new Set(all.flatMap(teamsOf))].sort(), [all]);
   const filtered = useMemo(
-    () => sortSkaters(filterSkaters(all, { pos, team, minToi, q }), sortKey, dir),
-    [all, pos, team, minToi, q, sortKey, dir]);
+    () => sortSkaters(filterSkaters(all, { pos, team, minToi, q }).filter((r) => !rookieOnly || rookies.has(r.player_id)), sortKey, dir),
+    [all, pos, team, minToi, q, sortKey, dir, rookieOnly, rookies]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
@@ -113,7 +119,7 @@ export default function Skaters() {
 
   const columns: DataTableColumn<Skater>[] = [
     { accessor: "name", title: "Player", sortable: true, width: 170,
-      render: (r) => <Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor> },
+      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
     { accessor: "team", title: "Team", sortable: true,
       render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
     { accessor: "pos", title: "Pos", sortable: true },
@@ -141,6 +147,7 @@ export default function Skaters() {
         ...metrics.map((m) => ({ term: m.label, def: m.def })),
         { term: "Percentile", def: `Turn on "Percentiles" to see where each value ranks among skaters of the same position group (forwards or defencemen) over the minimum ice time, 0 to 100, higher = better (for xGA/60, lower against counts as better). Raw percentiles say nothing about luck: a 95th-percentile G − ixG can still be grey.` },
         { term: "Minimum ice time", def: "All-situations minutes this season. It decides who is listed and who counts toward percentiles. The default is about 8 minutes per team game so far. Each option also shows roughly how many games that is for a regular player. Why minutes, not games: a 6-minute game and a 22-minute game aren't the same sample." },
+        { term: "R tag, Rookies", def: ROOKIE_HELP },
         { term: "CSV", def: "Downloads every skater matching the filters (not just this page) with this view's columns at full precision, plus percentiles and, for coloured columns, whether the value is clearly better, clearly worse or within the margin." },
       ];
   return (
@@ -158,6 +165,7 @@ export default function Skaters() {
           onChange={(s) => set({ season: s === String(meta.data!.current_season) ? null : s, min: null })} />
         <SegmentedControl value={pos} onChange={(v) => set({ pos: v === "all" ? null : v })}
           data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />
+        <Switch size="sm" label="Rookies" checked={rookieOnly} onChange={(e) => set({ rookie: e.currentTarget.checked ? "1" : null })} />
         <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
           data={teams} onChange={(v) => set({ team: v })} />
         <Select aria-label="Minimum ice time" w={190} allowDeselect={false} value={String(minToi)}
@@ -215,7 +223,7 @@ export default function Skaters() {
               <Group justify="space-between" wrap="nowrap" gap="xs">
                 <Text size="sm" fw={600} truncate>
                   <span className="num rank">{(page - 1) * perPage + i + 1}</span>
-                  <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>
+                  <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
                 </Text>
                 <Text size="xs" c="dimmed" className="num" style={{ flexShrink: 0 }}>
                   <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {r.pos} · {r.gp} GP · {mmss(r.toi / r.gp)}
