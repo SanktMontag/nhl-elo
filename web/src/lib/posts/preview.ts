@@ -67,6 +67,31 @@ export function lineupChanges(rows: GameRow[], team: string, current: Map<number
 /** Tonight's expected lineup against the model's baseline (the mean of the team's last 10 lineups), in ELO points. */
 export interface LineupEffect { elo: number; se: number | null; moves: { name: string; d: number }[] }
 
+/** A call-up with at least this many games this season is valued at his own pELO. */
+export const REPLACEMENT_GP = 20;
+/** The bottom of the roster, by position: mean pELO (ELO points per game) of the league's depth players, and the spread among them. */
+export type Replacement = Record<"F" | "D" | "G", { pelo: number; sd: number; n: number }>;
+
+/**
+ * Replacement level from this season's data: forwards and defencemen with 10+ games whose ice time per game is in the
+ * lowest quarter of their position; goalies with 4–12 games (the backups). The mean of their pELO is what a call-up is
+ * expected to add; the spread is how much any one of them varies around it.
+ */
+export function replacementLevel(skaters: SkaterRow[], goalies: GoalieRow[], rating: Map<number, RatingRow>): Replacement {
+  const stat = (xs: number[]) => {
+    const n = xs.length, m = n ? xs.reduce((a, b) => a + b, 0) / n : 0;
+    return { pelo: m, sd: n > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0, n };
+  };
+  const bottom = (group: "F" | "D") => {
+    const pool = skaters.filter((s) => s.gp >= 10 && (s.pos === "D" ? "D" : "F") === group);
+    const tpg = pool.map((s) => s.toi / s.gp).sort((a, b) => a - b);
+    const cut = tpg[Math.floor(tpg.length / 4)] ?? 0;
+    return stat(pool.filter((s) => s.toi / s.gp <= cut).map((s) => skaterPelo(s, rating.get(s.player_id))?.pelo).filter((v): v is number => v != null));
+  };
+  const g = stat(goalies.filter((x) => x.gp >= 4 && x.gp <= 12).map((x) => goaliePelo(x, rating.get(x.player_id))?.pelo).filter((v): v is number => v != null));
+  return { F: bottom("F"), D: bottom("D"), G: g };
+}
+
 export interface PreviewTeam {
   effect: LineupEffect;
   code: string; name: string; elo: number; record: string; chance: number; play: RecordVsPlay | null;
@@ -76,6 +101,7 @@ export interface GamePreview {
   id: number; date: string; start: string | null; away: PreviewTeam; home: PreviewTeam;
   /** Home win chance if the lineup effects are added on the log-odds scale, as the model itself does (a rough estimate). */
   adjHome: number;
+  replacement: Replacement;
 }
 
 /**
@@ -85,16 +111,22 @@ export interface GamePreview {
  * Tonight's lineup = who dressed in the last game, minus those out, plus call-ups (a player with no rating counts as
  * average, 0, which flatters a call-up). Range from the pELO ranges of the players who changed (null if one has none).
  */
-export function lineupEffect(rows: GameRow[], out: Set<number>, fresh: number[], lastGame: Set<number>,
-  pelo: Map<number, { pelo: number; se: number | null; name: string }>): LineupEffect {
+export function lineupEffect(rows: GameRow[], out: Set<number>, fresh: { id: number; pos: string; gp: number }[], lastGame: Set<number>,
+  pelo: Map<number, { pelo: number; se: number | null; name: string }>, repl: Replacement): LineupEffect {
   const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b).slice(-10);
   const share = new Map<number, number>();
   const inGames = new Set(games);
   for (const r of rows) if (inGames.has(r.game_id)) share.set(r.player_id, (share.get(r.player_id) ?? 0) + 1 / games.length);
   const tonight = new Set([...lastGame].filter((id) => !out.has(id)));
-  for (const id of fresh) tonight.add(id);
   let elo = 0, variance = 0, seOk = true;
   const moves: { name: string; d: number }[] = [];
+  // a call-up is valued at the bottom-of-the-roster level for his position, not at his own (barely-there) rating
+  for (const f of fresh) {
+    if (f.gp >= REPLACEMENT_GP && pelo.has(f.id)) { tonight.add(f.id); continue; }
+    const r = repl[f.pos === "G" ? "G" : f.pos === "D" ? "D" : "F"];
+    elo += r.pelo; variance += r.sd ** 2;
+    moves.push({ name: `${pelo.get(f.id)?.name ?? "call-up"} (replacement level)`, d: r.pelo });
+  }
   for (const id of new Set([...share.keys(), ...tonight])) {
     const w = (tonight.has(id) ? 1 : 0) - (share.get(id) ?? 0), pe = pelo.get(id);
     if (!pe || Math.abs(w) < 1e-9) continue;
@@ -121,6 +153,7 @@ export function gamePreview(o: {
   const peloOf = new Map<number, { pelo: number; se: number | null; name: string }>();
   for (const s of o.skaters) { const x = skaterPelo(s, rating.get(s.player_id)); if (x) peloOf.set(s.player_id, { pelo: x.pelo, se: x.se, name: s.name }); }
   for (const g of o.goalies) { const x = goaliePelo(g, rating.get(g.player_id)); if (x) peloOf.set(g.player_id, { pelo: x.pelo, se: x.se, name: g.name }); }
+  const repl = replacementLevel(o.skaters, o.goalies, rating);
   const side = (teamName: string, chance: number): PreviewTeam | null => {
     const t = o.teams.find((x) => x.Team === teamName);
     if (!t) return null;
@@ -150,13 +183,13 @@ export function gamePreview(o: {
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
-      effect: lineupEffect(rows, out, ch.fresh.map((f) => f.id), lastGame, peloOf),
+      effect: lineupEffect(rows, out, ch.fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl),
     };
   };
   const away = side(p.Away, p["Away Win %"] / 100), home = side(p.Home, p["Home Win %"] / 100);
   if (!away || !home) return null;
   const logit = Math.log(home.chance / (1 - home.chance)) + ((home.effect.elo - away.effect.elo) * Math.LN10) / 400;
-  return { id: p.game_id, date: p.Date, start: o.start ?? null, away, home, adjHome: 1 / (1 + Math.exp(-logit)) };
+  return { id: p.game_id, date: p.Date, start: o.start ?? null, away, home, adjHome: 1 / (1 + Math.exp(-logit)), replacement: repl };
 }
 
 /** "close to a coin flip" under 55%, "a slight favourite" to 60%, then "a clear favourite" by words only (no colour). */
@@ -254,7 +287,8 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   });
   body += out;
   body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 80}" stroke="${C.line}"/>`;
-  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO, call-ups counted as average. pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
+  const R = g.replacement;
+  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO; call-ups at bottom-of-roster level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
 
   const parts: CaptionParts = {
     lines: [
