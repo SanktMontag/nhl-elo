@@ -112,7 +112,15 @@ jobs:
           fi
           through=$(python -c "import json; print(json.load(open('output/v1/run_meta.json'))['last_game'])")
           git commit -m "Nightly update through ${through}"
-          git push
+          # A PR merged while the run was going moves main on and a plain push is rejected (2026-11-30: #59 merged
+          # mid-run). Those merges touch code, not data/ or output/, so replay the data commit on top and push again.
+          for attempt in 1 2 3; do
+            git push && exit 0
+            echo "Push rejected (attempt ${attempt}); rebasing onto the latest main."
+            sleep 5
+            git pull --rebase --no-edit origin main || { git rebase --abort 2>/dev/null; echo "Rebase conflict: main changed data/ or output/ during the run."; exit 1; }
+          done
+          exit 1
 
       # Always, so downloads from a failed or timed-out run aren't lost and the next night carries on.
       - name: Save NHL API cache
