@@ -2,8 +2,7 @@ import { Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
-import { pct, useConfidence } from "../format";
-import { z } from "../lib/confidence";
+import { pct } from "../format";
 import { PARTS, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { posGroup } from "../lib/skaters";
 import { ColumnGuide } from "./Guide";
@@ -37,7 +36,7 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
   );
 }
 
-export function ContextPanel({ id, name, teams, ownSe, season, guide = true }: { id: number; name: string; teams: string; ownSe?: number | null; season: string; guide?: boolean }) {
+export function ContextPanel({ id, name, teams, season, guide = true }: { id: number; name: string; teams: string; season: string; guide?: boolean }) {
   const d = useContext(season);
   const order = String(teams).split("/").filter(Boolean);
   const [pick, setPick] = useState<string | null>(null);
@@ -49,7 +48,6 @@ export function ContextPanel({ id, name, teams, ownSe, season, guide = true }: {
   const team = pick && tabs.includes(pick) ? pick : tabs[0];
   const r = mine.find((x) => x.team === team) ?? mine[0];
   const max0 = Math.max(0.2, Math.abs(r.raw_net60), ...PARTS.map((p) => Math.abs(r[p.key] as number)));
-  const ownCls = ownSe == null ? "even" : Math.abs(r.own) <= z() * ownSe ? "even" : r.own > 0 ? "good" : "bad";
 
   // percentiles for the descriptions: same position group, one row per skater (his whole season), 100+ 5v5 minutes
   const group = posGroup(d.data.pos.get(id) ?? "C");
@@ -78,7 +76,7 @@ export function ContextPanel({ id, name, teams, ownSe, season, guide = true }: {
       </Text>
       <div className="panel" style={{ padding: "8px 10px" }}>
         {PARTS.map((p) => (
-          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls={p.key === "own" ? ownCls : "even"} typ={typ[p.key as string]} />
+          <PartBar key={p.key} label={p.label} v={r[p.key] as number} max={max} help={p.def} cls="even" typ={typ[p.key as string]} />
         ))}
         <div className="ctx-sum"><PartBar label="Raw on-ice net" v={r.raw_net60} max={max} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typ.raw_net60} /></div>
       </div>
@@ -126,7 +124,6 @@ export function ContextGuide() {
 
 /** How to read the "Where that comes from" bars. Compare shows it once under both players. */
 export function ContextNote({ group = "his position group" }: { group?: string }) {
-  const level = useConfidence();
   return (
     <div className="ctx-note">
       <Text size="xs" fw={600} mb={2}>How to read these bars</Text>
@@ -136,9 +133,15 @@ export function ContextNote({ group = "his position group" }: { group?: string }
         <li><b>The small tick = a typical player.</b> It marks the usual value for {group} with 100+ minutes. Typical
           linemates add a little and typical opponents take a little away, because the players who get the most ice
           time are better than average.</li>
-        <li><b>Right of the tick is better</b> than a typical player, <b>left of it is worse</b>. On His own play that's
-          him; on the other rows it's what he was given (linemates, opponents, zone starts).</li>
-        <li>Only <b>His own play</b> is coloured, and only when it's clear of average at {level}%.</li>
+        <li><b>Right of the tick = a better situation than a typical player's; left = worse.</b>
+          <ul className="ctx-rows">
+            <li><b>His own play:</b> right = he's better than typical</li>
+            <li><b>His linemates:</b> right = better linemates</li>
+            <li><b>Opponents faced:</b> left = tougher opponents</li>
+            <li><b>Zone starts:</b> right = more offensive-zone starts</li>
+            <li><b>Score and home ice:</b> right = friendlier game situations</li>
+            <li><b>Not explained:</b> what's left over, often luck</li>
+          </ul></li>
       </ul>
     </div>
   );

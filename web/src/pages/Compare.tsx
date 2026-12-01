@@ -212,7 +212,7 @@ export default function Compare() {
                 {[A, B].map((p, i) => (
                   <div key={p.player_id}>
                     <Text fw={600} mb={4}>{names[i]}</Text>
-                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} ownSe={p.rating?.ev_net_se} season={season} guide={false} />
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} />
                   </div>
                 ))}
               </SimpleGrid>

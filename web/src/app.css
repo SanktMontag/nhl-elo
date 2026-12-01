@@ -165,3 +165,4 @@ body { font-variant-numeric: tabular-nums; }
 .ctx-note { font-size: 12px; line-height: 1.45; color: var(--mantine-color-dimmed); }
 .ctx-note ul { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 3px; }
 .ctx-note b { color: var(--mantine-color-text); font-weight: 600; }
+.ctx-note ul.ctx-rows { list-style: none; padding-left: 0.4rem; margin-top: 2px; gap: 1px; }
