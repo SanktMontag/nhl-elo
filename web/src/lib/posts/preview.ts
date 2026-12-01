@@ -26,7 +26,7 @@ export interface Newcomer { id: number; name: string; pos: string; gp: number; g
 export interface LineupNote { team: string; player_id: number; name: string; pos: string; status: "injured" | "day-to-day" | "recalled" | "sent down"; note?: string; as_of?: string }
 /** Live look at the NHL roster and the last game sheet, fetched when the card is made. */
 export interface LiveLineups { roster: Map<string, { id: number; name: string; pos: string }[]>; scratches: Map<string, Set<number>> }
-export interface Piece { name: string; pos: string; pelo: number; se: number | null }
+export interface Piece { name: string; pos: string; pelo: number; se: number | null; lowest?: boolean }
 
 /**
  * Lineup changes from one team's player-game rows (only games a player dressed in exist, TOI > 0).
@@ -73,23 +73,20 @@ export const REPLACEMENT_GP = 20;
 export type Replacement = Record<"F" | "D" | "G", { pelo: number; sd: number; n: number }>;
 
 /**
- * Replacement level from this season's data: forwards and defencemen with 10+ games whose ice time per game is in the
- * lowest quarter of their position; goalies with 4–12 games (the backups). The mean of their pELO is what a call-up is
- * expected to add; the spread is how much any one of them varies around it.
+ * Replacement level from this season's data: the mean pELO of the bottom decile (lowest 10% by pELO) of forwards, of
+ * defencemen (each with 10+ games) and of goalies (4+ games). That's what a call-up is expected to add; the spread
+ * among those players is how much any one of them varies around it.
  */
 export function replacementLevel(skaters: SkaterRow[], goalies: GoalieRow[], rating: Map<number, RatingRow>): Replacement {
-  const stat = (xs: number[]) => {
-    const n = xs.length, m = n ? xs.reduce((a, b) => a + b, 0) / n : 0;
-    return { pelo: m, sd: n > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0, n };
+  const decile = (xs: number[]) => {
+    const v = [...xs].sort((a, b) => a - b).slice(0, Math.max(2, Math.ceil(xs.length / 10)));
+    const n = v.length, m = n ? v.reduce((a, b) => a + b, 0) / n : 0;
+    return { pelo: m, sd: n > 1 ? Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : 0, n };
   };
-  const bottom = (group: "F" | "D") => {
-    const pool = skaters.filter((s) => s.gp >= 10 && (s.pos === "D" ? "D" : "F") === group);
-    const tpg = pool.map((s) => s.toi / s.gp).sort((a, b) => a - b);
-    const cut = tpg[Math.floor(tpg.length / 4)] ?? 0;
-    return stat(pool.filter((s) => s.toi / s.gp <= cut).map((s) => skaterPelo(s, rating.get(s.player_id))?.pelo).filter((v): v is number => v != null));
-  };
-  const g = stat(goalies.filter((x) => x.gp >= 4 && x.gp <= 12).map((x) => goaliePelo(x, rating.get(x.player_id))?.pelo).filter((v): v is number => v != null));
-  return { F: bottom("F"), D: bottom("D"), G: g };
+  const skater = (group: "F" | "D") => decile(skaters.filter((s) => s.gp >= 10 && (s.pos === "D" ? "D" : "F") === group)
+    .map((s) => skaterPelo(s, rating.get(s.player_id))?.pelo).filter((v): v is number => v != null));
+  const g = decile(goalies.filter((x) => x.gp >= 4).map((x) => goaliePelo(x, rating.get(x.player_id))?.pelo).filter((v): v is number => v != null));
+  return { F: skater("F"), D: skater("D"), G: g };
 }
 
 export interface PreviewTeam {
@@ -172,10 +169,11 @@ export function gamePreview(o: {
     // who dressed in the team's most recent game (the best guide to tonight) and isn't on the missing list
     const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b);
     const lastGame = new Set(rows.filter((r) => r.game_id === games[games.length - 1]).map((r) => r.player_id));
-    const pieces: Piece[] = o.skaters.filter((s) => s.team === t.Abbrev && lastGame.has(s.player_id) && !out.has(s.player_id))
+    const ranked = o.skaters.filter((s) => s.team === t.Abbrev && lastGame.has(s.player_id) && !out.has(s.player_id))
       .map((s) => ({ s, pe: skaterPelo(s, rating.get(s.player_id)) })).filter((x) => x.pe)
-      .sort((a, b) => b.pe!.pelo - a.pe!.pelo).slice(0, 2)
-      .map((x) => ({ name: x.s.name, pos: x.s.pos, pelo: x.pe!.pelo, se: x.pe!.se }));
+      .sort((a, b) => b.pe!.pelo - a.pe!.pelo);
+    const piece = (x: (typeof ranked)[number], lowest = false): Piece => ({ name: x.s.name, pos: x.s.pos, pelo: x.pe!.pelo, se: x.pe!.se, lowest });
+    const pieces: Piece[] = [...ranked.slice(0, 2).map((x) => piece(x)), ...(ranked.length > 2 ? [piece(ranked[ranked.length - 1], true)] : [])];
     const gk = rows.filter((r) => r.pos === "G").sort((a, b) => b.date.localeCompare(a.date) || b.game_id - a.game_id)[0];
     const gs = gk ? o.goalies.find((g) => g.player_id === gk.player_id) : null;
     return {
@@ -243,7 +241,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   const missItems = (t: PreviewTeam) => (t.missing.length ? t.missing.map(missingText) : ["Nobody who regularly dresses"]);
   const newItems = (t: PreviewTeam) => (t.fresh.length ? t.fresh.map((m) => `${m.name} (${m.pos}): ${m.gp} game${m.gp === 1 ? "" : "s"} this season`) : ["Nobody new on the roster"]);
   const hMiss = Math.max(...cols.map((t) => list(0, 0, "", missItems(t)).h)), hNew = Math.max(...cols.map((t) => list(0, 0, "", newItems(t)).h));
-  const GAP = 20;
+  const GAP = 18;
   let out = "";
   cols.forEach((t, i) => {
     const x = cx[i];
@@ -269,31 +267,32 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     cy += hMiss + GAP;
     out += list(x, cy, "CALLED UP", newItems(t)).svg;
     cy += hNew + GAP;
-    out += text(x, cy, "BIGGEST PIECES (PELO)", { size: LAB, weight: 600, fill: C.grey });
+    out += text(x, cy, "BEST AND LOWEST PIECES (PELO)", { size: LAB, weight: 600, fill: C.grey });
     cy += 42;
     for (const p of t.pieces) {
       const lo = p.se == null ? null : p.pelo - zFor(level as Level) * p.se, hi = p.se == null ? null : p.pelo + zFor(level as Level) * p.se;
       const col = lo != null && lo > 0 ? C.blue : hi != null && hi < 0 ? C.red : C.ink;
-      out += text(x, cy, `${p.name.split(" ")[0][0]}. ${lastName(p.name)}`, { size: 27, family: HEAD, weight: 700, max: colW - 160 })
+      out += text(x, cy, `${p.name.split(" ")[0][0]}. ${lastName(p.name)}`, { size: 27, family: HEAD, weight: 700, max: colW - 250 })
+        + (p.lowest ? text(x + colW - 170, cy, "LOWEST", { size: 15, weight: 600, fill: C.grey, anchor: "end" }) : "")
         + text(x + colW, cy, `${signed(p.pelo)}${p.se != null ? ` ±${(zFor(level as Level) * p.se).toFixed(1)}` : ""}`, { size: 27, family: HEAD, weight: 700, fill: col, anchor: "end" });
       cy += 42;
     }
     cy += GAP - 10;
     if (t.goalie) {
       out += text(x, cy, "LAST IN NET", { size: LAB, weight: 600, fill: C.grey })
-        + text(x, cy + 36, t.goalie.name, { size: BIG, weight: 500, max: colW })
-        + text(x, cy + 36 + LH, `${signed(t.goalie.gsax)} goals saved above expected, ${t.goalie.gp} games`, { size: 21, fill: C.text2, max: colW });
+        + text(x, cy + 36, `${t.goalie.name}: ${signed(t.goalie.gsax)} saved above expected`, { size: BIG, max: colW });
     }
   });
   body += out;
   body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 80}" stroke="${C.line}"/>`;
   const R = g.replacement;
-  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO; call-ups at bottom-of-roster level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO; call-ups at bottom-decile level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
 
   const parts: CaptionParts = {
     lines: [
       headline,
       `Pre-game chance to win: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`,
+      `Adjusting for expected lineups (rough estimate): ${g.away.code} ${pct(1 - g.adjHome)}, ${g.home.code} ${pct(g.adjHome)}.`,
       ...[g.away, g.home].map((t) => t.missing.filter((m) => m.status !== "scratch").length ? `${t.code} without: ${t.missing.filter((m) => m.status !== "scratch").map((m) => `${lastName(m.name)}${m.status === "injured" ? " (injured)" : m.status === "day-to-day" ? " (day-to-day)" : ""}`).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.fresh.length ? `${t.code} called up: ${t.fresh.map((m) => lastName(m.name)).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.play?.xg.share != null ? `${t.code} 5v5 xG share ${pct(t.play.xg.share, 1)}.` : ""),
