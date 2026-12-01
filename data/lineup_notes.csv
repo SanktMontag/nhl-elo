@@ -1,12 +1,12 @@
 team,player_id,name,pos,status,note,as_of
-SEA,8475831,Philipp Grubauer,G,injured,injured reserve,2026-12-01
+DAL,8478476,Kyle Capobianco,D,injured,long-term injured reserve (leg),2026-12-01
+DAL,8483425,Lian Bichsel,D,injured,injured reserve (lower body),2026-12-01
+DAL,8475168,Matt Duchene,C,injured,injured reserve; core surgery in October,2026-12-01
 SEA,8484800,Berkly Catton,C,injured,injured reserve,2026-12-01
 SEA,8482259,Bobby McMann,C,injured,injured reserve,2026-12-01
 SEA,8485383,Jake O'Brien,C,injured,injured reserve; week-to-week (lower body),2026-12-01
 SEA,8477955,Jared McCann,L,injured,injured reserve; about 10 weeks from Oct 25 (lower body),2026-12-01
-SEA,8483668,Nikke Kokko,G,recalled,recalled,2026-12-01
-SEA,8483497,Jani Nyman,R,recalled,recalled,2026-12-01
+SEA,8475831,Philipp Grubauer,G,injured,injured reserve,2026-12-01
 SEA,8483442,Jagger Firkus,R,recalled,recalled,2026-12-01
-DAL,8483425,Lian Bichsel,D,injured,injured reserve (lower body),2026-12-01
-DAL,8478476,Kyle Capobianco,D,injured,long-term injured reserve (leg),2026-12-01
-DAL,8475168,Matt Duchene,C,injured,injured reserve; core surgery in October,2026-12-01
+SEA,8483497,Jani Nyman,R,recalled,recalled,2026-12-01
+SEA,8483668,Nikke Kokko,G,recalled,recalled,2026-12-01

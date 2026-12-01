@@ -19,11 +19,11 @@ const lastName = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
 /** How we know: "scratch" = on the game sheet's healthy-scratch list; "injured" = a note says so; "out" = a regular who isn't playing
  *  and isn't listed as a scratch (the game sheet lists healthy scratches only, so that means injured, on IR or not with the team). */
-export type OutStatus = "scratch" | "injured" | "out" | "off roster";
+export type OutStatus = "scratch" | "injured" | "day-to-day" | "out" | "off roster";
 export interface Absence { id: number; name: string; pos: string; missed: number; dressed: number; toiPerGame: number; status: OutStatus; note?: string }
 export interface Newcomer { id: number; name: string; pos: string; gp: number; games: number; note?: string }
 /** A hand-kept note (data/lineup_notes.csv): the team's own announcement, until a transactions feed exists. */
-export interface LineupNote { team: string; player_id: number; name: string; pos: string; status: "injured" | "recalled" | "sent down"; note?: string; as_of?: string }
+export interface LineupNote { team: string; player_id: number; name: string; pos: string; status: "injured" | "day-to-day" | "recalled" | "sent down"; note?: string; as_of?: string }
 /** Live look at the NHL roster and the last game sheet, fetched when the card is made. */
 export interface LiveLineups { roster: Map<string, { id: number; name: string; pos: string }[]>; scratches: Map<string, Set<number>> }
 export interface Piece { name: string; pos: string; pelo: number; se: number | null }
@@ -90,13 +90,13 @@ export function gamePreview(o: {
     const ch = lineupChanges(rows, t.Abbrev, current, gpTotal, lv);
     // notes: an announced injury wins over the inference (and adds players who only just went down); a recall adds a newcomer
     const mine = (o.notes ?? []).filter((n) => n.team === t.Abbrev);
-    for (const n of mine.filter((x) => x.status === "injured")) {
+    for (const n of mine.filter((x) => x.status === "injured" || x.status === "day-to-day")) {
       const i = ch.missing.findIndex((m) => m.id === n.player_id);
-      if (i >= 0) ch.missing[i] = { ...ch.missing[i], status: "injured", note: n.note };
-      else ch.missing.unshift({ id: n.player_id, name: n.name, pos: n.pos, missed: 0, dressed: 0, toiPerGame: 99, status: "injured", note: n.note });
+      if (i >= 0) ch.missing[i] = { ...ch.missing[i], status: n.status as OutStatus, note: n.note };
+      else ch.missing.unshift({ id: n.player_id, name: n.name, pos: n.pos, missed: 0, dressed: 0, toiPerGame: 99, status: n.status as OutStatus, note: n.note });
     }
     for (const n of mine.filter((x) => x.status === "recalled")) if (!ch.fresh.some((f) => f.id === n.player_id)) ch.fresh.unshift({ id: n.player_id, name: n.name, pos: n.pos, gp: gpTotal.get(n.player_id) ?? 0, games: 0, note: n.note });
-    const out = new Set(ch.missing.map((m) => m.id));
+    const out = new Set(ch.missing.filter((m) => m.status !== "day-to-day").map((m) => m.id));
     // who dressed in the team's most recent game (the best guide to tonight) and isn't on the missing list
     const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b);
     const lastGame = new Set(rows.filter((r) => r.game_id === games[games.length - 1]).map((r) => r.player_id));
@@ -109,7 +109,7 @@ export function gamePreview(o: {
     return {
       code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
-      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 2), pieces,
+      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
     };
   };
@@ -123,8 +123,8 @@ export function favouriteWord(c: number): string {
   return f < 0.55 ? "close to a coin flip" : f < 0.6 ? "a slight favourite" : f < 0.7 ? "a moderate favourite" : "a strong favourite";
 }
 
-const STATUS: Record<OutStatus, string> = { scratch: "healthy scratch", injured: "injured", out: "likely injured", "off roster": "off the NHL roster" };
-const RANK: Record<OutStatus, number> = { injured: 0, out: 1, "off roster": 2, scratch: 3 };
+const STATUS: Record<OutStatus, string> = { scratch: "healthy scratch", injured: "injured", "day-to-day": "day-to-day", out: "likely injured", "off roster": "off the NHL roster" };
+const RANK: Record<OutStatus, number> = { injured: 0, "day-to-day": 1, out: 1, "off roster": 2, scratch: 3 };
 const missingText = (m: Absence) => `${m.name} (${m.pos}): ${STATUS[m.status]}${m.missed >= 2 ? `, ${m.missed} straight` : ""}`;
 const when = (start: string | null) =>
   start ? new Date(start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }) + " PT" : "";
@@ -209,7 +209,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     lines: [
       headline,
       `Pre-game chance to win: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`,
-      ...[g.away, g.home].map((t) => t.missing.filter((m) => m.status !== "scratch").length ? `${t.code} without: ${t.missing.filter((m) => m.status !== "scratch").map((m) => `${lastName(m.name)}${m.status === "injured" ? " (injured)" : ""}`).join(", ")}.` : ""),
+      ...[g.away, g.home].map((t) => t.missing.filter((m) => m.status !== "scratch").length ? `${t.code} without: ${t.missing.filter((m) => m.status !== "scratch").map((m) => `${lastName(m.name)}${m.status === "injured" ? " (injured)" : m.status === "day-to-day" ? " (day-to-day)" : ""}`).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.fresh.length ? `${t.code} called up: ${t.fresh.map((m) => lastName(m.name)).join(", ")}.` : ""),
       ...[g.away, g.home].map((t) => t.play?.xg.share != null ? `${t.code} 5v5 xG share ${pct(t.play.xg.share, 1)}.` : ""),
     ],

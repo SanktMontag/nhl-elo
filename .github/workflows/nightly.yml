@@ -89,6 +89,13 @@ jobs:
         timeout-minutes: 25
         run: nhl xg export
 
+      # Injuries (ESPN's unofficial feed) and roster adds/leaves (NHL rosters) for the game previews. Never blocks the update:
+      # if ESPN can't be reached, last night's injury rows stay.
+      - name: Lineup status (injuries, call-ups)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: nhl lineup
+
       - name: Commit and push results
         run: |
           git config user.name "github-actions[bot]"

@@ -249,7 +249,16 @@ def build_parser() -> argparse.ArgumentParser:
                         "export: write player tables and ratings to output/players/ (after lineups)")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
+
+    lu = sub.add_parser("lineup", help="update data/lineup_notes.csv: injuries (ESPN, unofficial) and roster additions (NHL rosters)")
+    lu.set_defaults(func=cmd_lineup)
     return p
+
+
+def cmd_lineup(a) -> int:
+    from . import lineup_status
+    print(lineup_status.update())
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
