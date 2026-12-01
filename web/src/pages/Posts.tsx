@@ -1,15 +1,16 @@
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
-import { loadCsv, loadJson, useLoad, type GameRow, type Meta, type RatingRow } from "../data";
+import { loadCsv, loadJson, useLoad, type GameRow, type GoalieRow, type Meta, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { getLevel, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
-import { codeByName, type EloTeam, type TeamXgGame } from "../lib/teams";
+import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
+import { gamePreview, gamePreviewCard, type LineupNote, type LiveLineups } from "../lib/posts/preview";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -120,14 +121,15 @@ function PostMaker({ platform }: { platform: Platform }) {
   const base = useLoad("postmaker", async () => {
     const meta = await loadJson<Meta>("meta.json");
     const season = meta.current_season;
-    const [teams, games, xg, history, ratings] = await Promise.all([
+    const [teams, games, xg, history, ratings, preds] = await Promise.all([
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
       loadCsv<SimSnapshot>("elo_simulation_history.csv"), loadCsv<RatingRow>("ratings.csv"),
+      loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
     ]);
-    return { season, teams, games, xg, history, ratings, play: realOrGrey(teams, xg).teams };
+    return { season, teams, games, xg, history, ratings, preds, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "preview">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -136,7 +138,39 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [gameId, setGameId] = useState<string | null>(null);
   const gid = options.some((g) => String(g.game_id) === gameId) ? Number(gameId) : options[0]?.game_id;
 
+  // game preview: the team's next scheduled games (earliest first)
+  const upcoming = useMemo(() => (base.data ? base.data.preds.filter((p) => p.Away === teamName || p.Home === teamName)
+    .sort((a, b) => a.Date.localeCompare(b.Date) || a.game_id - b.game_id) : []), [base.data, teamName]);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const pid = upcoming.some((g) => String(g.game_id) === previewId) ? Number(previewId) : upcoming[0]?.game_id;
+  const pv = useLoad(`postmaker-preview-${base.data?.season}-${pid}`, async () => {
+    if (!base.data || pid == null) return null;
+    const p = base.data.preds.find((x) => x.game_id === pid)!;
+    const season = base.data.season;
+    const codes = [p.Away, p.Home].map((n) => base.data!.teams.find((t) => t.Team === n)?.Abbrev ?? "");
+    const none = <T,>() => [] as T[];
+    const [skaters, goalies, notes, roster, scratch, ...logs] = await Promise.all([
+      loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<GoalieRow>(`goalies_${season}.csv`),
+      loadCsv<LineupNote>("lineup_notes.csv").catch(none<LineupNote>),
+      loadCsv<{ team: string; player_id: number; name: string; pos: string }>("roster_snapshot.csv").catch(none<{ team: string; player_id: number; name: string; pos: string }>),
+      loadCsv<{ team: string; player_id: number }>("lineup_scratches.csv").catch(none<{ team: string; player_id: number }>),
+      ...codes.map((c) => loadCsv<GameRow>(`games_${season}_${c}.csv`).catch(none<GameRow>)),
+    ]);
+    const live: LiveLineups | null = roster.length ? { roster: new Map(), scratches: new Map() } : null;
+    if (live) {
+      for (const r of roster) (live.roster.get(r.team) ?? live.roster.set(r.team, []).get(r.team)!).push({ id: r.player_id, name: r.name, pos: r.pos });
+      for (const r of scratch) (live.scratches.get(r.team) ?? live.scratches.set(r.team, new Set()).get(r.team)!).add(r.player_id);
+    }
+    return { skaters, goalies, notes, live, logs: new Map(codes.map((c, i) => [c, logs[i]])) };
+  });
+
   const post = useMemo(() => {
+    if (kind === "preview") {
+      if (!base.data || !pv.data || pid == null) return null;
+      const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, skaters: pv.data.skaters,
+        goalies: pv.data.goalies, ratings: base.data.ratings.filter((r) => r.season === base.data!.season), logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes });
+      return g ? gamePreviewCard(g, getLevel()) : null;
+    }
     if (!base.data || !rows.data || gid == null) return null;
     const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history });
     if (!d) return null;
@@ -144,7 +178,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -173,24 +207,29 @@ function PostMaker({ platform }: { platform: Platform }) {
     <Stack gap="sm">
       <div className="prose" id="make" style={{ scrollMarginTop: 64 }}>
         <Title order={2}>Make a post</Title>
-        <Text size="sm" c="dimmed">Any team, any game this season. <b>Team game</b>: the score, the expected-goals battle, who drove
+        <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
+          injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, the expected-goals battle, who drove
           it, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
           so you can see whose game was really unusual and whose was noise. Drawn by the same renderer as the nightly cards.</Text>
       </div>
-      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown")} w="fit-content"
-        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }]} aria-label="Card" />
+      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview")} w="fit-content"
+        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }]} aria-label="Card" />
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
-        <Select label="Game" w={300} searchable allowDeselect={false} value={gid != null ? String(gid) : null} data={gameOptions}
-          onChange={setGameId} nothingFoundMessage="No games yet" />
+        {kind === "preview"
+          ? <Select label="Upcoming game" w={300} searchable allowDeselect={false} value={pid != null ? String(pid) : null}
+              data={upcoming.map((g) => ({ value: String(g.game_id), label: `${niceDate(g.Date, false)} ${g.Home === teamName ? "vs" : "at"} ${codeName.get(g.Home === teamName ? g.Away : g.Home) ?? ""}` }))}
+              onChange={setPreviewId} nothingFoundMessage="No upcoming games" />
+          : <Select label="Game" w={300} searchable allowDeselect={false} value={gid != null ? String(gid) : null} data={gameOptions}
+              onChange={setGameId} nothingFoundMessage="No games yet" />}
       </Group>
       {err && <Text size="sm" c="red">{err}</Text>}
       {rows.error ? <LoadError message={rows.error} /> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
-            download={`greyarea-${kind}-${code}-${gid}-${post.format}.png`} />
+            download={`greyarea-${kind}-${code}-${kind === "preview" ? pid : gid}-${post.format}.png`} />
         </div>
       ) : <Loading />}
     </Stack>

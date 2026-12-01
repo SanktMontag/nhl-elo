@@ -6,8 +6,9 @@ The NHL publishes no injury feed, so two outside sources are combined:
   * The NHL's own rosters (api-web.nhle.com/v1/roster/<team>/current), snapshotted each night. A player who appears
     on a roster that wasn't there yesterday is "recalled" (or signed or traded: the roster can't say which); one who
     disappears is logged as having left.
-Files (all in data/): roster_snapshot.csv (latest rosters), lineup_log.csv (every add/leave, with the date) and
-lineup_notes.csv (what the previews read: current injuries plus adds from the last week).
+Files (all in data/): roster_snapshot.csv (latest rosters), lineup_log.csv (every add/leave, with the date),
+lineup_scratches.csv (healthy scratches from each team's last game sheet: the NHL lists only those, so a regular who sits
+and isn't listed is hurt or away) and lineup_notes.csv (what the previews read: injuries plus adds from the last week).
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ ROSTER = "https://api-web.nhle.com/v1/roster/{}/current"
 SNAPSHOT = DATA_DIR / "roster_snapshot.csv"
 LOG = DATA_DIR / "lineup_log.csv"
 NOTES = DATA_DIR / "lineup_notes.csv"
+SCRATCHES = DATA_DIR / "lineup_scratches.csv"   # healthy scratches on each team's last game sheet
 NOTE_COLS = ["team", "player_id", "name", "pos", "status", "note", "as_of"]
 RECENT_DAYS = 7
 ESPN_TEAM = {"UTAH": "UTA", "SJ": "SJS", "TB": "TBL", "NJ": "NJD", "LA": "LAK", "WAS": "WSH"}   # ESPN's tricodes that differ
@@ -106,6 +108,30 @@ def build_notes(injuries: list[dict], log: pd.DataFrame, previous: pd.DataFrame,
     return df.sort_values(["team", "status", "name"]).reset_index(drop=True)
 
 
+def last_game_scratches(client: Client, games: pd.DataFrame) -> pd.DataFrame:
+    """Healthy scratches from each team's most recent final game of the latest season (one fetch pair per game)."""
+    g = games[(games["state"] == "final") & (games["season"] == games["season"].max())].sort_values(["date", "game_id"])
+    last: dict[str, int] = {}
+    for r in g.itertuples():
+        last[r.away] = r.game_id
+        last[r.home] = r.game_id
+    rows = []
+    for gid in sorted(set(last.values())):
+        teams_in = {t for t, i in last.items() if i == gid}
+        try:
+            info = client._download(f"https://api-web.nhle.com/v1/gamecenter/{gid}/right-rail")["gameInfo"]
+            box = client._download(f"https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore")
+        except (ApiError, KeyError):
+            continue
+        for side in ("awayTeam", "homeTeam"):
+            code = box[side]["abbrev"]
+            if code not in teams_in:
+                continue
+            for x in info.get(side, {}).get("scratches", []):
+                rows.append({"team": code, "game_id": gid, "player_id": x["id"], "name": f"{x['firstName']['default']} {x['lastName']['default']}"})
+    return pd.DataFrame(rows, columns=["team", "game_id", "player_id", "name"])
+
+
 def _read(path, cols):
     return pd.read_csv(path) if path.exists() else pd.DataFrame(columns=cols)
 
@@ -136,6 +162,12 @@ def update(today: str | None = None, client: Client | None = None) -> dict:
         print(f"ESPN injuries unavailable ({e}); keeping last night's injury notes")
         injuries, injuries_ok = [], False
     notes = build_notes(injuries, log, _read(NOTES, NOTE_COLS), today, injuries_ok)
+    try:
+        sc = last_game_scratches(c, pd.read_csv(DATA_DIR / "games.csv", dtype={"season": int}))
+        if len(sc):
+            sc.to_csv(SCRATCHES, index=False)
+    except (ApiError, OSError) as e:
+        print(f"game-sheet scratches unavailable ({e}); keeping the last file")
     new.to_csv(SNAPSHOT, index=False)
     log.to_csv(LOG, index=False)
     notes.to_csv(NOTES, index=False, quoting=csv.QUOTE_MINIMAL)
