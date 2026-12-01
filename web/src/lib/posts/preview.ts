@@ -109,7 +109,7 @@ export function gamePreview(o: {
     return {
       code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
-      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 5), fresh: ch.fresh.slice(0, 2), pieces,
+      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 2), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
     };
   };
