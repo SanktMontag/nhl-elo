@@ -194,7 +194,7 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
       <SegmentedControl size="xs" mb={6} value={which} onChange={setWhich}
         data={[{ value: "all", label: "All shots" }, { value: "ev", label: "Even strength" }, { value: "goals", label: "Goals" }]} />
       <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
-        style={{ display: "block", touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
+        style={{ display: "block", maxWidth: 1100, touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
         aria-label={`Shot map: ${A} shooting at the left net, ${H} at the right`}
         onPointerLeave={(e) => { setHover(null); zp.bind.onPointerCancel(e); }}>
         <rect x={pad} y={pad} width={W} height={Hh} rx={28} fill="none" stroke="var(--mantine-color-default-border)" strokeWidth={0.6} />
