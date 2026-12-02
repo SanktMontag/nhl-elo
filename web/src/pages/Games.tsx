@@ -59,7 +59,12 @@ function UpcomingTable({ upcoming, days, teams, preds, xgRows, season, c }: {
                   <Table.Td><Chance p={chance(p, false)} bold={chance(p, false) > 50} /></Table.Td>
                   <Table.Td><TeamStripe code={c(p.Home)} /><Anchor component={Link} to={`/teams/${c(p.Home)}`} size="sm">{c(p.Home)}</Anchor></Table.Td>
                   <Table.Td><Chance p={chance(p, true)} bold={chance(p, true) > 50} /></Table.Td>
-                  <Table.Td>{previews.has(p.game_id) && <Button size="compact-xs" variant="light" onClick={() => setOpen(p.game_id)}>Preview</Button>}</Table.Td>
+                  <Table.Td>
+                    <Stack gap={3} align="stretch">
+                      {previews.has(p.game_id) && <Button size="compact-xs" variant="light" onClick={() => setOpen(p.game_id)}>Preview</Button>}
+                      <Button component={Link} to={`/game/${p.game_id}`} size="compact-xs" variant="default">Details</Button>
+                    </Stack>
+                  </Table.Td>
                 </Table.Tr>
               )),
             ])}
