@@ -2,10 +2,6 @@ import { Anchor, List, Stack, Table, Text, Timeline, Title } from "@mantine/core
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 
-const A = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Anchor href={href} target="_blank" rel="noopener noreferrer" fz="inherit">{children}</Anchor>
-);
-
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
 
@@ -16,7 +12,6 @@ const TOC = [
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
   ["preview", "Game previews: injuries, call-ups and projected lineups"],
-  ["compare", "Compared with other public models"],
   ["limits", "Limits"],
 ];
 
@@ -29,7 +24,8 @@ export default function Model() {
         to shot values, player ratings, team ratings and 10,000 simulated seasons. This page walks through each step in
         the order it runs, with the actual formulas and settings, and a worked example from a real game. The research
         and tools it builds on, and how AI was used to build it, are on{" "}
-        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
+        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>. How this differs from other public models
+        is on <Anchor component={Link} to="/compare-models">How we compare</Anchor>.
       </Text>
       <nav aria-label="On this page" className="toc">
         <Text size="sm" fw={600} mb={4}>On this page</Text>
@@ -339,46 +335,6 @@ export default function Model() {
           earlier season, and fewer than 6 games in each of any two earlier seasons. Only NHL regular-season games count,
           taken from each player's NHL career record.</List.Item>
       </List>
-
-      <Title order={2} id="compare">Compared with other public models</Title>
-      <Table.ScrollContainer minWidth={640}>
-        <Table withTableBorder verticalSpacing={6} fz="sm" style={{ maxWidth: "none" }}>
-          <Table.Thead>
-            <Table.Tr><Table.Th>Model</Table.Th><Table.Th>Similar</Table.Th><Table.Th>Different here</Table.Th></Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            <Table.Tr>
-              <Table.Td><A href="https://neilpaine.substack.com/p/how-my-nhl-elo-ratings-and-forecast">FiveThirtyEight NHL Elo</A> (Neil Paine)</Table.Td>
-              <Table.Td>Team Elo with a goal-margin multiplier, K = 6, partial reversion to the mean each summer, season simulations.</Table.Td>
-              <Table.Td>Their ratings run from 1917-18 and use game results only. Ours start in 2005-06, use 30 points of home ice (theirs 50), revert a third (theirs 30%), and v2 adds shot quality and lineups.</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td><A href="https://moneypuck.com/about.htm">MoneyPuck</A> (Peter Tanner)</Table.Td>
-              <Table.Td>Gradient-boosted xG; flurry-adjusted xG; team and player xG tables; playoff odds.</Table.Td>
-              <Table.Td>MoneyPuck's xG doesn't use explicit rebound or rush variables; ours does, and corrects for rink scorekeeping. We rate players with RAPM rather than on-ice totals, and our team odds come from ELO.</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td><A href="https://evolving-hockey.com/glossary/regularized-adjusted-plus-minus/">Evolving-Hockey</A> (Josh and Luke Younggren)</Table.Td>
-              <Table.Td>Boosted-tree xG; stint-level weighted ridge RAPM on xG for even strength and special teams.</Table.Td>
-              <Table.Td>They combine components into Goals/Wins Above Replacement (including penalties) and publish RAPM for goals and Corsi too; we stop at xG-based ratings with their uncertainty, and have no WAR yet.</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td><A href="https://hockeystats.com/methodology/war">HockeyStats.com</A> (Patrick Bacon / TopDownHockey, JFresh)</Table.Td>
-              <Table.Td>RAPM informed by prior estimates; finishing as goals above expected; player cards with percentiles.</Table.Td>
-              <Table.Td>Their WAR and cards use weighted multi-season averages; our 5v5 and special-teams ratings are this season's fit starting from last season's, and goaltending/finishing pool every season since 2021-22.</Table.Td>
-            </Table.Tr>
-            <Table.Tr>
-              <Table.Td><A href="https://hockeystats.com/methodology/box-war">Box WAR</A> (HockeyStats.com, 2026)</Table.Td>
-              <Table.Td>Credits players for on-ice expected goals for and against, adjusted for teammates, competition and usage.</Table.Td>
-              <Table.Td>Box WAR also uses NHL EDGE tracking and hand-tracked passing data, includes penalties, and is built to rate small samples down to a single game. We use play-by-play and shift charts only, and rate over a season.</Table.Td>
-            </Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
-      <Text size="xs" c="dimmed">
-        Descriptions of other models come from their published methodology pages, linked above, as of November 2026;
-        they may have changed since.
-      </Text>
 
       <Title order={2} id="limits">Limits</Title>
       <List spacing={6} size="sm">
