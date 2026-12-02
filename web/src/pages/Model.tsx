@@ -322,15 +322,13 @@ export default function Model() {
         <List.Item><b>Projected win chance.</b> The home side's log-odds move by the difference of the two effects, on
           the same scale as the team model (139 ELO points per goal, with the 0.8 lineup weight):
           <F>projected chance = logistic( logit(model chance) + (home effect − away effect) × ln 10 ÷ 400 )</F></List.Item>
-        <List.Item><b>Call-ups are valued at replacement level, blended by games played.</b> A new player has little
-          to rate him by, and the average depth player is worse than an average player, so a call-up doesn't count as
-          average. His value is
-          <F>value = w × his own pELO + (1 − w) × replacement level,   w = games ÷ (games + 20)</F>
-          where games are his NHL games this season. With none the weight is 0, at 1 game 5%, at 4 games 17%, at 20 games
-          half, at 60 games three quarters. Replacement level is the average pELO of the bottom 10% of the league's
-          forwards (with 10+ games), defencemen (10+) and goalies (4+ games), each position group on its own, recalculated
-          every night. The goalie figure rests on only a handful of players, so it is the noisiest. Minutes aren't
-          modelled: a call-up gets the typical depth player's share of ice time.</List.Item>
+        <List.Item><b>Call-ups.</b> A call-up with a rating counts at his own pELO. We tested valuing call-ups below
+          their rating, by blending toward replacement level more or less slowly as games pile up, and none of the versions
+          predicted better than just using the rating. A call-up with no rating yet counts at replacement level, the
+          average pELO of the bottom 10% of the league's forwards (10+ games) or defencemen (10+), each position on its own,
+          recalculated every night; in the backtest that was slightly better than counting him as average (about 17 in 100
+          team-games had one, so the gap is small). Goalies come from the model's start probabilities, not from the
+          call-up list. Minutes aren't modelled: a call-up gets the typical depth player's share of ice time.</List.Item>
         <List.Item><b>Rookies.</b> The R tag and Rookies filter on the Skaters and Goalies pages follow the NHL's Calder
           Trophy rule: the player isn't 26 by September 15 of the season's start year, has fewer than 25 NHL games in any
           earlier season, and fewer than 6 games in each of any two earlier seasons. Only NHL regular-season games count,
@@ -341,13 +339,13 @@ export default function Model() {
       <List spacing={6} size="sm">
         <List.Item>Player ratings measure on-ice expected goals, not everything a player does (penalties, faceoffs and
           passing aren't separate components). pELO adds the parts into one number, but against an average player, not a
-          replacement-level one (the previews use replacement level only for call-ups).</List.Item>
+          replacement-level one (the previews use replacement level only for call-ups with no rating yet).</List.Item>
         <List.Item>The NHL hasn't published shift charts for some games, so on-ice numbers and ratings use only the
           games that have one.</List.Item>
         <List.Item>The season simulation and the model's own game predictions use each team's last known lineup, adjusted for the
           unofficial ESPN injury list and likely goalies, not confirmed lineups or starting goalies. Game previews add
-          call-ups and players out that ESPN doesn't list, but they start from last game's lineup, rest on that list, and give call-ups an average
-          replacement-level value, not a prediction of how much they play.</List.Item>
+          call-ups and players out that ESPN doesn't list, but they start from last game's lineup, rest on that list, and value call-ups by
+          their rating, not a prediction of how much they play.</List.Item>
       </List>
     </Stack>
   );
