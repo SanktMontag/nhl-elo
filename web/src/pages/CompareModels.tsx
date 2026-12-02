@@ -1,4 +1,4 @@
-import { Anchor, Stack, Text, Title } from "@mantine/core";
+import { Anchor, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 
@@ -8,7 +8,7 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
 
 export default function CompareModels() {
   return (
-    <Stack gap="md" maw={1000}>
+    <Stack gap="md" className="model-page">
       <Title order={1}>How we compare</Title>
       <Text>
         There is a lot of good public hockey work, and ours builds on it. Different sites serve different purposes (some
@@ -19,7 +19,7 @@ export default function CompareModels() {
         <Anchor component={Link} to="/model">How the model works</Anchor>. The people and tools we learn from are credited on{" "}
         <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
       </Text>
-      <Stack gap="sm">
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="sm">
         <div key={0} className="panel" style={{ padding: "10px 12px" }}>
           <Text fw={700} ff="heading" size="lg"><A href="https://neilpaine.substack.com/p/how-my-nhl-elo-ratings-and-forecast">FiveThirtyEight NHL Elo</A> (Neil Paine)</Text>
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Similar</Text>
@@ -69,7 +69,7 @@ export default function CompareModels() {
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Different here</Text>
           <Text size="sm">They sum components into GAR and WAR against a replacement level set near the bottom 15 to 20 percent of the league, and add NHL EDGE tracking and hand-tracked data. Our player rating (pELO) adds the parts too but against an average player, and shows a range for each; their page reports year-over-year repeatability instead. They publish power rankings and ranked graphics; we publish team ELO, season odds and game previews.</Text>
         </div>
-      </Stack>
+      </SimpleGrid>
       <Text size="xs" c="dimmed">
         Descriptions of other models come from their published methodology pages, linked above, as of November and December 2026;
         they may have changed since. Corrections are welcome: hello@greyareahockey.com.

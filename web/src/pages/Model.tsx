@@ -17,7 +17,7 @@ const TOC = [
 
 export default function Model() {
   return (
-    <Stack gap="md" className="model-page" maw={1000}>
+    <Stack gap="md" className="model-page">
       <Title order={1}>How the model works</Title>
       <Text>
         Everything on this site comes from one chain of steps that reruns every night: from the NHL's public play-by-play

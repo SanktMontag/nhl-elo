@@ -35,7 +35,7 @@ body { font-variant-numeric: tabular-nums; }
 .wordmark .area { color: #9aa3ab; }
 .mark { display: block; flex: none; }
 
-.prose { max-width: 72ch; }
+.prose { max-width: clamp(72ch, 48vw, 110ch); }  /* the measure grows with the screen, to a cap */
 .panel { border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body); border-radius: var(--mantine-radius-sm); }
 
 .mantine-datatable th { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; white-space: nowrap; }
@@ -58,7 +58,8 @@ body { font-variant-numeric: tabular-nums; }
 .team-tile:hover { border-color: var(--good); }
 
 /* Long-form pages: text at a readable measure, tables free to use the width. */
-.model-page > p, .model-page > ul { max-width: 72ch; }
+.model-page { max-width: clamp(1000px, 62vw, 1500px); }
+.model-page > p, .model-page > ul { max-width: clamp(72ch, 50vw, 100ch); }
 
 /* Skaters leaderboard */
 .pctl { display: inline-block; min-width: 2.2ch; margin-left: 5px; font-size: 11px; color: var(--mantine-color-dimmed); text-align: right; }

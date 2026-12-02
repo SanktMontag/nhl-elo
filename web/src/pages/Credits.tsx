@@ -8,7 +8,7 @@ const A = ({ href, children }: { href: string; children: ReactNode }) => (
 
 export default function Credits() {
   return (
-    <Stack gap="md" className="model-page" maw={1000}>
+    <Stack gap="md" className="model-page">
       <Title order={1}>Credits &amp; sources</Title>
       <Text>
         Who and what this site builds on, where its data comes from, and how it was made. For how the numbers are
