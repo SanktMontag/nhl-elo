@@ -88,7 +88,7 @@ export function replacementLevel(skaters: SkaterRow[], goalies: GoalieRow[], rat
 }
 
 /** A projected starter for one team-game, from the start model (data/goalie_projection.csv). */
-export interface GoalieProj { game_id: number; team: string; player_id: number; name: string; p: number; basis: "model" | "share" }
+export interface GoalieProj { game_id: number; team: string; player_id: number; name: string; p: number; basis: "model" | "chain" }
 
 export interface PreviewTeam {
   /** Projected starters, most likely first (only those above 10%), or [] when there is no projection. */
