@@ -11,98 +11,98 @@ Date,Game Type,Away,Home,Away ELO,Home ELO,Away Win %,Home Win %,game_id
 2026-12-03,REG,Chicago Blackhawks,Nashville Predators,1481,1501,31.8,68.2,2026020454
 2026-12-03,REG,Buffalo Sabres,Calgary Flames,1509,1480,63.6,36.4,2026020455
 2026-12-03,REG,Washington Capitals,Edmonton Oilers,1497,1502,45.6,54.4,2026020456
-2026-12-03,REG,Dallas Stars,Seattle Kraken,1498,1485,64.1,35.9,2026020457
-2026-12-03,REG,Utah Mammoth,Vegas Golden Knights,1509,1520,40.6,59.4,2026020458
+2026-12-03,REG,Dallas Stars,Seattle Kraken,1498,1485,63.2,36.8,2026020457
+2026-12-03,REG,Utah Mammoth,Vegas Golden Knights,1509,1520,40.7,59.3,2026020458
 2026-12-03,REG,Minnesota Wild,Los Angeles Kings,1537,1491,52.1,47.9,2026020459
-2026-12-04,REG,San Jose Sharks,New York Islanders,1476,1480,34.5,65.5,2026020460
-2026-12-04,REG,Chicago Blackhawks,St. Louis Blues,1481,1497,31.8,68.2,2026020461
-2026-12-04,REG,Buffalo Sabres,Vancouver Canucks,1509,1447,71.4,28.6,2026020462
-2026-12-04,REG,Seattle Kraken,Anaheim Ducks,1485,1494,37.9,62.1,2026020463
-2026-12-05,REG,Detroit Red Wings,Boston Bruins,1496,1496,39.6,60.4,2026020464
-2026-12-05,REG,Florida Panthers,Montréal Canadiens,1509,1505,45.1,54.9,2026020465
+2026-12-04,REG,San Jose Sharks,New York Islanders,1476,1480,34.8,65.2,2026020460
+2026-12-04,REG,Chicago Blackhawks,St. Louis Blues,1481,1497,31.1,68.9,2026020461
+2026-12-04,REG,Buffalo Sabres,Vancouver Canucks,1509,1447,71.2,28.8,2026020462
+2026-12-04,REG,Seattle Kraken,Anaheim Ducks,1485,1494,38.4,61.6,2026020463
+2026-12-05,REG,Detroit Red Wings,Boston Bruins,1496,1496,39.7,60.3,2026020464
+2026-12-05,REG,Florida Panthers,Montréal Canadiens,1509,1505,45.0,55.0,2026020465
 2026-12-05,REG,Columbus Blue Jackets,Nashville Predators,1489,1501,41.9,58.1,2026020466
-2026-12-05,REG,New Jersey Devils,Pittsburgh Penguins,1520,1494,56.7,43.3,2026020467
-2026-12-05,REG,Washington Capitals,Calgary Flames,1497,1480,63.5,36.5,2026020468
-2026-12-05,REG,Tampa Bay Lightning,Ottawa Senators,1511,1526,42.6,57.4,2026020469
-2026-12-05,REG,Colorado Avalanche,New York Rangers,1533,1483,57.3,42.7,2026020470
-2026-12-05,REG,Toronto Maple Leafs,Carolina Hurricanes,1469,1568,25.5,74.5,2026020471
+2026-12-05,REG,New Jersey Devils,Pittsburgh Penguins,1520,1494,56.4,43.6,2026020467
+2026-12-05,REG,Washington Capitals,Calgary Flames,1497,1480,63.6,36.4,2026020468
+2026-12-05,REG,Tampa Bay Lightning,Ottawa Senators,1511,1526,43.5,56.5,2026020469
+2026-12-05,REG,Colorado Avalanche,New York Rangers,1533,1483,57.1,42.9,2026020470
+2026-12-05,REG,Toronto Maple Leafs,Carolina Hurricanes,1469,1568,25.4,74.6,2026020471
 2026-12-05,REG,Winnipeg Jets,Vegas Golden Knights,1493,1520,40.1,59.9,2026020472
-2026-12-05,REG,Philadelphia Flyers,Minnesota Wild,1505,1537,36.1,63.9,2026020473
+2026-12-05,REG,Philadelphia Flyers,Minnesota Wild,1505,1537,36.3,63.7,2026020473
 2026-12-05,REG,Utah Mammoth,Los Angeles Kings,1509,1491,45.2,54.8,2026020474
-2026-12-05,REG,Dallas Stars,Vancouver Canucks,1498,1447,74.5,25.5,2026020475
+2026-12-05,REG,Dallas Stars,Vancouver Canucks,1498,1447,74.3,25.7,2026020475
 2026-12-06,REG,San Jose Sharks,Pittsburgh Penguins,1476,1494,36.7,63.3,2026020476
-2026-12-06,REG,Nashville Predators,St. Louis Blues,1501,1497,45.7,54.3,2026020477
-2026-12-06,REG,Ottawa Senators,Montréal Canadiens,1526,1505,52.4,47.6,2026020478
-2026-12-06,REG,Edmonton Oilers,Chicago Blackhawks,1502,1481,63.5,36.5,2026020479
-2026-12-06,REG,Winnipeg Jets,Anaheim Ducks,1493,1494,48.8,51.2,2026020480
-2026-12-06,REG,Buffalo Sabres,Seattle Kraken,1509,1485,60.4,39.6,2026020481
-2026-12-07,REG,Colorado Avalanche,New York Islanders,1533,1480,55.7,44.3,2026020482
-2026-12-07,REG,Columbus Blue Jackets,Tampa Bay Lightning,1489,1511,34.5,65.5,2026020483
-2026-12-07,REG,New Jersey Devils,New York Rangers,1520,1483,55.9,44.1,2026020484
-2026-12-07,REG,Washington Capitals,Vancouver Canucks,1497,1447,71.4,28.6,2026020485
+2026-12-06,REG,Nashville Predators,St. Louis Blues,1501,1497,44.8,55.2,2026020477
+2026-12-06,REG,Ottawa Senators,Montréal Canadiens,1526,1505,49.4,50.6,2026020478
+2026-12-06,REG,Edmonton Oilers,Chicago Blackhawks,1502,1481,63.7,36.3,2026020479
+2026-12-06,REG,Winnipeg Jets,Anaheim Ducks,1493,1494,48.6,51.4,2026020480
+2026-12-06,REG,Buffalo Sabres,Seattle Kraken,1509,1485,59.4,40.6,2026020481
+2026-12-07,REG,Colorado Avalanche,New York Islanders,1533,1480,55.6,44.4,2026020482
+2026-12-07,REG,Columbus Blue Jackets,Tampa Bay Lightning,1489,1511,34.6,65.4,2026020483
+2026-12-07,REG,New Jersey Devils,New York Rangers,1520,1483,55.2,44.8,2026020484
+2026-12-07,REG,Washington Capitals,Vancouver Canucks,1497,1447,71.5,28.5,2026020485
 2026-12-08,REG,Vegas Golden Knights,Montréal Canadiens,1520,1505,47.1,52.9,2026020486
-2026-12-08,REG,Anaheim Ducks,Ottawa Senators,1494,1526,32.3,67.7,2026020487
-2026-12-08,REG,Boston Bruins,Florida Panthers,1496,1509,42.0,58.0,2026020488
-2026-12-08,REG,New York Rangers,Carolina Hurricanes,1483,1568,28.8,71.2,2026020490
+2026-12-08,REG,Anaheim Ducks,Ottawa Senators,1494,1526,32.9,67.1,2026020487
+2026-12-08,REG,Boston Bruins,Florida Panthers,1496,1509,42.3,57.7,2026020488
+2026-12-08,REG,New York Rangers,Carolina Hurricanes,1483,1568,29.1,70.9,2026020490
 2026-12-08,REG,Philadelphia Flyers,Winnipeg Jets,1505,1493,43.5,56.5,2026020492
-2026-12-08,REG,Chicago Blackhawks,Pittsburgh Penguins,1481,1494,33.3,66.7,2026020489
-2026-12-08,REG,Colorado Avalanche,St. Louis Blues,1533,1497,56.4,43.6,2026020491
-2026-12-08,REG,Nashville Predators,Calgary Flames,1501,1480,60.3,39.7,2026020493
-2026-12-08,REG,Edmonton Oilers,Minnesota Wild,1502,1537,41.5,58.5,2026020494
-2026-12-08,REG,Seattle Kraken,San Jose Sharks,1485,1476,45.3,54.7,2026020495
-2026-12-09,REG,Detroit Red Wings,New Jersey Devils,1496,1520,30.8,69.2,2026020496
-2026-12-09,REG,Toronto Maple Leafs,Dallas Stars,1469,1498,33.8,66.2,2026020497
-2026-12-09,REG,San Jose Sharks,Los Angeles Kings,1476,1491,34.2,65.8,2026020498
-2026-12-10,REG,Edmonton Oilers,Buffalo Sabres,1502,1509,45.7,54.3,2026020499
-2026-12-10,REG,Anaheim Ducks,Montréal Canadiens,1494,1505,38.4,61.6,2026020500
-2026-12-10,REG,Vegas Golden Knights,Ottawa Senators,1520,1526,40.5,59.5,2026020501
-2026-12-10,REG,Boston Bruins,Tampa Bay Lightning,1496,1511,38.0,62.0,2026020502
-2026-12-10,REG,Pittsburgh Penguins,Florida Panthers,1494,1509,40.4,59.6,2026020503
-2026-12-10,REG,Calgary Flames,New York Islanders,1480,1480,31.2,68.8,2026020504
-2026-12-10,REG,Minnesota Wild,Columbus Blue Jackets,1537,1489,57.2,42.8,2026020505
-2026-12-10,REG,Chicago Blackhawks,Winnipeg Jets,1481,1493,31.9,68.1,2026020506
-2026-12-10,REG,St. Louis Blues,Utah Mammoth,1497,1509,45.1,54.9,2026020507
+2026-12-08,REG,Chicago Blackhawks,Pittsburgh Penguins,1481,1494,33.0,67.0,2026020489
+2026-12-08,REG,Colorado Avalanche,St. Louis Blues,1533,1497,56.5,43.5,2026020491
+2026-12-08,REG,Nashville Predators,Calgary Flames,1501,1480,60.4,39.6,2026020493
+2026-12-08,REG,Edmonton Oilers,Minnesota Wild,1502,1537,41.9,58.1,2026020494
+2026-12-08,REG,Seattle Kraken,San Jose Sharks,1485,1476,46.1,53.9,2026020495
+2026-12-09,REG,Detroit Red Wings,New Jersey Devils,1496,1520,31.2,68.8,2026020496
+2026-12-09,REG,Toronto Maple Leafs,Dallas Stars,1469,1498,33.6,66.4,2026020497
+2026-12-09,REG,San Jose Sharks,Los Angeles Kings,1476,1491,34.1,65.9,2026020498
+2026-12-10,REG,Edmonton Oilers,Buffalo Sabres,1502,1509,45.8,54.2,2026020499
+2026-12-10,REG,Anaheim Ducks,Montréal Canadiens,1494,1505,38.5,61.5,2026020500
+2026-12-10,REG,Vegas Golden Knights,Ottawa Senators,1520,1526,41.4,58.6,2026020501
+2026-12-10,REG,Boston Bruins,Tampa Bay Lightning,1496,1511,37.9,62.1,2026020502
+2026-12-10,REG,Pittsburgh Penguins,Florida Panthers,1494,1509,40.5,59.5,2026020503
+2026-12-10,REG,Calgary Flames,New York Islanders,1480,1480,31.1,68.9,2026020504
+2026-12-10,REG,Minnesota Wild,Columbus Blue Jackets,1537,1489,56.7,43.3,2026020505
+2026-12-10,REG,Chicago Blackhawks,Winnipeg Jets,1481,1493,31.6,68.4,2026020506
+2026-12-10,REG,St. Louis Blues,Utah Mammoth,1497,1509,45.2,54.8,2026020507
 2026-12-10,REG,Nashville Predators,Vancouver Canucks,1501,1447,68.5,31.5,2026020508
-2026-12-10,REG,Washington Capitals,Seattle Kraken,1497,1485,60.3,39.7,2026020509
-2026-12-11,REG,New York Rangers,Detroit Red Wings,1483,1496,51.3,48.7,2026020510
+2026-12-10,REG,Washington Capitals,Seattle Kraken,1497,1485,59.6,40.4,2026020509
+2026-12-11,REG,New York Rangers,Detroit Red Wings,1483,1496,51.6,48.4,2026020510
 2026-12-11,REG,Calgary Flames,Philadelphia Flyers,1480,1505,33.8,66.2,2026020511
-2026-12-11,REG,New York Islanders,Carolina Hurricanes,1480,1568,30.2,69.8,2026020512
+2026-12-11,REG,New York Islanders,Carolina Hurricanes,1480,1568,29.8,70.2,2026020512
 2026-12-11,REG,Los Angeles Kings,San Jose Sharks,1491,1476,57.7,42.3,2026020513
-2026-12-12,REG,New Jersey Devils,Boston Bruins,1520,1496,55.1,44.9,2026020514
-2026-12-12,REG,Montréal Canadiens,Columbus Blue Jackets,1505,1489,53.8,46.2,2026020515
-2026-12-12,REG,Pittsburgh Penguins,Tampa Bay Lightning,1494,1511,36.5,63.5,2026020516
-2026-12-12,REG,Winnipeg Jets,Minnesota Wild,1493,1537,38.1,61.9,2026020517
-2026-12-12,REG,Anaheim Ducks,Buffalo Sabres,1494,1509,39.2,60.8,2026020518
-2026-12-12,REG,Vegas Golden Knights,Toronto Maple Leafs,1520,1469,56.5,43.5,2026020519
-2026-12-12,REG,Edmonton Oilers,Ottawa Senators,1502,1526,38.4,61.6,2026020520
-2026-12-12,REG,Florida Panthers,Detroit Red Wings,1509,1496,55.9,44.1,2026020521
-2026-12-12,REG,Utah Mammoth,Chicago Blackhawks,1509,1481,60.8,39.2,2026020522
+2026-12-12,REG,New Jersey Devils,Boston Bruins,1520,1496,54.5,45.5,2026020514
+2026-12-12,REG,Montréal Canadiens,Columbus Blue Jackets,1505,1489,53.7,46.3,2026020515
+2026-12-12,REG,Pittsburgh Penguins,Tampa Bay Lightning,1494,1511,36.3,63.7,2026020516
+2026-12-12,REG,Winnipeg Jets,Minnesota Wild,1493,1537,38.6,61.4,2026020517
+2026-12-12,REG,Anaheim Ducks,Buffalo Sabres,1494,1509,39.3,60.7,2026020518
+2026-12-12,REG,Vegas Golden Knights,Toronto Maple Leafs,1520,1469,56.6,43.4,2026020519
+2026-12-12,REG,Edmonton Oilers,Ottawa Senators,1502,1526,39.1,60.9,2026020520
+2026-12-12,REG,Florida Panthers,Detroit Red Wings,1509,1496,55.7,44.3,2026020521
+2026-12-12,REG,Utah Mammoth,Chicago Blackhawks,1509,1481,61.1,38.9,2026020522
 2026-12-12,REG,St. Louis Blues,Dallas Stars,1497,1498,38.6,61.4,2026020523
-2026-12-12,REG,Washington Capitals,Colorado Avalanche,1497,1533,38.5,61.5,2026020524
+2026-12-12,REG,Washington Capitals,Colorado Avalanche,1497,1533,38.7,61.3,2026020524
 2026-12-12,REG,Vancouver Canucks,Los Angeles Kings,1447,1491,23.8,76.2,2026020525
-2026-12-12,REG,Nashville Predators,Seattle Kraken,1501,1485,57.1,42.9,2026020526
-2026-12-13,REG,Boston Bruins,Carolina Hurricanes,1496,1568,29.5,70.5,2026020527
-2026-12-13,REG,Columbus Blue Jackets,New York Rangers,1489,1483,42.8,57.2,2026020528
-2026-12-13,REG,Anaheim Ducks,Toronto Maple Leafs,1494,1469,47.6,52.4,2026020529
+2026-12-12,REG,Nashville Predators,Seattle Kraken,1501,1485,56.2,43.8,2026020526
+2026-12-13,REG,Boston Bruins,Carolina Hurricanes,1496,1568,29.0,71.0,2026020527
+2026-12-13,REG,Columbus Blue Jackets,New York Rangers,1489,1483,43.2,56.8,2026020528
+2026-12-13,REG,Anaheim Ducks,Toronto Maple Leafs,1494,1469,48.2,51.8,2026020529
 2026-12-13,REG,Tampa Bay Lightning,St. Louis Blues,1511,1497,53.5,46.5,2026020530
-2026-12-14,REG,Buffalo Sabres,Ottawa Senators,1509,1526,38.4,61.6,2026020531
-2026-12-14,REG,Florida Panthers,Philadelphia Flyers,1509,1505,51.7,48.3,2026020532
-2026-12-14,REG,Edmonton Oilers,Montréal Canadiens,1502,1505,44.9,55.1,2026020533
-2026-12-14,REG,Utah Mammoth,Colorado Avalanche,1509,1533,35.9,64.1,2026020534
+2026-12-14,REG,Buffalo Sabres,Ottawa Senators,1509,1526,39.0,61.0,2026020531
+2026-12-14,REG,Florida Panthers,Philadelphia Flyers,1509,1505,51.6,48.4,2026020532
+2026-12-14,REG,Edmonton Oilers,Montréal Canadiens,1502,1505,44.8,55.2,2026020533
+2026-12-14,REG,Utah Mammoth,Colorado Avalanche,1509,1533,36.0,64.0,2026020534
 2026-12-14,REG,Vancouver Canucks,San Jose Sharks,1447,1476,33.6,66.4,2026020535
-2026-12-15,REG,Florida Panthers,Boston Bruins,1509,1496,49.4,50.6,2026020536
+2026-12-15,REG,Florida Panthers,Boston Bruins,1509,1496,48.9,51.1,2026020536
 2026-12-15,REG,Calgary Flames,Buffalo Sabres,1480,1509,28.9,71.1,2026020537
-2026-12-15,REG,New York Rangers,New Jersey Devils,1483,1520,35.8,64.2,2026020539
-2026-12-15,REG,Tampa Bay Lightning,Pittsburgh Penguins,1511,1494,55.2,44.8,2026020540
-2026-12-15,REG,Carolina Hurricanes,Columbus Blue Jackets,1568,1489,66.3,33.7,2026020541
+2026-12-15,REG,New York Rangers,New Jersey Devils,1483,1520,36.4,63.6,2026020539
+2026-12-15,REG,Tampa Bay Lightning,Pittsburgh Penguins,1511,1494,55.4,44.6,2026020540
+2026-12-15,REG,Carolina Hurricanes,Columbus Blue Jackets,1568,1489,66.2,33.8,2026020541
 2026-12-15,REG,Los Angeles Kings,Detroit Red Wings,1491,1496,53.3,46.7,2026020538
-2026-12-15,REG,Winnipeg Jets,St. Louis Blues,1493,1497,45.6,54.4,2026020542
-2026-12-15,REG,Seattle Kraken,Nashville Predators,1485,1501,34.8,65.2,2026020543
-2026-12-15,REG,Toronto Maple Leafs,Minnesota Wild,1469,1537,33.5,66.5,2026020544
-2026-12-15,REG,New York Islanders,Utah Mammoth,1480,1509,45.8,54.2,2026020545
-2026-12-15,REG,Washington Capitals,Dallas Stars,1497,1498,41.8,58.2,2026020546
-2026-12-16,REG,New York Rangers,Philadelphia Flyers,1483,1505,47.0,53.0,2026020547
-2026-12-16,REG,New York Islanders,Colorado Avalanche,1480,1533,36.0,64.0,2026020548
+2026-12-15,REG,Winnipeg Jets,St. Louis Blues,1493,1497,45.5,54.5,2026020542
+2026-12-15,REG,Seattle Kraken,Nashville Predators,1485,1501,35.5,64.5,2026020543
+2026-12-15,REG,Toronto Maple Leafs,Minnesota Wild,1469,1537,33.8,66.2,2026020544
+2026-12-15,REG,New York Islanders,Utah Mammoth,1480,1509,46.2,53.8,2026020545
+2026-12-15,REG,Washington Capitals,Dallas Stars,1497,1498,41.9,58.1,2026020546
+2026-12-16,REG,New York Rangers,Philadelphia Flyers,1483,1505,47.4,52.6,2026020547
+2026-12-16,REG,New York Islanders,Colorado Avalanche,1480,1533,35.4,64.6,2026020548
 2026-12-16,REG,Vancouver Canucks,Anaheim Ducks,1447,1494,27.0,73.0,2026020549
 2026-12-16,REG,San Jose Sharks,Vegas Golden Knights,1476,1520,30.2,69.8,2026020550
 2026-12-17,REG,St. Louis Blues,Boston Bruins,1497,1496,43.1,56.9,2026020551
