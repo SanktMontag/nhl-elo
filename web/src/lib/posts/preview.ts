@@ -12,7 +12,7 @@ import { goaliePelo, skaterPelo } from "../pelo.ts";
 import type { RecordVsPlay } from "../overview.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { C, HEAD, band, coded, day, footer, header, para, pct, runs, signed, svg, text, wrap } from "./svg.ts";
+import { C, HEAD, band, coded, day, footer, header, para, pct, signed, svg, text, wrap } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const lastName = (n: string) => n.split(" ").slice(1).join(" ") || n;
@@ -196,9 +196,7 @@ export function favouriteWord(c: number): string {
   return f < 0.55 ? "close to a coin flip" : f < 0.6 ? "a slight favourite" : f < 0.7 ? "a moderate favourite" : "a strong favourite";
 }
 
-const STATUS: Record<OutStatus, string> = { scratch: "healthy scratch", injured: "injured", "day-to-day": "day-to-day", out: "likely injured", "off roster": "off the NHL roster" };
 const RANK: Record<OutStatus, number> = { injured: 0, "day-to-day": 1, out: 1, "off roster": 2, scratch: 3 };
-const missingText = (m: Absence) => `${m.name} (${m.pos}): ${STATUS[m.status]}${m.missed >= 2 ? `, ${m.missed} straight` : ""}`;
 const when = (start: string | null) =>
   start ? new Date(start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }) + " PT" : "";
 
@@ -212,83 +210,82 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   const headline = Math.abs(favChance - 0.5) < 0.05
     ? `${g.away.code} at ${g.home.code} looks like a coin flip.`
     : `${fav.code} is ${word} over ${dog.code}.`;
-  const sub = `Chance to win with projected lineups: ${fav.code} ${pct(favChance)}, ${dog.code} ${pct(1 - favChance)}. Lineups aren't confirmed yet.`;
   const kicker = `${g.away.code} at ${g.home.code} · ${day(g.date)}${g.start ? " · " + when(g.start) : ""}`;
 
-  const h = para(pad, 166, headline, { size: 54, lh: 62, family: HEAD, weight: 700, max: full, lines: 2 });
-  const sb = para(pad, h.end + 44, sub, { size: 23, max: full, fill: C.text2, lines: 2 });
-  let body = header(W, pad, kicker) + band(pad, pad + 40, full, g.home.code) + h.svg + sb.svg;
+  const h = para(pad, 160, headline, { size: 46, lh: 54, family: HEAD, weight: 700, max: full, lines: 2 });
+  let body = header(W, pad, kicker) + band(pad, pad + 40, full, g.home.code) + h.svg;
 
-  // win-chance bar: away on the left, home on the right (grey tones: a win chance is not a "clear" claim)
-  let y = sb.end + 46;
-  const bh = 34, aw = Math.round(full * ac);
-  body += `<rect x="${pad}" y="${y}" width="${aw}" height="${bh}" rx="6" fill="${ac >= hc ? C.greyMark : C.zone}"/>`
-    + `<rect x="${pad + aw + 3}" y="${y}" width="${full - aw - 3}" height="${bh}" rx="6" fill="${hc > ac ? C.greyMark : C.zone}"/>`
-    + text(pad + 14, y + 25, `${g.away.code} ${pct(ac)}`, { size: 22, family: HEAD, weight: 700, fill: ac >= hc ? C.white : C.ink })
-    + text(W - pad - 14, y + 25, `${pct(hc)} ${g.home.code}`, { size: 22, family: HEAD, weight: 700, fill: hc > ac ? C.white : C.ink, anchor: "end" });
-  y += bh + 40;
-  const s2 = para(pad, y, `Projected from tonight's expected lineups (a rough estimate). The model's pre-game chance, before lineup news: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`, { size: 21, max: full, fill: C.text2, lines: 2 });
+  // the main takeaway: huge win chances over a thick bar (grey tones: a win chance is not a "clear" claim)
+  const top = h.end + 34, aw = Math.round((full - 6) * ac), bh = 92;
+  const sides = [{ t: g.away, c: ac, x: pad, anchor: "start" as const }, { t: g.home, c: hc, x: W - pad, anchor: "end" as const }];
+  for (const s of sides) {
+    body += text(s.x, top + 24, `${s.t.code} · ${s === sides[0] ? "AWAY" : "HOME"}`, { size: 24, weight: 600, fill: C.grey, anchor: s.anchor })
+      + text(s.x, top + 170, pct(s.c), { size: 170, family: HEAD, weight: 700, fill: s.c >= 0.5 ? C.ink : C.grey, anchor: s.anchor });
+  }
+  const by = top + 204;
+  body += `<rect x="${pad}" y="${by}" width="${aw}" height="${bh}" rx="10" fill="${ac >= hc ? C.ink : C.zone}"/>`
+    + `<rect x="${pad + aw + 6}" y="${by}" width="${full - aw - 6}" height="${bh}" rx="10" fill="${hc > ac ? C.ink : C.zone}"/>`;
+  const s2 = para(pad, by + bh + 46, `Projected lineups (a rough estimate). Before lineup news the model had ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`, { size: 22, max: full, fill: C.text2, lines: 2 });
   body += s2.svg;
-  y = s2.end + 58;
+  const y = s2.end + 70;
 
-  // two columns; each section is as tall as the taller of the two so the rows line up
+  // two quieter columns: last names only, short lists
   const colW = (full - 48) / 2, cx = [pad, pad + colW + 48];
-  const cols = [g.away, g.home];
-  const LAB = 17, BIG = 23, LH = 29;
-  const lines = (items: string[]) => items.flatMap((it) => wrap(it, BIG, colW).slice(0, 2));
-  const list = (x: number, ly: number, label: string, items: string[]) => {
-    const ls = lines(items);
-    return { svg: text(x, ly, label, { size: LAB, weight: 600, fill: C.grey }) + ls.map((l, k) => text(x, ly + 36 + k * LH, l, { size: BIG, fill: C.text2 })).join(""), h: 36 + ls.length * LH };
+  const LAB = 19, BIG = 28, LH = 35;
+  const names = (xs: { name: string }[], max: number) => {
+    const n = xs.slice(0, max).map((m) => lastName(m.name)).join(", ");
+    return n + (xs.length > max ? ` +${xs.length - max} more` : "");
   };
-  const missItems = (t: PreviewTeam) => (t.missing.length ? t.missing.map(missingText) : ["Nobody who regularly dresses"]);
-  const newItems = (t: PreviewTeam) => (t.fresh.length ? t.fresh.map((m) => `${m.name} (${m.pos}): ${m.gp} game${m.gp === 1 ? "" : "s"} this season`) : ["Nobody new on the roster"]);
-  const hMiss = Math.max(...cols.map((t) => list(0, 0, "", missItems(t)).h)), hNew = Math.max(...cols.map((t) => list(0, 0, "", newItems(t)).h));
-  const GAP = 18;
+  const block = (x: number, ly: number, label: string, txt: string) => {
+    const ls = wrap(txt, BIG, colW).slice(0, 2);
+    return { svg: text(x, ly, label, { size: LAB, weight: 600, fill: C.grey }) + ls.map((l, k) => text(x, ly + 38 + k * LH, l, { size: BIG, fill: C.ink })).join(""), h: 38 + ls.length * LH };
+  };
+  const hurt = (t: PreviewTeam) => t.missing.filter((m) => m.status !== "scratch");
+  const scr = (t: PreviewTeam) => t.missing.filter((m) => m.status === "scratch");
+  const outTxt = (t: PreviewTeam) => (hurt(t).length ? names(hurt(t), 5) : "Nobody regular");
+  const hOut = Math.max(...[g.away, g.home].map((t) => block(0, 0, "", outTxt(t)).h));
   let out = "";
-  cols.forEach((t, i) => {
+  [g.away, g.home].forEach((t, i) => {
     const x = cx[i];
     let cy = y;
-    out += coded(x, cy, t.code, { size: 46, weight: 700, fill: C.ink })
-      + text(x + colW, cy, i === 0 ? "AWAY" : "HOME", { size: LAB, weight: 600, fill: C.grey, anchor: "end" });
-    cy += 52;
-    out += text(x, cy, `ELO ${t.elo}  ·  ${t.record}`, { size: 28, family: HEAD, weight: 600 });
-    cy += 44;
+    out += coded(x, cy, t.code, { size: 44, weight: 700, fill: C.ink })
+      + text(x + colW, cy, `ELO ${t.elo} · ${t.record}`, { size: 24, family: HEAD, weight: 600, anchor: "end" });
+    cy += 60;
     const e = t.effect, rng = e.se == null ? null : zFor(level as Level) * e.se;
     const ecol = rng != null && Math.abs(e.elo) > rng ? (e.elo > 0 ? C.blue : C.red) : C.ink;
     out += text(x, cy, "LINEUP VS LAST 10 GAMES", { size: LAB, weight: 600, fill: C.grey })
-      + text(x + colW, cy, `${signed(e.elo)}${rng != null ? ` ±${rng.toFixed(1)}` : ""} ELO`, { size: 24, family: HEAD, weight: 700, fill: ecol, anchor: "end" });
-    cy += 48;
+      + text(x + colW, cy + 4, `${signed(e.elo)}${rng != null ? ` ±${rng.toFixed(1)}` : ""} ELO`, { size: 34, family: HEAD, weight: 700, fill: ecol, anchor: "end" });
+    cy += 54;
     if (t.play?.xg.share != null) {
       const v = t.play.verdict, col = v === "good" ? C.blue : v === "bad" ? C.red : C.grey;
-      const words = v === "good" ? "clearly above 50%" : v === "bad" ? "clearly below 50%" : "still in the grey area";
+      const words = v === "good" ? "clearly above 50%" : v === "bad" ? "clearly below 50%" : "grey area";
       out += text(x, cy, "5V5 XG SHARE", { size: LAB, weight: 600, fill: C.grey })
-        + runs(x, cy + 36, [{ s: pct(t.play.xg.share, 1), weight: 700, fill: col, family: HEAD }, { s: `  ${words}`, fill: C.text2 }], BIG + 2);
+        + text(x + colW, cy + 4, `${pct(t.play.xg.share, 1)} · ${words}`, { size: 26, family: HEAD, weight: 700, fill: col, anchor: "end" });
     }
-    cy += 36 + GAP + 30;
-    out += list(x, cy, "OUT OR SCRATCHED", missItems(t)).svg;
-    cy += hMiss + GAP;
-    out += list(x, cy, "CALLED UP", newItems(t)).svg;
-    cy += hNew + GAP;
-    out += text(x, cy, "HIGHEST AND LOWEST PELO", { size: LAB, weight: 600, fill: C.grey });
-    cy += 42;
+    cy += 66;
+    const o = block(x, cy, "OUT", outTxt(t));
+    out += o.svg;
+    cy += hOut + 22;
+    const sc = scr(t);
+    if (sc.length) out += text(x, cy, `Healthy scratch: ${names(sc, 2)}`, { size: 23, fill: C.text2, max: colW });
+    cy += 50;
+    out += block(x, cy, "CALLED UP", t.fresh.length ? names(t.fresh, 3) : "Nobody").svg;
+    cy += 38 + LH + 30;
+    out += text(x, cy, "BEST AND WORST PELO", { size: LAB, weight: 600, fill: C.grey });
+    cy += 44;
     for (const p of t.pieces) {
       const lo = p.se == null ? null : p.pelo - zFor(level as Level) * p.se, hi = p.se == null ? null : p.pelo + zFor(level as Level) * p.se;
       const col = lo != null && lo > 0 ? C.blue : hi != null && hi < 0 ? C.red : C.ink;
-      out += text(x, cy, `${p.name.split(" ")[0][0]}. ${lastName(p.name)}`, { size: 27, family: HEAD, weight: 700, max: colW - 250 })
-        + text(x + colW - 170, cy, p.lowest ? "LOWEST" : "HIGHEST", { size: 15, weight: 600, fill: C.grey, anchor: "end" })
-        + text(x + colW, cy, `${signed(p.pelo)}${p.se != null ? ` ±${(zFor(level as Level) * p.se).toFixed(1)}` : ""}`, { size: 27, family: HEAD, weight: 700, fill: col, anchor: "end" });
-      cy += 42;
+      out += text(x, cy, lastName(p.name), { size: 30, family: HEAD, weight: 700, max: colW - 190 })
+        + text(x + colW, cy, `${signed(p.pelo)}${p.se != null ? ` ±${(zFor(level as Level) * p.se).toFixed(1)}` : ""}`, { size: 30, family: HEAD, weight: 700, fill: col, anchor: "end" });
+      cy += 44;
     }
-    cy += GAP - 10;
-    if (t.goalie) {
-      out += text(x, cy, "LAST IN NET", { size: LAB, weight: 600, fill: C.grey })
-        + text(x, cy + 36, `${t.goalie.name}: ${signed(t.goalie.gsax)} saved above expected`, { size: BIG, max: colW });
-    }
+    if (t.goalie) out += text(x, cy + 10, `In net last game: ${lastName(t.goalie.name)}`, { size: 23, fill: C.text2, max: colW });
   });
   body += out;
-  body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 80}" stroke="${C.line}"/>`;
+  body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 76}" stroke="${C.line}"/>`;
   const R = g.replacement;
-  body += footer(W, H, pad, `Out = a regular not playing and not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games, in ELO; call-ups at bottom-decile level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Out: a regular not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the last 10 games; call-ups at bottom-decile level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
 
   const parts: CaptionParts = {
     lines: [
