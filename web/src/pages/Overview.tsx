@@ -370,13 +370,13 @@ export default function Overview() {
 
   return (
     <Stack gap="xl">
-      <div className="prose hero">
+      <div className="hero">
         <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
-        <Text size="lg" mt={6}>
+        <Text size="lg" mt={6} className="prose">
           <Intro grey={rog.grey} n={rog.teams.length} />{" "}
           Every number here comes with its range, and gets colour only when the range is clear.
         </Text>
-        <Text size="xs" c="dimmed" mt={6}>
+        <Text size="xs" c="dimmed" mt={6} className="prose">
           {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated every night
         </Text>
         {!snap && (
