@@ -56,7 +56,7 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
   );
 }
 
-/** How the expected lineup differs from the last 10 games, in ELO points: the biggest changes, then the rest. */
+/** How the expected lineup differs from what the model assumes, in ELO points: the biggest changes, then the rest. */
 function EffectPanel({ t }: { t: PreviewTeam }) {
   const e = t.effect, moves = [...e.moves].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), top = moves.slice(0, 6);
   const rest = e.elo - top.reduce((s, m) => s + m.d, 0);
@@ -156,9 +156,9 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
           help="Each team's rating before the game (1500 is average). The win chance adds home ice and lineup strength to the gap between them. Records are wins–losses–overtime losses." />
         <StatTile label="5v5 xG share" value={`${share(g?.away)} – ${share(g?.home)}`} sub={`${A}–${H}, this season`} note={g ? `${verdictWord(g.away)} · ${verdictWord(g.home)}` : undefined}
           help="Each team's share of the expected goals at 5-on-5 this season. Over 50% means it has been getting the better of the chances. 'Grey area' means we can't yet tell it apart from 50%; 'clearly' means the range at your confidence level clears 50%." />
-        <StatTile label="Lineup vs last 10 games" value={g ? <><Signed v={g.away.effect.elo} digits={0} neutral /> / <Signed v={g.home.effect.elo} digits={0} neutral /></> : "–"}
+        <StatTile label="Lineup vs model" value={g ? <><Signed v={g.away.effect.elo} digits={0} neutral /> / <Signed v={g.home.effect.elo} digits={0} neutral /></> : "–"}
           sub={`${A} / ${H}, ELO points`}
-          help="How much stronger (+) or weaker (−) tonight's expected lineup is than the lineups behind the team's rating, which average its last 10 games. Players out lower it; a star returning raises it. Ranges are below." />
+          help="How much stronger (+) or weaker (−) tonight's expected lineup is than the one the model already assumes: last game's lineup minus players the ESPN injury list shows out. So it only counts what the model can't see: call-ups, and players out that ESPN doesn't list. Ranges are below." />
       </SimpleGrid>
 
       {g && (
@@ -174,7 +174,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
             <Title order={2} mb={6}>How the lineup effect adds up</Title>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><EffectPanel t={g.away} /><EffectPanel t={g.home} /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
-              Each line is a player's pELO (ELO points per game) times how much more or less he plays tonight than in the team's last 10 games. Blue or red only when the range at your confidence level excludes 0. The projected chance adds the gap between the two totals to the model's own chance (1 goal per game of lineup strength is about 139 ELO points); the model itself doesn't know about injuries yet.
+              Each line is a player's pELO (ELO points per game) times whether he is in tonight's lineup but not the model's (+) or the reverse (−). Blue or red only when the range at your confidence level excludes 0. The projected chance adds the gap between the two totals to the model's own chance (1 goal per game of lineup strength is about 139 ELO points). The model's own chance already removes injured players and weights goalies by who is likely to start.
             </Text>
           </div>
           <Group>

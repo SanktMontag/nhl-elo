@@ -260,8 +260,8 @@ export default function Model() {
             game still on the schedule.</Text>
         </Timeline.Item>
         <Timeline.Item bullet={2} title="Play each remaining game">
-          <Text size="sm">The home side's win chance comes from the ratings, home ice, and each team's typical lineup (its
-            average lineup strength over its last 10 games, since the real lineups aren't known yet). A random draw decides
+          <Text size="sm">The home side's win chance comes from the ratings, home ice, and each team's expected lineup (its
+            last known lineup, mixed with its 30-game average beyond two weeks, since the real lineups aren't known yet). A random draw decides
             the winner. 22% of games go past regulation (the loser gets a point), and a third of those reach a shootout.
             A regulation margin is drawn from real games since 2015-16, so goal differential builds up realistically.</Text>
         </Timeline.Item>
@@ -288,7 +288,7 @@ export default function Model() {
       <List spacing={6} size="sm">
         <List.Item><b>How exact.</b> With 10,000 runs the random wobble in any percentage is under one point. The bigger
           uncertainty is the ratings themselves: the odds assume they're right on average.</List.Item>
-        <List.Item><b>What it doesn't know.</b> The simulation uses typical lineups, so injuries and trades only show up
+        <List.Item><b>What it doesn't know.</b> The simulation uses expected lineups, so injuries and trades only show up
           as lineups change; it doesn't know about future roster moves, and it treats every remaining game as
           independent apart from the rating drift. The game previews below do take announced injuries and call-ups into
           account, for the next game only.</List.Item>
@@ -313,9 +313,10 @@ export default function Model() {
         <List.Item><b>Who came in.</b> A player on tonight's roster who wasn't there last night is a call-up. We also keep
           a recall for a week so he still shows on a preview after he has played.</List.Item>
         <List.Item><b>Projected lineup.</b> Last game's lineup, minus the players out, plus the call-ups.</List.Item>
-        <List.Item><b>Lineup effect.</b> The model's own pre-game chance assumes the team's average lineup over its last 10
-          games. The effect is the difference, in ELO points:
-          <F>effect = Σ pELO × (1 if in tonight's lineup − share of the last 10 games he dressed in)</F>
+        <List.Item><b>Lineup effect.</b> The model's own pre-game chance already assumes the team's last lineup minus the
+          players ESPN lists as injured, with the goalie weighted by who is likely to start (back-to-backs included). The
+          effect is what that leaves out, in ELO points (skaters only):
+          <F>effect = Σ pELO × (1 if in tonight's lineup − 1 if in the model's lineup)</F>
           Its range combines the pELO ranges of the players who changed (plus the spread among replacement players,
           below), and it is coloured only when the range excludes 0.</List.Item>
         <List.Item><b>Projected win chance.</b> The home side's log-odds move by the difference of the two effects, on
@@ -343,9 +344,9 @@ export default function Model() {
           replacement-level one (the previews use replacement level only for call-ups).</List.Item>
         <List.Item>The NHL hasn't published shift charts for some games, so on-ice numbers and ratings use only the
           games that have one.</List.Item>
-        <List.Item>The season simulation and the model's own game predictions use each team's typical recent lineup, not
-          confirmed lineups or starting goalies. Game previews adjust for announced injuries and call-ups, but they start
-          from last game's lineup and goalie, rest on an unofficial injury list, and give call-ups an average
+        <List.Item>The season simulation and the model's own game predictions use each team's last known lineup, adjusted for the
+          unofficial ESPN injury list and likely goalies, not confirmed lineups or starting goalies. Game previews add
+          call-ups and players out that ESPN doesn't list, but they start from last game's lineup, rest on that list, and give call-ups an average
           replacement-level value, not a prediction of how much they play.</List.Item>
       </List>
     </Stack>
