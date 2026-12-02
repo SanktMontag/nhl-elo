@@ -43,3 +43,14 @@ def test_pregame_helpers():
     c = X.iloc[:2].assign(game_id=1, team="A")
     p = pregame.start_probs(c, m)
     assert abs(p["p"].sum() - 1) < 1e-9 and p["p"].iloc[0] > p["p"].iloc[1]
+
+
+def test_adjust_candidates_drops_injured_and_adds_roster_goalie():
+    import pandas as pd
+    from nhl_elo import pregame
+    base = dict(game_id=1, team="SEA", y=0, last=0, prev2=0, share_s=.5, share_10=.5, rest=2, b2b=0, b2b_last=0, b2b_share=0)
+    cn = pd.DataFrame([{**base, "cand": 10}, {**base, "cand": 11}])
+    roster = pd.DataFrame({"team": ["SEA", "SEA"], "player_id": [11, 12], "pos": ["G", "G"]})
+    r = pregame.adjust_candidates(cn, {10}, roster)
+    assert sorted(r["cand"].astype(int)) == [11, 12] and r.loc[r["cand"] == 12, "share_10"].iloc[0] == 0
+    assert len(pregame.adjust_candidates(cn, {10, 11}, None)) == 2   # nobody left -> keep originals

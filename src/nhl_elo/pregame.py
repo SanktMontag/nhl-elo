@@ -28,6 +28,29 @@ def injured_ids(notes: pd.DataFrame) -> set[int]:
     return set(notes.loc[m, "player_id"].dropna().astype(int))
 
 
+def adjust_candidates(cn: pd.DataFrame, out_ids: set[int], roster: pd.DataFrame | None) -> pd.DataFrame:
+    """Candidate goalies for each team's next game: drop those ESPN lists as injured; add healthy goalies on the team's NHL
+    roster who have no recent start (a recalled or newly signed goalie) with zero start history, so the model gives them
+    their small share. If that would leave a team with nobody, keep its original candidates."""
+    if cn.empty:
+        return cn
+    out = []
+    for team, g in cn.groupby("team", sort=False):
+        keep = g[~g["cand"].astype(int).isin(out_ids)]
+        if roster is not None and not roster.empty:
+            have = set(g["cand"].astype(int))
+            for pid in roster.loc[(roster["team"] == team) & (roster["pos"] == "G"), "player_id"].astype(int):
+                if pid not in have and pid not in out_ids:
+                    row = g.iloc[0].copy()
+                    row.update({"cand": pid, "y": 0, "last": 0, "prev2": 0, "share_s": 0.0, "share_10": 0.0, "rest": 10, "b2b_last": 0, "b2b_share": 0.0})
+                    keep = pd.concat([keep, row.to_frame().T], ignore_index=True)
+        out.append(keep if len(keep) else g)
+    r = pd.concat(out, ignore_index=True)
+    for c in FEATS + ["y"]:
+        r[c] = pd.to_numeric(r[c])
+    return r
+
+
 def start_probs(cands: pd.DataFrame, model) -> pd.DataFrame:
     """Normalised start probability per candidate within each team-game."""
     c = cands.copy()
@@ -71,6 +94,8 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
     names = logs.drop_duplicates("player_id").set_index("player_id")["name"].to_dict()
     first_ids = {(x["game_id"], x["team"]) for x in nxt}
     cn = C[[(g, t) in first_ids for g, t in zip(C["game_id"], C["team"])]]
+    roster_file = DATA_DIR / "roster_snapshot.csv"
+    cn = adjust_candidates(cn, out_ids, pd.read_csv(roster_file) if roster_file.exists() else None)
     P = start_probs(cn, model) if len(cn) else cn
     last = T.sort_values(["date", "game_id"]).groupby("team").tail(1).set_index("team")
     res: dict[tuple[int, str], float] = {}
