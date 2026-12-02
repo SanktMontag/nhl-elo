@@ -6,8 +6,11 @@ import { useElementSize } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo } from "../data";
-import { fmt, mmss, niceDate } from "../format";
+import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRow } from "../data";
+import { fmt, mmss, niceDate, useConfidence, z } from "../format";
+import { ConfidencePicker } from "../components/Guide";
+import { NightPanel } from "../components/NightPanel";
+import { breakdown } from "../lib/posts/breakdown";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
@@ -26,24 +29,26 @@ const clock = (t: number) => {
 export default function Game() {
   const id = Number(useParams().id);
   const meta = useMeta();
+  const level = useConfidence();
   const season = meta.data ? String(meta.data.current_season) : "";
   const data = useLoad(`game-${id}-${season}`, async () => {
     if (!season) return null;
-    const [games, ratings, info] = await Promise.all([loadCsv<EloGame>("elo_games.csv"), loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<PlayerInfo>("player_info.csv")]);
+    const [games, teamRatings, info] = await Promise.all([loadCsv<EloGame>("elo_games.csv"), loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<PlayerInfo>("player_info.csv")]);
     const g = games.find((x) => x.game_id === id) ?? null;
-    const code = codeByName(ratings);
+    const code = codeByName(teamRatings);
     const upcoming = g ? null : (await loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[])).find((x) => x.game_id === id) ?? null;
-    if (!g) return { g, upcoming, code, shots: [] as Shot[], rows: [] as GameRow[], names: new Map<number, string>() };
-    const [shots, a, h] = await Promise.all([
+    if (!g) return { g, upcoming, code, shots: [] as Shot[], rows: [] as GameRow[], all: [] as GameRow[], ratings: [] as RatingRow[], names: new Map<number, string>() };
+    const [shots, a, h, ratings] = await Promise.all([
       loadCsv<Shot>(`games/${season}/${id}.csv`).catch(() => [] as Shot[]),
       loadCsv<GameRow>(`games_${season}_${code.get(g.Away)}.csv`).catch(() => [] as GameRow[]),
       loadCsv<GameRow>(`games_${season}_${code.get(g.Home)}.csv`).catch(() => [] as GameRow[]),
+      loadCsv<RatingRow>("ratings.csv").then((r) => r.filter((x) => String(x.season) === season)).catch(() => [] as RatingRow[]),
     ]);
-    return { g, code, shots, rows: [...a, ...h].filter((r) => r.game_id === id), names: new Map(info.map((p) => [p.player_id, p.name ?? String(p.player_id)])) };
+    return { g, upcoming: null as EloPrediction | null, code, shots, rows: [...a, ...h].filter((r) => r.game_id === id), all: [...a, ...h], ratings, names: new Map(info.map((p) => [p.player_id, p.name ?? String(p.player_id)])) };
   });
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { g, upcoming, code, shots, rows, names } = data.data;
+  const { g, upcoming, code, shots, rows, all, ratings, names } = data.data;
   if (!g && upcoming) return <UpcomingGame pred={upcoming} />;
   if (!g) return <Stack><Title order={1}>Game not found</Title><Text>No regular-season game {id} this season. <Anchor component={Link} to="/games">See all games</Anchor>.</Text></Stack>;
   const A = code.get(g.Away) ?? g.Away, H = code.get(g.Home) ?? g.Home;
@@ -88,6 +93,7 @@ export default function Game() {
         </>
       )}
       {rows.length > 0 && <TopPlayers rows={rows} A={A} H={H} />}
+      {rows.length > 0 && <Night g={g} A={A} H={H} all={all} ratings={ratings} level={level} />}
     </Stack>
   );
 }
@@ -257,6 +263,37 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
         ))}
       </SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>One game is a tiny sample: these are what happened, not verdicts, so nothing here is coloured.</Text>
+    </div>
+  );
+}
+
+/** "Whose night was real?": each skater's 5v5 on-ice xG for minus against vs his own usual range, one panel per team (the same numbers as the team-game post). */
+function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number }) {
+  const extra = g.Outcome === "OT" || g.Outcome === "SO" ? g.Outcome : "";
+  const make = (team: string, opp: string, home: boolean) => breakdown({
+    gameId: g.game_id, team, opp, home, date: g.Date, gf: home ? g["Home Score"] : g["Away Score"], ga: home ? g["Away Score"] : g["Home Score"],
+    extra, rows: all, ratings, z: z(), level,
+  });
+  const a = make(A, H, false), h = make(H, A, true);
+  const both = [a, h];
+  const sk = both.flatMap((b) => [...b.forwards, ...b.defence]);
+  const ext = Math.max(0.8, ...sk.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
+  const gExt = Math.max(2, ...both.flatMap((b) => b.goalies.flatMap((x) => [Math.abs(x.gsax), x.band]))) * 1.08;
+  if (!sk.length) return null;
+  return (
+    <div>
+      <Title order={2} mb={2}>Whose night was real?</Title>
+      <Text size="sm" c="dimmed" mb={6} className="prose">
+        For each skater: the bar is his team's expected goals for minus against while he was on the ice at 5-on-5. The grey band is his usual range at this ice
+        time ({level}% of his other games this season), the tick his typical night. Blue or red only when the night was outside that range; one game is mostly noise, so most
+        players stay grey. Goalies: goals saved above expected, against the luck range of an average goalie, with a tick at what his talent rating expects.
+      </Text>
+      <Group mb={6}><ConfidencePicker /></Group>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} ext={ext} gExt={gExt} /><NightPanel b={h} ext={ext} gExt={gExt} /></SimpleGrid>
+      <Text size="xs" c="dimmed" mt={4}>
+        Raw on-ice numbers include linemates and opponents, so they say how the team did with him out there, not how he played. A player needs 5 other games with 3+ minutes
+        at 5-on-5 for a usual range ("few games" otherwise).
+      </Text>
     </div>
   );
 }
