@@ -16,21 +16,12 @@ const STATUS: Record<OutStatus, string> = {
 };
 const pct0 = (p: number) => `${Math.round(p * 100)}%`;
 const last = (name: string) => name.trim().split(/\s+/).slice(1).join(" ") || name;
-/** The detail worth showing from an ESPN note: not the status words again ("ir", "out", "injured reserve; ir"). */
-const detail = (note?: string) => {
-  const t = (note ?? "").replace(/^injured reserve;\s*/i, "").trim();
-  if (t.length <= 12 || /^(ir|out|day-to-day|injured|injured reserve)$/i.test(t)) return "";
-  return /[.!?…]$/.test(t) ? t : `${t.replace(/\s+\S*$/, "")}…`;   // the feed cuts notes off mid-word
-};
-const clip = (s: string, n = 110) => (s.length > n ? `${s.slice(0, n).replace(/\s+\S*$/, "")}…` : s);
-
 /** One team's side of the preview: who's out, who's been called up, who's in net, and the lineup effect with its range. */
 function TeamPanel({ t }: { t: PreviewTeam }) {
   const hurt = t.missing.filter((m) => m.status !== "scratch"), scratched = t.missing.filter((m) => m.status === "scratch");
   const row = (m: Absence) => (
     <div key={m.id}>
       <Text size="sm"><Anchor component={Link} to={`/player/${m.id}`} size="sm">{last(m.name)}</Anchor> <Text span c="dimmed" size="xs">{m.pos} · {STATUS[m.status]}</Text></Text>
-      {detail(m.note) && <Text size="xs" c="dimmed">{clip(detail(m.note))}</Text>}
     </div>
   );
   const label = (s: string) => <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={8}>{s}</Text>;
@@ -125,9 +116,9 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
       <Anchor component={Link} to="/games" size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
         <Title order={1}>
-          <Anchor component={Link} to={`/teams/${A}`} inherit c="inherit">{A}</Anchor>{" "}
+          <TeamStripe code={A} h={26} /><Anchor component={Link} to={`/teams/${A}`} inherit c="inherit">{A}</Anchor>{" "}
           <Text span c="dimmed" fz="lg">at</Text>{" "}
-          <Anchor component={Link} to={`/teams/${H}`} inherit c="inherit">{H}</Anchor>
+          <TeamStripe code={H} h={26} /><Anchor component={Link} to={`/teams/${H}`} inherit c="inherit">{H}</Anchor>
         </Title>
         <Text c="dimmed" size="sm">{pred.Away} at {pred.Home} · {niceDate(pred.Date)} · not played yet</Text>
       </div>
@@ -135,9 +126,12 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
       <div className="panel" style={{ padding: "12px 14px" }}>
         <Group justify="space-between" align="flex-end" wrap="nowrap">
           {[{ code: A, p: ac, end: false }, { code: H, p: hc, end: true }].map((s) => (
-            <div key={s.code} style={{ textAlign: s.end ? "right" : "left" }}>
-              <Text size="xs" c="dimmed" fw={600}>{s.code} · {s.end ? "HOME" : "AWAY"}</Text>
-              <Text className="num" ff="heading" fw={700} lh={1} style={{ fontSize: "clamp(2.6rem, 1.4rem + 6vw, 4.5rem)", color: s.p >= 0.5 ? "var(--mantine-color-text)" : "var(--mantine-color-dimmed)" }}>{pct0(s.p)}</Text>
+            <div key={s.code} style={{ display: "flex", flexDirection: s.end ? "row-reverse" : "row", gap: 10, alignItems: "stretch", textAlign: s.end ? "right" : "left" }}>
+              <TeamStripe code={s.code} h={76} w={9} />
+              <div>
+                <Text size="xs" c="dimmed" fw={600}>{s.code} · {s.end ? "HOME" : "AWAY"}</Text>
+                <Text className="num" ff="heading" fw={700} lh={1} style={{ fontSize: "clamp(2.6rem, 1.4rem + 6vw, 4.5rem)", color: s.p >= 0.5 ? "var(--mantine-color-text)" : "var(--mantine-color-dimmed)" }}>{pct0(s.p)}</Text>
+              </div>
             </div>
           ))}
         </Group>

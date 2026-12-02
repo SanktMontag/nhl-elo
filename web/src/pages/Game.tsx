@@ -1,3 +1,4 @@
+import { TeamStripe } from "../components/TeamStripe";
 import { useZoomPan } from "../lib/useZoomPan";
 import { useZoomPan2D } from "../lib/useZoomPan2D";
 import { ZoomBar } from "../components/ZoomControls";
@@ -61,9 +62,9 @@ export default function Game() {
       <Anchor component={Link} to={`/games?day=${g.Date}`} size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
         <Title order={1}>
-          <Anchor component={Link} to={`/teams/${A}`} inherit c="inherit" fw={homeWon ? 500 : 700}>{A}</Anchor>{" "}
+          <TeamStripe code={A} h={26} /><Anchor component={Link} to={`/teams/${A}`} inherit c="inherit" fw={homeWon ? 500 : 700}>{A}</Anchor>{" "}
           <span className="num">{g["Away Score"]}–{g["Home Score"]}</span>{" "}
-          <Anchor component={Link} to={`/teams/${H}`} inherit c="inherit" fw={homeWon ? 700 : 500}>{H}</Anchor>
+          <TeamStripe code={H} h={26} /><Anchor component={Link} to={`/teams/${H}`} inherit c="inherit" fw={homeWon ? 700 : 500}>{H}</Anchor>
           {(g.Outcome === "OT" || g.Outcome === "SO") && <Text span c="dimmed" fz="lg"> {g.Outcome}</Text>}
         </Title>
         <Text c="dimmed" size="sm">{g.Away} at {g.Home} · {niceDate(g.Date)}</Text>
@@ -166,8 +167,8 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
         </div>
       )}
       <Group gap="md" mt={4} aria-hidden>
-        <Text fz={12}><span style={{ color: AWAY }}>●</span> {A} (away)</Text>
-        <Text fz={12}><span style={{ color: HOME }}>●</span> {H} (home)</Text>
+        <Text fz={12}><span style={{ color: AWAY }}>●</span> <TeamStripe code={A} h={12} />{A} (away)</Text>
+        <Text fz={12}><span style={{ color: HOME }}>●</span> <TeamStripe code={H} h={12} />{H} (home)</Text>
         <Text fz={12} c="dimmed">Dots: goals</Text>
       </Group>
       <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
@@ -240,7 +241,7 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
           <Table.ScrollContainer key={t} minWidth={380}>
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th>{t}: most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+                <Table.Th><TeamStripe code={t} h={14} />{t}: most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {top(t).map((r) => (

@@ -12,7 +12,7 @@ import { goaliePelo, skaterPelo } from "../pelo.ts";
 import type { RecordVsPlay } from "../overview.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { C, HEAD, band, coded, day, footer, header, para, pct, signed, svg, text, wrap } from "./svg.ts";
+import { C, HEAD, band, coded, stripe, day, footer, header, para, pct, signed, svg, text, wrap } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const lastName = (n: string) => n.split(" ").slice(1).join(" ") || n;
@@ -220,14 +220,18 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   const kicker = `${g.away.code} at ${g.home.code} · ${day(g.date)}${g.start ? " · " + when(g.start) : ""}`;
 
   const h = para(pad, 160, headline, { size: 46, lh: 54, family: HEAD, weight: 700, max: full, lines: 2 });
-  let body = header(W, pad, kicker) + band(pad, pad + 40, full, g.home.code) + h.svg;
+  let body = header(W, pad, kicker) + band(pad, pad + 40, full / 2 - 3, g.away.code) + band(pad + full / 2 + 3, pad + 40, full / 2 - 3, g.home.code) + h.svg;
 
   // the main takeaway: huge win chances over a thick bar (grey tones: a win chance is not a "clear" claim)
   const top = h.end + 34, aw = Math.round((full - 6) * ac), bh = 92;
   const sides = [{ t: g.away, c: ac, x: pad, anchor: "start" as const }, { t: g.home, c: hc, x: W - pad, anchor: "end" as const }];
+  const SW = 16, SG = 18; // a tall team stripe on each outer edge, the label and percentage tucked inside it
   for (const s of sides) {
-    body += text(s.x, top + 24, `${s.t.code} · ${s === sides[0] ? "AWAY" : "HOME"}`, { size: 24, weight: 600, fill: C.grey, anchor: s.anchor })
-      + text(s.x, top + 170, pct(s.c), { size: 170, family: HEAD, weight: 700, fill: s.c >= 0.5 ? C.ink : C.grey, anchor: s.anchor });
+    const st = stripe(s.anchor === "start" ? s.x : s.x - SW, top - 8, 192, s.t.code, SW);
+    const tx = s.anchor === "start" ? s.x + SW + SG : s.x - SW - SG;
+    body += st.svg
+      + text(tx, top + 24, `${s.t.code} · ${s === sides[0] ? "AWAY" : "HOME"}`, { size: 24, weight: 600, fill: C.grey, anchor: s.anchor })
+      + text(tx, top + 170, pct(s.c), { size: 170, family: HEAD, weight: 700, fill: s.c >= 0.5 ? C.ink : C.grey, anchor: s.anchor });
   }
   const by = top + 204;
   body += `<rect x="${pad}" y="${by}" width="${aw}" height="${bh}" rx="10" fill="${ac >= hc ? C.ink : C.zone}"/>`
