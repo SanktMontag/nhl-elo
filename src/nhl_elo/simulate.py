@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .config import OUTPUT_DIR, Settings, load_settings, season_label
-from .engine import replay, typical_lineup
+from .engine import PREGAME_FAR_WEIGHT, pregame_lineup, replay
 from .fetch import load_divisions, load_games, load_teams
 from .methods import Method, get_method
 
@@ -429,7 +429,7 @@ class Simulator:
         rr = replay(g, self.method, light=True)
         lineup = None
         if getattr(self.method, "uses_lineup", False) and season >= self.method.lineup_from:
-            lineup = typical_lineup(before=lineup_cutoff(g, season))
+            lineup = pregame_lineup(PREGAME_FAR_WEIGHT, before=lineup_cutoff(g, season))
         return season_state(g, season, rr.final, self.divisions, self.teams, self.settings, lineup)
 
     def run(self, season: int | None = None, as_of: str | None = None, sims: int | None = None,

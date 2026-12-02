@@ -91,6 +91,25 @@ def typical_lineup(n: int = 10, before=None) -> dict[int, float]:
     return t.groupby("team")["total"].apply(lambda x: x.tail(n).mean()).to_dict()
 
 
+PREGAME_NEAR_DAYS = 14   # horizon test: the last known lineup beat the last-10 mean at 1, 3, 7 and 14 days, with no fade
+PREGAME_FAR_WEIGHT = 0.5  # beyond that (untested) and for season-long simulation: half last lineup, half 30-game mean
+
+
+def pregame_lineup(weight: float = 1.0, before=None) -> dict[int, float]:
+    """team_id -> lineup strength for games not yet played: weight * (last game's lineup) + (1 - weight) * (mean of the
+    last 30 games), from output/xg/team_lineup_strength.csv. weight 1.0 is the last known lineup (used for the next
+    PREGAME_NEAR_DAYS days); the research is in claude/injury-backtest-results.md. Scoring of played games is unchanged (hindsight)."""
+    path = GAME_LINEUP_CSV.with_name("team_lineup_strength.csv")
+    if not path.exists():
+        return {}
+    t = pd.read_csv(path, usecols=["team", "date", "game_id", "total"], parse_dates=["date"]).sort_values(["date", "game_id"])
+    if before is not None:
+        t = t[t["date"] < pd.Timestamp(before)]
+    last = t.groupby("team")["total"].last()
+    slow = t.groupby("team")["total"].apply(lambda x: x.tail(30).mean())
+    return (weight * last + (1 - weight) * slow).to_dict()
+
+
 def _season_start_fn(method: Method):
     """method.season_start as f(rating, season). Methods written before season_start took a season
     (`season_start(self, rating)`) still work: they are called without it."""
@@ -292,12 +311,16 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
         preds = pd.DataFrame()
         if season == current:
             up = sg.loc[sg["state"] != "final"]
-            typical = typical_lineup() if getattr(method, "uses_lineup", False) else {}
+            uses = getattr(method, "uses_lineup", False)
+            near = pregame_lineup(1.0) if uses else {}
+            far = pregame_lineup(PREGAME_FAR_WEIGHT) if uses else {}
+            today = sg.loc[sg["state"] == "final", "date"].max() + pd.Timedelta(days=1) if (sg["state"] == "final").any() else up["date"].min()
             prow = []
             for g in up.itertuples(index=False):
                 ra, rh = rr.final[g.away_franchise], rr.final[g.home_franchise]
                 e = method.home_expected(ra, rh, bool(g.neutral))
-                if typical:   # the lineup isn't known yet: use each team's typical lineup strength
+                typical = near if (g.date - today).days <= PREGAME_NEAR_DAYS else far
+                if typical:   # the lineup isn't known yet: assume the last known one (fading to typical beyond 14 days)
                     th, ta = typical.get(g.home_team_id), typical.get(g.away_team_id)
                     if th is not None and ta is not None:
                         e = method.expected_with_lineup(e, {"lineup": th - ta, "season": season})
