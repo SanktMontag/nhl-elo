@@ -16,6 +16,7 @@ const TOC = [
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
   ["preview", "Game previews: injuries, call-ups and projected lineups"],
+  ["awards", "Award watch"],
   ["compare", "Compared with other public models"],
   ["limits", "Limits"],
 ];
@@ -339,6 +340,19 @@ export default function Model() {
           earlier season, and fewer than 6 games in each of any two earlier seasons. Only NHL regular-season games count,
           taken from each player's NHL career record.</List.Item>
       </List>
+
+      <Title order={2} id="awards">Award watch</Title>
+      <Text>
+        The <Anchor component={Link} to="/awards">Award watch</Anchor> page ranks players for five trophies using the same
+        ratings as pELO, in total goals this season rather than per game, each with its standard error. Hart: every skater
+        and goalie. Norris: defencemen. Selke: forwards, on defence only (5v5 defence rating × 5v5 minutes, plus the
+        penalty kill). Vezina: goalies' goals saved above an average goalie. Calder: rookies by the NHL's rule (see above),
+        skaters and goalies together. A player's chance is the share of 20,000 simulated seasons in which he comes out on
+        top when every candidate's value is drawn from his own range (normal, mean ± standard error), with a fixed seed so
+        a reload gives the same numbers. It is the model's on-ice view, not a forecast of the vote; early in the season the
+        ratings are noisy and most races are wide open. Skaters need about 8 minutes a game and goalies 5 games' worth of
+        ice time, and players whose rating has no margin yet are left out.
+      </Text>
 
       <Title order={2} id="compare">Compared with other public models</Title>
       <Table.ScrollContainer minWidth={640}>

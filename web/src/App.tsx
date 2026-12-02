@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconAward, IconBook, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
@@ -38,6 +38,7 @@ function useCanonical(pathname: string) {
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
 const Credits = lazy(() => import("./pages/Credits"));
+const Awards = lazy(() => import("./pages/Awards"));
 const Posts = lazy(() => import("./pages/Posts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -49,6 +50,7 @@ const NAV = [
   { to: "/games", label: "Games", icon: IconCalendar },
   { to: "/outlook", label: "Season outlook", icon: IconCrystalBall },
   { to: "/compare", label: "Compare", icon: IconArrowsLeftRight },
+  { to: "/awards", label: "Award watch", icon: IconAward },
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
   { to: "/accuracy", label: "Model accuracy", icon: IconTarget },
   { to: "/model", label: "How the model works", icon: IconBook },
@@ -144,6 +146,7 @@ export default function App() {
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:code" element={<Team />} />
           <Route path="/compare" element={<Compare />} />
+          <Route path="/awards" element={<Awards />} />
           <Route path="/outlook" element={<Outlook />} />
           <Route path="/games" element={<Games />} />
           <Route path="/game/:id" element={<Game />} />
