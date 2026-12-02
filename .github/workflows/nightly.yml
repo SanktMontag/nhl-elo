@@ -7,6 +7,7 @@ on:
     # GitHub schedules run in UTC. Under load GitHub delays or silently drops scheduled runs, worst at
     # the top of the hour, so these use odd minutes, and a second run backs up the first. A run with no
     # new games commits nothing, so the backup is harmless when the first one worked.
+    - cron: "53 9 * * *"    # early: 1:53am PST, 2:53am PDT, after the late West Coast games; results show hours sooner
     - cron: "23 11 * * *"   # 3:23am Pacific in winter (PST), 4:23am in summer (PDT)
     - cron: "53 14 * * *"   # backup: 6:53am PST, 7:53am PDT
   workflow_dispatch:      # "Run workflow" button on the Actions tab
