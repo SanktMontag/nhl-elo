@@ -206,6 +206,12 @@ export default function Model() {
         was reset to 1500, so from then on the team rating holds only what the lineup doesn't explain: coaching, system,
         depth, and everything the player ratings miss.
       </Text>
+      <Text size="sm">
+        <b>Injuries don't lower the rating.</b> A missing player lowers that game's win chance through L, not the team's
+        rating. The update after the game (below) compares the result with this lineup-adjusted chance, so a team without its
+        best players isn't marked down for losing as the underdog, and gets more credit for winning. The rating stays a
+        measure of the team at its usual strength, and the lineup is what separates it from tonight's strength.
+      </Text>
 
       <Title order={3}>2. The update after the game</Title>
       <F>change for the home team = K × [ 0.4 × G × (S − E) + 0.6 × (X − E) ]</F>
