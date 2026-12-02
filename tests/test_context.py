@@ -131,3 +131,13 @@ def test_linemates_keep_forwards_and_defence_apart():
     # a forward gets forwards and a defenceman even when forwards share more time with him
     f5 = lm[lm["player_id"] == 5]
     assert set(f5["mate_pos"]) == {"F", "D"}
+
+
+def test_context_counts_games_with_five_on_five_time():
+    rows = _rows()
+    fit = R.fit_ridge(rows, 2000.0)
+    ctx = C.player_context(rows, fit, {10: "AAA", 20: "BBB"})
+    assert "gp" in ctx.columns
+    # player 1 is on team 10 only: games = distinct game ids among rows where he is in the offence list
+    g = rows[rows["off"].map(lambda t: 1 in t)]["game_id"].nunique()
+    assert int(ctx[(ctx.player_id == 1) & (ctx.team == "AAA")]["gp"].iloc[0]) == g

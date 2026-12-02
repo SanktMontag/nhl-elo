@@ -1,4 +1,5 @@
 import { useZoomPan } from "../lib/useZoomPan";
+import { useZoomPan2D } from "../lib/useZoomPan2D";
 import { ZoomBar } from "../components/ZoomControls";
 import { Anchor, Group, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
@@ -169,19 +170,23 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
 function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; names: Map<number, string> }) {
   const [which, setWhich] = useState("all");
   const [hover, setHover] = useState<number | null>(null);
+  const zp = useZoomPan2D({ W: 204, H: 89, resetKey: shots.length });
   const shown = shots.map((s, i) => ({ s, i })).filter(({ s }) => which === "all" || (which === "ev" ? s.state === "EV" : s.result === "G"));
   // rink: 200 × 85 ft; home attacks the right net, away the left (coordinates are in the shooter's frame: +x = net)
   const W = 200, Hh = 85, pad = 2;
   const px = (s: Shot) => (s.team === H ? s.x : -s.x), py = (s: Shot) => (s.team === H ? s.y : -s.y);
   const X = (x: number) => pad + x + 100, Y = (y: number) => pad + 42.5 - y;
-  const r = (xg: number) => 1.1 + Math.sqrt(xg) * 4.2;
+  const sc = 1 / zp.k;   // circles keep their screen size when zoomed
+  const r = (xg: number) => (1.1 + Math.sqrt(xg) * 4.2) * sc;
   const hv = hover != null ? shots[hover] : null;
   return (
     <div className="panel" style={{ padding: 8, position: "relative" }}>
       <SegmentedControl size="xs" mb={6} value={which} onChange={setWhich}
         data={[{ value: "all", label: "All shots" }, { value: "ev", label: "Even strength" }, { value: "goals", label: "Goals" }]} />
-      <svg width="100%" viewBox={`0 0 ${W + 2 * pad} ${Hh + 2 * pad}`} role="img" style={{ display: "block" }}
-        aria-label={`Shot map: ${A} shooting at the left net, ${H} at the right`} onPointerLeave={() => setHover(null)}>
+      <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
+        style={{ display: "block", touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
+        aria-label={`Shot map: ${A} shooting at the left net, ${H} at the right`}
+        onPointerLeave={(e) => { setHover(null); zp.bind.onPointerCancel(e); }}>
         <rect x={pad} y={pad} width={W} height={Hh} rx={28} fill="none" stroke="var(--mantine-color-default-border)" strokeWidth={0.6} />
         {[-89, 89].map((x) => <line key={x} x1={X(x)} x2={X(x)} y1={Y(40)} y2={Y(-40)} stroke="var(--bad)" strokeWidth={0.4} opacity={0.5} />)}
         {[-25, 25].map((x) => <line key={x} x1={X(x)} x2={X(x)} y1={pad} y2={pad + Hh} stroke="var(--good)" strokeWidth={0.8} opacity={0.4} />)}
@@ -194,10 +199,11 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
           const c = s.team === A ? AWAY : HOME;
           return (
             <circle key={i} cx={X(px(s))} cy={Y(py(s))} r={r(s.xg)} fill={s.result === "G" ? c : "transparent"} stroke={c}
-              strokeWidth={s.result === "G" ? 0.8 : 0.6} opacity={hover === i ? 1 : 0.85} onPointerEnter={() => setHover(i)} />
+              strokeWidth={(s.result === "G" ? 0.8 : 0.6) * sc} opacity={hover === i ? 1 : 0.85} onPointerEnter={() => setHover(i)} />
           );
         })}
       </svg>
+      <ZoomBar zp={zp} hint="Scroll or pinch to zoom, drag to pan, double-click to reset. Hover or tap a circle for the shot." />
       {hv && (
         <div className="chart-tip" style={{ top: 40, left: 8 }}>
           <Text fz={11} c="dimmed">{clock(hv.t)} · {hv.team} · {hv.state}</Text>

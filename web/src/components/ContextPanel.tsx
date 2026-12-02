@@ -89,7 +89,7 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
       <Text size="sm">
         Raw 5v5 with him on the ice: <span className="num">{r.xgf60.toFixed(2)}</span> xG for and{" "}
         <span className="num">{r.xga60.toFixed(2)}</span> against per 60, a net of <b className="num">{signed(r.raw_net60)}</b> over{" "}
-        <span className="num">{Math.round(r.toi_5v5)}</span> minutes. Where that comes from:
+        <span className="num">{Math.round(r.toi_5v5)}</span> minutes{r.gp ? <> in <span className="num">{r.gp}</span> {r.gp === 1 ? "game" : "games"}</> : null}. Where that comes from:
       </Text>
       <div className="panel" style={{ padding: "8px 10px" }}>
         {parts.map((p) => (
