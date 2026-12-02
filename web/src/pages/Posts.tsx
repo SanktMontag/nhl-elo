@@ -1,7 +1,7 @@
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
-import { loadCsv, loadJson, useLoad, type GameRow, type Meta, type RatingRow } from "../data";
+import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { getLevel, z } from "../lib/confidence";
@@ -12,6 +12,8 @@ import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
+import { compareCard, comparePlayers } from "../lib/posts/compare";
+import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
 
@@ -112,7 +114,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     return { season, teams, games, xg, history, ratings, preds, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown" | "preview">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "preview" | "compare">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -133,7 +135,27 @@ function PostMaker({ platform }: { platform: Platform }) {
     return loadPreviewInputs(base.data.season, codes);
   });
 
+  // player comparison: this season's skaters with their ratings, picked by name
+  const [pa, setPa] = useState<string | null>(null);
+  const [pb, setPb] = useState<string | null>(null);
+  const cmp = useLoad(`postmaker-compare-${base.data?.season}`, async () => {
+    if (!base.data) return null;
+    const meta = await loadJson<Meta>("meta.json");
+    const [sk, info] = await Promise.all([loadCsv<SkaterRow>(`skaters_${base.data.season}.csv`), loadCsv<PlayerInfo>("player_info.csv")]);
+    const league = mergeRatings(sk, base.data.ratings.filter((r) => r.season === base.data!.season) as never, meta.seasons[String(base.data.season)]?.league_avg?.xgf60_5v5);
+    return { meta, league, info: new Map(info.map((p) => [p.player_id, p])) };
+  });
+  const playerOptions = useMemo(() => [...(cmp.data?.league ?? [])].sort((x, y) => x.name.localeCompare(y.name))
+    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${r.pos})` })), [cmp.data]);
+
   const post = useMemo(() => {
+    if (kind === "compare") {
+      if (!cmp.data || !pa || !pb || !base.data) return null;
+      const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
+      const c = comparePlayers({ league: cmp.data.league, a: Number(pa), b: Number(pb), minToi, info: cmp.data.info, asOf: m.as_of,
+        season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
+      return c ? compareCard(c) : null;
+    }
     if (kind === "preview") {
       if (!base.data || !pv.data || pid == null) return null;
       const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, skaters: pv.data.skaters,
@@ -147,7 +169,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -179,10 +201,16 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, the expected-goals battle, who drove
           it, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. Drawn by the same renderer as the nightly cards.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. Drawn by the same renderer as the nightly cards.</Text>
       </div>
-      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview")} w="fit-content"
-        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }]} aria-label="Card" />
+      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview" | "compare")} w="fit-content"
+        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }]} aria-label="Card" />
+      {kind === "compare" ? (
+        <Group gap="sm" wrap="wrap">
+          <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
+          <Select label="Second player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pb} onChange={setPb} nothingFoundMessage="No skater by that name" />
+        </Group>
+      ) : (
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
@@ -193,12 +221,13 @@ function PostMaker({ platform }: { platform: Platform }) {
           : <Select label="Game" w={300} searchable allowDeselect={false} value={gid != null ? String(gid) : null} data={gameOptions}
               onChange={setGameId} nothingFoundMessage="No games yet" />}
       </Group>
+      )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {rows.error ? <LoadError message={rows.error} /> : post ? (
+      {kind !== "compare" && rows.error ? <LoadError message={rows.error} /> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
-            download={`greyarea-${kind}-${code}-${kind === "preview" ? pid : gid}-${post.format}.png`} />
+            download={`greyarea-${post.kind}-${post.format}.png`} />
         </div>
       ) : <Loading />}
     </Stack>
