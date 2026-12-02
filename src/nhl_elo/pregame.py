@@ -37,8 +37,10 @@ def start_probs(cands: pd.DataFrame, model) -> pd.DataFrame:
 
 
 def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes: pd.DataFrame | None = None,
-                       logs: pd.DataFrame | None = None) -> dict[tuple[int, str], float]:
-    """{(game_id, team_abbrev): strength} for upcoming games within horizon_days of today."""
+                       logs: pd.DataFrame | None = None, goalie_rows: list | None = None) -> dict[tuple[int, str], float]:
+    """{(game_id, team_abbrev): strength} for upcoming games within horizon_days of today. If goalie_rows is a list, the
+    projected starters are appended to it as dicts (game_id, team, player_id, name, p, basis: "model" for a team's next game,
+    "share" for later ones), for the site's previews."""
     try:
         logs = load_logs() if logs is None else logs
         xg = pd.read_csv(OUTPUT_DIR / "xg" / "game_xg.csv")
@@ -66,6 +68,7 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
         return {}
     known = C[C["game_id"].isin(set(T["game_id"]))]
     model = LogisticRegression(C=1.0, max_iter=2000).fit(known[FEATS], known["y"])
+    names = logs.drop_duplicates("player_id").set_index("player_id")["name"].to_dict()
     first_ids = {(x["game_id"], x["team"]) for x in nxt}
     cn = C[[(g, t) in first_ids for g, t in zip(C["game_id"], C["team"])]]
     P = start_probs(cn, model) if len(cn) else cn
@@ -82,9 +85,15 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
                 seen_first.add(team)
                 pr = P[(P["team"] == team)]
                 g = float(sum(p * st.goalie(c, r.date) for c, p in zip(pr["cand"], pr["p"]))) if len(pr) else st.goalie(last.at[team, "goalie"], r.date)
+                if goalie_rows is not None:
+                    goalie_rows += [{"game_id": int(r.game_id), "team": team, "player_id": int(c), "name": names.get(c, ""), "p": round(float(p), 3), "basis": "model"}
+                                    for c, p in zip(pr["cand"], pr["p"])]
             else:                            # later games: recent-share mix (rest unknown)
                 pr = cn[cn["team"] == team]
                 w = pr["share_10"].to_numpy()
                 g = float(np.dot(w / w.sum(), [st.goalie(c, r.date) for c in pr["cand"]])) if len(pr) and w.sum() > 0 else st.goalie(last.at[team, "goalie"], r.date)
+                if goalie_rows is not None and len(pr) and w.sum() > 0:
+                    goalie_rows += [{"game_id": int(r.game_id), "team": team, "player_id": int(c), "name": names.get(c, ""), "p": round(float(x / w.sum()), 3), "basis": "share"}
+                                    for c, x in zip(pr["cand"], w)]
             res[(int(r.game_id), team)] = base + g
     return res

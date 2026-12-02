@@ -9,7 +9,7 @@ import type { GameRow, GoalieRow, RatingRow, SkaterRow } from "../../src/data.ts
 import { realOrGrey, type EloGame } from "../../src/lib/overview.ts";
 import { codeByName, type EloTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
-import { gamePreview, gamePreviewCard, type LiveLineups, type LineupNote } from "../../src/lib/posts/preview.ts";
+import { gamePreview, gamePreviewCard, type GoalieProj, type LiveLineups, type LineupNote } from "../../src/lib/posts/preview.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
 const here = new URL(".", import.meta.url).pathname;
@@ -51,8 +51,10 @@ for (const name of [pred?.Away, pred?.Home]) {
 }
 const notesFile = join(here, "../../../data/lineup_notes.csv");
 const notes = existsSync(notesFile) ? Papa.parse<LineupNote>(readFileSync(notesFile, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data : [];
+const gpFile = join(here, "../../../data/goalie_projection.csv");
+const goalieProj = existsSync(gpFile) ? Papa.parse<GoalieProj>(readFileSync(gpFile, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data : [];
 const g = gamePreview({
-  gameId, start, live, notes,
+  gameId, start, live, notes, goalieProj,
   pred: csv(`elo_predictions.csv`), teams: teams as never, play,
   skaters: csv<SkaterRow>(`skaters_${meta.current_season}.csv`), goalies: csv<GoalieRow>(`goalies_${meta.current_season}.csv`),
   ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), logs,

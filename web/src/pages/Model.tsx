@@ -317,6 +317,11 @@ export default function Model() {
         <List.Item><b>Who came in.</b> A player on tonight's roster who wasn't there last night is a call-up. We also keep
           a recall for a week so he still shows on a preview after he has played.</List.Item>
         <List.Item><b>Projected lineup.</b> Last game's lineup, minus the players out, plus the call-ups.</List.Item>
+        <List.Item><b>Likely in net.</b> Who starts is predicted from each goalie's recent share of starts, his rest, and whether
+          the team is playing the second night of a back-to-back (a goalie who started the night before rarely starts again). In
+          our test it picked the starter 65% of the time, and 76% on back-to-backs, against 56% for season share. The page shows the
+          top two goalies with their chances; the win chance weighs each goalie's rating by that chance. It is a projection, not
+          an announced starter.</List.Item>
         <List.Item><b>Lineup effect.</b> The model's own pre-game chance already assumes the team's last lineup minus the
           players ESPN lists as injured, with the goalie weighted by who is likely to start (back-to-backs included). The
           effect is what that leaves out, in ELO points (skaters only):

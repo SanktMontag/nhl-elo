@@ -35,7 +35,7 @@ cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
 cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));
 // Lineup status for the game previews (written by `nhl lineup`): injuries/call-ups, rosters, healthy scratches
-for (const f of ["lineup_notes.csv", "roster_snapshot.csv", "lineup_scratches.csv"]) {
+for (const f of ["lineup_notes.csv", "roster_snapshot.csv", "lineup_scratches.csv", "goalie_projection.csv"]) {
   if (existsSync(join(root, "data", f))) cpSync(join(root, "data", f), join(out, f));
 }
 console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game shot files to web/public/data`);

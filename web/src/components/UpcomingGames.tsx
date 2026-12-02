@@ -26,7 +26,7 @@ export function useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c 
     const d = inputs.data;
     for (const p of upcoming) {
       const g = gamePreview({ gameId: p.game_id, pred: preds, teams: teams as never, play, skaters: d.skaters, goalies: d.goalies,
-        ratings: d.ratings, logs: d.logs, live: d.live, notes: d.notes });
+        ratings: d.ratings, logs: d.logs, live: d.live, notes: d.notes, goalieProj: d.goalieProj });
       if (g) m.set(p.game_id, g);
     }
     return m;
