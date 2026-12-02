@@ -314,6 +314,12 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
             uses = getattr(method, "uses_lineup", False)
             near = pregame_lineup(1.0) if uses else {}
             far = pregame_lineup(PREGAME_FAR_WEIGHT) if uses else {}
+            try:
+                from .pregame import upcoming_strengths
+                pg = upcoming_strengths(games, sg.loc[sg["state"] == "final", "date"].max() + pd.Timedelta(days=1), PREGAME_NEAR_DAYS) if uses else {}
+            except Exception as ex:   # never block the nightly: fall back to the last-lineup path
+                print(f"pregame lineup model skipped ({type(ex).__name__}: {ex})")
+                pg = {}
             today = sg.loc[sg["state"] == "final", "date"].max() + pd.Timedelta(days=1) if (sg["state"] == "final").any() else up["date"].min()
             prow = []
             for g in up.itertuples(index=False):
@@ -322,6 +328,8 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                 typical = near if (g.date - today).days <= PREGAME_NEAR_DAYS else far
                 if typical:   # the lineup isn't known yet: assume the last known one (fading to typical beyond 14 days)
                     th, ta = typical.get(g.home_team_id), typical.get(g.away_team_id)
+                    if (g.game_id, g.home) in pg and (g.game_id, g.away) in pg:   # injury-adjusted lineup + goalie probabilities
+                        th, ta = pg[(g.game_id, g.home)], pg[(g.game_id, g.away)]
                     if th is not None and ta is not None:
                         e = method.expected_with_lineup(e, {"lineup": th - ta, "season": season})
                 prow.append({"Date": g.date.strftime("%Y-%m-%d"), "Game Type": GAME_TYPE.get(g.game_type),

@@ -162,6 +162,9 @@ def build_variants(T: pd.DataFrame, st: Strength, first_season: int) -> pd.DataF
                 row["D_nout"], row["D_newcomers"] = len(out), len(newcomers)
                 # D+: newcomers valued at the bottom-decile replacement, blended by games played
                 row["Dplus"] = row["D"] + sum(_blend_delta(st, p, date, hist_gp[p], d_sk) for p in newcomers)
+                for k in RAMP_KS:
+                    for q in RAMP_QS:
+                        row[f"R_k{k}_q{int(q*100)}"] = row["D"] + sum(_blend_delta(st, p, date, hist_gp[p], d_sk, k, q) for p in newcomers)
                 row["Dgoalie_same"] = int(g.at[i - 1, "goalie"] == r["goalie"])
             hist_totals.append(a_total)
             hist_sk.append(r["skaters"])
@@ -174,20 +177,24 @@ def build_variants(T: pd.DataFrame, st: Strength, first_season: int) -> pd.DataF
 _REPL: dict = {}
 
 
-def _replacement(st: Strength, date) -> float:
+RAMP_KS = (10, 20, 40, 80)       # w = gp / (gp + K)
+RAMP_QS = (0.10, 0.25, 0.50)     # replacement level = mean of the bottom q of real-lineup skater contributions
+
+
+def _replacement(st: Strength, date, q: float = 0.10) -> float:
     """Bottom-decile mean per-skater contribution (goals/game) across real lineups at that snapshot."""
     d = st.snap_date(date)
-    if d not in _REPL:
+    if (d, q) not in _REPL:
         v = np.sort(np.array(st.pool.get(d, [0.0])))
-        _REPL[d] = float(v[: max(1, len(v) // 10)].mean())
-    return _REPL[d]
+        _REPL[(d, q)] = float(v[: max(1, int(len(v) * q))].mean())
+    return _REPL[(d, q)]
 
 
-def _blend_delta(st: Strength, p, date, gp, d_sk) -> float:
+def _blend_delta(st: Strength, p, date, gp, d_sk, k: int = REPLACEMENT_GP, q: float = 0.10) -> float:
     """Add to D's total for newcomer p: (w * own + (1 - w) * replacement) - own; own = p's share of the lineup D already counted."""
-    w = gp / (gp + REPLACEMENT_GP)
+    w = gp / (gp + k)
     own = sum(st.parts(list(d_sk), None, date).get(p, {}).values())
-    return (w * own + (1 - w) * _replacement(st, date)) - own
+    return (w * own + (1 - w) * _replacement(st, date, q)) - own
 
 
 # ------------------------------------------------------------------ chain and scoring
@@ -257,14 +264,18 @@ def main():
     # home minus away for each variant
     meta = T[["game_id", "team", "home_side"]].merge(V, on=["game_id", "team"])
     d_variants: dict[str, dict[int, float]] = {}
-    for name in ("A", "B", "C", "D", "Dplus"):
+    ramp = [f"R_k{k}_q{int(q*100)}" for k in RAMP_KS for q in RAMP_QS]
+    for name in ["A", "B", "C", "D", "Dplus"] + ramp:
         piv = meta.pivot_table(index="game_id", columns="home_side", values=name, aggfunc="first")
         d_variants[name] = (piv[True] - piv[False]).dropna().to_dict()
     S = chain_scores(games, method, d_variants, method.lineup_from)
     S["Dplus"] = S["Dplus"]
     S.to_csv(OUTPUT_DIR / "xg" / "lineup_backtest_scores.csv", index=False)
+    S = S.dropna(subset=["A", "B", "C", "D", "Dplus"])
 
     names = ["A", "B", "C", "D", "Dplus", "X", "file"]
+    print("\n== ramp grid on D (vs B): newcomer value = w*own + (1-w)*replacement, w = gp/(gp+K), replacement = mean of bottom q ==")
+    print(report(S.dropna(subset=ramp), ["D"] + ramp).to_string(index=False))
     for label, sub in (("2025-26", S[S["season"] == 20252026]), ("2026-27 to date", S[S["season"] == 20262027]), ("both", S)):
         sub = sub.dropna(subset=["A", "B", "C", "D", "Dplus"])
         print(f"\n== {label} ==   (file = the site's hindsight score from lineup_strength.csv; X = no lineup)")

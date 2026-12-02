@@ -1,0 +1,90 @@
+"""Pregame lineup strength for upcoming games: last known lineup minus injured players (ESPN notes), with the goalie
+as a probability-weighted mix from the start model (back-to-back rule etc.). Forward-looking only: scoring of played games
+keeps using each game's actual lineup. Research behind it: claude/injury-backtest-results.md (lineup_backtest, goalie_backtest).
+
+Returns goals/game on the same scale as team_lineup_strength.csv `total`. Returns {} when inputs are missing, so callers fall
+back to engine.pregame_lineup.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+
+from .config import DATA_DIR, OUTPUT_DIR
+from .goalie_backtest import candidates
+from .lineup_backtest import Strength, load_logs, load_snapshots, team_games
+
+NOTES = DATA_DIR / "lineup_notes.csv"
+FEATS = ["last", "prev2", "share_s", "share_10", "rest", "b2b", "b2b_last", "b2b_share"]
+OUT_STATUSES = {"injured", "out", "ir", "ltir"}
+
+
+def injured_ids(notes: pd.DataFrame) -> set[int]:
+    """Player ids ESPN lists as injured/out. Roster-addition rows (other statuses) don't remove anyone."""
+    if notes is None or notes.empty or "status" not in notes:
+        return set()
+    m = notes["status"].astype(str).str.lower().isin(OUT_STATUSES)
+    return set(notes.loc[m, "player_id"].dropna().astype(int))
+
+
+def start_probs(cands: pd.DataFrame, model) -> pd.DataFrame:
+    """Normalised start probability per candidate within each team-game."""
+    c = cands.copy()
+    c["p"] = model.predict_proba(c[FEATS])[:, 1]
+    c["p"] = c["p"] / c.groupby(["game_id", "team"])["p"].transform("sum")
+    return c
+
+
+def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes: pd.DataFrame | None = None,
+                       logs: pd.DataFrame | None = None) -> dict[tuple[int, str], float]:
+    """{(game_id, team_abbrev): strength} for upcoming games within horizon_days of today."""
+    try:
+        logs = load_logs() if logs is None else logs
+        xg = pd.read_csv(OUTPUT_DIR / "xg" / "game_xg.csv")
+        st = Strength(logs, load_snapshots(), float(xg["fxga"].mean()))
+    except (FileNotFoundError, ValueError):
+        return {}
+    notes = pd.read_csv(NOTES) if notes is None and NOTES.exists() else notes
+    out_ids = injured_ids(notes)
+    today = pd.Timestamp(today)
+    up = games[(games["state"] != "final") & (games["season"] == games["season"].max()) & (games["date"] >= today - pd.Timedelta(days=1)) & (games["date"] <= today + pd.Timedelta(days=horizon_days))].sort_values(["date", "game_id"])
+    if up.empty:
+        return {}
+    fin = games[games["state"] == "final"]
+    T = team_games(logs, fin)
+    # one synthetic row per team for its next game, so candidates() builds that game's features (goalie unknown)
+    nxt = []
+    for r in up.itertuples(index=False):
+        for team, home in ((r.home, True), (r.away, False)):
+            if team not in {x["team"] for x in nxt}:
+                nxt.append({"game_id": r.game_id, "team": team, "date": r.date, "season": r.season, "skaters": (), "goalie": np.nan,
+                            "away": r.away, "home": r.home, "home_side": home, "opp": r.away if home else r.home})
+    Tn = pd.concat([T, pd.DataFrame(nxt)], ignore_index=True).sort_values(["team", "date", "game_id"]).reset_index(drop=True)
+    C = candidates(logs, Tn)
+    if C.empty:
+        return {}
+    known = C[C["game_id"].isin(set(T["game_id"]))]
+    model = LogisticRegression(C=1.0, max_iter=2000).fit(known[FEATS], known["y"])
+    first_ids = {(x["game_id"], x["team"]) for x in nxt}
+    cn = C[[(g, t) in first_ids for g, t in zip(C["game_id"], C["team"])]]
+    P = start_probs(cn, model) if len(cn) else cn
+    last = T.sort_values(["date", "game_id"]).groupby("team").tail(1).set_index("team")
+    res: dict[tuple[int, str], float] = {}
+    seen_first: set[str] = set()
+    for r in up.itertuples(index=False):
+        for team in (r.home, r.away):
+            if team not in last.index:
+                continue
+            sk = tuple(p for p in last.at[team, "skaters"] if int(p) not in out_ids)
+            base = st.total(sk, None, r.date)
+            if team not in seen_first:       # the team's next game: full start model
+                seen_first.add(team)
+                pr = P[(P["team"] == team)]
+                g = float(sum(p * st.goalie(c, r.date) for c, p in zip(pr["cand"], pr["p"]))) if len(pr) else st.goalie(last.at[team, "goalie"], r.date)
+            else:                            # later games: recent-share mix (rest unknown)
+                pr = cn[cn["team"] == team]
+                w = pr["share_10"].to_numpy()
+                g = float(np.dot(w / w.sum(), [st.goalie(c, r.date) for c in pr["cand"]])) if len(pr) and w.sum() > 0 else st.goalie(last.at[team, "goalie"], r.date)
+            res[(int(r.game_id), team)] = base + g
+    return res

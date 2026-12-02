@@ -29,3 +29,17 @@ def test_pregame_lineup_weights(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "GAME_LINEUP_CSV", f)
     assert engine.pregame_lineup(1.0)[1] == 3.0
     assert abs(engine.pregame_lineup(0.5)[1] - 0.5 * 3.0 - 0.5 * (3.0 / 30)) < 1e-9
+
+
+def test_pregame_helpers():
+    import pandas as pd
+    from sklearn.linear_model import LogisticRegression
+    from nhl_elo import pregame
+    n = pd.DataFrame({"player_id": [1, 2, 3], "status": ["injured", "added", "Out"]})
+    assert pregame.injured_ids(n) == {1, 3}
+    assert pregame.injured_ids(pd.DataFrame()) == set()
+    X = pd.DataFrame([[1, 0, .6, .6, 2, 0, 0, 0], [0, 0, .4, .4, 5, 0, 0, 0]] * 5, columns=pregame.FEATS)
+    m = LogisticRegression().fit(X, [1, 0] * 5)
+    c = X.iloc[:2].assign(game_id=1, team="A")
+    p = pregame.start_probs(c, m)
+    assert abs(p["p"].sum() - 1) < 1e-9 and p["p"].iloc[0] > p["p"].iloc[1]
