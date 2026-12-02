@@ -1,9 +1,9 @@
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
-import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type RatingRow, type SkaterRow } from "../data";
+import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
 import { niceDate, Signed, z } from "../format";
 import { resultWord } from "../lib/teams";
 import { ColourKey, ConfidencePicker } from "../components/Guide";
@@ -18,6 +18,7 @@ import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
+import { PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
 import { AllTeams, RangeBar } from "../components/RealOrGrey";
 import { LoadError, Loading } from "../components/States";
 
@@ -71,25 +72,37 @@ function GameCard({ g }: { g: NightGame }) {
   );
 }
 
-function Tonight({ date, games }: ReturnType<typeof nextSlate>) {
-  if (!date || !games.length) return null;
+/** A small heading over one row of game cards (last night / tonight share it). */
+function NightHead({ title, to, more }: { title: string; to: string; more: string }) {
   return (
-    <div className="panel">
-      <Group justify="space-between" px="sm" pt="xs">
-        <Text fw={600} ff="heading">{date === localDay(0) ? "Tonight" : date === localDay(1) ? "Tomorrow" : "Next up"} · {niceDate(date, false)}</Text>
-        <Anchor component={Link} to="/games" size="xs">Schedule →</Anchor>
-      </Group>
-      <Table verticalSpacing={3} fz="sm">
-        <Table.Tbody>
-          {games.map((g) => (
-            <Table.Tr key={g.id}>
-              <Table.Td><TeamStripe code={g.away} /><Anchor component={Link} to={`/teams/${g.away}`} size="sm">{g.away}</Anchor> at <TeamStripe code={g.home} /><Anchor component={Link} to={`/teams/${g.home}`} size="sm">{g.home}</Anchor></Table.Td>
-              <Table.Td ta="right" className="num">{odds(g.awayChance)} – {odds(g.homeChance)}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-      <Text size="xs" c="dimmed" px="sm" pb="xs">Win chances, away – home.</Text>
+    <Group justify="space-between" align="baseline" wrap="nowrap" mb={6}>
+      <Text fw={600} ff="heading" size="lg">{title}</Text>
+      <Anchor component={Link} to={to} size="sm" style={{ whiteSpace: "nowrap" }}>{more} →</Anchor>
+    </Group>
+  );
+}
+
+/** The next slate as cards like last night's, with projected-lineup win chances and a Preview button on each. */
+function Tonight({ slate, preds, teams, xg, season, c }: {
+  slate: ReturnType<typeof nextSlate>; preds: EloPrediction[]; teams: EloTeam[]; xg: TeamXgGame[]; season: Meta["current_season"]; c: (n: string) => string;
+}) {
+  const upcoming = useMemo(() => preds.filter((p) => p.Date === slate.date), [preds, slate.date]);
+  const { previews, chance, failed } = useUpcomingPreviews({ upcoming, preds, teams, xgRows: xg, season, c });
+  const [open, setOpen] = useState<number | null>(null);
+  if (!slate.date || !upcoming.length) return null;
+  const title = slate.date === localDay(0) ? "Tonight" : slate.date === localDay(1) ? "Tomorrow" : "Next up";
+  return (
+    <div>
+      <NightHead title={`${title} · ${niceDate(slate.date, false)}`} to="/games" more="Schedule" />
+      <div className="night-games">
+        {upcoming.map((p) => (
+          <UpcomingCard key={p.game_id} away={c(p.Away)} home={c(p.Home)} awayChance={chance(p, false)} homeChance={chance(p, true)}
+            awayElo={p["Away ELO"]} homeElo={p["Home ELO"]} projected={previews.has(p.game_id)} modelAway={p["Away Win %"]}
+            onPreview={previews.has(p.game_id) ? () => setOpen(p.game_id) : undefined} />
+        ))}
+      </div>
+      {failed && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
+      <PreviewModal game={open != null ? previews.get(open) ?? null : null} onClose={() => setOpen(null)} />
     </div>
   );
 }
@@ -378,17 +391,19 @@ export default function Overview() {
       {snap && <YourTeam snap={snap} teams={teams} />}
 
       {(night.games.length > 0 || slate.games.length > 0) && (
-        <Stack gap="sm">
-          <SectionHead title={night.date ? `${night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games"} · ${niceDate(night.date, false)}` : "Games"} to="/games" more="All games">
-            Score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or more),
-            stole one (behind by that much) or won a coin flip. One game is mostly luck, so none of this is coloured.
+        <Stack gap="md">
+          <SectionHead title="Games">
+            Played games show the score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or
+            more), stole one (behind by that much) or won a coin flip. Upcoming games show win chances from projected lineups, with a
+            Preview for who's out and who's called up. One game is mostly luck, so none of this is coloured.
           </SectionHead>
-          <div className="night">
-            {night.games.length > 0 && (
+          {night.games.length > 0 && night.date && (
+            <div>
+              <NightHead title={`${night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games"} · ${niceDate(night.date, false)}`} to="/games" more="All games" />
               <div className="night-games">{night.games.map((g) => <GameCard key={g.id} g={g} />)}</div>
-            )}
-            <div className="night-next"><Tonight {...slate} /></div>
-          </div>
+            </div>
+          )}
+          <Tonight slate={slate} preds={preds} teams={teams} xg={xg} season={meta.data.current_season} c={(n) => code.get(n) ?? n} />
         </Stack>
       )}
 

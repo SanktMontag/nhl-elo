@@ -114,6 +114,7 @@ body { font-variant-numeric: tabular-nums; }
 /* Overview: game cards, record-vs-play range bars */
 .game-card { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; color: inherit; text-decoration: none; min-width: 0; }
 .game-card:hover { border-color: var(--good); }
+.game-card.static:hover { border-color: var(--mantine-color-default-border); }
 .gc-row { display: grid; grid-template-columns: 3.9rem 1.5rem 1fr; align-items: baseline; }
 .rbar { position: relative; height: 14px; margin: 4px 0 2px; }
 .rbar.even { color: var(--mantine-color-gray-6); }
