@@ -6,6 +6,8 @@ export interface ContextRow {
   player_id: number; team: string; toi_5v5: number; raw_net60: number; own: number; teammates: number;
   opponents: number; zone: number; score_home: number; luck: number; qot: number; qoc: number; oz_pct: number | null;
   xgf60: number; xga60: number;
+  /** Games with 5v5 ice time (absent in files written before the column was added). */
+  gp?: number | null;
   /** The teammates part and the linemates' rating split by position (older files have none of these). */
   teammates_f?: number | null; teammates_d?: number | null; qot_f?: number | null; qot_d?: number | null;
 }

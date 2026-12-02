@@ -30,7 +30,7 @@ from . import rapm as R
 
 CONTEXT_COLS = ["player_id", "team", "toi_5v5", "raw_net60", "own", "teammates", "opponents", "zone",
                 "score_home", "luck", "qot", "qoc", "oz_pct", "xgf60", "xga60",
-                "teammates_f", "teammates_d", "qot_f", "qot_d"]
+                "teammates_f", "teammates_d", "qot_f", "qot_d", "gp"]
 LINEMATE_COLS = ["player_id", "team", "mate_id", "mate_pos", "toi_with", "xgf_with", "xga_with", "toi_without",
                  "xgf_without", "xga_without"]
 
@@ -67,6 +67,7 @@ def _records(rows: pd.DataFrame, fit: dict, pos: dict[int, str] | None = None) -
     resid = y - (mu + s_off + s_def + zone + other)
     oz, dz = rows["oz_start"].to_numpy(float), rows["dz_start"].to_numpy(float)
     ri = np.arange(n)
+    gid = rows["game_id"].to_numpy() if "game_id" in rows else np.zeros(n, dtype=np.int64)
     k_o, k_d = O.shape[1], D.shape[1]
     is_d = lambda M: np.vectorize(lambda p: bool(pos) and pos.get(int(p), "F") == "D", otypes=[bool])(M) if M.size else M.astype(bool)
 
@@ -81,7 +82,7 @@ def _records(rows: pd.DataFrame, fit: dict, pos: dict[int, str] | None = None) -
     def block(M, side, team, own, mates, opp, qot, qoc, k, mates_f, mates_d, qf, qf_n, qd, qd_n):
         r = np.repeat(ri, k)
         return pd.DataFrame({
-            "row": r, "player_id": M.ravel(), "side": side, "team": np.repeat(team, k),
+            "row": r, "gid": gid[r], "player_id": M.ravel(), "side": side, "team": np.repeat(team, k),
             "w": w[r], "y": y[r], "xg": xg[r], "zone": zone[r], "other": other[r], "resid": resid[r],
             "oz": oz[r], "dz": dz[r], "own": own.ravel(), "mates": mates.ravel(), "opp": opp.ravel(),
             "qot": qot.ravel(), "qoc": qoc.ravel(), "mates_f": mates_f.ravel(), "mates_d": mates_d.ravel(),
@@ -113,7 +114,7 @@ def _summarize(rec: pd.DataFrame) -> pd.Series:
     qf_den, qd_den = (f["w"] * f["qf_n"]).sum(), (f["w"] * f["qd_n"]).sum()
     zs = (f["w"] * (f["oz"] + f["dz"])).sum()
     return pd.Series({
-        "toi_5v5": wf / 60, "xgf60": m(f, "y"), "xga60": m(a, "y"), "raw_net60": m(f, "y") - m(a, "y"),
+        "toi_5v5": wf / 60, "gp": int(f["gid"].nunique()), "xgf60": m(f, "y"), "xga60": m(a, "y"), "raw_net60": m(f, "y") - m(a, "y"),
         "own": m(f, "own") - m(a, "own"), "teammates": m(f, "mates") - m(a, "mates"),
         "opponents": m(f, "opp") - m(a, "opp"), "zone": m(f, "zone") - m(a, "zone"),
         "score_home": m(f, "other") - m(a, "other"), "luck": m(f, "resid") - m(a, "resid"),
