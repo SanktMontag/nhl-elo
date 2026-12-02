@@ -190,7 +190,7 @@ export default function Games() {
           : <UpcomingTable upcoming={upcoming} days={upDays} teams={ratings} preds={preds} xgRows={xgRows} season={season} c={c} />}
         <Text size="xs" c="dimmed" mt={4}>
           Chances use the ratings through {niceDate(meta.data.last_game)} and include home ice; overtime and shootout wins count
-          as wins. Win chances use projected lineups where we have them: last game's lineup, minus players out, plus call-ups at replacement level (a rough estimate; lineups aren't confirmed). The model's own chance, which uses last game's lineup minus injured players and likely goalies, is in the preview. Since 2005-06 the favourite has won
+          as wins. Win chances use projected lineups where we have them: last game's lineup, minus players out, plus call-ups (a rough estimate; lineups aren't confirmed). The model's own chance, which uses last game's lineup minus injured players and likely goalies, is in the preview. Since 2005-06 the favourite has won
           58% of games — see <Anchor component={Link} to="/accuracy" size="xs">model accuracy</Anchor>.
         </Text>
       </div>

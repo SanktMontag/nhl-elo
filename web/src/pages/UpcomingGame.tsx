@@ -167,7 +167,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
             <Title order={2} mb={6}>Who's in and out</Title>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><TeamPanel t={g.away} /><TeamPanel t={g.home} /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
-              Out: a regular from the team's recent games who isn't on the game sheet or the roster, or who the unofficial ESPN injury list shows as hurt. Healthy scratches come from the last game sheet. Called up: a player new to the lineup, valued between his own rating and replacement level by his games this season (a player with few games counts mostly as replacement level).
+              Out: a regular from the team's recent games who isn't on the game sheet or the roster, or who the unofficial ESPN injury list shows as hurt. Healthy scratches come from the last game sheet. Called up: a player new to the lineup, valued at his own rating, or at replacement level if he has no rating yet.
             </Text>
           </div>
           <div>

@@ -162,6 +162,12 @@ def build_variants(T: pd.DataFrame, st: Strength, first_season: int) -> pd.DataF
                 row["D_nout"], row["D_newcomers"] = len(out), len(newcomers)
                 # D+: newcomers valued at the bottom-decile replacement, blended by games played
                 row["Dplus"] = row["D"] + sum(_blend_delta(st, p, date, hist_gp[p], d_sk) for p in newcomers)
+                # unrated newcomers (no rating row at the snapshot) are valued at 0 = average in D; try replacement levels instead
+                d_snap = st.snap_date(date)
+                unr = [p for p in newcomers if d_snap is None or p not in st.snaps[d_snap].index or pd.isna(st.snaps[d_snap].loc[p, "ev_net"])]
+                row["D_unrated"] = len(unr)
+                for q in RAMP_QS:
+                    row[f"U_q{int(q*100)}"] = row["D"] + len(unr) * _replacement(st, date, q)
                 for k in RAMP_KS:
                     for q in RAMP_QS:
                         row[f"R_k{k}_q{int(q*100)}"] = row["D"] + sum(_blend_delta(st, p, date, hist_gp[p], d_sk, k, q) for p in newcomers)
@@ -264,7 +270,7 @@ def main():
     # home minus away for each variant
     meta = T[["game_id", "team", "home_side"]].merge(V, on=["game_id", "team"])
     d_variants: dict[str, dict[int, float]] = {}
-    ramp = [f"R_k{k}_q{int(q*100)}" for k in RAMP_KS for q in RAMP_QS]
+    ramp = [f"R_k{k}_q{int(q*100)}" for k in RAMP_KS for q in RAMP_QS] + [f"U_q{int(q*100)}" for q in RAMP_QS]
     for name in ["A", "B", "C", "D", "Dplus"] + ramp:
         piv = meta.pivot_table(index="game_id", columns="home_side", values=name, aggfunc="first")
         d_variants[name] = (piv[True] - piv[False]).dropna().to_dict()
@@ -282,6 +288,7 @@ def main():
         print(report(sub, names).to_string(index=False))
     print("\nA vs the file's exact d_total: correlation", round(float(np.corrcoef(*(pd.concat([pd.Series(d_variants['A']), pd.Series(engine._game_lineup())], axis=1).dropna().T.to_numpy())) [0, 1]), 3))
     nn = V[V["season"] >= method.lineup_from]
+    print("unrated newcomers per team-game", round(nn["D_unrated"].mean(), 3), "| team-games with any", int((nn["D_unrated"] > 0).sum()), "of", len(nn))
     print("D: mean regulars removed per game", round(nn["D_nout"].mean(), 2), "| newcomers per game", round(nn["D_newcomers"].mean(), 2),
           "| goalie same as last game", round(nn["Dgoalie_same"].mean(), 3))
 

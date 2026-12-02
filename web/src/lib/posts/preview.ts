@@ -67,10 +67,6 @@ export function lineupChanges(rows: GameRow[], team: string, current: Map<number
 /** Tonight's expected lineup against what the model already assumes (last game's lineup minus ESPN-listed injuries; goalies are handled by the model), in ELO points. */
 export interface LineupEffect { elo: number; se: number | null; moves: { name: string; d: number }[] }
 
-/** Games at which a call-up's own rating and replacement level count equally (see blendWeight). */
-export const REPLACEMENT_GP = 20;
-/** Weight on a newcomer's own rating: games this season ÷ (games + 20). 0 games = none, 20 games = half, 60 games = three quarters. */
-export const blendWeight = (gp: number) => gp / (gp + REPLACEMENT_GP);
 /** The bottom of the roster, by position: mean pELO (ELO points per game) of the league's depth players, and the spread among them. */
 export type Replacement = Record<"F" | "D" | "G", { pelo: number; sd: number; n: number }>;
 
@@ -108,7 +104,7 @@ export interface GamePreview {
  * lineup minus the players ESPN lists as injured (and weights goalies by start probability), so only what it can't see counts:
  *   effect = Σ pELO × (1 if in tonight's lineup − 1 if in the model's lineup)   (skaters only)
  * Tonight's lineup = who dressed in the last game, minus those out (ESPN list plus game-sheet/roster inference), plus call-ups
- * (a call-up is blended between his own rating and replacement level by games played, see blendWeight). Range from the pELO
+ * (a rated call-up counts at his own rating; one with no rating yet counts at replacement level). Range from the pELO
  * ranges of the players who changed (null if one has none).
  */
 export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<number>, fresh: { id: number; pos: string; gp: number }[], lastGame: Set<number>,
@@ -119,16 +115,16 @@ export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<num
   const tonight = new Set(skaters.filter((id) => !out.has(id)));
   let elo = 0, variance = 0, seOk = true;
   const moves: { name: string; d: number }[] = [];
-  // a call-up is valued between his own rating and the bottom-of-the-roster level for his position: the weight on his own
-  // rating grows with his games this season, w = gp / (gp + REPLACEMENT_GP), so 1 game barely counts and 20 games count half
+  // a call-up with a rating counts at his own pELO (tested: valuing everyone below it didn't help); one with no pELO yet is
+  // valued at replacement level, the bottom-decile mean for his position (tested: slightly better than counting him as average)
   for (const f of fresh) {
     if (f.pos === "G") continue;   // goalies come from the model's start probabilities
-    const pe = pelo.get(f.id), w = pe ? blendWeight(f.gp) : 0, r = repl[f.pos === "D" ? "D" : "F"];
-    const v = w * (pe?.pelo ?? 0) + (1 - w) * r.pelo;
+    const pe = pelo.get(f.id), r = repl[f.pos === "D" ? "D" : "F"];
+    const v = pe ? pe.pelo : r.pelo;
     elo += v;
-    if (pe && w > 0 && pe.se == null) seOk = false;
-    else variance += (w * (pe?.se ?? 0)) ** 2 + ((1 - w) * r.sd) ** 2;
-    moves.push({ name: `${pe?.name ?? "call-up"} (${w < 0.5 ? "mostly " : ""}replacement level)`, d: v });
+    if (pe) { if (pe.se == null) seOk = false; else variance += pe.se ** 2; }
+    else variance += r.sd ** 2;
+    moves.push({ name: pe ? pe.name : "call-up (no rating yet, replacement level)", d: v });
     model.delete(f.id); tonight.delete(f.id);
   }
   for (const id of new Set([...model, ...tonight])) {
@@ -297,7 +293,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
   body += out;
   body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 76}" stroke="${C.line}"/>`;
   const R = g.replacement;
-  body += footer(W, H, pad, `Out: a regular not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the lineup the model already assumes (last game minus ESPN-listed injuries); call-ups blend toward bottom-decile level (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Out: a regular not on the game sheet's scratch list (injured, IR or away). Lineup effect: tonight's expected lineup vs the lineup the model already assumes (last game minus ESPN-listed injuries); call-ups with no rating yet count at replacement level, the bottom-decile mean (F ${signed(R.F.pelo)}, D ${signed(R.D.pelo)}, G ${signed(R.G.pelo)}). pELO = ELO per game. Ranges at ${level}%. Not affiliated with the NHL.`, true);
 
   const parts: CaptionParts = {
     lines: [
