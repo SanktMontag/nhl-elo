@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import GAME_LINEUP_CSV, GAME_XG_CSV, GAMES_CSV, OUTPUT_DIR, load_settings, season_label
+from .config import GAME_LINEUP_CSV, GAME_XG_CSV, DATA_DIR, GAMES_CSV, OUTPUT_DIR, load_settings, season_label
 from .fetch import load_divisions, load_games, load_teams
 from .methods import Game, Method, get_method
 
@@ -316,7 +316,10 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
             far = pregame_lineup(PREGAME_FAR_WEIGHT) if uses else {}
             try:
                 from .pregame import upcoming_strengths
-                pg = upcoming_strengths(games, sg.loc[sg["state"] == "final", "date"].max() + pd.Timedelta(days=1), PREGAME_NEAR_DAYS) if uses else {}
+                grows: list = []
+                pg = upcoming_strengths(games, sg.loc[sg["state"] == "final", "date"].max() + pd.Timedelta(days=1), PREGAME_NEAR_DAYS, goalie_rows=grows) if uses else {}
+                if grows:   # projected starters for the site's previews (committed under data/ with the other lineup files)
+                    pd.DataFrame(grows).to_csv(DATA_DIR / "goalie_projection.csv", index=False)
             except Exception as ex:   # never block the nightly: fall back to the last-lineup path
                 print(f"pregame lineup model skipped ({type(ex).__name__}: {ex})")
                 pg = {}

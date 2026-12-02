@@ -87,7 +87,12 @@ export function replacementLevel(skaters: SkaterRow[], goalies: GoalieRow[], rat
   return { F: skater("F"), D: skater("D"), G: g };
 }
 
+/** A projected starter for one team-game, from the start model (data/goalie_projection.csv). */
+export interface GoalieProj { game_id: number; team: string; player_id: number; name: string; p: number; basis: "model" | "share" }
+
 export interface PreviewTeam {
+  /** Projected starters, most likely first (only those above 10%), or [] when there is no projection. */
+  likely: { name: string; p: number }[];
   effect: LineupEffect;
   code: string; name: string; elo: number; record: string; chance: number; play: RecordVsPlay | null;
   missing: Absence[]; fresh: Newcomer[]; pieces: Piece[]; goalie: { name: string; gp: number; gsax: number } | null;
@@ -139,7 +144,7 @@ export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<num
 }
 
 export function gamePreview(o: {
-  live?: LiveLineups | null; notes?: LineupNote[];
+  live?: LiveLineups | null; notes?: LineupNote[]; goalieProj?: GoalieProj[];
   gameId: number; start?: string | null;
   pred: { Date: string; Away: string; Home: string; "Away Win %": number; "Home Win %": number; game_id: number }[];
   teams: { Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number }[];
@@ -180,8 +185,10 @@ export function gamePreview(o: {
     const pieces: Piece[] = [...ranked.slice(0, 1).map((x) => piece(x)), ...(ranked.length > 1 ? [piece(ranked[ranked.length - 1], true)] : [])];
     const gk = rows.filter((r) => r.pos === "G").sort((a, b) => b.date.localeCompare(a.date) || b.game_id - a.game_id)[0];
     const gs = gk ? o.goalies.find((g) => g.player_id === gk.player_id) : null;
+    const likely = (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev && x.p >= 0.1)
+      .sort((a, b) => b.p - a.p).slice(0, 2).map((x) => ({ name: x.name, p: x.p }));
     return {
-      code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
+      likely, code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
@@ -288,7 +295,8 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
         + text(x + colW, cy, `${signed(p.pelo)}${p.se != null ? ` ±${(zFor(level as Level) * p.se).toFixed(1)}` : ""}`, { size: 30, family: HEAD, weight: 700, fill: col, anchor: "end" });
       cy += 44;
     }
-    if (t.goalie) out += text(x, cy + 10, `In net last game: ${lastName(t.goalie.name)}`, { size: 23, fill: C.text2, max: colW });
+    if (t.likely.length) out += text(x, cy + 10, `Likely in net: ${t.likely.map((l) => `${lastName(l.name)} ${Math.round(l.p * 100)}%`).join(", ")}`, { size: 23, fill: C.text2, max: colW });
+    else if (t.goalie) out += text(x, cy + 10, `In net last game: ${lastName(t.goalie.name)}`, { size: 23, fill: C.text2, max: colW });
   });
   body += out;
   body += `<line x1="${W / 2}" x2="${W / 2}" y1="${y - 36}" y2="${H - pad - 76}" stroke="${C.line}"/>`;

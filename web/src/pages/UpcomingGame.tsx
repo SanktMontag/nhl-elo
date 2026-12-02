@@ -43,8 +43,18 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
             <Text span c="dimmed" size="xs">{f.pos} · {f.gp} {f.gp === 1 ? "game" : "games"} this season</Text></Text>
         ))}</Stack>
         : <Text size="sm">Nobody.</Text>}
-      {label("In net last game")}
-      <Text size="sm">{t.goalie ? `${last(t.goalie.name)} (${t.goalie.gp} games this season)` : "Not known"}</Text>
+      {t.likely.length > 0 ? <>
+        {label("Likely in net")}
+        <Stack gap={2}>{t.likely.map((l) => (
+          <Group key={l.name} justify="space-between" wrap="nowrap" gap="xs">
+            <Text size="sm">{last(l.name)}</Text><Text size="sm" className="num">{Math.round(l.p * 100)}%</Text>
+          </Group>
+        ))}</Stack>
+        {t.goalie && <Text size="xs" c="dimmed">Last game: {last(t.goalie.name)}</Text>}
+      </> : <>
+        {label("In net last game")}
+        <Text size="sm">{t.goalie ? `${last(t.goalie.name)} (${t.goalie.gp} games this season)` : "Not known"}</Text>
+      </>}
       {t.pieces.length > 0 && <>{label("Best and worst pELO in the lineup")}
         {t.pieces.map((p) => (
           <Group key={p.name} justify="space-between" wrap="nowrap" gap="xs">
