@@ -17,3 +17,15 @@ def test_archive_appends_without_duplicates(tmp_path, monkeypatch):
     assert A.archive_notes("2026-12-02", notes) == 1 and A.archive_notes("2026-12-02", notes) == 0
     sc = pd.DataFrame([("SEA", 9, 5, "X")], columns=["team", "game_id", "player_id", "name"])
     assert A.archive_scratches("2026-12-02", sc) == 1 and A.archive_scratches("2026-12-03", sc) == 0   # a scratch is archived once
+
+
+def test_pregame_lineup_weights(tmp_path, monkeypatch):
+    import pandas as pd
+    from nhl_elo import engine
+    t = pd.DataFrame({"team": [1] * 31, "date": pd.date_range("2026-10-01", periods=31), "game_id": range(31),
+                      "total": [0.0] * 30 + [3.0]})
+    f = tmp_path / "game_lineup_strength.csv"
+    t.to_csv(tmp_path / "team_lineup_strength.csv", index=False)
+    monkeypatch.setattr(engine, "GAME_LINEUP_CSV", f)
+    assert engine.pregame_lineup(1.0)[1] == 3.0
+    assert abs(engine.pregame_lineup(0.5)[1] - 0.5 * 3.0 - 0.5 * (3.0 / 30)) < 1e-9
