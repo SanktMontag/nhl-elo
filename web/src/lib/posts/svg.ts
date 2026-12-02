@@ -98,10 +98,10 @@ export const day = (iso: string, long = false) => new Date(`${iso}T12:00:00Z`).t
   { weekday: long ? "long" : "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** The team colour stripe (as on the site): identity only, beside a team code. `y` is the stripe's top. Returns its width. */
-export function stripe(x: number, y: number, h: number, code: string): { svg: string; w: number } {
+export function stripe(x: number, y: number, h: number, code: string, width?: number): { svg: string; w: number } {
   const c = TEAM_COLOURS[code];
   if (!c) return { svg: "", w: 0 };
-  const w = Math.max(6, Math.round(h * 0.36)), half = w / 2;
+  const w = width ?? Math.max(6, Math.round(h * 0.36)), half = w / 2;
   return {
     w,
     svg: `<rect x="${x}" y="${y}" width="${half}" height="${h}" fill="${c[0]}"/><rect x="${x + half}" y="${y}" width="${half}" height="${h}" fill="${c[1]}"/>`
