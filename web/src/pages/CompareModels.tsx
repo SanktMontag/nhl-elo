@@ -11,11 +11,13 @@ export default function CompareModels() {
     <Stack gap="md" maw={1000}>
       <Title order={1}>How we compare</Title>
       <Text>
-        Other people publish hockey models too, and ours builds on their public work. This page sets out, model by model,
-        what is similar and what is different here. It describes their methods from their own published pages (linked),
-        not their quality; for how well ours does, see <Anchor component={Link} to="/accuracy">Model accuracy</Anchor>,
-        and for the steps behind it, <Anchor component={Link} to="/model">How the model works</Anchor>. The tools and
-        research we use are credited on <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
+        There is a lot of good public hockey work, and ours builds on it. Different sites serve different purposes (some
+        are built for scouting, some for betting, some for quick fan answers, some for research), so this page isn't a
+        ranking and nothing here says one model is better or worse. It sets out, model by model, what we share and where
+        our choices differ, using each model's own published pages (linked). For how well ours does, see{" "}
+        <Anchor component={Link} to="/accuracy">Model accuracy</Anchor>, and for the steps behind it,{" "}
+        <Anchor component={Link} to="/model">How the model works</Anchor>. The people and tools we learn from are credited on{" "}
+        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
       </Text>
       <Stack gap="sm">
         <div key={0} className="panel" style={{ padding: "10px 12px" }}>
@@ -56,7 +58,7 @@ export default function CompareModels() {
       </Stack>
       <Text size="xs" c="dimmed">
         Descriptions of other models come from their published methodology pages, linked above, as of November 2026;
-        they may have changed since.
+        they may have changed since. Corrections are welcome: hello@greyareahockey.com.
       </Text>
     </Stack>
   );
