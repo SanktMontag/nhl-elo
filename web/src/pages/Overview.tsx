@@ -96,7 +96,7 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
       <NightHead title={`${title} · ${niceDate(slate.date, false)}`} to="/games" more="Schedule" />
       <div className="night-games">
         {upcoming.map((p) => (
-          <UpcomingCard key={p.game_id} away={c(p.Away)} home={c(p.Home)} awayChance={chance(p, false)} homeChance={chance(p, true)}
+          <UpcomingCard key={p.game_id} id={p.game_id} away={c(p.Away)} home={c(p.Home)} awayChance={chance(p, false)} homeChance={chance(p, true)}
             awayElo={p["Away ELO"]} homeElo={p["Home ELO"]} projected={previews.has(p.game_id)} modelAway={p["Away Win %"]}
             onPreview={previews.has(p.game_id) ? () => setOpen(p.game_id) : undefined} />
         ))}

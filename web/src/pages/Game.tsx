@@ -10,8 +10,9 @@ import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo } from "../dat
 import { fmt, mmss, niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
-import { codeByName, type EloTeam } from "../lib/teams";
+import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
 import type { EloGame } from "./Games";
+import UpcomingGame from "./UpcomingGame";
 import { Th } from "../components/HeadTip";
 
 interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
@@ -31,7 +32,8 @@ export default function Game() {
     const [games, ratings, info] = await Promise.all([loadCsv<EloGame>("elo_games.csv"), loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<PlayerInfo>("player_info.csv")]);
     const g = games.find((x) => x.game_id === id) ?? null;
     const code = codeByName(ratings);
-    if (!g) return { g, code, shots: [] as Shot[], rows: [] as GameRow[], names: new Map<number, string>() };
+    const upcoming = g ? null : (await loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[])).find((x) => x.game_id === id) ?? null;
+    if (!g) return { g, upcoming, code, shots: [] as Shot[], rows: [] as GameRow[], names: new Map<number, string>() };
     const [shots, a, h] = await Promise.all([
       loadCsv<Shot>(`games/${season}/${id}.csv`).catch(() => [] as Shot[]),
       loadCsv<GameRow>(`games_${season}_${code.get(g.Away)}.csv`).catch(() => [] as GameRow[]),
@@ -41,7 +43,8 @@ export default function Game() {
   });
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { g, code, shots, rows, names } = data.data;
+  const { g, upcoming, code, shots, rows, names } = data.data;
+  if (!g && upcoming) return <UpcomingGame pred={upcoming} />;
   if (!g) return <Stack><Title order={1}>Game not found</Title><Text>No regular-season game {id} this season. <Anchor component={Link} to="/games">See all games</Anchor>.</Text></Stack>;
   const A = code.get(g.Away) ?? g.Away, H = code.get(g.Home) ?? g.Home;
   const homeWon = g["Home Score"] > g["Away Score"];

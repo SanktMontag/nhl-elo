@@ -59,7 +59,7 @@ export function PreviewModal({ game, onClose }: { game: GamePreview | null; onCl
     <Modal opened={game != null} onClose={onClose} size="lg" title={game ? `${game.away.code} at ${game.home.code}` : ""} centered>
       {err ? <Text size="sm" c="red">{err}</Text> : !png ? <Text size="sm" c="dimmed">Drawing the card…</Text>
         : <img src={png} alt={`Game preview: ${game?.away.name} at ${game?.home.name}, with projected lineups and win chances`} style={{ width: "100%", height: "auto", display: "block" }} />}
-      {png && game && <Group mt="xs" justify="flex-end"><Button component="a" href={png} download={`greyarea-preview-${game.id}.png`} size="xs" variant="default">Download image</Button></Group>}
+      {png && game && <Group mt="xs" justify="space-between"><Anchor component={Link} to={`/game/${game.id}`} size="sm" onClick={onClose}>Full preview page →</Anchor><Button component="a" href={png} download={`greyarea-preview-${game.id}.png`} size="xs" variant="default">Download image</Button></Group>}
     </Modal>
   );
 }
@@ -68,8 +68,8 @@ export function PreviewModal({ game, onClose }: { game: GamePreview | null; onCl
  * A card for one upcoming game, built like the Overview's played-game card (same size and rows): the team and its win
  * chance where the played card has the goals, and its ELO where the played card has the xG; the favourite is in bold.
  */
-export function UpcomingCard({ away, home, awayChance, homeChance, awayElo, homeElo, projected, modelAway, onPreview }: {
-  away: string; home: string; awayChance: number; homeChance: number; awayElo: number; homeElo: number;
+export function UpcomingCard({ id, away, home, awayChance, homeChance, awayElo, homeElo, projected, modelAway, onPreview }: {
+  id: number; away: string; home: string; awayChance: number; homeChance: number; awayElo: number; homeElo: number;
   /** True when the chances come from projected lineups; modelAway is then the model's own away chance (0–100) before lineup news. */
   projected: boolean; modelAway: number; onPreview?: () => void;
 }) {
@@ -89,7 +89,10 @@ export function UpcomingCard({ away, home, awayChance, homeChance, awayElo, home
       {side(home, homeChance, homeElo)}
       <Text size="xs" c="dimmed">{projected ? "Projected lineups" : "Model chance"}</Text>
       <Text size="xs" c="dimmed">{!projected ? "Lineup news not in yet" : moved ? `Before lineup news: ${Math.round(modelAway)}–${100 - Math.round(modelAway)}%` : "Lineup news changes little"}</Text>
-      {onPreview && <Button size="compact-xs" variant="light" mt={4} fullWidth onClick={onPreview}>Preview</Button>}
+      <Group gap={4} mt={4} grow wrap="nowrap">
+        {onPreview && <Button size="compact-xs" variant="light" onClick={onPreview}>Preview</Button>}
+        <Button component={Link} to={`/game/${id}`} size="compact-xs" variant="default">Details</Button>
+      </Group>
     </div>
   );
 }
