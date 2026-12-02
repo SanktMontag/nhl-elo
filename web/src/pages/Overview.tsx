@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
@@ -52,14 +52,14 @@ function localDay(offset: number) {
 function GameCard({ g }: { g: NightGame }) {
   const side = (code: string, goals: number, xg: number | null) => (
     <div className="gc-row">
-      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}><TeamStripe code={code} h={18} />{code}</Text>
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}><TeamStripe code={code} h={18} /><Anchor component={Link} to={`/teams/${code}`} c="inherit" underline="never">{code}</Anchor></Text>
       <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" className="num">{goals}</Text>
       <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
     </div>
   );
   const upset = isUpset(g.winnerChance);
   return (
-    <Link to={`/game/${g.id}`} className="panel game-card" aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
+    <div className="panel game-card static">
       {side(g.away, g.awayGoals, g.awayXg)}
       {side(g.home, g.homeGoals, g.homeXg)}
       <Text size="xs" c="dimmed">
@@ -68,7 +68,10 @@ function GameCard({ g }: { g: NightGame }) {
       <Text size="xs" c="dimmed">
         {upset ? `Upset: ${g.winner} had a ${odds(g.winnerChance)} chance to win going in` : `${g.winner} had a ${odds(g.winnerChance)} chance to win going in`}
       </Text>
-    </Link>
+      <Group gap={4} mt={4} grow wrap="nowrap">
+        <Button component={Link} to={`/game/${g.id}`} size="compact-xs" variant="default" aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>Details</Button>
+      </Group>
+    </div>
   );
 }
 

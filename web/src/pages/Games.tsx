@@ -144,10 +144,10 @@ export default function Games() {
               {plural(rows.length, "game")}: {plural(count("earned"), "winner")} earned it, {count("stole")} stole one,{" "}
               {plural(count("coin flip"), "coin flip")}. {upsets === 0 ? "Every favourite won." : `${plural(upsets, "upset")} by the model's odds.`}
             </Text>
-            <Table.ScrollContainer minWidth={560}>
+            <Table.ScrollContainer minWidth={640}>
               <Table striped fz="sm" verticalSpacing={5} withTableBorder>
                 <Table.Thead><Table.Tr>
-                  <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th>
+                  <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th><Table.Th />
                   <Th ta="center" tips={TIPS}>xG</Th><Th tips={TIPS}>Verdict</Th>
                   <Th ta="right" tips={TIPS}>Winner's chance</Th><Th ta="right">ELO swing</Th>
                 </Table.Tr></Table.Thead>
@@ -157,6 +157,7 @@ export default function Games() {
                       <Table.Td fw={homeWon ? 400 : 600}><TeamStripe code={c(g.Away)} /><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
                       <Table.Td ta="center" className="num"><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" title="Game page: xG flow and shot map">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Anchor></Table.Td>
                       <Table.Td><TeamStripe code={c(g.Home)} /><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
+                      <Table.Td><Button component={Link} to={`/game/${g.game_id}`} size="compact-xs" variant="default">Details</Button></Table.Td>
                       <Table.Td ta="center" className="num" c="dimmed">{ax != null && hx != null ? `${ax.toFixed(1)}–${hx.toFixed(1)}` : "–"}</Table.Td>
                       <Table.Td style={{ whiteSpace: "nowrap" }}>
                         {verdict && <Text span size="sm" fw={verdict === "coin flip" ? 400 : 600}>{VERDICT_WORDS[verdict]}</Text>}
@@ -170,7 +171,7 @@ export default function Games() {
               </Table>
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed" mt={4}>
-              Tap a score for the game's xG flow and shot map. xG: expected goals, away–home, all situations. Verdict: the winner
+              Details (or the score) opens the game's xG flow and shot map. xG: expected goals, away–home, all situations. Verdict: the winner
               earned it (ahead on xG by {DESERVED_GAP} or more), stole one (behind by that much) or won a coin flip; one game is
               mostly luck, so none of it is coloured. Winner's chance: the model's pre-game win chance for the team that won.
               ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
