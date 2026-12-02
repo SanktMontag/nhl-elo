@@ -1,7 +1,7 @@
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
-import { loadCsv, loadJson, useLoad, type GameRow, type GoalieRow, type Meta, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, loadJson, useLoad, type GameRow, type Meta, type RatingRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { getLevel, z } from "../lib/confidence";
@@ -10,7 +10,9 @@ import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../li
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
-import { gamePreview, gamePreviewCard, type LineupNote, type LiveLineups } from "../lib/posts/preview";
+import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
+import { getRenderer } from "../lib/posts/render";
+import { loadPreviewInputs } from "../lib/previewData";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -30,25 +32,6 @@ function usePlatform(): [Platform, (p: Platform) => void] {
 }
 /** The image a platform gets: its own shape if the post has one, else the only shape there is. */
 const pick = <T,>(images: Partial<Record<Format, T>>, p: Platform): T | undefined => images[platformInfo(p).format] ?? images.portrait ?? images.landscape;
-
-const FONTS = ["Barlow-Regular", "Barlow-Medium", "Barlow-SemiBold", "Barlow-Bold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold"];
-
-/** The same renderer as the nightly build (resvg), in WebAssembly, loaded only when a post is made here. */
-type Renderer = { render: (svg: string) => Uint8Array };
-let renderer: Promise<Renderer> | null = null;
-function getRenderer(): Promise<Renderer> {
-  renderer ??= (async () => {
-    const [{ initWasm, Resvg }, wasm] = await Promise.all([
-      import("@resvg/resvg-wasm"), import("@resvg/resvg-wasm/index_bg.wasm?url").then((m) => m.default),
-    ]);
-    await initWasm(fetch(wasm));
-    const fontBuffers = await Promise.all(FONTS.map((f) => fetch(`/fonts/${f}.ttf`).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b))));
-    return {
-      render: (svg: string) => new Resvg(svg, { font: { fontBuffers, defaultFontFamily: "Barlow" }, fitTo: { mode: "original" } }).render().asPng(),
-    };
-  })();
-  return renderer;
-}
 
 function PostCard({ title, badge, src, width, height, alt, caption, download, platform }: {
   title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
@@ -146,29 +129,15 @@ function PostMaker({ platform }: { platform: Platform }) {
   const pv = useLoad(`postmaker-preview-${base.data?.season}-${pid}`, async () => {
     if (!base.data || pid == null) return null;
     const p = base.data.preds.find((x) => x.game_id === pid)!;
-    const season = base.data.season;
     const codes = [p.Away, p.Home].map((n) => base.data!.teams.find((t) => t.Team === n)?.Abbrev ?? "");
-    const none = <T,>() => [] as T[];
-    const [skaters, goalies, notes, roster, scratch, ...logs] = await Promise.all([
-      loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<GoalieRow>(`goalies_${season}.csv`),
-      loadCsv<LineupNote>("lineup_notes.csv").catch(none<LineupNote>),
-      loadCsv<{ team: string; player_id: number; name: string; pos: string }>("roster_snapshot.csv").catch(none<{ team: string; player_id: number; name: string; pos: string }>),
-      loadCsv<{ team: string; player_id: number }>("lineup_scratches.csv").catch(none<{ team: string; player_id: number }>),
-      ...codes.map((c) => loadCsv<GameRow>(`games_${season}_${c}.csv`).catch(none<GameRow>)),
-    ]);
-    const live: LiveLineups | null = roster.length ? { roster: new Map(), scratches: new Map() } : null;
-    if (live) {
-      for (const r of roster) (live.roster.get(r.team) ?? live.roster.set(r.team, []).get(r.team)!).push({ id: r.player_id, name: r.name, pos: r.pos });
-      for (const r of scratch) (live.scratches.get(r.team) ?? live.scratches.set(r.team, new Set()).get(r.team)!).add(r.player_id);
-    }
-    return { skaters, goalies, notes, live, logs: new Map(codes.map((c, i) => [c, logs[i]])) };
+    return loadPreviewInputs(base.data.season, codes);
   });
 
   const post = useMemo(() => {
     if (kind === "preview") {
       if (!base.data || !pv.data || pid == null) return null;
       const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, skaters: pv.data.skaters,
-        goalies: pv.data.goalies, ratings: base.data.ratings.filter((r) => r.season === base.data!.season), logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes });
+        goalies: pv.data.goalies, ratings: pv.data.ratings, logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes });
       return g ? gamePreviewCard(g, getLevel()) : null;
     }
     if (!base.data || !rows.data || gid == null) return null;
