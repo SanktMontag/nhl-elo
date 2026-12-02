@@ -95,10 +95,57 @@ class Client:
     def season_games(self, season: int, current: bool, refresh=False) -> list[dict]:
         url = STATS + f"game?limit=-1&cayenneExp=season={season}"
         ttl = self.settings.current_ttl_hours if current else None
-        return self.get(url, f"games/{season}.json", max_age_hours=ttl, refresh=refresh)["data"]
+        try:
+            return self.get(url, f"games/{season}.json", max_age_hours=ttl, refresh=refresh)["data"]
+        except ApiError as e:
+            if not current:
+                raise
+            # 2026-12-02: the stats `game` endpoint started answering "Invalid filter" to every request. The per-team
+            # season schedules on the web API carry the same facts, so rebuild the stats-style rows from those.
+            print(f"stats game endpoint failed ({e}); using the web API team schedules instead")
+            return self.season_games_from_schedules(season, ttl, refresh)
+
+    def season_games_from_schedules(self, season: int, ttl, refresh=False) -> list[dict]:
+        rows: dict[int, dict] = {}
+        for t in self.teams(refresh=False):
+            tri = t.get("triCode")
+            if not tri:
+                continue
+            try:
+                games = self.get(WEB + f"club-schedule-season/{tri}/{season}", f"schedule/{season}_{tri}.json",
+                                 max_age_hours=ttl, refresh=refresh).get("games", [])
+            except ApiError:
+                continue   # a team with no schedule this season (defunct franchise rows in the team table)
+            for g in games:
+                rows[g["id"]] = schedule_to_stats_row(g)
+        if not rows:
+            raise ApiError("no games from the web API team schedules")
+        return list(rows.values())
 
     def standings(self, date: str, season: int, current: bool, refresh=False) -> list[dict]:
         """Standings on `date` (YYYY-MM-DD); for the current season use 'now'."""
         url = WEB + ("standings/now" if current else f"standings/{date}")
         ttl = 6 if current else None
         return self.get(url, f"standings/{season}.json", max_age_hours=ttl, refresh=refresh)["standings"]
+
+
+def schedule_to_stats_row(g: dict) -> dict:
+    """One web-API schedule game -> the stats/rest `game` row fields fetch.normalize_games reads."""
+    state = g.get("gameState", "FUT")
+    final = state in ("FINAL", "OFF")
+    start = g.get("startTimeUTC", "")
+    et = ""
+    if start:
+        from datetime import datetime, timedelta
+        off = g.get("easternUTCOffset", "-05:00")
+        sign = -1 if off.startswith("-") else 1
+        hh, mm = off[1:].split(":")
+        et = (datetime.strptime(start, "%Y-%m-%dT%H:%M:%SZ") + sign * timedelta(hours=int(hh), minutes=int(mm))).strftime("%Y-%m-%dT%H:%M:%S")
+    return {
+        "id": g["id"], "season": g["season"], "gameType": g["gameType"], "gameDate": g["gameDate"], "easternStartTime": et,
+        "visitingTeamId": g["awayTeam"]["id"], "homeTeamId": g["homeTeam"]["id"],
+        "visitingScore": g["awayTeam"].get("score"), "homeScore": g["homeTeam"].get("score"),
+        "period": (g.get("periodDescriptor") or {}).get("number"),
+        "gameStateId": 7 if final else (1 if state in ("FUT", "PRE") else 3),
+        "gameScheduleStateId": 1 if g.get("gameScheduleState", "OK") == "OK" else 2,
+    }
