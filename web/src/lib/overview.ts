@@ -81,7 +81,7 @@ export function nextSlate(preds: EloPrediction[], code: Map<string, string>) {
     date,
     games: preds.filter((p) => p.Date === date).map((p) => ({
       id: p.game_id, away: code.get(p.Away) ?? p.Away, home: code.get(p.Home) ?? p.Home,
-      awayChance: p["Away Win %"] / 100, homeChance: p["Home Win %"] / 100,
+      awayChance: p["Away Win %"] / 100, homeChance: p["Home Win %"] / 100, awayElo: p["Away ELO"], homeElo: p["Home ELO"],
     })),
   };
 }

@@ -1,17 +1,14 @@
-import { Anchor, Button, Group, Modal, SegmentedControl, Select, Stack, Table, Text, Title } from "@mantine/core";
-import { useEffect, useMemo, useState } from "react";
+import { Anchor, Button, Group, SegmentedControl, Select, Stack, Table, Text, Title } from "@mantine/core";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { TeamStripe } from "../components/TeamStripe";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { DESERVED_GAP, gameVerdict, isUpset, realOrGrey, VERDICT_WORDS, xgByGame } from "../lib/overview";
+import { DESERVED_GAP, gameVerdict, isUpset, VERDICT_WORDS, xgByGame } from "../lib/overview";
 import { Th } from "../components/HeadTip";
-import { getLevel } from "../lib/confidence";
-import { gamePreview, gamePreviewCard, type GamePreview } from "../lib/posts/preview";
-import { getRenderer } from "../lib/posts/render";
-import { loadPreviewInputs } from "../lib/previewData";
+import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
 
 /** elo_games.csv: one row per game played this season. */
 export interface EloGame {
@@ -44,25 +41,8 @@ function Chance({ p, bold }: { p: number; bold?: boolean }) {
 function UpcomingTable({ upcoming, days, teams, preds, xgRows, season, c }: {
   upcoming: EloPrediction[]; days: string[]; teams: EloTeam[]; preds: EloPrediction[]; xgRows: TeamXgGame[]; season: Meta["current_season"]; c: (n: string) => string;
 }) {
-  const codes = useMemo(() => [...new Set(upcoming.flatMap((p) => [c(p.Away), c(p.Home)]))].sort(), [upcoming, c]);
-  const inputs = useLoad(`games-preview-${season}-${codes.join(",")}`, () => loadPreviewInputs(season, codes));
-  const play = useMemo(() => realOrGrey(teams, xgRows).teams, [teams, xgRows]);
-  const previews = useMemo(() => {
-    const m = new Map<number, GamePreview>();
-    if (!inputs.data) return m;
-    const d = inputs.data;
-    for (const p of upcoming) {
-      const g = gamePreview({ gameId: p.game_id, pred: preds, teams: teams as never, play, skaters: d.skaters, goalies: d.goalies,
-        ratings: d.ratings, logs: d.logs, live: d.live, notes: d.notes });
-      if (g) m.set(p.game_id, g);
-    }
-    return m;
-  }, [inputs.data, upcoming, preds, teams, play]);
+  const { previews, chance, loading, failed } = useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c });
   const [open, setOpen] = useState<number | null>(null);
-  const chance = (p: EloPrediction, home: boolean) => {
-    const g = previews.get(p.game_id);
-    return g ? (home ? g.adjHome : 1 - g.adjHome) * 100 : p[home ? "Home Win %" : "Away Win %"];
-  };
   return (
     <>
       <Table.ScrollContainer minWidth={340}>
@@ -86,35 +66,10 @@ function UpcomingTable({ upcoming, days, teams, preds, xgRows, season, c }: {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      {inputs.error && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
-      {!inputs.data && !inputs.error && <Text size="xs" c="dimmed" mt={4}>Loading lineup news…</Text>}
+      {failed && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
+      {loading && <Text size="xs" c="dimmed" mt={4}>Loading lineup news…</Text>}
       <PreviewModal game={open != null ? previews.get(open) ?? null : null} onClose={() => setOpen(null)} />
     </>
-  );
-}
-
-/** The social game-preview card (same image as /posts), drawn in the browser. */
-function PreviewModal({ game, onClose }: { game: GamePreview | null; onClose: () => void }) {
-  const [png, setPng] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    setPng(null); setErr(null);
-    if (!game) return;
-    let live = true, url: string | null = null;
-    const post = gamePreviewCard(game, getLevel());
-    getRenderer().then((r) => {
-      if (!live) return;
-      url = URL.createObjectURL(new Blob([r.render(post.svg) as BlobPart], { type: "image/png" }));
-      setPng(url);
-    }, (e: Error) => live && setErr(`Couldn't draw the card: ${e.message}`));
-    return () => { live = false; if (url) URL.revokeObjectURL(url); };
-  }, [game]);
-  return (
-    <Modal opened={game != null} onClose={onClose} size="lg" title={game ? `${game.away.code} at ${game.home.code}` : ""} centered>
-      {err ? <Text size="sm" c="red">{err}</Text> : !png ? <Text size="sm" c="dimmed">Drawing the card…</Text>
-        : <img src={png} alt={`Game preview: ${game?.away.name} at ${game?.home.name}, with projected lineups and win chances`} style={{ width: "100%", height: "auto", display: "block" }} />}
-      {png && game && <Group mt="xs" justify="flex-end"><Button component="a" href={png} download={`greyarea-preview-${game.id}.png`} size="xs" variant="default">Download image</Button></Group>}
-    </Modal>
   );
 }
 
