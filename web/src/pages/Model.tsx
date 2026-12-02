@@ -37,8 +37,10 @@ export default function Model() {
       {/* ------------------------------------------------------------------ nightly */}
       <Title order={2} id="nightly">What happens every night, step by step</Title>
       <Text>
-        A scheduled job runs early each morning (Pacific time). Each step uses only what the steps before it produced,
-        and finished seasons are cached, so a normal night takes a few minutes.
+        A scheduled job runs three times overnight (about 1:53, 3:23 and 6:53 am Pacific): the first catches most of the
+        night's games, the later two pick up anything the NHL published late. A run with nothing new changes nothing. Each
+        step uses only what the steps before it produced, and finished seasons are cached, so a normal run takes a few
+        minutes.
       </Text>
       <Timeline active={11} bulletSize={22} lineWidth={2} className="steps">
         <Timeline.Item bullet={1} title="Fetch the schedule and results">
@@ -82,8 +84,10 @@ export default function Model() {
         </Timeline.Item>
         <Timeline.Item bullet={10} title="Check injuries and call-ups">
           <Text size="sm">Each team's current NHL roster is compared with the last one saved, the game sheets' healthy
-            scratches are read, and an unofficial public injury list (ESPN's) adds who is hurt. This feeds only the game
-            previews, not the ratings, and a failure here never stops the night.{" "}
+            scratches are read, and an unofficial public injury list (ESPN's) adds who is hurt. Injured players come out of
+            the expected lineup behind the projections for upcoming games, and all of it feeds the game previews. It never
+            touches the ratings or the scoring of games already played. Each night's projections, injury notes and scratches
+            are also saved with their date, so we can check them against what happened. A failure here never stops the run.{" "}
             <Anchor href="#preview" size="sm">Details below.</Anchor></Text>
         </Timeline.Item>
         <Timeline.Item bullet={11} title="Export the tables">

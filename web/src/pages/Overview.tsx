@@ -377,7 +377,7 @@ export default function Overview() {
           Every number here comes with its range, and gets colour only when the range is clear.
         </Text>
         <Text size="xs" c="dimmed" mt={6} className="prose">
-          {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated every night
+          {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated overnight
         </Text>
         {!snap && (
           <Group gap="sm" mt="md" wrap="wrap">
