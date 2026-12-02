@@ -134,7 +134,10 @@ body { font-variant-numeric: tabular-nums; }
 }
 .night-next { flex: 1 1 280px; max-width: 460px; }
 .has-tip { text-decoration: underline dotted; text-decoration-color: var(--mantine-color-dimmed); text-underline-offset: 3px; cursor: help; }
-.hero-title { font-size: clamp(1.6rem, 1.1rem + 2vw, 2.4rem); line-height: 1.1; letter-spacing: -0.01em; max-width: 22ch; }
+.hero-title { font-size: clamp(1.6rem, 1.1rem + 2vw, 3.2rem); line-height: 1.1; letter-spacing: -0.01em; max-width: 22ch; }
+.hero-title { text-wrap: balance; }
+@media (min-width: 1500px) { .hero-title { max-width: 34ch; } }
+@media (min-width: 1900px) { .hero-title { max-width: 60ch; } }
 .your-team { padding: 12px 14px; border-color: var(--good); }
 
 /* Model page */
