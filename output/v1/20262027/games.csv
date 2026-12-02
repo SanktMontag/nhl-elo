@@ -434,3 +434,12 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020433,2026-11-30,REG,Philadelphia Flyers,Toronto Maple Leafs,2,3,REG,False,1475,1456,51.6,2.9,1472,1459,16,5
 2026020434,2026-11-30,REG,Chicago Blackhawks,Winnipeg Jets,3,2,REG,False,1426,1498,64.3,-3.9,1430,1494,11,35
 2026020435,2026-11-30,REG,Montréal Canadiens,Utah Mammoth,0,1,OT,False,1522,1502,51.3,1.4,1521,1503,1,40
+2026020436,2026-12-01,REG,Calgary Flames,Detroit Red Wings,3,1,REG,False,1454,1472,56.9,-4.3,1458,1468,21,12
+2026020438,2026-12-01,REG,Florida Panthers,New York Islanders,6,3,REG,False,1516,1490,50.7,-5.3,1521,1485,33,22
+2026020439,2026-12-01,REG,Vancouver Canucks,Washington Capitals,0,3,REG,False,1378,1509,71.7,3.0,1375,1512,20,24
+2026020437,2026-12-01,REG,San Jose Sharks,New Jersey Devils,2,5,REG,False,1429,1519,66.6,3.5,1425,1522,29,23
+2026020440,2026-12-01,REG,Colorado Avalanche,Boston Bruins,6,3,REG,False,1584,1518,44.8,-4.7,1589,1514,27,6
+2026020441,2026-12-01,REG,Buffalo Sabres,Edmonton Oilers,2,3,SO,False,1520,1533,56.2,1.1,1519,1534,19,25
+2026020442,2026-12-01,REG,Dallas Stars,Seattle Kraken,4,2,REG,False,1536,1464,44.0,-3.3,1539,1461,15,39
+2026020443,2026-12-01,REG,Minnesota Wild,Anaheim Ducks,5,4,OT,False,1565,1468,40.5,-0.9,1566,1467,37,32
+2026020444,2026-12-01,REG,Vegas Golden Knights,Los Angeles Kings,3,4,SO,False,1537,1475,45.4,1.8,1535,1477,38,14
