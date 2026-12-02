@@ -18,6 +18,7 @@ Regular-season games only (the game logs have no playoffs). Run:  python -m nhl_
 from __future__ import annotations
 
 import glob
+import os
 from collections import defaultdict
 
 import numpy as np
@@ -57,6 +58,8 @@ class Strength:
         self.dates = sorted(snaps)
         self._use: dict = {}
         self.record = False
+        self.unrated_q = None                 # None: unrated skaters count as average (0); q: value them at the bottom-q replacement level
+        self._unr: list = []
         self.pool: dict = defaultdict(list)   # snapshot date -> per-skater contributions seen in real lineups
 
     def snap_date(self, date):
@@ -88,8 +91,14 @@ class Strength:
         if pk.sum() > 0:
             pk = pk * 4 * PP_MIN / pk.sum()
         out = {}
+        self._unr = []
         for i, p in enumerate(skaters):
             r = S.loc[p] if p in S.index else None
+            if r is None or pd.isna(r["ev_net"]):
+                self._unr.append(p)
+                if self.unrated_q is not None and self.pool.get(d):
+                    out[p] = {"ev": _replacement(self, date, self.unrated_q), "pp": 0.0, "pk": 0.0, "fin": 0.0}
+                    continue
             g = lambda c: 0.0 if r is None or pd.isna(r[c]) else float(r[c])   # noqa: E731
             fin = 1.0 if r is None or pd.isna(r["fin"]) else float(r["fin"])
             ixg = float(U["ixg"].get(p, 0.0))
@@ -107,7 +116,7 @@ class Strength:
     def total(self, skaters, goalie, date) -> float:
         pr = self.parts(skaters, goalie, date)
         if self.record and pr:
-            self.pool[self.snap_date(date)].extend(sum(v.values()) for v in pr.values())
+            self.pool[self.snap_date(date)].extend(sum(v.values()) for p, v in pr.items() if p not in self._unr)
         return sum(sum(v.values()) for v in pr.values()) + self.goalie(goalie, date)
 
 
@@ -264,6 +273,14 @@ def main():
     xga = float(xg["fxga"].mean())
     st = Strength(logs, load_snapshots(), xga)
     T = team_games(logs, games)
+    uq = float(os.environ.get("NHL_UNRATED_Q", "nan"))
+    if uq == uq:   # unrated skaters in every lineup at replacement level (pool is built from rated skaters only, first)
+        st.record = True
+        for r in T.itertuples():
+            st.total(r.skaters, r.goalie, r.date)
+        st.record = False
+        st.unrated_q = uq
+        print(f"unrated skaters valued at the bottom {uq:.0%} replacement level")
     V = build_variants(T, st, method.lineup_from)
     V.to_csv(OUTPUT_DIR / "xg" / "lineup_variants_backtest.csv", index=False)
 
