@@ -12,7 +12,7 @@ const col = (file, name) => {
   const i = head.split(",").indexOf(name);
   return lines.map((l) => l.split(",")[i]).filter(Boolean);
 };
-const pages = ["/", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/credits"];
+const pages = ["/", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/compare-models", "/credits"];
 const teams = col("elo_ratings.csv", "Abbrev").map((c) => `/teams/${c}`);
 const players = [...new Set([...col(`skaters_${meta.current_season}.csv`, "player_id"), ...col(`goalies_${meta.current_season}.csv`, "player_id")])]
   .map((id) => `/player/${id}`);

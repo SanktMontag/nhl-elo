@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
@@ -37,6 +37,7 @@ function useCanonical(pathname: string) {
 
 const About = lazy(() => import("./pages/About"));
 const Model = lazy(() => import("./pages/Model"));
+const CompareModels = lazy(() => import("./pages/CompareModels"));
 const Credits = lazy(() => import("./pages/Credits"));
 const Posts = lazy(() => import("./pages/Posts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -52,6 +53,7 @@ const NAV = [
   { to: "/about", label: "About the numbers", icon: IconInfoCircle },
   { to: "/accuracy", label: "Model accuracy", icon: IconTarget },
   { to: "/model", label: "How the model works", icon: IconBook },
+  { to: "/compare-models", label: "How we compare", icon: IconScale },
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
@@ -150,6 +152,7 @@ export default function App() {
           <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/about" element={<About />} />
           <Route path="/model" element={<Model />} />
+          <Route path="/compare-models" element={<CompareModels />} />
           <Route path="/credits" element={<Credits />} />
           <Route path="/posts" element={<Posts />} />
           <Route path="*" element={<NotFound />} />
