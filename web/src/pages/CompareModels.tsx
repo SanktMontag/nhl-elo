@@ -55,9 +55,23 @@ export default function CompareModels() {
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Different here</Text>
           <Text size="sm">Box WAR also uses NHL EDGE tracking and hand-tracked passing data, includes penalties, and is built to rate small samples down to a single game. We use play-by-play and shift charts only, and rate over a season.</Text>
         </div>
+        <div key={5} className="panel" style={{ padding: "10px 12px" }}>
+          <Text fw={700} ff="heading" size="lg"><A href="https://hockeygamebot.com/methodology">Hockey Game Bot</A> (HockeyGameBot)</Text>
+          <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Similar</Text>
+          <Text size="sm">Gradient-boosted xG with separate models for even strength, power play, penalty kill and empty net; ridge-regression RAPM for even-strength impact; a WAR-style value above replacement; flags for small samples; per-season CSVs; credit to the public work it builds on.</Text>
+          <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Different here</Text>
+          <Text size="sm">Their Talent score blends the current season with up to three earlier ones, weighted toward recent; our player ratings are this season's fit starting from last season's, with goaltending and finishing pooled since 2021-22. They flag small samples and shrink toward average; we show a range on each rating. They add live goal win-probability swings, line and pair tables and video; we add team ELO, season odds and lineup-adjusted game previews. Their win-probability model isn't described on the pages we read, so we don't compare it.</Text>
+        </div>
+        <div key={6} className="panel" style={{ padding: "10px 12px" }}>
+          <Text fw={700} ff="heading" size="lg"><A href="https://www.hockeyalchemy.com/methodology">Hockey Alchemy</A></Text>
+          <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Similar</Text>
+          <Text size="sm">Boosted-tree xG split by game situation, trained on public NHL play-by-play and shift data; ridge-regression RAPM on 5-on-5 stretches, each season starting from a shrunken version of the last; goalies rated on goals saved above expected.</Text>
+          <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Different here</Text>
+          <Text size="sm">They sum components into GAR and WAR against a replacement level set near the bottom 15 to 20 percent of the league, and add NHL EDGE tracking and hand-tracked data. Our player rating (pELO) adds the parts too but against an average player, and shows a range for each; their page reports year-over-year repeatability instead. They publish power rankings and ranked graphics; we publish team ELO, season odds and game previews.</Text>
+        </div>
       </Stack>
       <Text size="xs" c="dimmed">
-        Descriptions of other models come from their published methodology pages, linked above, as of November 2026;
+        Descriptions of other models come from their published methodology pages, linked above, as of November and December 2026;
         they may have changed since. Corrections are welcome: hello@greyareahockey.com.
       </Text>
     </Stack>
