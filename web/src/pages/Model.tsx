@@ -15,6 +15,7 @@ const TOC = [
   ["players", "Player ratings"],
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
+  ["preview", "Game previews: injuries, call-ups and projected lineups"],
   ["compare", "Compared with other public models"],
   ["limits", "Limits"],
 ];
@@ -43,7 +44,7 @@ export default function Model() {
         A scheduled job runs early each morning (Pacific time). Each step uses only what the steps before it produced,
         and finished seasons are cached, so a normal night takes a few minutes.
       </Text>
-      <Timeline active={10} bulletSize={22} lineWidth={2} className="steps">
+      <Timeline active={11} bulletSize={22} lineWidth={2} className="steps">
         <Timeline.Item bullet={1} title="Fetch the schedule and results">
           <Text size="sm">Every regular-season and playoff game since 2005-06 from the NHL's public API: date, teams, final
             score and whether it ended in regulation, overtime or a shootout. Utah's rating continues Arizona's; the 2020
@@ -83,11 +84,17 @@ export default function Model() {
           <Text size="sm">Playoff, division and Cup odds, projected points, and the weekly odds history.{" "}
             <Anchor href="#sim" size="sm">Details below.</Anchor></Text>
         </Timeline.Item>
-        <Timeline.Item bullet={10} title="Export the tables">
+        <Timeline.Item bullet={10} title="Check injuries and call-ups">
+          <Text size="sm">Each team's current NHL roster is compared with the last one saved, the game sheets' healthy
+            scratches are read, and an unofficial public injury list (ESPN's) adds who is hurt. This feeds only the game
+            previews, not the ratings, and a failure here never stops the night.{" "}
+            <Anchor href="#preview" size="sm">Details below.</Anchor></Text>
+        </Timeline.Item>
+        <Timeline.Item bullet={11} title="Export the tables">
           <Text size="sm">Season and per-game player rows, ratings with their standard errors, deployment context and
             per-game shot files.</Text>
         </Timeline.Item>
-        <Timeline.Item bullet={11} title="Publish">
+        <Timeline.Item bullet={12} title="Publish">
           <Text size="sm">The results are saved and the site is rebuilt with them. Your browser only reads those files:
             it does the sorting, filtering, front-page summaries and the confidence-level colours.</Text>
         </Timeline.Item>
@@ -285,12 +292,52 @@ export default function Model() {
       <List spacing={6} size="sm">
         <List.Item><b>How exact.</b> With 10,000 runs the random wobble in any percentage is under one point. The bigger
           uncertainty is the ratings themselves: the odds assume they're right on average.</List.Item>
-        <List.Item><b>What it doesn't know.</b> Injuries and trades only show up as lineups change; it doesn't know about
-          future roster moves, and it treats every remaining game as independent apart from the rating drift.</List.Item>
+        <List.Item><b>What it doesn't know.</b> The simulation uses typical lineups, so injuries and trades only show up
+          as lineups change; it doesn't know about future roster moves, and it treats every remaining game as
+          independent apart from the rating drift. The game previews below do take announced injuries and call-ups into
+          account, for the next game only.</List.Item>
         <List.Item><b>Checked against history.</b> The same simulation, run as of opening night, US Thanksgiving,
           Christmas, the All-Star break and the trade deadline in every season since 2013-14 (each using only games
           before that date), is compared with what happened on the{" "}
           <Anchor component={Link} to="/accuracy" size="sm">model accuracy</Anchor> page.</List.Item>
+      </List>
+
+      <Title order={2} id="preview">Game previews: injuries, call-ups and projected lineups</Title>
+      <Text>
+        The win chances shown for upcoming games on the <Anchor component={Link} to="/games">Games</Anchor> page, and on
+        the game preview cards, use projected lineups. They are a rough estimate: lineups aren't confirmed until close
+        to puck drop, and the season simulation above does not use any of this.
+      </Text>
+      <List spacing={6} size="sm">
+        <List.Item><b>Who is out.</b> A regular who dressed in the team's last game and isn't on its current roster is
+          off the roster. One who is on the roster but not playing is either a healthy scratch (the NHL's game sheet lists
+          these) or, if he isn't listed, injured, on IR or away, shown as "likely injured". An unofficial public injury
+          list (ESPN's) names who is hurt and adds day-to-day and long-term notes; where it disagrees with the inference,
+          it wins. If that list can't be read, last night's injury notes are kept.</List.Item>
+        <List.Item><b>Who came in.</b> A player on tonight's roster who wasn't there last night is a call-up. We also keep
+          a recall for a week so he still shows on a preview after he has played.</List.Item>
+        <List.Item><b>Projected lineup.</b> Last game's lineup, minus the players out, plus the call-ups.</List.Item>
+        <List.Item><b>Lineup effect.</b> The model's own pre-game chance assumes the team's average lineup over its last 10
+          games. The effect is the difference, in ELO points:
+          <F>effect = Σ pELO × (1 if in tonight's lineup − share of the last 10 games he dressed in)</F>
+          Its range combines the pELO ranges of the players who changed (plus the spread among replacement players,
+          below), and it is coloured only when the range excludes 0.</List.Item>
+        <List.Item><b>Projected win chance.</b> The home side's log-odds move by the difference of the two effects, on
+          the same scale as the team model (139 ELO points per goal, with the 0.8 lineup weight):
+          <F>projected chance = logistic( logit(model chance) + (home effect − away effect) × ln 10 ÷ 400 )</F></List.Item>
+        <List.Item><b>Call-ups are valued at replacement level, blended by games played.</b> A new player has little
+          to rate him by, and the average depth player is worse than an average player, so a call-up doesn't count as
+          average. His value is
+          <F>value = w × his own pELO + (1 − w) × replacement level,   w = games ÷ (games + 20)</F>
+          where games are his NHL games this season. With none the weight is 0, at 1 game 5%, at 4 games 17%, at 20 games
+          half, at 60 games three quarters. Replacement level is the average pELO of the bottom 10% of the league's
+          forwards (with 10+ games), defencemen (10+) and goalies (4+ games), each position group on its own, recalculated
+          every night. The goalie figure rests on only a handful of players, so it is the noisiest. Minutes aren't
+          modelled: a call-up gets the typical depth player's share of ice time.</List.Item>
+        <List.Item><b>Rookies.</b> The R tag and Rookies filter on the Skaters and Goalies pages follow the NHL's Calder
+          Trophy rule: the player isn't 26 by September 15 of the season's start year, has fewer than 25 NHL games in any
+          earlier season, and fewer than 6 games in each of any two earlier seasons. Only NHL regular-season games count,
+          taken from each player's NHL career record.</List.Item>
       </List>
 
       <Title order={2} id="compare">Compared with other public models</Title>
@@ -337,10 +384,13 @@ export default function Model() {
       <List spacing={6} size="sm">
         <List.Item>Player ratings measure on-ice expected goals, not everything a player does (penalties, faceoffs and
           passing aren't separate components). pELO adds the parts into one number, but against an average player, not a
-          replacement-level one.</List.Item>
+          replacement-level one (the previews use replacement level only for call-ups).</List.Item>
         <List.Item>The NHL hasn't published shift charts for some games, so on-ice numbers and ratings use only the
           games that have one.</List.Item>
-        <List.Item>Game predictions use each team's typical recent lineup, not confirmed lineups or starting goalies.</List.Item>
+        <List.Item>The season simulation and the model's own game predictions use each team's typical recent lineup, not
+          confirmed lineups or starting goalies. Game previews adjust for announced injuries and call-ups, but they start
+          from last game's lineup and goalie, rest on an unofficial injury list, and give call-ups an average
+          replacement-level value, not a prediction of how much they play.</List.Item>
       </List>
     </Stack>
   );
