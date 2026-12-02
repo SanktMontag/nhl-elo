@@ -56,11 +56,15 @@ export default function Credits() {
           player value from small samples), <A href="https://www.hockeystatcards.com/">HockeyStatCards</A> (game pages and
           Game Score cards).
           No data or code from these sites is used.</List.Item>
-        <List.Item>Data: the NHL's public web API (play-by-play, shift charts, box scores, schedules). This site isn't
+        <List.Item>Data: the NHL's public web API (play-by-play, shift charts, box scores, schedules, current rosters,
+          game-sheet scratches, and each player's NHL career games, used for the rookie tag). Injury notes in game previews
+          come from ESPN's unofficial public injury list, which is not a licensed or guaranteed feed and can be wrong or
+          late; we show them as notes, not facts. This site isn't
           affiliated with or endorsed by the NHL or any of its teams. Team and player names are used only to identify
           them, and the site uses no league or team logos.</List.Item>
         <List.Item>Software: pandas, LightGBM, scikit-learn and SciPy for the models; React, Mantine and
-          mantine-datatable for the site; hosted on Cloudflare Pages.</List.Item>
+          mantine-datatable for the site; resvg for the share images, set in the Barlow fonts (SIL Open Font License);
+          hosted on Cloudflare Pages.</List.Item>
       </List>
 
     </Stack>
