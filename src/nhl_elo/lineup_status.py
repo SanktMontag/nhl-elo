@@ -171,5 +171,11 @@ def update(today: str | None = None, client: Client | None = None) -> dict:
     new.to_csv(SNAPSHOT, index=False)
     log.to_csv(LOG, index=False)
     notes.to_csv(NOTES, index=False, quoting=csv.QUOTE_MINIMAL)
-    return {"teams": len(got), "added": int((diff["event"] == "added").sum()), "left": int((diff["event"] == "left").sum()),
+    archived = {}
+    try:   # an append-only record of what was knowable before games (see archive.py); never blocks the night
+        from .archive import archive_all
+        archived = archive_all(today, notes, _read(SCRATCHES, ["team", "game_id", "player_id", "name"]))
+    except Exception as e:   # noqa: BLE001
+        print(f"archive skipped ({e})")
+    return {"archived": archived, "teams": len(got), "added": int((diff["event"] == "added").sum()), "left": int((diff["event"] == "left").sum()),
             "injured": int((notes["status"] != "recalled").sum()), "recalled": int((notes["status"] == "recalled").sum()), "espn": injuries_ok}
