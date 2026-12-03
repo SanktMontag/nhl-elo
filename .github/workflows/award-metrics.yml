@@ -1,0 +1,31 @@
+name: Award research metrics
+on:
+  push:
+    branches: [research/award-history]
+    paths: [scripts/awards/our_metrics.py, .github/workflows/award-metrics.yml]
+permissions:
+  contents: write
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Restore the nightly's NHL API cache
+        uses: actions/cache/restore@v5
+        with:
+          path: data/cache
+          key: nhl-api-awards-${{ github.run_id }}
+          restore-keys: nhl-api-
+      - run: pip install -e .[xg]
+      - run: python -u scripts/awards/our_metrics.py
+      - name: Commit to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/awards/our_metrics.csv
+          git diff --cached --quiet || git commit -m "Award research: our metrics by season"
+          git pull --rebase && git push
