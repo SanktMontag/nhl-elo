@@ -20,7 +20,7 @@ export const FORM_WINDOW = 10;
 export interface FormSeries { metric: FormMetric; pts: { date: string; v: number }[]; season: number | null; games: number }
 export interface PlayerCardData {
   form: FormSeries | null;
-  id: number; name: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string;
+  id: number; name: string; first: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string;
   pelo: number | null; peloRange: number | null; peloVerdict: Verdict; rows: PlayerRow[]; level: number; minToi: number;
   season: string; through: string; good: number; bad: number; n: number;
 }
@@ -64,7 +64,7 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
     return { key: k, label: NAMES[k] ?? m.label, value: m.tooFew?.(P) ? "too few min" : formatValue(m, m.get(P)), pct: m.tooFew?.(P) ? null : pct.get(P.player_id)?.[k] ?? null, verdict };
   });
   return {
-    id: P.player_id, name: P.name, last: P.name.split(" ").slice(1).join(" ") || P.name, team: String(P.teams), pos: P.pos,
+    id: P.player_id, name: P.name, first: P.name.split(" ").slice(1).length ? P.name.split(" ")[0] : "", last: P.name.split(" ").slice(1).join(" ") || P.name, team: String(P.teams), pos: P.pos,
     age: ageOn(o.info.get(P.player_id)?.birth_date, o.asOf), gp: P.gp, toiGp: mmss(P.toi / P.gp),
     pelo: sp?.pelo ?? null, peloRange: sp?.se == null ? null : z() * sp.se, peloVerdict: rows[0].verdict, rows,
     level: o.level, minToi: o.minToi, season: o.season, through: o.through, good, bad, n,
@@ -113,15 +113,16 @@ export function playerCard(d: PlayerCardData): Post {
   let body = header(W, pad, `${d.name} · ${d.season} through ${d.through}`) + band(pad, pad + 40, 200, d.team.split("/")[0]) + h.svg;
 
   const top = h.end + 52;
-  body += text(pad, top + 52, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
-    + text(pad, top + 92, `${d.team} · ${d.pos}${d.age != null ? ` · age ${d.age}` : ""}`, { size: 25, fill: C.grey })
-    + text(pad, top + 124, `${d.gp} GP · ${d.toiGp} a game`, { size: 22, fill: C.grey });
+  body += (d.first ? text(pad, top + 4, d.first, { size: 32, family: HEAD, weight: 600, fill: C.grey }) : "")
+    + text(pad, top + 78, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
+    + text(pad, top + 116, `${d.team} · ${d.pos}${d.age != null ? ` · age ${d.age}` : ""}`, { size: 25, fill: C.grey })
+    + text(pad, top + 148, `${d.gp} GP · ${d.toiGp} a game`, { size: 22, fill: C.grey });
   // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
   body += text(W - pad, top + 100, sgn(d.pelo), { size: 150, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
     + text(W - pad, top + 138, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)} ELO per game`, { size: 22, fill: C.grey, anchor: "end" });
 
   // ratings as percentile bars: longer = better rank; the tick marks the 50th percentile
-  let y = top + 176;
+  let y = top + 200;
   const chartH = d.form ? 300 : 0, rowH = Math.min(112, Math.floor((H - pad - 70 - chartH - y) / d.rows.length)), labelW = 250, valW = 190, bx = pad + labelW, bw = full - labelW - valW;
   for (const r of d.rows) {
     const mid = y + rowH / 2;
