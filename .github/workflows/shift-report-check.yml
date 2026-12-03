@@ -3,9 +3,6 @@ name: Shift report check
 # One-off check of the HTML shift-report fallback: fetches the reports for a game whose shift chart API is empty,
 # parses them and prints what came out. Writes nothing back to the repo.
 on:
-  push:
-    branches: [shift-html-fallback]
-    paths: [".github/workflows/shift-report-check.yml", "src/nhl_elo/xg/player.py"]
   workflow_dispatch:
     inputs:
       game_id:
