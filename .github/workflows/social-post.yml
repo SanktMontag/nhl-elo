@@ -7,6 +7,8 @@ name: Social posts
 #      GitHub Mobile notification). Review the cards at https://greyareahockey.com/posts, then "Approve and deploy"
 #      to post, or "Reject" to skip the day. Unapproved runs expire after 30 days; a run approved on a later day
 #      refuses to post stale cards.
+# An unapproved run never blocks a newer one: when a newer run has something to post, it cancels older runs that
+# are still waiting for approval (never one that is posting). Only the "post" jobs queue behind each other.
 # Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD. Manual run: Actions > Social posts > Run workflow.
 on:
   workflow_run:
@@ -22,11 +24,6 @@ permissions:
   contents: read
   actions: read   # to download the post cards from the deploy run
 
-# One at a time: a second deploy the same day waits, then sees the day was already posted and stops.
-concurrency:
-  group: social-posts
-  cancel-in-progress: false
-
 jobs:
   prepare:
     # Only deploys of main that the nightly update triggered (not every merge), or a manual run.
@@ -36,6 +33,9 @@ jobs:
        github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write   # also to cancel older runs still waiting for approval
     outputs:
       go: ${{ steps.final.outputs.go }}
       post_day: ${{ steps.check.outputs.post_day }}
@@ -91,12 +91,27 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Review the cards at https://greyareahockey.com/posts, then approve or reject the **post** job." >> "$GITHUB_STEP_SUMMARY"
           echo "go=yes" >> "$GITHUB_OUTPUT"
+      - name: Drop older runs still waiting for approval
+        if: steps.final.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/workflows/social-post.yml/runs?status=waiting&per_page=50" \
+            --jq '.workflow_runs[] | select(.id < ${{ github.run_id }}) | .id' |
+          while read -r old; do
+            echo "Cancelling run $old: replaced by this one." | tee -a "$GITHUB_STEP_SUMMARY"
+            gh api -X POST "repos/${{ github.repository }}/actions/runs/$old/cancel" || echo "::warning::Couldn't cancel run $old."
+          done
   post:
     needs: prepare
     if: needs.prepare.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: social
+    # One post at a time.
+    concurrency:
+      group: social-posts
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
         with:
@@ -113,14 +128,24 @@ jobs:
           if [ "${{ needs.prepare.outputs.post_day }}" != "$today" ]; then
             echo "::error::Approved on $today but the cards are for ${{ needs.prepare.outputs.post_day }}: not posting stale cards."; exit 1
           fi
+      - name: Posted meanwhile?
+        id: again
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-posted-${{ needs.prepare.outputs.post_day }}
+          lookup-only: true
       - name: Post
+        if: steps.again.outputs.cache-hit != 'true'
         env:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
         run: node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky' }}"
       - name: Remember the day
+        if: steps.again.outputs.cache-hit != 'true'
         run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
       - uses: actions/cache/save@v4
+        if: steps.again.outputs.cache-hit != 'true'
         with:
           path: .posted
           key: social-posted-${{ needs.prepare.outputs.post_day }}
