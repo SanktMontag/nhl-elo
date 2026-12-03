@@ -4,10 +4,11 @@ import re, sys, unicodedata
 import numpy as np, pandas as pd
 from scipy.optimize import minimize
 
-D = "data/awards/"
+ROOT = __file__.rsplit("scripts", 1)[0] if "scripts" in __file__ else "./"
+D = ROOT + "data/awards/"
 rd = lambda n: pd.read_csv(D + n + ".csv")
 voting = rd("voting")
-teams = pd.read_csv("data/teams.csv")
+teams = pd.read_csv(ROOT + "data/teams.csv")
 code_of_id = dict(zip(teams.team_id, teams.tricode))
 YEARS = list(range(2010, 2026))
 
@@ -47,7 +48,7 @@ def rookies():
                 bd = BIOS.get(pid)
                 if bd and str(bd) <= f"{y - 1 - 26}-09-15":
                     continue
-                if any(v >= 25 for v in prior) or sum(v >= 6 for v in prior) >= 2:
+                if any(v > 25 for v in prior) or sum(v >= 6 for v in prior) >= 2:
                     continue
                 out.add((pid, y))
     return out
@@ -190,8 +191,8 @@ def run(lam=0.5, verbose=False):
                 k = c["key"][win] if win is not None else None
                 hit = [i for i in range(len(dc)) if dc.key[i] == k]
                 if yr not in (2013, 2021):      # no games by Dec 1 in those seasons
-                    r.update(dec_win=bool(hit) and dorder[0] == hit[0], dec_top5=bool(hit) and hit[0] in dorder[:5],
-                             dec_base=bool(hit) and int(np.argmax(dbase)) == hit[0])
+                    r.update(dec_win=bool(hit and dorder[0] == hit[0]), dec_top5=bool(hit and hit[0] in dorder[:5]),
+                             dec_base=bool(hit and int(np.argmax(dbase)) == hit[0]))
             res.append(r)
         res = pd.DataFrame(res)
         w_all = fit([(s[1], s[2]) for s in seas.values()], lam)
@@ -204,7 +205,7 @@ if __name__ == "__main__":
         for a, (res, w, missing) in run(lam).items():
             d = res.dropna(subset=["dec_win"]) if "dec_win" in res else res.iloc[0:0]
             print(f"{a:7s} model {int(res.win.sum())}/{len(res)} (winner in top 3: {int(res.top3.sum())})  simple rule {int(res.base.sum())} (top 3: {int(res.base3.sum())})"
-                  f"  mean chance on winner {res.p.mean():.2f}  median {res.p.median():.2f} | Dec 1: model {int(d.dec_win.sum())}/{len(d)} (top 5: {int(d.dec_top5.sum())}) rule {int(d.dec_base.sum())}")
+                  f"  mean chance on winner {res.p.mean():.2f}  median {res.p.median():.2f} | Dec 1: model {int(d.dec_win.astype(int).sum())}/{len(d)} (top 5: {int(d.dec_top5.sum())}) rule {int(d.dec_base.sum())}")
             if lam == 1.0:
                 print("   weights", {k: float(v) for k, v in w.items()})
                 print("   misses ", [(r.year, f"{r.pick} (was {r.actual})") for r in res.itertuples() if not r.win])
