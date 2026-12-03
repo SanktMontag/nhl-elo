@@ -3,6 +3,9 @@ name: Shift report check
 # One-off check of the HTML shift-report fallback: fetches the reports for a game whose shift chart API is empty,
 # parses them and prints what came out. Writes nothing back to the repo.
 on:
+  push:
+    branches: [shift-html-fallback]
+    paths: [".github/workflows/shift-report-check.yml", "src/nhl_elo/xg/player.py"]
   workflow_dispatch:
     inputs:
       game_id:
@@ -27,7 +30,7 @@ jobs:
           python - <<'PY'
           from collections import defaultdict
           from nhl_elo.xg import player as P
-          gid = int("${{ inputs.game_id }}")
+          gid = int("${{ inputs.game_id || '2026020164' }}")
           box = P.load_box(gid)
           df = P.load_shifts(gid)
           print("game", gid, box["awayTeam"]["abbrev"], "@", box["homeTeam"]["abbrev"], "| shift rows:", len(df))
