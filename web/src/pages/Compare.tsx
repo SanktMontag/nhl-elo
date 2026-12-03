@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowsLeftRight } from "@tabler/icons-react";
 import { useMemo } from "react";
@@ -93,7 +94,7 @@ export default function Compare() {
   const minToi = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
   const pct = useMemo(() => percentiles(league, minToi, undefined, new Set([a ?? 0, b ?? 0])), [league, minToi, a, b]);
   const options = useMemo(() => [...league].sort((x, y) => x.name.localeCompare(y.name))
-    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${r.pos})` })), [league]);
+    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${posLabel(r.pos)})` })), [league]);
 
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
@@ -121,7 +122,7 @@ export default function Compare() {
       <div className="panel" style={{ padding: "8px 10px" }}>
         <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} ff="heading" fz={18}>{r.name}</Anchor>
         <Text size="xs" c="dimmed" className="num">
-          {r.teams} · {r.pos}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
+          {r.teams} · {posLabel(r.pos)}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
         </Text>
         <Text size="xs" c="dimmed">
           Ranked among {pool(r)} with {minToi}+ min ({games(r)}){!qualifies(r, minToi) && `. He has ${Math.round(r.toi)} minutes in ${r.gp} games: under the minimum, so read his ranks with caution`}

@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
@@ -93,7 +94,7 @@ export default function Player() {
         <Title order={1}>{name}</Title>
         <Text c="dimmed" size="sm">
           {team && <><TeamStripe code={team} h={14} /><Anchor component={Link} to={`/teams/${team}`} size="sm">{team}</Anchor>{", "}</>}
-          {[info?.position, info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
+          {[posLabel(info?.position), info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
             .filter(Boolean).join(", ")}
         </Text>
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}

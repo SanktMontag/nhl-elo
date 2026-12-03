@@ -2,6 +2,7 @@
 // (how many ratings are clearly above or below average), pELO as the hero number, then each rating as a percentile bar.
 // Same metrics, verdict rules and wording as the Player page (lib/skaters.ts), so the card never disagrees with the site.
 
+import { posLabel } from "../position.ts";
 import type { GameRow, PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
@@ -115,7 +116,7 @@ export function playerCard(d: PlayerCardData): Post {
   const top = h.end + 52;
   body += (d.first ? text(pad, top + 4, d.first, { size: 32, family: HEAD, weight: 600, fill: C.grey }) : "")
     + text(pad, top + 78, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
-    + text(pad, top + 116, `${d.team} · ${d.pos}${d.age != null ? ` · age ${d.age}` : ""}`, { size: 25, fill: C.grey })
+    + text(pad, top + 116, `${d.team} · ${posLabel(d.pos)}${d.age != null ? ` · age ${d.age}` : ""}`, { size: 25, fill: C.grey })
     + text(pad, top + 148, `${d.gp} GP · ${d.toiGp} a game`, { size: 22, fill: C.grey });
   // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
   body += text(W - pad, top + 100, sgn(d.pelo), { size: 150, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })

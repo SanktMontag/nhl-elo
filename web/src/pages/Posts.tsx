@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
@@ -148,7 +149,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     return { meta, league, info: new Map(info.map((p) => [p.player_id, p])) };
   });
   const playerOptions = useMemo(() => [...(cmp.data?.league ?? [])].sort((x, y) => x.name.localeCompare(y.name))
-    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${r.pos})` })), [cmp.data]);
+    .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${posLabel(r.pos)})` })), [cmp.data]);
 
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
