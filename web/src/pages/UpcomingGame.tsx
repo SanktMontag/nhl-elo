@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { Anchor, Button, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
@@ -21,7 +22,7 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
   const hurt = t.missing.filter((m) => m.status !== "scratch"), scratched = t.missing.filter((m) => m.status === "scratch");
   const row = (m: Absence) => (
     <div key={m.id}>
-      <Text size="sm"><Anchor component={Link} to={`/player/${m.id}`} size="sm">{last(m.name)}</Anchor> <Text span c="dimmed" size="xs">{m.pos} · {STATUS[m.status]}</Text></Text>
+      <Text size="sm"><Anchor component={Link} to={`/player/${m.id}`} size="sm">{last(m.name)}</Anchor> <Text span c="dimmed" size="xs">{posLabel(m.pos)} · {STATUS[m.status]}</Text></Text>
     </div>
   );
   const label = (s: string) => <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={8}>{s}</Text>;
@@ -40,7 +41,7 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
       {t.fresh.length
         ? <Stack gap={4}>{t.fresh.map((f) => (
           <Text size="sm" key={f.id}><Anchor component={Link} to={`/player/${f.id}`} size="sm">{last(f.name)}</Anchor>{" "}
-            <Text span c="dimmed" size="xs">{f.pos} · {f.gp} {f.gp === 1 ? "game" : "games"} this season</Text></Text>
+            <Text span c="dimmed" size="xs">{posLabel(f.pos)} · {f.gp} {f.gp === 1 ? "game" : "games"} this season</Text></Text>
         ))}</Stack>
         : <Text size="sm">Nobody.</Text>}
       {t.likely.length > 0 ? <>
@@ -58,7 +59,7 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
       {t.pieces.length > 0 && <>{label("Best and worst pELO in the lineup")}
         {t.pieces.map((p) => (
           <Group key={p.name} justify="space-between" wrap="nowrap" gap="xs">
-            <Text size="sm">{last(p.name)} <Text span c="dimmed" size="xs">{p.pos}</Text></Text>
+            <Text size="sm">{last(p.name)} <Text span c="dimmed" size="xs">{posLabel(p.pos)}</Text></Text>
             <Signed v={p.pelo} digits={1} margin={p.se == null ? undefined : z() * p.se} />
           </Group>
         ))}</>}

@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { Accordion, Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -79,7 +80,7 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
        { title: group === "D" ? "Defence partner" : "Defence pair", rows: mine_lm.filter((m) => m.mate_pos === "D").slice(0, nD) }].filter((x) => x.rows.length)
     : [{ title: "", rows: mine_lm.slice(0, team === "ALL" ? 4 : 3) }];
   const mates = sections.flatMap((x) => x.rows);
-  const posOf = (mateId: number) => d.data!.pos.get(mateId) ?? "";
+  const posOf = (mateId: number) => posLabel(d.data!.pos.get(mateId));
   const cols = team === "ALL" ? 5 : 4;
 
   return (

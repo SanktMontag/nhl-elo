@@ -2,6 +2,7 @@
 // are clearly better for each, the rest too close to call), then the ratings as mirrored percentile bars. Uses the
 // same metrics, gap rules and wording as the Compare page (lib/skaters.ts), so the card never disagrees with the site.
 
+import { posLabel } from "../position.ts";
 import type { PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
@@ -90,7 +91,7 @@ export function compareCard(c: Comparison): Post {
   const sides = [{ s: c.a, x: pad, anchor: "start" as const }, { s: c.b, x: W - pad, anchor: "end" as const }];
   for (const { s, x, anchor } of sides) {
     body += text(x, top + 28, s.last, { size: 56, family: HEAD, weight: 700, anchor, max: full / 2 - 20 })
-      + text(x, top + 62, `${s.team} · ${s.pos}${s.age != null ? ` · age ${s.age}` : ""}`, { size: 23, fill: C.grey, anchor })
+      + text(x, top + 62, `${s.team} · ${posLabel(s.pos)}${s.age != null ? ` · age ${s.age}` : ""}`, { size: 23, fill: C.grey, anchor })
       + text(x, top + 90, `${s.gp} GP · ${s.toiGp} a game`, { size: 21, fill: C.grey, anchor });
   }
   // the takeaway: huge counts of ratings that are clearly better over a three-part bar; when nothing is clear, pELO

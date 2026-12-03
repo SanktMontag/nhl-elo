@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Button, Group, Pagination, Select, SegmentedControl, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
@@ -130,7 +131,7 @@ export default function Skaters() {
     { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
     { accessor: "team", title: "Team", sortable: true,
       render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
-    { accessor: "pos", title: "Pos", sortable: true },
+    { accessor: "pos", title: "Pos", sortable: true, render: (r) => posLabel(r.pos) },
     { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
   ];
   const metricColumn = (m: (typeof metrics)[number]): DataTableColumn<Skater> => ({
@@ -235,7 +236,7 @@ export default function Skaters() {
                   <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
                 </Text>
                 <Text size="xs" c="dimmed" className="num" style={{ flexShrink: 0 }}>
-                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {r.pos}{(r as { age?: number | null }).age != null ? ` · ${(r as { age?: number | null }).age}` : ""} · {r.gp} GP
+                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {posLabel(r.pos)}{(r as { age?: number | null }).age != null ? ` · ${(r as { age?: number | null }).age}` : ""} · {r.gp} GP
                 </Text>
               </Group>
               <SimpleGrid cols={{ base: 3, xs: 4 }} spacing={6} verticalSpacing={4} mt={4}>

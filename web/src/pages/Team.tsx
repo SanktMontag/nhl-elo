@@ -1,3 +1,4 @@
+import { posLabel } from "../lib/position";
 import { ageOn } from "../lib/age";
 import { Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
@@ -133,7 +134,7 @@ export default function Team() {
         columns={withTips([
           { accessor: "name", title: "Player", sortable: true, width: 140, render: (r) => playerLink(r.player_id, r.name) },
           { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
-          { accessor: "pos", title: "Pos", sortable: true },
+          { accessor: "pos", title: "Pos", sortable: true, render: (r) => posLabel(r.pos) },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
           { accessor: "g", title: "G", sortable: true, textAlign: "right" },
           { accessor: "a", title: "A", sortable: true, textAlign: "right", render: (r) => r.a ?? "–" },

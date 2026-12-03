@@ -4,6 +4,7 @@
 // reused outside the site (e.g. a script that writes nightly "top performers" posts). Keep it that way: anything that
 // renders goes in the page, anything that decides what a number is, means, or whether it's clear of average goes here.
 
+import { posLabel } from "./position.ts";
 import type { Num, RatingRow, SkaterRow } from "../data";
 
 import { getLevel, strength, z } from "./confidence.ts";   // .ts extension so Node can run this module directly
@@ -356,7 +357,7 @@ export function toCsv(rows: Skater[], metrics: Metric[], pct: Percentiles): stri
   }
   const lines = [head.join(",")];
   for (const r of rows) {
-    const cells: (string | number | null)[] = [r.player_id, r.name, r.team, r.teams, r.pos, r.gp, r.toi];
+    const cells: (string | number | null)[] = [r.player_id, r.name, r.team, r.teams, posLabel(r.pos), r.gp, r.toi];
     for (const m of metrics) {
       const tooFew = m.tooFew?.(r);
       cells.push(tooFew ? null : m.get(r));
