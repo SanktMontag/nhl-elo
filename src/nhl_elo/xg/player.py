@@ -195,7 +195,8 @@ def box_players(box: dict) -> pd.DataFrame:
         for grp in ("forwards", "defense", "goalies"):
             for p in box.get("playerByGameStats", {}).get(side, {}).get(grp, []):
                 rows.append({"player_id": p["playerId"], "team": team, "name": p["name"]["default"],
-                             "pos": p["position"], "toi": _toi(p.get("toi"))})
+                             "pos": p["position"], "toi": _toi(p.get("toi")),
+                             "a": p.get("assists", 0)})
     return pd.DataFrame(rows)
 
 
@@ -317,7 +318,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
 # ---------------------------------------------------------------- season
 
-SUM = ["toi", "toi_5v5", "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
+SUM = ["toi", "toi_5v5", "iff", "isog", "a", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
        "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
        "sa_unblocked", "ga", "xga_faced", "gsax"]
 
@@ -325,6 +326,8 @@ SUM = ["toi", "toi_5v5", "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf"
 def season_players(pg: pd.DataFrame) -> pd.DataFrame:
     """Season totals per player and team from game_players rows. On-ice numbers use shift games only."""
     pg = pg.loc[pg["toi"] > 0].copy()          # dressed but didn't play (backup goalies, scratches)
+    if "a" not in pg:        # rows built before assists were read from the box score
+        pg["a"] = np.nan
     on = [c for c in SUM if c.startswith("oi_") or c in ("toi_5v5", "team_xgf_5v5", "team_xga_5v5")]
     pg.loc[~pg["has_shifts"], on] = np.nan
     pg["toi_shift_games"] = pg["toi"].where(pg["has_shifts"])

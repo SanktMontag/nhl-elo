@@ -91,7 +91,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
         raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
-          + "|shots:" + str(_marked(shots_path)))
+          + "|shots:" + str(_marked(shots_path)) + "|cols:a")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
@@ -108,12 +108,12 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
 # ---------------------------------------------------------------- season tables
 
 SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "toi", "toi_5v5",
-               "iff", "isog", "g", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
+               "iff", "isog", "g", "a", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
                "oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
                "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5",
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
 GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5", "toi_pp", "toi_pk",
-             "iff", "isog", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
+             "iff", "isog", "g", "a", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
              "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "ga", "xga_faced", "gsax",
