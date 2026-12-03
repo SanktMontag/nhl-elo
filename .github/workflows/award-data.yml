@@ -16,16 +16,14 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: python scripts/awards/fetch.py
-      - name: Show the voting pages' layout
-        run: |
-          f=$(ls /tmp/guides/*.txt | sort | tail -1) || exit 0
-          echo "$f"; wc -l "$f"
-          grep -n -i -E "voting|MEMORIAL TROPHY|VEZINA TROPHY|SELKE" "$f" | head -150
-          n=$(grep -n -i -m1 -E "hart.*voting|voting.*results" "$f" | cut -d: -f1); [ -n "$n" ] && sed -n "$n,$((n+70))p" "$f" || true
-      - name: Commit the stats to this branch
+        env:
+          SKIP_STATS: "1"
+      - name: Parse the voting tables
+        run: python scripts/awards/parse_voting.py /tmp/guides/2026.txt
+      - name: Commit to this branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/awards
-          git diff --cached --quiet || git commit -m "Award research: season stats"
+          git diff --cached --quiet || git commit -m "Award research: voting results"
           git push

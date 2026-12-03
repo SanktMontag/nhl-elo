@@ -1,6 +1,6 @@
 """Fetch season stats (full season and as of Dec 1) from the NHL stats API, and look at the NHL Awards Guide PDFs.
 Runs on a GitHub runner. The PDFs themselves are not committed: only the facts parsed from them."""
-import csv, json, subprocess, sys, time, urllib.parse, urllib.request
+import csv, json, os, subprocess, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 OUT = Path("data/awards"); OUT.mkdir(parents=True, exist_ok=True)
@@ -36,7 +36,7 @@ def save(path, rows):
 REPORTS = [("skater", "summary"), ("skater", "timeonice"), ("skater", "bios"), ("goalie", "summary"), ("team", "summary")]
 seasons = [f"{y}{y+1}" for y in range(2007, 2026)]
 errors = []
-for kind, name in REPORTS:
+for kind, name in ([] if os.environ.get("SKIP_STATS") else REPORTS):
     for part, until in (("full", False), ("dec1", True)):
         if name == "bios" and until:
             continue
