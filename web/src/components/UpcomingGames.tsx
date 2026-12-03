@@ -1,7 +1,7 @@
 import { Anchor, Button, Group, Modal, Text } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { TeamStripe } from "./TeamStripe";
+import { Goals, TeamChip } from "./TeamStripe";
 import { getLevel } from "../lib/confidence";
 import { realOrGrey } from "../lib/overview";
 import { gamePreview, gamePreviewCard, type GamePreview } from "../lib/posts/preview";
@@ -77,7 +77,7 @@ export function UpcomingCard({ id, away, home, awayChance, homeChance, awayElo, 
   const side = (code: string, p: number, elo: number) => (
     <div className="gc-row">
       <Text fw={p > 50 ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}>
-        <TeamStripe code={code} h={18} /><Anchor component={Link} to={`/teams/${code}`} c="inherit" underline="never">{code}</Anchor>
+        <TeamChip code={code} home={code === home} to />
       </Text>
       <Text fw={p > 50 ? 700 : 500} ff="heading" size="lg" className="num">{Math.round(p)}%</Text>
       <Text size="xs" c="dimmed" className="num" ta="right">{Math.round(elo)} ELO</Text>
@@ -107,9 +107,9 @@ export function PlayedCard({ g, swing }: { g: NightGame; swing?: number }) {
   const side = (code: string, goals: number, xg: number | null) => (
     <div className="gc-row">
       <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}>
-        <TeamStripe code={code} h={18} /><Anchor component={Link} to={`/teams/${code}`} c="inherit" underline="never">{code}</Anchor>
+        <TeamChip code={code} home={code === g.home} to />
       </Text>
-      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" className="num">{goals}</Text>
+      <Text fw={700} ff="heading" size="lg" className="num"><Goals n={goals} won={code === g.winner} /></Text>
       <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
     </div>
   );

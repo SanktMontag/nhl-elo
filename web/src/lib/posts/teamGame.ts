@@ -137,7 +137,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const themCol = edge >= DESERVED_GAP - 1e-9 ? C.zone : edge <= -DESERVED_GAP + 1e-9 ? C.mid : C.zone;
   const bx = pad + (tall ? 84 : 70), bw = tall ? full - 84 - 80 : 380;
   const bar = (by: number, label: string, v: number | null, strong: boolean) =>
-    coded(pad, by + F.barH * 0.85, label, { size: F.label, weight: strong ? 700 : 500, fill: strong ? C.ink : C.grey })
+    coded(pad, by + F.barH * 0.85, label, { size: F.label, home: label === d.team ? d.home : !d.home })
     + `<rect x="${bx}" y="${by}" width="${bw}" height="${F.barH}" rx="5" fill="${C.line}"/>`
     + (v != null ? `<rect x="${bx}" y="${by}" width="${Math.max(3, (v / maxX) * bw)}" height="${F.barH}" rx="5" fill="${strong ? usCol : themCol}"/>` : "")
     + text(bx + bw + 16, by + F.barH * 0.85, v == null ? "–" : v.toFixed(1), { size: F.val, family: HEAD, weight: 600 });

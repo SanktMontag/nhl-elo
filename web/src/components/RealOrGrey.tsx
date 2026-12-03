@@ -1,6 +1,6 @@
 import { Anchor, Text } from "@mantine/core";
 import { Link } from "react-router";
-import { TeamStripe } from "./TeamStripe";
+import { TeamChip } from "./TeamStripe";
 import type { RecordVsPlay } from "../lib/overview";
 
 const AXIS: [number, number] = [0.38, 0.62];
@@ -38,7 +38,7 @@ export function AllTeams({ rows, only }: { rows: RecordVsPlay[]; only?: "even" }
       {sorted.map((r) => (
         <div key={r.code} className="rog-all-row">
           <Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600} ff="heading" style={{ whiteSpace: "nowrap" }}>
-            <TeamStripe code={r.code} h={14} />{r.code}
+            <TeamChip code={r.code} />
           </Anchor>
           <RangeBar r={r} />
           <Text span size="sm" fw={600} className={`num ${r.verdict}`} ta="right">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>

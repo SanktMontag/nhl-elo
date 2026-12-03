@@ -1,4 +1,4 @@
-import { TeamStripe } from "../components/TeamStripe";
+import { Goals, TeamChip } from "../components/TeamStripe";
 import { useZoomPan } from "../lib/useZoomPan";
 import { useZoomPan2D } from "../lib/useZoomPan2D";
 import { ZoomBar } from "../components/ZoomControls";
@@ -62,9 +62,9 @@ export default function Game() {
       <Anchor component={Link} to={`/games?day=${g.Date}`} size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
         <Title order={1}>
-          <TeamStripe code={A} h={26} /><Anchor component={Link} to={`/teams/${A}`} inherit c="inherit" fw={homeWon ? 500 : 700}>{A}</Anchor>{" "}
-          <span className="num">{g["Away Score"]}–{g["Home Score"]}</span>{" "}
-          <TeamStripe code={H} h={26} /><Anchor component={Link} to={`/teams/${H}`} inherit c="inherit" fw={homeWon ? 700 : 500}>{H}</Anchor>
+          <TeamChip code={A} to />{" "}
+          <span className="num"><Goals n={g["Away Score"]} won={!homeWon} />–<Goals n={g["Home Score"]} won={homeWon} /></span>{" "}
+          <TeamChip code={H} home to />
           {(g.Outcome === "OT" || g.Outcome === "SO") && <Text span c="dimmed" fz="lg"> {g.Outcome}</Text>}
         </Title>
         <Text c="dimmed" size="sm">{g.Away} at {g.Home} · {niceDate(g.Date)}</Text>
@@ -167,8 +167,8 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
         </div>
       )}
       <Group gap="md" mt={4} aria-hidden>
-        <Text fz={12}><span style={{ color: AWAY }}>●</span> <TeamStripe code={A} h={12} />{A} (away)</Text>
-        <Text fz={12}><span style={{ color: HOME }}>●</span> <TeamStripe code={H} h={12} />{H} (home)</Text>
+        <Text fz={12}><span style={{ color: AWAY }}>●</span> <TeamChip code={A} /> (away)</Text>
+        <Text fz={12}><span style={{ color: HOME }}>●</span> <TeamChip code={H} home /> (home)</Text>
         <Text fz={12} c="dimmed">Dots: goals</Text>
       </Group>
       <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
@@ -241,7 +241,7 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
           <Table.ScrollContainer key={t} minWidth={380}>
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th><TeamStripe code={t} h={14} />{t}: most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+                <Table.Th><TeamChip code={t} home={t === H} /> most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {top(t).map((r) => (
@@ -290,7 +290,7 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
         players stay grey. Goalies: goals saved above expected, against the luck range of an average goalie, with a tick at what his talent rating expects.
       </Text>
       <Group mb={6}><ConfidencePicker /></Group>
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} ext={ext} gExt={gExt} /><NightPanel b={h} ext={ext} gExt={gExt} /></SimpleGrid>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} ext={ext} gExt={gExt} /><NightPanel b={h} ext={ext} gExt={gExt} home /></SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>
         Raw on-ice numbers include linemates and opponents, so they say how the team did with him out there, not how he played. A player needs 5 other games with 3+ minutes
         at 5-on-5 for a usual range ("few games" otherwise).

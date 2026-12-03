@@ -80,6 +80,7 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
             onPreview={previews.has(p.game_id) ? () => setOpen(p.game_id) : undefined} />
         ))}
       </div>
+      <Text size="xs" c="dimmed" mt={4}>A solid chip is the home team.</Text>
       {failed && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
       <PreviewModal game={open != null ? previews.get(open) ?? null : null} onClose={() => setOpen(null)} />
     </div>
@@ -374,12 +375,13 @@ export default function Overview() {
           <SectionHead title="Games">
             Played games show the score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or
             more), stole one (behind by that much) or won a coin flip. Upcoming games show win chances from projected lineups, with a
-            Preview for who's out and who's called up. One game is mostly luck, so none of this is coloured.
+            Preview for who's out and who's called up. One game is mostly luck, so no result here is coloured blue or red.
           </SectionHead>
           {night.games.length > 0 && night.date && (
             <div>
               <NightHead title={`${night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games"} · ${niceDate(night.date, false)}`} to="/games" more="All games" />
               <div className="night-games">{night.games.map((g) => <GameCard key={g.id} g={g} />)}</div>
+              <Text size="xs" c="dimmed" mt={4}>A solid chip is the home team; the boxed score won.</Text>
             </div>
           )}
           <Tonight slate={slate} preds={preds} teams={teams} xg={xg} season={meta.data.current_season} c={(n) => code.get(n) ?? n} />

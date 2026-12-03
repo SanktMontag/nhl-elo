@@ -3,7 +3,7 @@ import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
-import { TeamBand, TeamCodes, TeamStripe } from "../components/TeamStripe";
+import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { getLevel } from "../lib/confidence";
@@ -93,7 +93,7 @@ export default function Player() {
         {team && <div style={{ marginBottom: 12 }}><TeamBand code={team} /></div>}
         <Title order={1}>{name}</Title>
         <Text c="dimmed" size="sm">
-          {team && <><TeamStripe code={team} h={14} /><Anchor component={Link} to={`/teams/${team}`} size="sm">{team}</Anchor>{", "}</>}
+          {team && <><TeamChip code={team} to />{", "}</>}
           {[posLabel(info?.position), info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
             .filter(Boolean).join(", ")}
         </Text>
