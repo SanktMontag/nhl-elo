@@ -1,9 +1,10 @@
+import { ageOn } from "../lib/age";
 import { Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
@@ -17,8 +18,8 @@ import { tipsFrom } from "../lib/glossary";
 import { TOI_STEPS, gamesWord, posGroup, typicalToiPerGame } from "../lib/skaters";
 
 type Sk = SkaterRow & Partial<Pick<RatingRow, "ev_net" | "ev_net_se" | "ev_off" | "ev_off_se" | "ev_def" | "ev_def_se" |
-  "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">> & { pelo?: number | null; pelo_se?: number | null };
-type Gk = GoalieRow & { saved?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
+  "pp" | "pp_se" | "pp_toi" | "pk" | "pk_se" | "pk_toi" | "fin" | "fin_sd">> & { pelo?: number | null; pelo_se?: number | null; age?: number | null; pts?: number | null };
+type Gk = GoalieRow & { age?: number | null; saved?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
 
 /** Margin for a rating: none (grey) when there's no standard error or too few minutes behind it. */
 const m = (se: number | null | undefined, minutes?: number | null) =>
@@ -51,22 +52,25 @@ export default function Team() {
 
   const data = useLoad(`team-${code}-${season}`, async () => {
     if (!season) return null;
-    const [teams, sk, gk, ratings] = await Promise.all([
+    const [teams, sk, gk, ratings, info] = await Promise.all([
       loadTeams(season), loadCsv<SkaterRow>(`skaters_${season}.csv`), loadCsv<GoalieRow>(`goalies_${season}.csv`),
       loadCsv<RatingRow>("ratings.csv"),
+      loadCsv<PlayerInfo>("player_info.csv").catch(() => [] as PlayerInfo[]),
     ]);
     const r = new Map(ratings.map((x) => [x.player_id, x]));
+    const born = new Map(info.map((x) => [x.player_id, x.birth_date]));
+    const age = (id: number) => ageOn(born.get(id), meta.data!.as_of);
     return {
       league: sk,
       team: teams.get(code) ?? null,
       skaters: sk.filter((x) => x.team === code).map((x) => {
         const p = skaterPelo(x, r.get(x.player_id));
-        return { ...r.get(x.player_id), ...x, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
+        return { ...r.get(x.player_id), ...x, age: age(x.player_id), pts: x.a == null ? null : x.g + x.a, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
       }) as Sk[],
       goalies: gk.filter((x) => x.team === code).map((x) => {
         const t = r.get(x.player_id);
         const p = goaliePelo(x, t);
-        return { ...x, saved: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
+        return { ...x, age: age(x.player_id), saved: t?.gk_saved_per100 ?? null, saved_sd: t?.gk_q_sd != null ? t.gk_q_sd * 100 : null, pelo: p?.pelo ?? null, pelo_se: p?.se ?? null };
       }) as Gk[],
     };
   });
@@ -85,6 +89,8 @@ export default function Team() {
 
   const guide: Term[] = [
         { term: "pELO", def: PELO_HELP },
+        { term: "A, PTS", def: "Assists (primary and secondary), and points: goals plus assists." },
+        { term: "Sv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's)." },
         { term: "TOI/GP", def: "Average ice time per game, all situations." },
         { term: "ixG", def: "Individual expected goals: goals an average shooter would score from his own shots." },
         { term: "5v5 xGF%", def: "His team's share of expected goals with him on the ice at 5-on-5 (raw, not adjusted). 50% is even." },
@@ -125,10 +131,15 @@ export default function Team() {
         idAccessor="player_id" records={skaters} sortStatus={skSort} onSortStatusChange={setSkSort}
         noRecordsText={minToi || pos !== "all" ? "No skaters match these filters" : "No skaters this season"}
         columns={withTips([
-          { accessor: "name", title: "Player", sortable: true, width: 140, render: (r) => <>{playerLink(r.player_id, r.name)}<Text fz={11} c="dimmed" lh={1.2}>{r.pos}</Text></> },
-          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
+          { accessor: "name", title: "Player", sortable: true, width: 140, render: (r) => playerLink(r.player_id, r.name) },
+          { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
+          { accessor: "pos", title: "Pos", sortable: true },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+          { accessor: "g", title: "G", sortable: true, textAlign: "right" },
+          { accessor: "a", title: "A", sortable: true, textAlign: "right", render: (r) => r.a ?? "–" },
+          { accessor: "pts", title: "PTS", sortable: true, textAlign: "right", render: (r) => r.pts ?? "–" },
           { accessor: "toi", title: "TOI/GP", sortable: true, textAlign: "right", render: (r) => <span className="num">{mmss(r.toi / r.gp)}</span> },
+          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
           { accessor: "ev_net", title: "5v5", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_net} margin={m(r.ev_net_se)} /> },
           { accessor: "ev_off", title: "5v5 off", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_off} margin={m(r.ev_off_se)} /> },
           { accessor: "ev_def", title: "5v5 def", sortable: true, textAlign: "right", render: (r) => <Signed v={r.ev_def} margin={m(r.ev_def_se)} /> },
@@ -137,7 +148,6 @@ export default function Team() {
           { accessor: "fin", title: "Finishing", sortable: true, textAlign: "right",
             render: (r) => r.fin == null ? <span className="num">–</span> :
               <span className={`num ${Math.abs(r.fin - 1) <= z() * (r.fin_sd ?? Infinity) ? "even" : r.fin > 1 ? "good" : "bad"}`}>{fmt(r.fin)}×</span> },
-          { accessor: "g", title: "G", sortable: true, textAlign: "right" },
           { accessor: "ixg", title: "ixG", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.ixg, 1)}</span> },
           { accessor: "oi_xgf_pct_5v5", title: "5v5 xGF%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.oi_xgf_pct_5v5)}</span> },
         ], tipsFrom(guide))}
@@ -150,11 +160,13 @@ export default function Team() {
         noRecordsText="No goalies this season"
         columns={withTips([
           { accessor: "name", title: "Goalie", sortable: true, width: 140, render: (r) => playerLink(r.player_id, r.name) },
-          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
+          { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+          { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
+          { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
+          { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
           { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
           { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },
-          { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
           { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
         ], tipsFrom(guide))}
       />

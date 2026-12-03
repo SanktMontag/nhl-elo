@@ -1,3 +1,4 @@
+import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 
-type Row = GoalieRow & { saved_per100?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
+type Row = GoalieRow & { age?: number | null; saved_per100?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
 
 export default function Goalies() {
   const meta = useMeta();
@@ -39,15 +40,17 @@ export default function Goalies() {
   const info = useLoad("player-info", () => loadCsv<PlayerInfo>("player_info.csv"));
   const rookies = useMemo(() => new Set((info.data ?? []).filter((p) => isRookie(p.birth_date, p.nhl_gp, season)).map((p) => p.player_id)), [info.data, season]);
   const rookieOnly = params.get("rookie") === "1";
+  const born = useMemo(() => new Map((info.data ?? []).map((p) => [p.player_id, p.birth_date])), [info.data]);
   const sorted = useMemo(() => {
     const k = sort.columnAccessor as keyof Row, dir = sort.direction === "asc" ? 1 : -1;
-    return [...(rows.data ?? [])].filter((r) => !rookieOnly || rookies.has(r.player_id)).sort((a, b) => {
+    const on = meta.data ? ageDate(season, meta.data.current_season, meta.data.as_of) : "";
+    return (rows.data ?? []).map((r): Row => ({ ...r, age: ageOn(born.get(r.player_id), on) })).filter((r) => !rookieOnly || rookies.has(r.player_id)).sort((a, b) => {
       const x = a[k], y = b[k];
       if (x == null) return 1;
       if (y == null) return -1;
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
-  }, [rows.data, sort, rookieOnly, rookies]);
+  }, [rows.data, sort, rookieOnly, rookies, born, meta.data, season]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
@@ -86,20 +89,21 @@ export default function Goalies() {
           sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
           columns={withTips([
             { accessor: "name", title: "Goalie", sortable: true, width: 140,
-              render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
-                <Text fz={11} lh={1.2}><Anchor component={Link} to={`/teams/${r.team}`} fz={11} c="dimmed" title={r.teams}>{r.team}</Anchor></Text></> },
+              render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
+            { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
+            { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
+            { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+            { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
+            { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
             ...(isCurrent ? [{ accessor: "pelo" as const, title: "pELO", sortable: true, textAlign: "right" as const,
               render: (r: Row) => <Signed v={r.pelo ?? null} digits={0} margin={r.pelo_se != null ? z() * r.pelo_se : Infinity} /> }] : []),
-            { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
             { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
               render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
-            { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
-            { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
             { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
-            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? z() * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
-            { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
             { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
+            { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
+            { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? z() * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
           ], tipsFrom(guide))}
         />
       )}

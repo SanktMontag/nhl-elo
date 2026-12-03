@@ -1,3 +1,4 @@
+import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
@@ -68,6 +69,7 @@ export default function Player() {
   if (!name) return <Stack><Title order={1}>Player not found</Title><Text>There's no player {id} in the data. <Anchor component={Link} to="/skaters">Browse skaters</Anchor>.</Text></Stack>;
   const goalie = (info?.position ?? latest?.sk?.pos ?? latest?.gk?.pos) === "G";
   const team = latest?.sk?.team ?? latest?.gk?.team;
+  const seasonAge = (s: string) => ageOn(info?.birth_date, ageDate(s, meta.data!.current_season, meta.data!.as_of)) ?? "–";
 
   // Percentiles: this season, against his position group over the leaderboard's default ice-time minimum.
   const me = goalie ? undefined : league.find((r) => r.player_id === id);
@@ -204,16 +206,16 @@ export default function Player() {
         <Table striped fz="sm" verticalSpacing={4} withTableBorder>
           <Table.Thead>
             {goalie ? (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th><Th ta="right">Sv%</Th></Table.Tr>
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">Sv%</Th><Th ta="right">GSAx</Th><Th ta="right">xGA</Th></Table.Tr>
             ) : (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">TOI/GP</Th><Th ta="right">G</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
+              <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
             )}
           </Table.Thead>
           <Table.Tbody>
             {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
-              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td></Table.Tr>
+              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
             ) : sk ? (
-              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
+              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
             ) : null)}
             {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
               // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
@@ -225,8 +227,8 @@ export default function Player() {
               if (!(xga > 1) || first <= 20212022) return null;
               const label = `${seasonLabel(20212022)} to ${seasonLabel(first - 10001)}`;
               return (
-                <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td>
-                  <Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td><Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td /></Table.Tr>
+                <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td /><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td><Table.Td />
+                  <Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td></Table.Tr>
               );
             })()}
           </Table.Tbody>

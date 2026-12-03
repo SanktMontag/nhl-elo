@@ -108,8 +108,8 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
       <Table striped fz="sm" verticalSpacing={4} withTableBorder>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th>
-            <Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+            <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th>
+            <Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
             <Th ta="right">5v5 xGF</Th><Th ta="right">5v5 xGA</Th>
           </Table.Tr>
         </Table.Thead>
@@ -119,8 +119,10 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
               <Table.Td className="num">{niceDate(r.date, false)}</Table.Td>
               <Table.Td>{r.team}</Table.Td>
               <Table.Td>{r.opp}</Table.Td>
-              <Table.Td ta="right" className="num">{mmss(r.toi)}</Table.Td>
               <Table.Td ta="right" className="num">{r.g ?? 0}</Table.Td>
+              <Table.Td ta="right" className="num">{r.a ?? "–"}</Table.Td>
+              <Table.Td ta="right" className="num">{r.a == null ? "–" : (r.g ?? 0) + r.a}</Table.Td>
+              <Table.Td ta="right" className="num">{mmss(r.toi)}</Table.Td>
               <Table.Td ta="right" className="num">{r.isog ?? 0}</Table.Td>
               <Table.Td ta="right" className="num">{fmt(r.ixg)}</Table.Td>
               <Table.Td ta="right" className="num">{r.has_shifts ? fmt(r.oi_xgf_5v5) : "–"}</Table.Td>

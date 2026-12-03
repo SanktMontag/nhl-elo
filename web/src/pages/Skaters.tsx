@@ -1,3 +1,4 @@
+import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Button, Group, Pagination, Select, SegmentedControl, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconDownload, IconSearch } from "@tabler/icons-react";
@@ -7,7 +8,7 @@ import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { ROOKIE_HELP, isRookie } from "../lib/rookie";
 import { RookieTag } from "../components/RookieTag";
-import { mmss, niceDate } from "../format";
+import { niceDate } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
@@ -65,14 +66,15 @@ export default function Skaters() {
   const isCurrent = season === String(meta.data?.current_season);
   const viewParam = params.get("view") as View | null;
   const view: View = viewParam && VIEWS.some((v) => v.value === viewParam) && (isCurrent || viewParam !== "ratings") ? viewParam : "individual";
-  // pELO, the headline rating, leads every view of the current season
-  const metrics = [...(isCurrent ? [metric("pelo")!] : []), ...metricsFor(view, isCurrent).filter((m) => m.key !== "pelo")];
+  // every view starts the same way: scoring, ice time, then pELO (current season only)
+  const lead = ["g", "a", "pts", "toi_gp", ...(isCurrent ? ["pelo"] : [])];
+  const metrics = [...lead.map((k) => metric(k)!), ...metricsFor(view, isCurrent).filter((m) => !lead.includes(m.key))];
   const pos = (params.get("pos") ?? "all") as "all" | PosGroup;
   const team = params.get("team");
   const q = params.get("q") ?? "";
   const autoMin = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
   const minToi = params.has("min") ? Number(params.get("min")) || 0 : autoMin;
-  const sortKey = params.get("sort") && (metric(params.get("sort")!)?.view === view || ["name", "gp", ...(isCurrent ? ["pelo"] : [])].includes(params.get("sort")!))
+  const sortKey = params.get("sort") && (metrics.some((m) => m.key === params.get("sort")) || ["name", "age", "team", "pos", "gp"].includes(params.get("sort")!))
     ? params.get("sort")! : DEFAULT_SORT[view];
   const dir = (params.get("dir") as "asc" | "desc" | null) ?? natural(sortKey);
   const page = Number(params.get("page") ?? 1);
@@ -98,7 +100,11 @@ export default function Skaters() {
     setParams(next, { replace: true });
   };
 
-  const all = rows.data ?? [];
+  const all = useMemo(() => {
+    const born = new Map((info.data ?? []).map((p) => [p.player_id, p.birth_date]));
+    const on = meta.data ? ageDate(season, meta.data.current_season, meta.data.as_of) : "";
+    return (rows.data ?? []).map((r) => ({ ...r, age: ageOn(born.get(r.player_id), on) }));
+  }, [rows.data, info.data, meta.data, season]);
   const pct = useMemo(() => percentiles(all, minToi), [all, minToi]);
   const perGame = useMemo(() => typicalToiPerGame(all, pos === "F" || pos === "D" ? pos : undefined), [all, pos]);
   const gamesAt = (m: number) => `${gamesWord(m, perGame)} for a regular${pos === "D" ? " defenceman" : pos === "F" ? " forward" : ""}`;
@@ -120,16 +126,18 @@ export default function Skaters() {
 
   const columns: DataTableColumn<Skater>[] = [
     { accessor: "name", title: "Player", sortable: true, width: 140,
-      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
-        <Text fz={11} c="dimmed" lh={1.2}><Anchor component={Link} to={`/teams/${r.team}`} fz={11} c="dimmed" title={r.teams}>{r.teams}</Anchor> · {r.pos}</Text></> },
+      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
+    { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
+    { accessor: "team", title: "Team", sortable: true,
+      render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
+    { accessor: "pos", title: "Pos", sortable: true },
+    { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
   ];
   const metricColumn = (m: (typeof metrics)[number]): DataTableColumn<Skater> => ({
     accessor: m.key, title: m.label, sortable: true, textAlign: "right",
     render: (r) => <Cell m={m} r={r} pct={pct} showPct={showPct} />,
   });
-  columns.push(...metrics.filter((m) => m.key === "pelo").map(metricColumn),
-    { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
-    ...metrics.filter((m) => m.key !== "pelo").map(metricColumn));
+  columns.push(...metrics.map(metricColumn));
   const sort: DataTableSortStatus<Skater> = { columnAccessor: sortKey, direction: dir };
   const onSort = (key: string, d: "asc" | "desc") => {
     if (key !== sortKey) d = natural(key);   // a new column starts best-first (A–Z for names)
@@ -227,7 +235,7 @@ export default function Skaters() {
                   <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
                 </Text>
                 <Text size="xs" c="dimmed" className="num" style={{ flexShrink: 0 }}>
-                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {r.pos} · {r.gp} GP · {mmss(r.toi / r.gp)}
+                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {r.pos}{(r as { age?: number | null }).age != null ? ` · ${(r as { age?: number | null }).age}` : ""} · {r.gp} GP
                 </Text>
               </Group>
               <SimpleGrid cols={{ base: 3, xs: 4 }} spacing={6} verticalSpacing={4} mt={4}>
