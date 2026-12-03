@@ -16,8 +16,6 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: python scripts/awards/fetch.py
-        env:
-          SKIP_STATS: "1"
       - name: Parse the voting tables
         run: python scripts/awards/parse_voting.py /tmp/guides/2026.txt
       - name: Commit to this branch

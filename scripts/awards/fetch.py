@@ -22,9 +22,14 @@ def report(kind, name, season, until=None):
     where = f"seasonId={season} and gameTypeId=2" + (f' and gameDate<="{until} 23:59:59"' if until else "")
     while True:
         q = dict(isAggregate="true" if until else "false", isGame="true" if until else "false", start=start, limit=100, cayenneExp=where)
+        # without a fixed order the pages overlap: some players come twice and others never
+        key = "teamId" if kind == "team" else "playerId"
+        q["sort"] = json.dumps([{"property": key, "direction": "ASC"}])
         data = json.loads(get(f"https://api.nhle.com/stats/rest/en/{kind}/{name}?" + urllib.parse.urlencode(q)))
         rows += data["data"]; start += 100
         if start >= data["total"] or not data["data"]:
+            ids = [r.get("playerId", r.get("franchiseId", r.get("teamId"))) for r in rows]
+            assert len(set(ids)) == len(ids) == data["total"], f"{kind}/{name} {season}: {len(set(ids))} unique of {data['total']}"
             return rows
 
 def save(path, rows):
@@ -52,6 +57,8 @@ for kind, name in ([] if os.environ.get("SKIP_STATS") else REPORTS):
         if rows:
             save(OUT / f"{kind}_{name}_{part}.csv", rows)
 print("errors:", errors)
+if errors:
+    sys.exit(1)
 
 Path("/tmp/guides").mkdir(exist_ok=True)
 for season, year in (("2025-26", 2026), ("2024-25", 2025)):
