@@ -1,14 +1,12 @@
-import { Anchor, Button, Group, SegmentedControl, Select, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Button, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { TeamStripe } from "../components/TeamStripe";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { DESERVED_GAP, gameVerdict, isUpset, VERDICT_WORDS, xgByGame } from "../lib/overview";
-import { Th } from "../components/HeadTip";
-import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
+import { DESERVED_GAP, gameVerdict, isUpset, xgByGame } from "../lib/overview";
+import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
 
 /** elo_games.csv: one row per game played this season. */
 export interface EloGame {
@@ -17,60 +15,36 @@ export interface EloGame {
   "Away ELO Post": number; "Home ELO Post": number;
 }
 
-const TIPS = new Map([
-  ["xG", "Expected goals for each side, away–home, all situations: how many goals an average team would score from those shots."],
-  ["Verdict", `Earned it: the winner was ahead on expected goals by ${DESERVED_GAP} or more. Stole one: behind by that much. Coin flip: in between. Upset: the winner had under a 50% chance to win going in.`],
-  ["Winner's chance", "The model's win chance, before the game, for the team that won."],
-]);
 
 const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
-/** A win chance with a thin meter (0–100%). */
-function Chance({ p, bold }: { p: number; bold?: boolean }) {
-  return (
-    <div style={{ minWidth: 56 }}>
-      <span className="num" style={{ fontWeight: bold ? 600 : 400 }}>{Math.round(p)}%</span>
-      <div className="pbar-track" style={{ height: 4, marginTop: 2 }} aria-hidden>
-        <div className="pbar-fill even" style={{ width: `${p}%` }} />
-      </div>
-    </div>
-  );
-}
-
-/** Upcoming games with lineup-informed win chances (projected lineups, see gamePreview) and a preview card pop-up. */
-function UpcomingTable({ upcoming, days, teams, preds, xgRows, season, c }: {
+/** Upcoming games as cards, one block per day (the first two days open, the rest behind a button), with lineup-informed win chances. */
+function UpcomingCards({ upcoming, days, teams, preds, xgRows, season, c }: {
   upcoming: EloPrediction[]; days: string[]; teams: EloTeam[]; preds: EloPrediction[]; xgRows: TeamXgGame[]; season: Meta["current_season"]; c: (n: string) => string;
 }) {
   const { previews, chance, loading, failed } = useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c });
   const [open, setOpen] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  const shown = all ? days : days.slice(0, 2);
+  const hidden = days.slice(2), hiddenGames = upcoming.filter((p) => hidden.includes(p.Date)).length;
   return (
     <>
-      <Table.ScrollContainer minWidth={340}>
-        <Table fz="xs" verticalSpacing={5} withTableBorder>
-          <Table.Thead><Table.Tr>
-            <Table.Th>Away</Table.Th><Th>Win chance</Th><Table.Th>Home</Table.Th><Th>Win chance</Th><Table.Th />
-          </Table.Tr></Table.Thead>
-          <Table.Tbody>
-            {days.flatMap((d) => [
-              <Table.Tr key={d} className="day-row"><Table.Td colSpan={5}><Text size="xs" fw={600}>{weekday(d)}</Text></Table.Td></Table.Tr>,
-              ...upcoming.filter((p) => p.Date === d).map((p) => (
-                <Table.Tr key={p.game_id}>
-                  <Table.Td><TeamStripe code={c(p.Away)} /><Anchor component={Link} to={`/teams/${c(p.Away)}`} size="sm">{c(p.Away)}</Anchor></Table.Td>
-                  <Table.Td><Chance p={chance(p, false)} bold={chance(p, false) > 50} /></Table.Td>
-                  <Table.Td><TeamStripe code={c(p.Home)} /><Anchor component={Link} to={`/teams/${c(p.Home)}`} size="sm">{c(p.Home)}</Anchor></Table.Td>
-                  <Table.Td><Chance p={chance(p, true)} bold={chance(p, true) > 50} /></Table.Td>
-                  <Table.Td>
-                    <Stack gap={3} align="stretch">
-                      {previews.has(p.game_id) && <Button size="compact-xs" variant="light" onClick={() => setOpen(p.game_id)}>Preview</Button>}
-                      <Button component={Link} to={`/game/${p.game_id}`} size="compact-xs" variant="default">Details</Button>
-                    </Stack>
-                  </Table.Td>
-                </Table.Tr>
-              )),
-            ])}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <Stack gap="md">
+        {shown.map((d) => (
+          <div key={d}>
+            <Text fw={600} ff="heading" size="lg" mb={6}>{weekday(d)}</Text>
+            <div className="night-games">
+              {upcoming.filter((p) => p.Date === d).map((p) => (
+                <UpcomingCard key={p.game_id} id={p.game_id} away={c(p.Away)} home={c(p.Home)} awayChance={chance(p, false)} homeChance={chance(p, true)}
+                  awayElo={p["Away ELO"]} homeElo={p["Home ELO"]} projected={previews.has(p.game_id)} modelAway={p["Away Win %"]}
+                  onPreview={previews.has(p.game_id) ? () => setOpen(p.game_id) : undefined} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </Stack>
+      {hidden.length > 0 && <Button mt="sm" variant="default" size="xs" onClick={() => setAll(!all)}>
+        {all ? "Show fewer days" : `Show ${hidden.length} more ${hidden.length === 1 ? "day" : "days"} (${hiddenGames} games)`}</Button>}
       {failed && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
       {loading && <Text size="xs" c="dimmed" mt={4}>Loading lineup news…</Text>}
       <PreviewModal game={open != null ? previews.get(open) ?? null : null} onClose={() => setOpen(null)} />
@@ -149,37 +123,21 @@ export default function Games() {
               {plural(rows.length, "game")}: {plural(count("earned"), "winner")} earned it, {count("stole")} stole one,{" "}
               {plural(count("coin flip"), "coin flip")}. {upsets === 0 ? "Every favourite won." : `${plural(upsets, "upset")} by the model's odds.`}
             </Text>
-            <Table.ScrollContainer minWidth={640}>
-              <Table striped fz="sm" verticalSpacing={5} withTableBorder>
-                <Table.Thead><Table.Tr>
-                  <Table.Th>Away</Table.Th><Table.Th ta="center">Score</Table.Th><Table.Th>Home</Table.Th><Table.Th />
-                  <Th ta="center" tips={TIPS}>xG</Th><Th tips={TIPS}>Verdict</Th>
-                  <Th ta="right" tips={TIPS}>Winner's chance</Th><Th ta="right">ELO swing</Th>
-                </Table.Tr></Table.Thead>
-                <Table.Tbody>
-                  {rows.map(({ g, homeWon, chance, upset, swing, ax, hx, verdict }) => (
-                    <Table.Tr key={g.game_id}>
-                      <Table.Td fw={homeWon ? 400 : 600}><TeamStripe code={c(g.Away)} /><Anchor component={Link} to={`/teams/${c(g.Away)}`} size="sm" fw={homeWon ? 400 : 600}>{c(g.Away)}</Anchor></Table.Td>
-                      <Table.Td ta="center" className="num"><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" title="Game page: xG flow and shot map">{g["Away Score"]}–{g["Home Score"]}{g.Outcome === "OT" || g.Outcome === "SO" ? ` ${g.Outcome}` : ""}</Anchor></Table.Td>
-                      <Table.Td><TeamStripe code={c(g.Home)} /><Anchor component={Link} to={`/teams/${c(g.Home)}`} size="sm" fw={homeWon ? 600 : 400}>{c(g.Home)}</Anchor></Table.Td>
-                      <Table.Td><Button component={Link} to={`/game/${g.game_id}`} size="compact-xs" variant="default">Details</Button></Table.Td>
-                      <Table.Td ta="center" className="num" c="dimmed">{ax != null && hx != null ? `${ax.toFixed(1)}–${hx.toFixed(1)}` : "–"}</Table.Td>
-                      <Table.Td style={{ whiteSpace: "nowrap" }}>
-                        {verdict && <Text span size="sm" fw={verdict === "coin flip" ? 400 : 600}>{VERDICT_WORDS[verdict]}</Text>}
-                        {upset && <span className="tag" style={{ marginLeft: 6 }}>Upset</span>}
-                      </Table.Td>
-                      <Table.Td ta="right" className="num">{Math.round(chance)}%</Table.Td>
-                      <Table.Td ta="right" className="num">±{swing.toFixed(1)}</Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
+            <div className="night-games">
+              {rows.map(({ g, homeWon, chance, swing, ax, hx, verdict }) => (
+                <PlayedCard key={g.game_id} swing={swing} g={{
+                  id: g.game_id, date: g.Date, away: c(g.Away), home: c(g.Home), awayName: g.Away, homeName: g.Home,
+                  awayGoals: g["Away Score"], homeGoals: g["Home Score"], extra: g.Outcome === "OT" || g.Outcome === "SO" ? g.Outcome : "",
+                  awayXg: ax ?? null, homeXg: hx ?? null, winner: homeWon ? c(g.Home) : c(g.Away), loser: homeWon ? c(g.Away) : c(g.Home),
+                  winnerChance: chance / 100, verdict,
+                }} />
+              ))}
+            </div>
             <Text size="xs" c="dimmed" mt={4}>
-              Details (or the score) opens the game's xG flow and shot map. xG: expected goals, away–home, all situations. Verdict: the winner
+              Details opens the game's xG flow and shot map. xG on each card: expected goals, all situations. Verdict: the winner
               earned it (ahead on xG by {DESERVED_GAP} or more), stole one (behind by that much) or won a coin flip; one game is
-              mostly luck, so none of it is coloured. Winner's chance: the model's pre-game win chance for the team that won.
-              ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
+              mostly luck, so none of it is coloured. The line under it is the model's pre-game win chance for the team that won, and
+              the ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
               the margin is big; overtime and shootout wins count for less.
             </Text>
           </>
@@ -193,7 +151,7 @@ export default function Games() {
             data={[{ value: "1", label: "Next day" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "all", label: "All" }]} />
         </Group>
         {!upcoming.length ? <Text size="sm" c="dimmed">No upcoming games{team ? ` for ${team}` : ""} in this range.</Text>
-          : <UpcomingTable upcoming={upcoming} days={upDays} teams={ratings} preds={preds} xgRows={xgRows} season={season} c={c} />}
+          : <UpcomingCards upcoming={upcoming} days={upDays} teams={ratings} preds={preds} xgRows={xgRows} season={season} c={c} />}
         <Text size="xs" c="dimmed" mt={4}>
           Chances use the ratings through {niceDate(meta.data.last_game)} and include home ice; overtime and shootout wins count
           as wins. Win chances use projected lineups where we have them: last game's lineup, minus players out, plus call-ups (a rough estimate; lineups aren't confirmed). The model's own chance, which uses last game's lineup minus injured players and likely goalies, is in the preview. Since 2005-06 the favourite has won
