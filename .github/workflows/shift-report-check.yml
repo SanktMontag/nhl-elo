@@ -1,0 +1,51 @@
+name: Shift report check
+
+# One-off check of the HTML shift-report fallback: fetches the reports for a game whose shift chart API is empty,
+# parses them and prints what came out. Writes nothing back to the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      game_id:
+        description: "Game id (2026020164 = UTA at SEA, Oct 22, empty in the API)"
+        default: "2026020164"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -e .
+      - name: Fetch and parse
+        run: |
+          python - <<'PY'
+          from collections import defaultdict
+          from nhl_elo.xg import player as P
+          gid = int("${{ inputs.game_id }}")
+          box = P.load_box(gid)
+          df = P.load_shifts(gid)
+          print("game", gid, box["awayTeam"]["abbrev"], "@", box["homeTeam"]["abbrev"], "| shift rows:", len(df))
+          if df.empty:
+              raise SystemExit("no shifts: the fallback did not produce a game")
+          df["sec"] = df["end"] - df["start"]
+          tot = df.groupby("player_id")["sec"].sum() / 60
+          bad = []
+          for side in ("awayTeam", "homeTeam"):
+              for grp in ("forwards", "defense", "goalies"):
+                  for q in box["playerByGameStats"][side][grp]:
+                      toi = q.get("toi")
+                      if not toi or q["playerId"] not in tot.index:
+                          continue
+                      m, s = toi.split(":")
+                      d = tot[q["playerId"]] - (int(m) + int(s) / 60)
+                      if abs(d) > 1.0:
+                          bad.append((q["name"]["default"], round(tot[q["playerId"]], 1), toi))
+          print("players with shifts:", df["player_id"].nunique(), "| teams:", df["team"].nunique())
+          print("shift total vs box-score TOI differs by >1 min for:", bad or "nobody")
+          PY

@@ -55,7 +55,7 @@ class Client:
         path.write_text(json.dumps({"_fetched_at": time.time(), "payload": data}), encoding="utf-8")
         return data
 
-    def _download(self, url: str, tries: int = 4):
+    def _download(self, url: str, tries: int = 4, text: bool = False):
         req = urllib.request.Request(url, headers={"User-Agent": self.settings.user_agent,
                                                    "Accept": "application/json"})
         for attempt in range(tries):
@@ -67,7 +67,8 @@ class Client:
             try:
                 # urllib follows the 307 redirects the /now endpoints return.
                 with urllib.request.urlopen(req, timeout=60) as resp:
-                    return json.loads(resp.read().decode("utf-8"))
+                    body = resp.read().decode("utf-8", errors="replace")
+                    return body if text else json.loads(body)
             except urllib.error.HTTPError as e:
                 # 520–524: Cloudflare edge errors in front of the NHL API (2026-12-01: a 520 on shiftcharts failed the nightly)
                 if e.code not in (429, 500, 502, 503, 504, 520, 521, 522, 523, 524) or attempt == tries - 1:
