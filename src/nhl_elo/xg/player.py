@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
@@ -33,6 +35,9 @@ SHIFTS_DIR = CACHE_DIR / "shifts"
 BOX_DIR = CACHE_DIR / "box"
 SHIFT_URL = "https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={gid}"
 BOX_URL = "https://api-web.nhle.com/v1/gamecenter/{gid}/boxscore"
+# The NHL's own time-on-ice reports (home = TH, visitor = TV). The shift chart API was empty for two weeks of the
+# 2026-27 season (Oct 22-28, Nov 12-19) while these pages were complete, so they are the fallback.
+HTML_SHIFT_URL = "https://www.nhl.com/scores/htmlreports/{season}/T{side}{short}.HTM"
 
 
 # ---------------------------------------------------------------- fetch / load
@@ -64,11 +69,103 @@ def _shift_rows(data: dict) -> list[dict]:
     return [r for r in data.get("data", []) if r.get("typeCode") == 517 and r.get("startTime") and r.get("endTime")]
 
 
+class _Cells(HTMLParser):
+    """Every <tr> of an NHL time-on-ice report as a list of (css class, text) cells."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows: list[list[tuple[str, str]]] = []
+        self._row: list[tuple[str, str]] | None = None
+        self._cell: list[str] | None = None
+        self._cls = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._row = []
+        elif tag == "td" and self._row is not None:
+            self._cell, self._cls = [], dict(attrs).get("class") or ""
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self._cell is not None and self._row is not None:
+            self._row.append((self._cls, " ".join("".join(self._cell).split())))
+            self._cell = None
+        elif tag == "tr" and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
+
+
+_PLAYER = re.compile(r"^(\d+)\s+\S.*,")
+_ELAPSED = re.compile(r"^(\d+:\d\d)\s*/")
+
+
+def parse_shift_report(html: str, team_id: int, sweaters: dict[int, int]) -> list[dict]:
+    """Shift rows (the shape of the API's typeCode 517 rows) from one team's time-on-ice report.
+
+    `sweaters` maps sweater number to player id for that team (from the box score). Times are elapsed in the period,
+    "m:ss", like the API's startTime / endTime. A player heading is a cell like "6 LARSSON, ADAM"; his shifts follow
+    as rows of shift #, period, "start / remaining", "end / remaining", duration, event."""
+    parser = _Cells()
+    parser.feed(html)
+    out, pid = [], None
+    for row in parser.rows:
+        texts = [t for _, t in row]
+        head = next((t for c, t in row if "playerHeading" in c), None)
+        if head is None and len(texts) == 1 and _PLAYER.match(texts[0]):
+            head = texts[0]
+        if head is not None and _PLAYER.match(head):
+            pid = sweaters.get(int(_PLAYER.match(head).group(1)))
+            continue
+        if pid is None or len(texts) < 5 or not texts[0].isdigit():
+            continue
+        per = {"OT": 4}.get(texts[1], texts[1])
+        a, b = _ELAPSED.match(texts[2]), _ELAPSED.match(texts[3])
+        if not (str(per).isdigit() and a and b):
+            continue      # shootout, summary and total rows
+        out.append({"typeCode": 517, "playerId": pid, "teamId": team_id, "period": int(per),
+                    "startTime": a.group(1), "endTime": b.group(1)})
+    return out
+
+
+def html_shift_rows(gid: int, client=None) -> list[dict]:
+    """Shift rows for both teams from the NHL's HTML reports, or [] unless both reports parse into a full game."""
+    from ..api import Client
+
+    c = client or Client()
+    box = load_box(gid, c)
+    season, short = str(gid)[:4], str(gid)[4:]
+    if len(short) != 6:
+        return []
+    rows: list[dict] = []
+    for side, key in (("H", "homeTeam"), ("V", "awayTeam")):
+        sw = {}
+        for grp in ("forwards", "defense", "goalies"):
+            for q in box.get("playerByGameStats", {}).get("homeTeam" if side == "H" else "awayTeam", {}).get(grp, []):
+                if q.get("sweaterNumber") is not None:
+                    sw[int(q["sweaterNumber"])] = q["playerId"]
+        try:
+            html = c._download(HTML_SHIFT_URL.format(season=f"{season}{int(season) + 1}", side=side, short=short), tries=3, text=True)
+        except Exception:  # noqa: BLE001 - any failure just means no fallback this run
+            return []
+        got = parse_shift_report(html, box[key]["id"], sw)
+        if len({r["playerId"] for r in got}) < 15:     # a skater lineup is 18 + 2 goalies; fewer means a partial page
+            return []
+        rows += got
+    return rows
+
+
 def load_shifts(gid: int, client=None) -> pd.DataFrame:
     """Shifts as (player_id, team, period, start, end) in game seconds; empty if the NHL has no chart."""
     p = SHIFTS_DIR / f"{gid}.json.gz"
     data = _cached(p, SHIFT_URL.format(gid=gid), client, keep=lambda d: bool(_shift_rows(d)))
     rows = _shift_rows(data)
+    if not rows:   # the chart API is empty for some games: try the NHL's HTML reports, and cache what they give
+        rows = _shift_rows({"data": html_shift_rows(gid, client)})
+        if rows:
+            write_json_gz({"data": rows, "source": "html"}, p)
     if not rows:   # often posted late: not cached, so the next run asks again
         return pd.DataFrame(columns=["player_id", "team", "period", "start", "end"])
 
