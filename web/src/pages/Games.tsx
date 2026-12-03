@@ -134,9 +134,9 @@ export default function Games() {
               ))}
             </div>
             <Text size="xs" c="dimmed" mt={4}>
-              Details opens the game's xG flow and shot map. xG on each card: expected goals, all situations. Verdict: the winner
+              A solid chip is the home team; the boxed score won. Details opens the game's xG flow and shot map. xG on each card: expected goals, all situations. Verdict: the winner
               earned it (ahead on xG by {DESERVED_GAP} or more), stole one (behind by that much) or won a coin flip; one game is
-              mostly luck, so none of it is coloured. The line under it is the model's pre-game win chance for the team that won, and
+              mostly luck, so no result is coloured blue or red. The line under it is the model's pre-game win chance for the team that won, and
               the ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
               the margin is big; overtime and shootout wins count for less.
             </Text>

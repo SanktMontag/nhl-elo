@@ -1,6 +1,24 @@
-import { TEAM_COLOURS } from "../lib/teamColours";
+import type { CSSProperties } from "react";
+import { Link } from "react-router";
+import { needsDarkText, TEAM_COLOURS } from "../lib/teamColours";
 
-/** A small two-colour stripe that says which team: always beside the team's code or name, never alone. */
+/**
+ * A team's code on a chip in its colours. Solid = the home team in a game; light (a colour edge) = the road team, and any
+ * place with no home side. So two clubs with the same colours still look different in a matchup.
+ */
+export function TeamChip({ code, home = false, to }: { code: string; home?: boolean; to?: boolean }) {
+  const c = TEAM_COLOURS[code];
+  const cls = c ? `team-chip ${home ? `solid${needsDarkText(c[0]) ? " dark-text" : ""}` : "light"}` : undefined;
+  const style = c ? ({ "--chip-a": c[0], "--chip-b": c[1] } as CSSProperties) : undefined;
+  return to ? <Link to={`/teams/${code}`} className={cls} style={style}>{code}</Link> : <span className={cls} style={style}>{code}</span>;
+}
+
+/** A game score; the winner's is boxed. */
+export function Goals({ n, won }: { n: number; won: boolean }) {
+  return <span className={won ? "goals won" : "goals"}>{n}</span>;
+}
+
+/** A small two-colour stripe that says which team, beside a team's full name: never alone. */
 export function TeamStripe({ code, h = 16, w }: { code: string; h?: number; w?: number }) {
   const c = TEAM_COLOURS[code];
   if (!c) return null;
@@ -20,11 +38,11 @@ export function TeamBand({ code }: { code: string }) {
   );
 }
 
-/** "ANA/SEA" (a traded player's season) as codes, each with its stripe. */
+/** "ANA/SEA" (a traded player's season) as codes, each on its chip. */
 export function TeamCodes({ teams }: { teams: string }) {
   return (
     <span style={{ whiteSpace: "nowrap" }}>
-      {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamStripe code={t} h={14} />{t}</span>)}
+      {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamChip code={t} /></span>)}
     </span>
   );
 }

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
-import { TeamStripe } from "../components/TeamStripe";
+import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
 import { loadCsv, loadJson, useLoad, useMeta } from "../data";
 import { niceDate, Signed, z } from "../format";
@@ -18,7 +18,7 @@ const STATUS: Record<OutStatus, string> = {
 const pct0 = (p: number) => `${Math.round(p * 100)}%`;
 const last = (name: string) => name.trim().split(/\s+/).slice(1).join(" ") || name;
 /** One team's side of the preview: who's out, who's been called up, who's in net, and the lineup effect with its range. */
-function TeamPanel({ t }: { t: PreviewTeam }) {
+function TeamPanel({ t, home }: { t: PreviewTeam; home?: boolean }) {
   const hurt = t.missing.filter((m) => m.status !== "scratch"), scratched = t.missing.filter((m) => m.status === "scratch");
   const row = (m: Absence) => (
     <div key={m.id}>
@@ -30,7 +30,7 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
     <div className="panel" style={{ padding: "10px 12px" }}>
       <Group justify="space-between" align="baseline" wrap="nowrap">
         <Text fw={700} ff="heading" size="xl" style={{ whiteSpace: "nowrap" }}>
-          <TeamStripe code={t.code} h={20} /><Anchor component={Link} to={`/teams/${t.code}`} c="inherit" underline="never">{t.code}</Anchor>
+          <TeamChip code={t.code} home={home} to />
         </Text>
         <Text size="xs" c="dimmed" className="num">ELO {t.elo} · {t.record}</Text>
       </Group>
@@ -68,13 +68,13 @@ function TeamPanel({ t }: { t: PreviewTeam }) {
 }
 
 /** How the expected lineup differs from what the model assumes, in ELO points: the biggest changes, then the rest. */
-function EffectPanel({ t }: { t: PreviewTeam }) {
+function EffectPanel({ t, home }: { t: PreviewTeam; home?: boolean }) {
   const e = t.effect, moves = [...e.moves].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)), top = moves.slice(0, 6);
   const rest = e.elo - top.reduce((s, m) => s + m.d, 0);
   const margin = e.se == null ? undefined : z() * e.se;
   return (
     <div className="panel" style={{ padding: "10px 12px" }}>
-      <Text fw={700} ff="heading" size="lg"><TeamStripe code={t.code} h={18} />{t.code}</Text>
+      <Text fw={700} ff="heading" size="lg"><TeamChip code={t.code} home={home} /></Text>
       <Table fz="sm" verticalSpacing={3}>
         <Table.Tbody>
           {top.length === 0 && <Table.Tr><Table.Td c="dimmed">No changes from the usual lineup.</Table.Td></Table.Tr>}
@@ -127,9 +127,9 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
       <Anchor component={Link} to="/games" size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
         <Title order={1}>
-          <TeamStripe code={A} h={26} /><Anchor component={Link} to={`/teams/${A}`} inherit c="inherit">{A}</Anchor>{" "}
+          <TeamChip code={A} to />{" "}
           <Text span c="dimmed" fz="lg">at</Text>{" "}
-          <TeamStripe code={H} h={26} /><Anchor component={Link} to={`/teams/${H}`} inherit c="inherit">{H}</Anchor>
+          <TeamChip code={H} home to />
         </Title>
         <Text c="dimmed" size="sm">{pred.Away} at {pred.Home} · {niceDate(pred.Date)} · not played yet</Text>
       </div>
@@ -176,14 +176,14 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
         <>
           <div>
             <Title order={2} mb={6}>Who's in and out</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><TeamPanel t={g.away} /><TeamPanel t={g.home} /></SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><TeamPanel t={g.away} /><TeamPanel t={g.home} home /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
               Out: a regular from the team's recent games who isn't on the game sheet or the roster, or who the unofficial ESPN injury list shows as hurt. Healthy scratches come from the last game sheet. Called up: a player new to the lineup, valued at his own rating, or at replacement level if he has no rating yet.
             </Text>
           </div>
           <div>
             <Title order={2} mb={6}>How the lineup effect adds up</Title>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><EffectPanel t={g.away} /><EffectPanel t={g.home} /></SimpleGrid>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><EffectPanel t={g.away} /><EffectPanel t={g.home} home /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
               Each line is a player's pELO (ELO points per game) times whether he is in tonight's lineup but not the model's (+) or the reverse (−). Blue or red only when the range at your confidence level excludes 0. The projected chance adds the gap between the two totals to the model's own chance (1 goal per game of lineup strength is about 139 ELO points). The model's own chance already removes injured players and weights goalies by who is likely to start.
             </Text>

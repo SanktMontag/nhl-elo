@@ -1,7 +1,7 @@
 // Small SVG helpers for the post cards: brand colours, the mark, header and footer, text that fits its width.
 // Text width is estimated (no layout engine): long strings are shrunk with fit() or wrapped with wrap()/para().
 
-import { TEAM_COLOURS } from "../teamColours.ts";
+import { needsDarkText, TEAM_COLOURS } from "../teamColours.ts";
 
 export const C = {
   ice: "#F5F8FB", ink: "#13202F", text2: "#3B4752", grey: "#5F6B76", greyMark: "#6B7782", line: "#DCE2E8",
@@ -116,8 +116,19 @@ export function band(x: number, y: number, w: number, code: string, h = 6) {
   return `<rect x="${x}" y="${y}" width="${w / 2}" height="${h}" fill="${c[0]}"/><rect x="${x + w / 2}" y="${y}" width="${w / 2}" height="${h}" fill="${c[1]}"/>`;
 }
 
-/** Code with its stripe in front, as text at baseline `y`. */
-export function coded(x: number, y: number, code: string, o: { size: number; weight?: number; fill?: string; family?: string }) {
-  const h = Math.round(o.size * 0.78), s = stripe(x, y - h + Math.round(o.size * 0.04), h, code);
-  return s.svg + text(x + (s.w ? s.w + Math.round(o.size * 0.25) : 0), y, code, { family: o.family ?? HEAD, ...o });
+/** The width of a team chip drawn by coded() at this type size. */
+export const chipWidth = (size: number) => size * 2.05;
+
+/** A team's code on its chip, as on the site: solid for the home team, light with a colour edge otherwise. `y` is the baseline. */
+export function coded(x: number, y: number, code: string, o: { size: number; home?: boolean }) {
+  const c = TEAM_COLOURS[code], z = o.size;
+  const w = chipWidth(z), h = z * 1.02, top = y - z * 0.83;
+  const label = (cx: number, fill: string) => text(cx, y - z * 0.03, code, { family: HEAD, weight: 700, size: z * 0.9, fill, anchor: "middle" });
+  if (!c) return label(x + w / 2, C.ink);
+  const under = `<rect x="${x}" y="${top + h - z * 0.11}" width="${w}" height="${z * 0.11}" fill="${c[1]}"/>`;
+  const frame = `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="none" stroke="${C.ink}" stroke-opacity="0.18"/>`;
+  if (o.home) return `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${c[0]}"/>` + under + frame + label(x + w / 2, needsDarkText(c[0]) ? "#111111" : C.white);
+  const edge = z * 0.24;
+  return `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${C.white}"/><rect x="${x}" y="${top}" width="${edge}" height="${h}" fill="${c[0]}"/>`
+    + under + frame + label(x + (w + edge) / 2, C.ink);
 }

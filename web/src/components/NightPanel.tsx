@@ -1,6 +1,6 @@
 import { Anchor, Group, Text } from "@mantine/core";
 import { Link } from "react-router";
-import { TeamStripe } from "./TeamStripe";
+import { TeamChip } from "./TeamStripe";
 import { signed } from "../lib/posts/svg";
 import type { Breakdown, GoalieLine, SkaterLine } from "../lib/posts/breakdown";
 
@@ -63,7 +63,7 @@ function GoalieRow({ g, ext }: { g: GoalieLine; ext: number }) {
 }
 
 /** One team's "whose night was real?": every skater's 5v5 on-ice xG for minus against against his own usual range, then the goalie. */
-export function NightPanel({ b, ext, gExt }: { b: Breakdown; ext: number; gExt: number }) {
+export function NightPanel({ b, ext, gExt, home }: { b: Breakdown; ext: number; gExt: number; home?: boolean }) {
   const skaters = [...b.forwards, ...b.defence];
   const outside = skaters.filter((l) => l.call === "above" || l.call === "below").length;
   const rated = skaters.filter((l) => l.call !== "few games").length;
@@ -72,7 +72,7 @@ export function NightPanel({ b, ext, gExt }: { b: Breakdown; ext: number; gExt: 
     <div className="panel" style={{ padding: "10px 12px" }}>
       <Group justify="space-between" align="baseline" wrap="nowrap">
         <Text fw={700} ff="heading" size="xl" style={{ whiteSpace: "nowrap" }}>
-          <TeamStripe code={b.team} h={20} /><Anchor component={Link} to={`/teams/${b.team}`} c="inherit" underline="never">{b.team}</Anchor>
+          <TeamChip code={b.team} home={home} to />
         </Text>
         <Text size="xs" c="dimmed" ta="right">{outside} of {rated} skaters outside their usual range</Text>
       </Group>

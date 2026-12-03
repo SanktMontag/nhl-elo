@@ -1,4 +1,4 @@
-// Team colours for the identity stripe beside a team's code or name. Our own approximations of each club's two main
+// Team colours for the identity chips and stripes beside a team's code or name. Our own approximations of each club's two main
 // colours (not official values, no logos). Identity only: never used on a bar, dot, line or number, so blue and red
 // keep meaning "clearly better / worse". Plain TypeScript (the posts may reuse it).
 
@@ -14,3 +14,9 @@ export const TEAM_COLOURS: Record<string, [string, string]> = {
 };
 // Earlier names of the same franchises (team pages' history rows)
 TEAM_COLOURS.ARI = ["#8C2633", "#E2D6B5"];
+
+/** Whether dark text reads better than white on this colour (for the solid, home-team chip). */
+export function needsDarkText(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
+}
