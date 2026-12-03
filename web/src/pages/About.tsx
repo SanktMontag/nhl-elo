@@ -14,12 +14,12 @@ export default function About() {
         player's ixG adds up his own shots; on-ice xG adds up every shot while he was on the ice. Rebound-heavy
         sequences are capped at one goal so a scramble isn't counted as three chances.
       </Text>
-      <Title order={2}>5v5, power play and penalty kill ratings</Title>
+      <Title order={2}>Impact: 5v5, power play and penalty kill</Title>
       <Text>
         On-ice numbers mostly measure who a player plays with and against. The ratings separate those effects with a
         regularized regression (RAPM): every stretch of play with the same ten skaters is one observation, and the model
         credits each skater for the xG created and allowed, adjusting for teammates, opponents, home ice, score and zone
-        starts. Each season starts from the player's previous estimate. Ratings are xG per 60 minutes relative to an
+        starts. Each season starts from the player's previous estimate. The site calls these Impact. They are xG per 60 minutes relative to an
         average skater, so +0.30 means about 0.3 more net expected goals per hour of 5v5 play.
       </Text>
       <Title order={2}>Finishing and goaltending</Title>
@@ -62,7 +62,7 @@ export default function About() {
       </Text>
       <Title order={2}>Missing data</Title>
       <Text>
-        With a few hundred minutes, a 5v5 rating's margin is often as large as the gaps between players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have
+        With a few hundred minutes, a 5v5 Impact margin is often as large as the gaps between players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have
         one, and each player's games with shift charts are listed next to his totals.
       </Text>
     </Stack>

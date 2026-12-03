@@ -13,7 +13,7 @@ import type { CaptionParts } from "./platforms.ts";
 import { band, C, day, footer, HEAD, header, para, svg as svgOf, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
-const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 net", ev_off: "5v5 offence", ev_def: "5v5 defence", pp: "Power play", pk: "Penalty kill", fin: "Finishing" };
+const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Off Impact", ev_def: "Def Impact", pp: "PP Impact", pk: "PK Impact", fin: "Finishing" };
 
 export interface PlayerRow { key: string; label: string; value: string; pct: number | null; verdict: Verdict }
 export type FormMetric = "share" | "ixg";
@@ -82,7 +82,7 @@ export function playerHeadline(d: PlayerCardData): string {
   return `${d.last} is ${s} above average on ${d.good} ratings and below on ${d.bad}.`;
 }
 
-const lc = (s: string) => (s === "pELO" ? s : s.toLowerCase());
+const lc = (s: string) => (s === "pELO" || s.includes("Impact") ? s : s.toLowerCase());
 const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
 const sgn = (v: number | null) => (v == null ? "–" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
 
@@ -147,6 +147,6 @@ export function playerCard(d: PlayerCardData): Post {
     lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null ? "" : ` (±${d.peloRange.toFixed(0)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
     must: 2, link: `${SITE}/player/${d.id}`,
   };
-  const alt = `${head} Percentile bars for ${d.rows.map((r) => r.label.toLowerCase()).join(", ")}, coloured where the rating clearly differs from average.`;
+  const alt = `${head} Percentile bars for ${d.rows.map((r) => lc(r.label)).join(", ")}, coloured where the rating clearly differs from average.`;
   return { kind: `player-${d.id}`, title: d.name, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }

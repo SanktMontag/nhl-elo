@@ -3,13 +3,12 @@ import { Anchor } from "@mantine/core";
 import type { DataTableColumn } from "mantine-datatable";
 import { Link } from "react-router";
 import { posLabel } from "../lib/position";
-import { formatValue, metric, metricsFor, ordinal, verdictOf, type Metric, type Percentiles, type Skater, type View } from "../lib/skaters";
+import { formatValue, VIEW_KEYS, metric, ordinal, verdictOf, type Metric, type Percentiles, type Skater, type View } from "../lib/skaters";
 import { RookieTag } from "./RookieTag";
 
-/** A view's metrics: every view starts the same way (scoring, ice time, then pELO for the current season). */
+/** A view's metrics. pELO and Impact exist for the current season only. */
 export function viewMetrics(view: View, isCurrent: boolean): Metric[] {
-  const lead = ["g", "a", "pts", "toi_gp", ...(isCurrent ? ["pelo"] : [])];
-  return [...lead.map((k) => metric(k)!), ...metricsFor(view, isCurrent).filter((m) => !lead.includes(m.key))];
+  return VIEW_KEYS[view].map((k) => metric(k)!).filter((m) => isCurrent || !m.currentOnly);
 }
 
 /** The direction a column sorts in first: best first for metrics, A–Z for names, most games first for GP. */

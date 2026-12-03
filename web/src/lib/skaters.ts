@@ -33,12 +33,25 @@ export const teamsOf = (r: SkaterRow): string[] => String(r.teams ?? r.team ?? "
 // ---------------------------------------------------------------------------------------------------------------
 // Metrics
 
-export type View = "individual" | "onice" | "ratings";
+export type View = "overview" | "shooting" | "onice" | "impact";
 export const VIEWS: { value: View; label: string; blurb: string }[] = [
-  { value: "individual", label: "Individual", blurb: "His own shots and goals, all situations." },
+  { value: "overview", label: "Overview", blurb: "The basics: scoring, ice time and pELO, plus his raw and adjusted 5v5 numbers." },
+  { value: "shooting", label: "Shooting", blurb: "His own shots and goals, all situations." },
   { value: "onice", label: "On-ice 5v5", blurb: "What happened with him on the ice at 5-on-5. Raw: not adjusted for linemates or opponents." },
-  { value: "ratings", label: "Ratings", blurb: "Adjusted ratings: his own effect after accounting for teammates, opponents, home ice, score and zone starts." },
+  { value: "impact", label: "Impact", blurb: "Adjusted: his own effect after accounting for teammates, opponents, home ice, score and zone starts." },
 ];
+/** Each view's columns (metric keys), after player, age, team, position and GP. */
+export const VIEW_KEYS: Record<View, string[]> = {
+  overview: ["g", "a", "pts", "toi_gp", "pelo", "xgf_pct", "ev_net"],
+  shooting: ["g", "ixg", "g_minus_ixg", "ixg_per60", "iff", "isog"],
+  onice: ["toi_5v5", "xgf60", "xga60", "xgf_pct", "rel_xgf", "gf_ga"],
+  impact: ["ev_net", "ev_off", "ev_def", "pp", "pk", "fin"],
+};
+/** The view a URL asks for; links saved under the old tab names still work. */
+export function viewFrom(param: string | null): View {
+  const v = param === "individual" ? "shooting" : param === "ratings" ? "impact" : param;
+  return VIEWS.find((x) => x.value === v)?.value ?? "overview";
+}
 
 export type Format = "int" | "dec1" | "dec2" | "pct" | "pts" | "mmss" | "mult";
 
@@ -46,7 +59,6 @@ export interface Metric {
   key: string;
   label: string;            // column header
   name: string;             // in a sentence: "5v5 rating", "goals above expected"
-  view: View;
   def: string;              // plain definition, shown on screen
   get: (r: Skater) => Num;
   format: Format;
@@ -78,81 +90,79 @@ const ratingMargin = (se: (r: RatingRow) => Num) => (r: Skater) => {
 };
 
 export const METRICS: Metric[] = [
-  // --- Individual
-  { key: "toi_gp", label: "TOI/GP", name: "ice time per game", view: "individual", format: "mmss", better: null,
+  // --- Scoring and shooting
+  { key: "toi_gp", label: "TOI/GP", name: "ice time per game", format: "mmss", better: null,
     get: (r) => (r.gp ? r.toi / r.gp : null),
     def: "Average ice time per game, all situations." },
-  { key: "g", label: "G", name: "goals", view: "individual", format: "int", better: "higher",
+  { key: "g", label: "G", name: "goals", format: "int", better: "higher",
     get: (r) => r.g, def: "Goals, all situations." },
-  { key: "a", label: "A", name: "assists", view: "individual", format: "int", better: "higher",
+  { key: "a", label: "A", name: "assists", format: "int", better: "higher",
     get: (r) => r.a ?? null, def: "Assists, all situations (primary and secondary)." },
-  { key: "pts", label: "PTS", name: "points", view: "individual", format: "int", better: "higher",
+  { key: "pts", label: "PTS", name: "points", format: "int", better: "higher",
     get: (r) => (r.a == null ? null : r.g + r.a), def: "Points: goals plus assists." },
-  { key: "ixg", label: "ixG", name: "individual expected goals", view: "individual", format: "dec1", better: "higher",
+  { key: "ixg", label: "ixG", name: "individual expected goals", format: "dec1", better: "higher",
     get: (r) => r.ixg,
     def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
-  { key: "g_minus_ixg", label: "G − ixG", name: "goals above expected", view: "individual", format: "dec1", signed: true,
+  { key: "g_minus_ixg", label: "G − ixG", name: "goals above expected", format: "dec1", signed: true,
     better: "higher", avg: 0, get: (r) => r.g_minus_ixg, margin: (r) => z() * Math.sqrt(Math.max(r.ixg, 0)),
     def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (at 90% confidence: ±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
-  { key: "ixg_per60", label: "ixG/60", name: "ixG per 60", view: "individual", format: "dec2", better: "higher",
+  { key: "ixg_per60", label: "ixG/60", name: "ixG per 60", format: "dec2", better: "higher",
     get: (r) => r.ixg_per60,
     def: "ixG per 60 minutes on ice, all situations: how many scoring chances he generates for himself." },
-  { key: "iff", label: "iFF", name: "unblocked shot attempts", view: "individual", format: "int", better: "higher",
-    get: (r) => r.iff, def: "Individual Fenwick: his unblocked shot attempts (on goal or missed), all situations." },
-  { key: "isog", label: "iSOG", name: "shots on goal", view: "individual", format: "int", better: "higher",
+  { key: "iff", label: "Unblocked att.", name: "unblocked shot attempts", format: "int", better: "higher",
+    get: (r) => r.iff, def: "His unblocked shot attempts (shots on goal plus misses), all situations. Also called individual Fenwick." },
+  { key: "isog", label: "Shots", name: "shots on goal", format: "int", better: "higher",
     get: (r) => r.isog, def: "His shots on goal, all situations." },
 
   // --- On-ice 5v5 (only games with an NHL shift chart)
-  { key: "toi_5v5", label: "5v5 TOI", name: "5v5 minutes", view: "onice", format: "int", better: null,
+  { key: "toi_5v5", label: "5v5 TOI", name: "5v5 minutes", format: "int", better: null,
     get: (r) => r.toi_5v5, def: "Total 5-on-5 minutes in games with an NHL shift chart." },
-  { key: "xgf60", label: "xGF/60", name: "5v5 xGF per 60", view: "onice", format: "dec2", better: "higher",
+  { key: "xgf60", label: "xGF/60", name: "5v5 xGF per 60", format: "dec2", better: "higher",
     get: (r) => r.oi_xgf_per60_5v5, avg: (r) => r.lg_xg60, margin: gameMargin((r) => r.oi_xgf_per60_5v5_se),
     def: `Expected goals for his team per 60 minutes of 5v5 with him on the ice, compared with the league average. ${ONICE_NOTE}` },
-  { key: "xga60", label: "xGA/60", name: "5v5 xGA per 60", view: "onice", format: "dec2", better: "lower",
+  { key: "xga60", label: "xGA/60", name: "5v5 xGA per 60", format: "dec2", better: "lower",
     get: (r) => r.oi_xga_per60_5v5, avg: (r) => r.lg_xg60, margin: gameMargin((r) => r.oi_xga_per60_5v5_se),
     def: `Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better (blue = fewer than the league average); its percentile counts lower as better. ${ONICE_NOTE}` },
-  { key: "xgf_pct", label: "5v5 xGF%", name: "5v5 xGF%", view: "onice", format: "pct", better: "higher",
+  { key: "xgf_pct", label: "5v5 xGF%", name: "5v5 xGF%", format: "pct", better: "higher",
     get: (r) => r.oi_xgf_pct_5v5, avg: 0.5, margin: gameMargin((r) => r.oi_xgf_pct_5v5_se),
     def: `With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. ${ONICE_NOTE}` },
-  { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", view: "onice", format: "pts", signed: true, better: "higher",
+  { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", format: "pts", signed: true, better: "higher",
     get: (r) => r.rel_xgf_pct_5v5, avg: 0, margin: gameMargin((r) => r.rel_xgf_pct_5v5_se),
     def: `His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. ${ONICE_NOTE}` },
-  { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", view: "onice", format: "int", signed: true, better: "higher", avg: 0,
+  { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", format: "int", signed: true, better: "higher", avg: 0,
     get: (r) => (r.oi_gf_5v5 == null || r.oi_ga_5v5 == null ? null : r.oi_gf_5v5 - r.oi_ga_5v5),
     margin: (r) => z() * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
     def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup usually produces by luck (at 90% confidence: ±1.645 × √(GF + GA)); grey otherwise." },
 
-  // --- Ratings (current season)
-  { key: "pelo", label: "pELO", name: "pELO", view: "ratings", format: "int", signed: true, better: "higher", avg: 0,
+  // --- pELO and Impact (current season)
+  { key: "pelo", label: "pELO", name: "pELO", format: "int", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => skaterPelo(r, r.rating)?.pelo ?? null,
     margin: (r) => { const p = skaterPelo(r, r.rating); return p?.se == null ? Infinity : z() * p.se; },
     def: PELO_HELP },
-  { key: "ev_net", label: "5v5", name: "5v5 rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+  { key: "ev_net", label: "5v5 Impact", name: "5v5 Impact", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.ev_net ?? null, margin: ratingMargin((x) => x.ev_net_se),
     def: "Adjusted net expected goals per 60 minutes of 5v5 versus an average skater: offence plus defence (RAPM). +0.30 ≈ his team gains 0.3 expected goals per hour of 5v5 with him instead of an average player." },
-  { key: "ev_off", label: "5v5 off", name: "5v5 offence rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+  { key: "ev_off", label: "Off Impact", name: "5v5 offensive Impact", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.ev_off ?? null, margin: ratingMargin((x) => x.ev_off_se),
     def: "Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." },
-  { key: "ev_def", label: "5v5 def", name: "5v5 defence rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+  { key: "ev_def", label: "Def Impact", name: "5v5 defensive Impact", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.ev_def ?? null, margin: ratingMargin((x) => x.ev_def_se),
     def: "Expected goals his team prevents per 60 minutes of 5v5 with him on the ice, compared with an average skater. Positive = fewer chances against." },
-  { key: "pp", label: "PP", name: "power-play rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+  { key: "pp", label: "PP Impact", name: "power-play Impact", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.pp ?? null, margin: ratingMargin((x) => x.pp_se),
     tooFew: (r) => (r.rating?.pp_toi ?? 0) < MIN_SPECIAL_TEAMS_MIN,
     def: `Expected goals his team creates per 60 minutes of 5-on-4 power play with him on the ice, above an average power-play skater. Under ${MIN_SPECIAL_TEAMS_MIN} PP minutes this season: too few minutes to rate.` },
-  { key: "pk", label: "PK", name: "penalty-kill rating", view: "ratings", format: "dec2", signed: true, better: "higher", avg: 0,
+  { key: "pk", label: "PK Impact", name: "penalty-kill Impact", format: "dec2", signed: true, better: "higher", avg: 0,
     currentOnly: true, get: (r) => r.rating?.pk ?? null, margin: ratingMargin((x) => x.pk_se),
     tooFew: (r) => (r.rating?.pk_toi ?? 0) < MIN_SPECIAL_TEAMS_MIN,
     def: `Expected goals his team prevents per 60 minutes of 4-on-5 penalty kill with him on the ice, compared with an average penalty killer. Positive = fewer chances against. Under ${MIN_SPECIAL_TEAMS_MIN} PK minutes this season: too few minutes to rate.` },
-  { key: "fin", label: "Finishing", name: "finishing", view: "ratings", format: "mult", better: "higher", avg: 1,
+  { key: "fin", label: "Finishing", name: "finishing", format: "mult", better: "higher", avg: 1,
     currentOnly: true, get: (r) => r.rating?.fin ?? null, margin: ratingMargin((x) => x.fin_sd),
     def: "Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = 20% more goals than an average shooter from the same chances." },
 ];
 
 export const metric = (key: string): Metric | undefined => METRICS.find((m) => m.key === key);
-export const metricsFor = (view: View, isCurrent: boolean) =>
-  METRICS.filter((m) => m.view === view && (isCurrent || !m.currentOnly));
-export const DEFAULT_SORT: Record<View, string> = { individual: "ixg", onice: "xgf_pct", ratings: "pelo" };
+export const DEFAULT_SORT: Record<View, string> = { overview: "pts", shooting: "ixg", onice: "xgf_pct", impact: "ev_net" };
 
 // ---------------------------------------------------------------------------------------------------------------
 // Formatting and verdicts (plain strings, usable anywhere)

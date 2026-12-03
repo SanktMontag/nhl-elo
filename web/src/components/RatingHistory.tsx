@@ -12,11 +12,11 @@ interface Series { key: string; label: string; get: (h: HistoryRow) => Num; se: 
 
 const sgn = (d: number) => (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const SKATER: Series[] = [
-  { key: "ev_net", label: "5v5", get: (h) => h.ev_net, se: (h) => h.ev_net_se, avg: 0, fmt: sgn(2) },
-  { key: "ev_off", label: "5v5 off", get: (h) => h.ev_off, se: (h) => h.ev_off_se, avg: 0, fmt: sgn(2) },
-  { key: "ev_def", label: "5v5 def", get: (h) => h.ev_def, se: (h) => h.ev_def_se, avg: 0, fmt: sgn(2) },
-  { key: "pp", label: "PP", get: (h) => h.pp, se: (h) => h.pp_se, avg: 0, fmt: sgn(2) },
-  { key: "pk", label: "PK", get: (h) => h.pk, se: (h) => h.pk_se, avg: 0, fmt: sgn(2) },
+  { key: "ev_net", label: "5v5 Impact", get: (h) => h.ev_net, se: (h) => h.ev_net_se, avg: 0, fmt: sgn(2) },
+  { key: "ev_off", label: "Off Impact", get: (h) => h.ev_off, se: (h) => h.ev_off_se, avg: 0, fmt: sgn(2) },
+  { key: "ev_def", label: "Def Impact", get: (h) => h.ev_def, se: (h) => h.ev_def_se, avg: 0, fmt: sgn(2) },
+  { key: "pp", label: "PP Impact", get: (h) => h.pp, se: (h) => h.pp_se, avg: 0, fmt: sgn(2) },
+  { key: "pk", label: "PK Impact", get: (h) => h.pk, se: (h) => h.pk_se, avg: 0, fmt: sgn(2) },
   { key: "fin", label: "Finishing", get: (h) => h.fin, se: (h) => h.fin_sd, avg: 1, fmt: (v) => `${v.toFixed(2)}×` },
 ];
 const GOALIE: Series[] = [
@@ -103,11 +103,11 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
         aria-label="Which rating" style={{ alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto" }} />
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
         {!hist.data ? <Loading /> : !pts.length ? (
-          <Text size="sm" c="dimmed" p="sm">No {s.label} rating history for him yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
+          <Text size="sm" c="dimmed" p="sm">No {s.label} history for him yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
         ) : (
           <>
             <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
-              aria-label={`${s.label} rating over time: ${s.fmt(pts[0].v)} on ${niceDate(pts[0].date)}, ${s.fmt(lastPt.v)} on ${niceDate(lastPt.date)}`}
+              aria-label={`${s.label} over time: ${s.fmt(pts[0].v)} on ${niceDate(pts[0].date)}, ${s.fmt(lastPt.v)} on ${niceDate(lastPt.date)}`}
               style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
               <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
               {ticks.map((tk) => (
@@ -146,7 +146,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
       <Text size="xs" c="dimmed" className="prose">
-        Each point is his rating as of that date, fitted only on games played before it (every 14 days). The shaded band
+        Each point is his number as of that date, fitted only on games played before it (every 14 days). The shaded band
         is its {level}% range; where it covers the average line, he couldn't yet be told apart from average.
         {s.key === "fin" && " Finishing uses every season since 2021-22, so it moves slowly."}
       </Text>

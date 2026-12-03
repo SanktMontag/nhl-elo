@@ -13,7 +13,8 @@ import { band, C, footer, HEAD, header, para, svg as svgOf, text } from "./svg.t
 
 const SITE = "greyareahockey.com";
 export const COMPARE_KEYS = ["pelo", "ev_net", "ev_off", "ev_def", "pp", "pk", "fin"];
-const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 net", ev_off: "5v5 offence", ev_def: "5v5 defence", pp: "Power play", pk: "Penalty kill", fin: "Finishing" };
+const lc = (s: string) => (s === "pELO" || s.includes("Impact") ? s : s.toLowerCase());
+const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Off Impact", ev_def: "Def Impact", pp: "PP Impact", pk: "PK Impact", fin: "Finishing" };
 
 export interface Side { id: number; name: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string; pelo: number | null; peloRange: number | null }
 export interface Row {
@@ -145,9 +146,9 @@ export function compareCard(c: Comparison): Post {
   }
   // centre tick at the 50th percentile on each side would clutter; the footer explains the bars instead
   const group = c.samePos ? (posGroup(c.a.pos) === "D" ? "defencemen" : "forwards") : "his own position group";
-  body += footer(W, H, pad, `Bar length = rank among ${group} with ${c.minToi}+ minutes; blue / red = clearly above / below average at ${c.level}%, grey = can't tell. Shaded half = clearly (dark) or probably (light) the better of the two. Ratings per 60 min vs an average skater; pELO = ELO per game. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Bar length = rank among ${group} with ${c.minToi}+ minutes; blue / red = clearly above / below average at ${c.level}%, grey = can't tell. Shaded half = clearly (dark) or probably (light) the better of the two. Impact: per 60 min vs an average skater; pELO = ELO per game. Not affiliated with the NHL.`, true);
 
-  const best = c.rows.filter((r) => r.better).slice(0, 3).map((r) => `${r.better === "a" ? c.a.last : c.b.last} ahead on ${r.label.toLowerCase()} (${r.better === "a" ? r.a : r.b} vs ${r.better === "a" ? r.b : r.a}).`);
+  const best = c.rows.filter((r) => r.better).slice(0, 3).map((r) => `${r.better === "a" ? c.a.last : c.b.last} ahead on ${lc(r.label)} (${r.better === "a" ? r.a : r.b} vs ${r.better === "a" ? r.b : r.a}).`);
   const parts: CaptionParts = {
     lines: [
       head,
@@ -158,7 +159,7 @@ export function compareCard(c: Comparison): Post {
     ],
     must: 2, link: `${SITE}/compare?a=${c.a.id}&b=${c.b.id}`,
   };
-  const alt = `${head} Mirrored percentile bars for ${c.rows.map((r) => r.label.toLowerCase()).join(", ")}, with the better player of each pair shaded where the gap beats the margin.`;
+  const alt = `${head} Mirrored percentile bars for ${c.rows.map((r) => lc(r.label)).join(", ")}, with the better player of each pair shaded where the gap beats the margin.`;
   return { kind: `compare-${c.a.id}-${c.b.id}`, title: `${c.a.last} vs ${c.b.last}`, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 

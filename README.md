@@ -475,11 +475,15 @@ npm run build          # what the deploy runs: copy data, type-check, build into
 and to a preview at `https://pr-<number>.nhl-elo.pages.dev` for each PR (the link is posted on the PR). URLs like
 `/player/8478402` work because Pages serves `index.html` for any path that isn't a file.
 
-**Skaters leaderboard** (`/skaters`): views for individual, on-ice 5v5 and (current season) rating columns; filters
-for season, position, team (anyone who played for it this season), minimum all-situations ice time (default about 8
-minutes per team game so far) and name; percentiles within forwards / defencemen over the ice-time minimum; a card
-list on phones; CSV download of the filtered view. Everything is in the URL, e.g.
-`/skaters?view=ratings&pos=D&team=SEA&pctl=1`.
+**Skaters leaderboard** (`/skaters`): four column views, shared with the team pages' skater table: **Overview** (the
+default: G, A, PTS, TOI/GP, pELO, 5v5 xGF%, 5v5 Impact), **Shooting**, **On-ice 5v5** (raw) and **Impact** (adjusted,
+current season: 5v5, offence, defence, PP, PK, finishing); filters for season, position, team (anyone who played for it
+this season), minimum all-situations ice time (default about 8 minutes per team game so far) and name; percentiles
+within forwards / defencemen over the ice-time minimum; CSV download of the filtered view. Everything is in the URL,
+e.g. `/skaters?view=impact&pos=D&team=SEA&pctl=1`.
+
+On the site, the adjusted (RAPM) per-60 ratings are called **Impact** (5v5 Impact, Off Impact, Def Impact, PP Impact,
+PK Impact); data files keep the `ev_net`, `ev_off`, `ev_def`, `pp`, `pk` columns.
 
 The rules behind it live in `web/src/lib/skaters.ts`, kept free of React and browser code: metric definitions and
 plain-language wording, the 90% colouring rule (`verdictOf`), filters, `percentiles`, `leaders` and `toCsv`. Use it

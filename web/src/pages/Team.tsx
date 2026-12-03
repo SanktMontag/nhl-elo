@@ -15,7 +15,7 @@ import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../componen
 import { goaliePelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
-import { TOI_STEPS, VIEWS, defaultMinToi, gamesWord, mergeRatings, percentiles, posGroup, sortSkaters, typicalToiPerGame, type Skater, type View } from "../lib/skaters";
+import { TOI_STEPS, VIEWS, defaultMinToi, gamesWord, mergeRatings, percentiles, posGroup, sortSkaters, typicalToiPerGame, viewFrom, type Skater, type View } from "../lib/skaters";
 import { natural, skaterColumns, viewMetrics } from "../components/SkaterColumns";
 
 type Gk = GoalieRow & { age?: number | null; saved?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
@@ -47,7 +47,7 @@ export default function Team() {
     if (v == null) next.delete(k); else next.set(k, v);
     setParams(next, { replace: true });
   };
-  const view: View = VIEWS.find((v) => v.value === params.get("view"))?.value ?? "individual";   // the Skaters page's three views
+  const view: View = viewFrom(params.get("view"));   // the Skaters page's views
   const viewInfo = VIEWS.find((v) => v.value === view)!;
   const metrics = viewMetrics(view, true);
   // a sort column that the new view doesn't have falls back to ice time
@@ -128,7 +128,7 @@ export default function Team() {
           data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ min · ~${gamesWord(s, perGame).replace("about ", "")}` }))}
           onChange={(v) => setParam("min", v === "0" ? null : v)} />
       </Group>
-      <SegmentedControl value={view} onChange={(v) => setParam("view", v === "individual" ? null : v)}
+      <SegmentedControl value={view} onChange={(v) => setParam("view", v === "overview" ? null : v)}
         data={VIEWS.map((v) => ({ value: v.value, label: v.label }))} style={{ alignSelf: "flex-start" }} />
       <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => setParam("pctl", e.currentTarget.checked ? "1" : null)} />
       <Text size="sm" className="prose"><b>{viewInfo.label}.</b> {viewInfo.blurb}{view === "onice" && " Only games with an NHL shift chart count."}

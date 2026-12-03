@@ -101,10 +101,10 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
       <Text size="sm">
         {split && r.qot_f != null && r.qot_d != null ? (
           <>
-            Forward linemates' average rating <b className="num">{signed(r.qot_f)}</b>{pr("qot_f") != null && <> ({ordinal(pr("qot_f")!)} percentile of {groupWord})</>};
+            Forward linemates' average Impact <b className="num">{signed(r.qot_f)}</b>{pr("qot_f") != null && <> ({ordinal(pr("qot_f")!)} percentile of {groupWord})</>};
             {" "}{group === "D" ? "defence partner's" : "defence pair's"} <b className="num">{signed(r.qot_d)}</b>{pr("qot_d") != null && <> ({ordinal(pr("qot_d")!)})</>};
           </>
-        ) : <>Linemates' average rating <b className="num">{signed(r.qot)}</b>{pr("qot") != null && <> ({ordinal(pr("qot")!)} percentile of {groupWord})</>};</>}
+        ) : <>Linemates' average Impact <b className="num">{signed(r.qot)}</b>{pr("qot") != null && <> ({ordinal(pr("qot")!)} percentile of {groupWord})</>};</>}
         {" "}opponents' <b className="num">{signed(r.qoc)}</b>{pr("qoc") != null && <> ({ordinal(pr("qoc")!)})</>};
         {" "}{r.oz_pct == null ? "no zone starts" : <><b className="num">{pct(r.oz_pct, 0)}</b> of his zone starts in the offensive zone{pr("oz_pct") != null && <> ({ordinal(pr("oz_pct")!)})</>}</>}.
       </Text>
@@ -145,14 +145,14 @@ export function ContextGuide({ group = "players in his position group", evPerGam
   const terms = [
     { term: "The bars", def: "How much each part added to his 5v5 net expected goals per 60 minutes (right of the centre line) or took away (left of it). The parts add up to the raw on-ice net." },
     { term: "The tick", def: `A typical value for ${group} with ${poolMin(evPerGame)}. Right of the tick is a better situation than a typical player's, left is worse. Ticks for linemates sit right of centre and for opponents left of it, because the players who get the most ice time are better than average.` },
-    { term: "His own play", def: "His 5v5 rating (offence + defence): the part of the result the model credits to him after everything below. Right of the tick: he's better than a typical player." },
+    { term: "His own play", def: "His 5v5 Impact (offence + defence): the part of the result the model credits to him after everything below. Right of the tick: he's better than a typical player." },
     { term: "Forward linemates", def: "The ratings of the other forwards on the ice with him, added up over his shifts. Right of the tick: better forwards around him than a typical player gets. For a defenceman these are the forwards in front of him." },
     { term: "Defence pair", def: "The ratings of the defencemen on the ice with him, added up over his shifts (a forward's two defencemen, a defenceman's partner). Right of the tick: better defencemen than typical." },
     { term: "Opponents faced", def: "The ratings of the five skaters he faced. Left of the tick: tougher opponents than a typical player faces." },
     { term: "Zone starts", def: "Shifts that started with an offensive-zone faceoff add expected goals for; defensive-zone starts add against. Right of the tick: more offensive-zone starts than typical." },
     { term: "Score and home ice", def: "Teams that trail push and generate more; home teams do slightly better. Right of the tick: friendlier game situations than typical." },
     { term: "Not explained", def: "What's left over: the run of the shots, goalies and everything else, often luck. Over a few hundred minutes this can be the biggest part." },
-    { term: "Linemates' / opponents' rating", def: `Average 5v5 rating of the forwards and of the defencemen he played with (shown separately) and of the skaters he played against, weighted by time together. Percentiles compare him with skaters of his position group who have ${poolMin(evPerGame)}.` },
+    { term: "Linemates' / opponents' Impact", def: `Average 5v5 Impact of the forwards and of the defencemen he played with (shown separately) and of the skaters he played against, weighted by time together. Percentiles compare him with skaters of his position group who have ${poolMin(evPerGame)}.` },
     { term: "Offensive-zone starts", def: "Of his shifts that began with a faceoff in either end, the share in the offensive zone. Coaches give attacking players more of them." },
     { term: "Linemates table", def: "Forward linemates (a forward's two most common, a defenceman's three) and the defence pair (a forward's two, a defenceman's partner), each with position, minutes together, his team's expected-goal share with both on the ice, and his share without that linemate (shown once he has 30+ minutes apart). A few dozen minutes is a small sample." },
   ];
