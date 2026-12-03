@@ -1,9 +1,10 @@
+import { Cell, natural, skaterColumns, viewMetrics } from "../components/SkaterColumns";
 import { posLabel } from "../lib/position";
 import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Button, Group, Pagination, Select, SegmentedControl, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconDownload, IconSearch } from "@tabler/icons-react";
-import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
+import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
@@ -16,37 +17,14 @@ import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
-  DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, formatValue, mergeRatings, metric, metricsFor,
-  ordinal, percentiles, posGroup, qualifies, sortSkaters, teamsOf, toCsv, verdictOf,
-  type Metric, type Percentiles, type PosGroup, type Skater, type View,
+  DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, mergeRatings,
+  percentiles, posGroup, qualifies, sortSkaters, teamsOf, toCsv,
+  type PosGroup, type Skater, type View,
 } from "../lib/skaters";
 
 const PAGE = 50;
 
-/** The direction a column sorts in first: best first for metrics, A–Z for names, most games first for GP. */
-const natural = (key: string): "asc" | "desc" => {
-  const m = metric(key);
-  if (m) return m.better === "lower" ? "asc" : "desc";
-  return key === "gp" ? "desc" : "asc";
-};
 const CARD_PAGE = 20;
-
-/** One metric value: coloured by the confidence rule (90% by default), with its percentile beside it when asked for. */
-function Cell({ m, r, pct, showPct }: { m: Metric; r: Skater; pct: Percentiles; showPct: boolean }) {
-  if (m.tooFew?.(r)) return <span className="even" title="Too few minutes this season to rate" style={{ fontSize: 11 }}>too few min</span>;
-  const v = m.get(r);
-  const vd = verdictOf(m, r);
-  const carried = m.currentOnly && r.rating?.ev_source === "prior" && m.key.startsWith("ev_");
-  const title = carried ? "Last season's estimate: no 5v5 minutes rated this season yet"
-    : vd === "even" ? "Within the margin of uncertainty: can't be told apart from average yet" : undefined;
-  const p = pct.get(r.player_id)?.[m.key];
-  return (
-    <span className="num">
-      <span className={vd === "none" ? "" : vd} title={title}>{formatValue(m, v)}</span>
-      {showPct && m.better && <span className="pctl" aria-label={p != null ? `${ordinal(p)} percentile` : "no percentile"}>{p ?? "–"}</span>}
-    </span>
-  );
-}
 
 function downloadCsv(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -67,9 +45,7 @@ export default function Skaters() {
   const isCurrent = season === String(meta.data?.current_season);
   const viewParam = params.get("view") as View | null;
   const view: View = viewParam && VIEWS.some((v) => v.value === viewParam) && (isCurrent || viewParam !== "ratings") ? viewParam : "individual";
-  // every view starts the same way: scoring, ice time, then pELO (current season only)
-  const lead = ["g", "a", "pts", "toi_gp", ...(isCurrent ? ["pelo"] : [])];
-  const metrics = [...lead.map((k) => metric(k)!), ...metricsFor(view, isCurrent).filter((m) => !lead.includes(m.key))];
+  const metrics = viewMetrics(view, isCurrent);
   const pos = (params.get("pos") ?? "all") as "all" | PosGroup;
   const team = params.get("team");
   const q = params.get("q") ?? "";
@@ -125,20 +101,7 @@ export default function Skaters() {
   const shown = filtered.slice((page - 1) * perPage, page * perPage);
   const viewInfo = VIEWS.find((v) => v.value === view)!;
 
-  const columns: DataTableColumn<Skater>[] = [
-    { accessor: "name", title: "Player", sortable: true, width: 140,
-      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
-    { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
-    { accessor: "team", title: "Team", sortable: true,
-      render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
-    { accessor: "pos", title: "Pos", sortable: true, render: (r) => posLabel(r.pos) },
-    { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
-  ];
-  const metricColumn = (m: (typeof metrics)[number]): DataTableColumn<Skater> => ({
-    accessor: m.key, title: m.label, sortable: true, textAlign: "right",
-    render: (r) => <Cell m={m} r={r} pct={pct} showPct={showPct} />,
-  });
-  columns.push(...metrics.map(metricColumn));
+  const columns = skaterColumns({ metrics, pct, showPct, rookies });
   const sort: DataTableSortStatus<Skater> = { columnAccessor: sortKey, direction: dir };
   const onSort = (key: string, d: "asc" | "desc") => {
     if (key !== sortKey) d = natural(key);   // a new column starts best-first (A–Z for names)
