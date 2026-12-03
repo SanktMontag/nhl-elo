@@ -85,21 +85,21 @@ export default function Goalies() {
           minHeight={200} idAccessor="player_id" fetching={!rows.data} records={sorted}
           sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
           columns={withTips([
-            { accessor: "name", title: "Goalie", sortable: true, width: 170,
-              render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
-            { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
+            { accessor: "name", title: "Goalie", sortable: true, width: 140,
+              render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
+                <Text fz={11} lh={1.2}><Anchor component={Link} to={`/teams/${r.team}`} fz={11} c="dimmed" title={r.teams}>{r.team}</Anchor></Text></> },
+            ...(isCurrent ? [{ accessor: "pelo" as const, title: "pELO", sortable: true, textAlign: "right" as const,
+              render: (r: Row) => <Signed v={r.pelo ?? null} digits={0} margin={r.pelo_se != null ? z() * r.pelo_se : Infinity} /> }] : []),
             { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
+            ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
+              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
             { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
             { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
             { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
-            { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
             { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? z() * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
             { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
             { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
-            ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
-              render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> },
-              { accessor: "pelo" as const, title: "pELO", sortable: true, textAlign: "right" as const,
-              render: (r: Row) => <Signed v={r.pelo ?? null} digits={0} margin={r.pelo_se != null ? z() * r.pelo_se : Infinity} /> }] : []),
           ], tipsFrom(guide))}
         />
       )}

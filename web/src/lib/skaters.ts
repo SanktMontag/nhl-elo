@@ -106,7 +106,7 @@ export const METRICS: Metric[] = [
   { key: "xga60", label: "xGA/60", name: "5v5 xGA per 60", view: "onice", format: "dec2", better: "lower",
     get: (r) => r.oi_xga_per60_5v5, avg: (r) => r.lg_xg60, margin: gameMargin((r) => r.oi_xga_per60_5v5_se),
     def: `Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better (blue = fewer than the league average); its percentile counts lower as better. ${ONICE_NOTE}` },
-  { key: "xgf_pct", label: "xGF%", name: "5v5 xGF%", view: "onice", format: "pct", better: "higher",
+  { key: "xgf_pct", label: "5v5 xGF%", name: "5v5 xGF%", view: "onice", format: "pct", better: "higher",
     get: (r) => r.oi_xgf_pct_5v5, avg: 0.5, margin: gameMargin((r) => r.oi_xgf_pct_5v5_se),
     def: `With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. ${ONICE_NOTE}` },
   { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", view: "onice", format: "pts", signed: true, better: "higher",

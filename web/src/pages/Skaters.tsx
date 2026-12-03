@@ -65,13 +65,14 @@ export default function Skaters() {
   const isCurrent = season === String(meta.data?.current_season);
   const viewParam = params.get("view") as View | null;
   const view: View = viewParam && VIEWS.some((v) => v.value === viewParam) && (isCurrent || viewParam !== "ratings") ? viewParam : "individual";
-  const metrics = metricsFor(view, isCurrent);
+  // pELO, the headline rating, leads every view of the current season
+  const metrics = [...(isCurrent ? [metric("pelo")!] : []), ...metricsFor(view, isCurrent).filter((m) => m.key !== "pelo")];
   const pos = (params.get("pos") ?? "all") as "all" | PosGroup;
   const team = params.get("team");
   const q = params.get("q") ?? "";
   const autoMin = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
   const minToi = params.has("min") ? Number(params.get("min")) || 0 : autoMin;
-  const sortKey = params.get("sort") && (metric(params.get("sort")!)?.view === view || ["name", "team", "pos", "gp"].includes(params.get("sort")!))
+  const sortKey = params.get("sort") && (metric(params.get("sort")!)?.view === view || ["name", "gp", ...(isCurrent ? ["pelo"] : [])].includes(params.get("sort")!))
     ? params.get("sort")! : DEFAULT_SORT[view];
   const dir = (params.get("dir") as "asc" | "desc" | null) ?? natural(sortKey);
   const page = Number(params.get("page") ?? 1);
@@ -118,17 +119,17 @@ export default function Skaters() {
   const viewInfo = VIEWS.find((v) => v.value === view)!;
 
   const columns: DataTableColumn<Skater>[] = [
-    { accessor: "name", title: "Player", sortable: true, width: 170,
-      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
-    { accessor: "team", title: "Team", sortable: true,
-      render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> },
-    { accessor: "pos", title: "Pos", sortable: true },
-    { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
-    ...metrics.map((m): DataTableColumn<Skater> => ({
-      accessor: m.key, title: m.label, sortable: true, textAlign: "right",
-      render: (r) => <Cell m={m} r={r} pct={pct} showPct={showPct} />,
-    })),
+    { accessor: "name", title: "Player", sortable: true, width: 140,
+      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
+        <Text fz={11} c="dimmed" lh={1.2}><Anchor component={Link} to={`/teams/${r.team}`} fz={11} c="dimmed" title={r.teams}>{r.teams}</Anchor> · {r.pos}</Text></> },
   ];
+  const metricColumn = (m: (typeof metrics)[number]): DataTableColumn<Skater> => ({
+    accessor: m.key, title: m.label, sortable: true, textAlign: "right",
+    render: (r) => <Cell m={m} r={r} pct={pct} showPct={showPct} />,
+  });
+  columns.push(...metrics.filter((m) => m.key === "pelo").map(metricColumn),
+    { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
+    ...metrics.filter((m) => m.key !== "pelo").map(metricColumn));
   const sort: DataTableSortStatus<Skater> = { columnAccessor: sortKey, direction: dir };
   const onSort = (key: string, d: "asc" | "desc") => {
     if (key !== sortKey) d = natural(key);   // a new column starts best-first (A–Z for names)
