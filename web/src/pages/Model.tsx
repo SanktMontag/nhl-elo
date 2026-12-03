@@ -345,7 +345,7 @@ export default function Model() {
           team-games had one, so the gap is small). Goalies come from the model's start probabilities, not from the
           call-up list. Minutes aren't modelled: a call-up gets the typical depth player's share of ice time.</List.Item>
         <List.Item><b>Rookies.</b> The R tag and Rookies filter on the Skaters and Goalies pages follow the NHL's Calder
-          Trophy rule: the player isn't 26 by September 15 of the season's start year, has fewer than 25 NHL games in any
+          Trophy rule: the player isn't 26 by September 15 of the season's start year, has no more than 25 NHL games in any
           earlier season, and fewer than 6 games in each of any two earlier seasons. Only NHL regular-season games count,
           taken from each player's NHL career record.</List.Item>
       </List>
