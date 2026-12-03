@@ -23,7 +23,7 @@ def report(kind, name, season, until=None):
     while True:
         q = dict(isAggregate="true" if until else "false", isGame="true" if until else "false", start=start, limit=100, cayenneExp=where)
         # without a fixed order the pages overlap: some players come twice and others never
-        key = "teamId" if kind == "team" else "playerId"
+        key = ("franchiseId" if until else "teamId") if kind == "team" else "playerId"
         q["sort"] = json.dumps([{"property": key, "direction": "ASC"}])
         data = json.loads(get(f"https://api.nhle.com/stats/rest/en/{kind}/{name}?" + urllib.parse.urlencode(q)))
         rows += data["data"]; start += 100
