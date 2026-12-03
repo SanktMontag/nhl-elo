@@ -2,23 +2,45 @@
 // (how many ratings are clearly above or below average), pELO as the hero number, then each rating as a percentile bar.
 // Same metrics, verdict rules and wording as the Player page (lib/skaters.ts), so the card never disagrees with the site.
 
-import type { PlayerInfo } from "../../data.ts";
+import type { GameRow, PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
 import { formatValue, metric, ordinal, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, footer, HEAD, header, para, svg as svgOf, text } from "./svg.ts";
+import { band, C, day, footer, HEAD, header, para, svg as svgOf, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 net", ev_off: "5v5 offence", ev_def: "5v5 defence", pp: "Power play", pk: "Penalty kill", fin: "Finishing" };
 
 export interface PlayerRow { key: string; label: string; value: string; pct: number | null; verdict: Verdict }
+export type FormMetric = "share" | "ixg";
+export const FORM_WINDOW = 10;
+export interface FormSeries { metric: FormMetric; pts: { date: string; v: number }[]; season: number | null; games: number }
 export interface PlayerCardData {
+  form: FormSeries | null;
   id: number; name: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string;
   pelo: number | null; peloRange: number | null; peloVerdict: Verdict; rows: PlayerRow[]; level: number; minToi: number;
   season: string; through: string; good: number; bad: number; n: number;
+}
+
+const num = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
+/** Rolling 10-game form, same maths as the Form chart on the Player page: on-ice 5v5 xG share, or his own xG per 60. */
+export function formSeries(games: GameRow[], metric: FormMetric): FormSeries | null {
+  const g = [...games].filter((x) => x.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  if (g.length < FORM_WINDOW) return null;
+  const val = (rows: GameRow[]) => {
+    if (metric === "share") {
+      const sh = rows.filter((r) => r.has_shifts);
+      const f = sh.reduce((s, r) => s + num(r.oi_xgf_5v5), 0), a = sh.reduce((s, r) => s + num(r.oi_xga_5v5), 0);
+      return f + a > 0 ? f / (f + a) : null;
+    }
+    const t = rows.reduce((s, r) => s + num(r.toi), 0);
+    return t > 0 ? (60 * rows.reduce((s, r) => s + num(r.ixg), 0)) / t : null;
+  };
+  const pts = g.slice(FORM_WINDOW - 1).map((x, i) => ({ date: x.date, v: val(g.slice(i, i + FORM_WINDOW)) })).filter((p): p is { date: string; v: number } => p.v != null);
+  return pts.length < 2 ? null : { metric, pts, season: val(g), games: g.length };
 }
 
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, "0")}`;
@@ -30,7 +52,7 @@ const ageOn = (birth: string | null | undefined, on: string) => {
   return a;
 };
 
-export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number }): PlayerCardData | null {
+export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number; games?: GameRow[]; formMetric?: FormMetric }): PlayerCardData | null {
   const P = o.league.find((r) => r.player_id === o.id);
   if (!P) return null;
   const pct = percentiles(o.league, o.minToi, undefined, new Set([P.player_id]));
@@ -46,6 +68,7 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
     age: ageOn(o.info.get(P.player_id)?.birth_date, o.asOf), gp: P.gp, toiGp: mmss(P.toi / P.gp),
     pelo: sp?.pelo ?? null, peloRange: sp?.se == null ? null : z() * sp.se, peloVerdict: rows[0].verdict, rows,
     level: o.level, minToi: o.minToi, season: o.season, through: o.through, good, bad, n,
+    form: o.games ? formSeries(o.games, o.formMetric ?? "share") : null,
   };
 }
 
@@ -61,6 +84,27 @@ export function playerHeadline(d: PlayerCardData): string {
 const lc = (s: string) => (s === "pELO" ? s : s.toLowerCase());
 const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
 const sgn = (v: number | null) => (v == null ? "–" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
+
+function formChart(f: FormSeries, x0: number, y0: number, w: number, h: number): string {
+  const share = f.metric === "share", fmt = (v: number) => (share ? `${(v * 100).toFixed(0)}%` : v.toFixed(2));
+  const L = x0 + 56, R = x0 + w - 70, T = y0 + 44, B = y0 + h - 26;
+  const vs = f.pts.map((p) => p.v).concat(f.season ?? [], share ? [0.5] : []);
+  const lo = Math.min(...vs), hi = Math.max(...vs), pd = (hi - lo) * 0.12 || 0.05, a = lo - pd, b = hi + pd;
+  const X = (i: number) => L + (i / (f.pts.length - 1)) * (R - L), Y = (v: number) => T + (1 - (v - a) / (b - a)) * (B - T);
+  let o = text(x0, y0 + 22, `Form · rolling ${FORM_WINDOW} games · ${share ? "on-ice 5v5 xG share" : "his xG per 60"}`, { size: 24, family: HEAD, weight: 700, fill: C.ink });
+  for (const v of [a + (b - a) * 0.1, (a + b) / 2, b - (b - a) * 0.1]) {
+    o += `<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C.zone}" stroke-width="2"/>` + text(L - 10, Y(v) + 6, fmt(v), { size: 17, fill: C.grey, anchor: "end" });
+  }
+  if (share) o += `<line x1="${L}" x2="${R}" y1="${Y(0.5)}" y2="${Y(0.5)}" stroke="${C.greyMark}" stroke-width="2"/>` + text(R + 8, Y(0.5) + 6, "even", { size: 17, fill: C.grey });
+  if (f.season != null) o += `<line x1="${L}" x2="${R}" y1="${Y(f.season)}" y2="${Y(f.season)}" stroke="${C.ink}" stroke-width="2" stroke-dasharray="6 6" opacity="0.45"/>`
+    + text(R + 8, Y(f.season) + (share && Math.abs(Y(f.season) - Y(0.5)) < 22 ? 24 : 6), "season", { size: 17, fill: C.grey });
+  const last = f.pts[f.pts.length - 1];
+  o += `<path d="${f.pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")}" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<circle cx="${X(f.pts.length - 1)}" cy="${Y(last.v)}" r="8" fill="${C.ink}"/>`
+    + text(X(f.pts.length - 1) - 14, Y(last.v) - 16, fmt(last.v), { size: 24, family: HEAD, weight: 700, fill: C.ink, anchor: "end" })
+    + text(L, B + 24, day(f.pts[0].date), { size: 17, fill: C.grey }) + text(R, B + 24, day(last.date), { size: 17, fill: C.grey, anchor: "end" });
+  return o;
+}
 
 export function playerCard(d: PlayerCardData): Post {
   const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
@@ -78,7 +122,7 @@ export function playerCard(d: PlayerCardData): Post {
 
   // ratings as percentile bars: longer = better rank; the tick marks the 50th percentile
   let y = top + 176;
-  const rowH = Math.min(112, Math.floor((H - pad - 70 - y) / d.rows.length)), labelW = 250, valW = 190, bx = pad + labelW, bw = full - labelW - valW;
+  const chartH = d.form ? 300 : 0, rowH = Math.min(112, Math.floor((H - pad - 70 - chartH - y) / d.rows.length)), labelW = 250, valW = 190, bx = pad + labelW, bw = full - labelW - valW;
   for (const r of d.rows) {
     const mid = y + rowH / 2;
     body += text(pad, mid + 8, r.label, { size: 28, family: HEAD, weight: 600, fill: C.ink, max: labelW - 14 })
@@ -89,8 +133,11 @@ export function playerCard(d: PlayerCardData): Post {
       + (r.pct != null ? text(W - pad, mid + 28, `${ordinal(r.pct)} percentile`, { size: 16, fill: C.grey, anchor: "end" }) : "");
     y += rowH;
   }
+  if (d.form) body += formChart(d.form, pad, y + 14, full, chartH - 30);
   const group = posGroup(d.pos) === "D" ? "defencemen" : "forwards";
-  body += footer(W, H, pad, `Bar length = rank among ${group} with ${d.minToi}+ minutes; the tick is the 50th percentile. Blue / red = clearly above / below average at ${d.level}%, grey = can't tell.`);
+  body += footer(W, H, pad, d.form
+    ? `Bars = rank among ${group} with ${d.minToi}+ min, tick = 50th percentile; blue / red = clearly above / below average at ${d.level}%. Form: previous ${FORM_WINDOW} games, dashed = season.`
+    : `Bar length = rank among ${group} with ${d.minToi}+ minutes; the tick is the 50th percentile. Blue / red = clearly above / below average at ${d.level}%, grey = can't tell.`);
 
   const strong = d.rows.filter((r) => r.verdict === "good").slice(0, 3).map((r) => `Clearly above average on ${lc(r.label)} (${r.value}).`);
   const weak = d.rows.filter((r) => r.verdict === "bad").slice(0, 2).map((r) => `Below average on ${lc(r.label)} (${r.value}).`);
