@@ -8,7 +8,7 @@
 
 import type { GameRow, GoalieRow, RatingRow, SkaterRow } from "../../data.ts";
 import { zFor, type Level } from "../confidence.ts";
-import { goaliePelo, skaterPelo } from "../pelo.ts";
+import { ELO_PER_GOAL, goaliePelo, skaterPelo } from "../pelo.ts";
 import type { RecordVsPlay } from "../overview.ts";
 import { MIN_TEAM_GAMES, type TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
@@ -115,6 +115,9 @@ export function matchupStats(rows: TeamXgGame[], team: string): MatchupStat[] {
 }
 
 export interface PreviewTeam {
+  /** Everything tonight's lineup (skaters and goalie) adds to the team ELO, vs an average lineup: the model's own lineup
+   *  figure plus the preview's call-up / absence effect. null until the predictions file carries lineup figures. */
+  total: { elo: number; se: number | null } | null;
   matchup: MatchupStat[];
   /** Everyone out (healthy scratches aside), highest pELO first. */
   absences: MissingValue[];
@@ -173,7 +176,7 @@ export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<num
 export function gamePreview(o: {
   live?: LiveLineups | null; notes?: LineupNote[]; goalieProj?: GoalieProj[];
   gameId: number; start?: string | null;
-  pred: { Date: string; Away: string; Home: string; "Away Win %": number; "Home Win %": number; game_id: number }[];
+  pred: { Date: string; Away: string; Home: string; "Away Win %": number; "Home Win %": number; game_id: number; "Away Lineup"?: number | null; "Home Lineup"?: number | null }[];
   teams: { Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number }[];
   play: RecordVsPlay[]; teamGames: TeamXgGame[]; skaters: SkaterRow[]; goalies: GoalieRow[]; ratings: RatingRow[]; logs: Map<string, GameRow[]>;
 }): GamePreview | null {
@@ -186,7 +189,7 @@ export function gamePreview(o: {
   for (const s of o.skaters) { const x = skaterPelo(s, rating.get(s.player_id)); if (x) peloOf.set(s.player_id, { pelo: x.pelo, se: x.se, name: s.name }); }
   for (const g of o.goalies) { const x = goaliePelo(g, rating.get(g.player_id)); if (x) peloOf.set(g.player_id, { pelo: x.pelo, se: x.se, name: g.name }); }
   const repl = replacementLevel(o.skaters, o.goalies, rating);
-  const side = (teamName: string, chance: number): PreviewTeam | null => {
+  const side = (teamName: string, chance: number, lineup: number | null | undefined): PreviewTeam | null => {
     const t = o.teams.find((x) => x.Team === teamName);
     if (!t) return null;
     const rows = o.logs.get(t.Abbrev) ?? [];
@@ -217,16 +220,24 @@ export function gamePreview(o: {
     const absences: MissingValue[] = ch.missing.filter((m) => m.status !== "scratch")
       .map((m) => ({ name: m.name, pos: m.pos, status: m.status, pelo: peloOf.get(m.id)?.pelo ?? null, se: peloOf.get(m.id)?.se ?? null }))
       .sort((a, b) => (b.pelo ?? -Infinity) - (a.pelo ?? -Infinity));
+    const effect = lineupEffect(rows, out, espnOut, ch.fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl);
+    // range for the total: the pELO ranges of tonight's skaters, plus the likely goalies' weighted by their start chances
+    const goalieIds = new Set(rows.filter((r) => r.pos === "G").map((r) => r.player_id));
+    const dressing = new Set([...lastGame, ...ch.fresh.map((f) => f.id)].filter((id) => !out.has(id) && !goalieIds.has(id)));
+    let variance = 0;
+    for (const id of dressing) variance += (peloOf.get(id)?.se ?? 0) ** 2;
+    for (const x of (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev)) variance += (x.p * (peloOf.get(x.player_id)?.se ?? 0)) ** 2;
+    const total = typeof lineup === "number" ? { elo: lineup * ELO_PER_GOAL + effect.elo, se: variance > 0 ? Math.sqrt(variance) : null } : null;
     return {
-      matchup: matchupStats(o.teamGames, t.Abbrev), absences,
+      total, matchup: matchupStats(o.teamGames, t.Abbrev), absences,
       likely, code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
-      effect: lineupEffect(rows, out, espnOut, ch.fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl),
+      effect,
     };
   };
-  const away = side(p.Away, p["Away Win %"] / 100), home = side(p.Home, p["Home Win %"] / 100);
+  const away = side(p.Away, p["Away Win %"] / 100, p["Away Lineup"]), home = side(p.Home, p["Home Win %"] / 100, p["Home Lineup"]);
   if (!away || !home) return null;
   const logit = Math.log(home.chance / (1 - home.chance)) + ((home.effect.elo - away.effect.elo) * Math.LN10) / 400;
   return { id: p.game_id, date: p.Date, start: o.start ?? null, away, home, adjHome: 1 / (1 + Math.exp(-logit)), replacement: repl };
@@ -265,7 +276,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
     const st = stripe(s.anchor === "start" ? s.x : s.x - SW, top - 8, 192, s.t.code, SW);
     const tx = s.anchor === "start" ? s.x + SW + SG : s.x - SW - SG;
     body += st.svg
-      + text(tx, top + 24, `${s.t.code} · ${s === sides[0] ? "AWAY" : "HOME"}`, { size: 24, weight: 600, fill: C.grey, anchor: s.anchor })
+      + text(tx, top + 24, `${s.t.code} · ${s === sides[0] ? "AWAY" : "HOME"} · ${s.t.record}`, { size: 24, weight: 600, fill: C.grey, anchor: s.anchor })
       + text(tx, top + 170, pct(s.c), { size: 170, family: HEAD, weight: 700, fill: s.c >= 0.5 ? C.ink : C.grey, anchor: s.anchor });
   }
   const by = top + 204;
@@ -280,8 +291,16 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
 
   // team ELO, as large as anything but the win chances
   body += label(550, "TEAM ELO") + small(578, "league average 1500");
+  if (g.away.total && g.home.total) body += small(606, "lineup vs an average one");
   for (const s of both) body += text(s.x, 572, String(s.t.elo), { size: 76, family: HEAD, weight: 700, anchor: s.anchor })
-    + text(s.x, 606, s.t.record, { size: 24, fill: C.text2, anchor: s.anchor });
+    ;
+  for (const s of both) {
+    const t = s.t.total;
+    if (!t) continue;
+    const r = t.se == null ? null : z * t.se;
+    const col = r != null && Math.abs(t.elo) > r ? (t.elo > 0 ? C.blue : C.red) : C.ink;
+    body += text(s.x, 608, `Lineup ${signed(t.elo, 0)}${r != null ? ` ±${r.toFixed(0)}` : ""}`, { size: 30, family: HEAD, weight: 700, fill: col, anchor: s.anchor });
+  }
   body += rule(626);
 
   // matchup: per-game averages against the league, coloured only when the range excludes the league average
@@ -321,19 +340,21 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
       : t.goalie ? `Last game: ${lastName(t.goalie.name)}` : "";
     body += text(s.x, 1230, txt, { size: 28, family: HEAD, weight: 700, anchor: s.anchor, max: colW - 40 });
   }
-  body += footer(W, H, pad, `pELO: ELO points per game vs an average player. Blue or red: clearly better or worse than average (${level}% range). Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Lineup: ELO points tonight's players and goalie add; the win chance uses ELO + lineup + home ice. pELO: one player's. Blue or red: clearly better or worse than average (${level}% range). Not affiliated with the NHL.`, true);
 
+  const both2 = [g.away, g.home];
+  const bestOut = (t: PreviewTeam) => t.absences.find((x) => x.pelo != null);
   const parts: CaptionParts = {
     lines: [
       headline,
-      `Chance to win with projected lineups (rough estimate): ${g.away.code} ${pct(ac)}, ${g.home.code} ${pct(hc)}.`,
-      `The model's pre-game chance, before lineup news: ${g.away.code} ${pct(g.away.chance)}, ${g.home.code} ${pct(g.home.chance)}.`,
-      ...[g.away, g.home].map((t) => t.missing.filter((m) => m.status !== "scratch").length ? `${t.code} without: ${t.missing.filter((m) => m.status !== "scratch").map((m) => `${lastName(m.name)}${m.status === "injured" ? " (injured)" : m.status === "day-to-day" ? " (day-to-day)" : ""}`).join(", ")}.` : ""),
-      ...[g.away, g.home].map((t) => t.fresh.length ? `${t.code} called up: ${t.fresh.map((m) => lastName(m.name)).join(", ")}.` : ""),
-      ...[g.away, g.home].map((t) => t.play?.xg.share != null ? `${t.code} 5v5 xG share ${pct(t.play.xg.share, 1)}.` : ""),
+      `Win chance with projected lineups (rough estimate): ${g.away.code} ${pct(ac)}, ${g.home.code} ${pct(hc)}.`,
+      g.away.total && g.home.total ? `Team ELO + lineup: ${both2.map((t) => `${t.code} ${t.elo} ${signed(t.total!.elo, 0)}`).join(", ")}.` : `Team ELO: ${both2.map((t) => `${t.code} ${t.elo}`).join(", ")}.`,
+      both2.every((t) => bestOut(t)) ? `Highest-rated out: ${both2.map((t) => `${lastName(bestOut(t)!.name)} (${t.code})`).join(", ")}.` : both2.map((t) => bestOut(t) ? `Highest-rated out: ${lastName(bestOut(t)!.name)} (${t.code}).` : "").join(""),
+      both2.every((t) => t.matchup.length) ? `5v5 xG for/against per game: ${both2.map((t) => `${t.code} ${t.matchup[0].value.toFixed(2)}/${t.matchup[1].value.toFixed(2)}`).join(", ")}.` : "",
+      both2.every((t) => t.likely.length) ? `Likely in net: ${both2.map((t) => `${lastName(t.likely[0].name)} ${Math.round(t.likely[0].p * 100)}%`).join(", ")}.` : "",
     ],
     must: 2, link: `${SITE}/teams/${g.home.code}`,
   };
-  const alt = `${headline} Win chances for ${g.away.code} and ${g.home.code}, each team's ELO and record, 5v5 expected goals and goals per game for and against, the highest-rated players out, and the likely starting goalies.`;
+  const alt = `${headline} Win chances for ${g.away.code} and ${g.home.code}, each team's record, ELO and lineup adjustment, 5v5 expected goals and goals per game for and against, the highest-rated players out, and the likely starting goalies.`;
   return { kind: `game-preview-${g.id}`, title: `${g.away.code} at ${g.home.code} preview`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
