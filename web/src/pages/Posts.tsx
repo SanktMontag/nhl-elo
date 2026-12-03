@@ -1,4 +1,4 @@
-import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Text, Textarea, Title } from "@mantine/core";
+import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, Title } from "@mantine/core";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
 import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
@@ -13,7 +13,8 @@ import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
 import { compareCard, comparePlayers } from "../lib/posts/compare";
-import { playerCard, playerCardData } from "../lib/posts/playerCard";
+import { useGames } from "../components/GameStats";
+import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
@@ -149,12 +150,18 @@ function PostMaker({ platform }: { platform: Platform }) {
   const playerOptions = useMemo(() => [...(cmp.data?.league ?? [])].sort((x, y) => x.name.localeCompare(y.name))
     .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${r.pos})` })), [cmp.data]);
 
+  const [withForm, setWithForm] = useState(false);
+  const [formMetric, setFormMetric] = useState<FormMetric>("share");
+  const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
+  const pickedGames = useGames(String(base.data?.season ?? ""), picked && withForm ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
+
   const post = useMemo(() => {
     if (kind === "player") {
       if (!cmp.data || !pa || !base.data) return null;
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
       const d = playerCardData({ league: cmp.data.league, id: Number(pa), minToi, info: cmp.data.info, asOf: m.as_of,
-        season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
+        season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel(),
+        games: withForm ? pickedGames.data?.get(Number(pa)) : undefined, formMetric });
       return d ? playerCard(d) : null;
     }
     if (kind === "compare") {
@@ -177,7 +184,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -216,6 +223,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
+          <Switch label="Add form graph" checked={withForm} onChange={(e) => setWithForm(e.currentTarget.checked)} mt={28} />
+          {withForm && <SegmentedControl size="xs" mt={24} value={formMetric} onChange={(v) => setFormMetric(v as FormMetric)} data={[{ value: "share", label: "xG share" }, { value: "ixg", label: "His xG/60" }]} />}
         </Group>
       ) : kind === "compare" ? (
         <Group gap="sm" wrap="wrap">
