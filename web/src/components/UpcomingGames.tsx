@@ -8,6 +8,7 @@ import { gamePreview, gamePreviewCard, type GamePreview } from "../lib/posts/pre
 import { getRenderer } from "../lib/posts/render";
 import { loadPreviewInputs } from "../lib/previewData";
 import type { EloPrediction, EloTeam, TeamXgGame } from "../lib/teams";
+import { isUpset, VERDICT_WORDS, type NightGame } from "../lib/overview";
 import { useLoad, type Meta } from "../data";
 
 /**
@@ -92,6 +93,41 @@ export function UpcomingCard({ id, away, home, awayChance, homeChance, awayElo, 
       <Group gap={4} mt={4} grow wrap="nowrap">
         {onPreview && <Button size="compact-xs" variant="light" onClick={onPreview}>Preview</Button>}
         <Button component={Link} to={`/game/${id}`} size="compact-xs" variant="default">Details</Button>
+      </Group>
+    </div>
+  );
+}
+
+
+/** "62%" as the cards say it: the winner's chance before the game. */
+const oddsWord = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+
+/** A card for one played game (the Overview's last night and the Games page results): score, xG, verdict, and Details. */
+export function PlayedCard({ g, swing }: { g: NightGame; swing?: number }) {
+  const side = (code: string, goals: number, xg: number | null) => (
+    <div className="gc-row">
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}>
+        <TeamStripe code={code} h={18} /><Anchor component={Link} to={`/teams/${code}`} c="inherit" underline="never">{code}</Anchor>
+      </Text>
+      <Text fw={code === g.winner ? 700 : 500} ff="heading" size="lg" className="num">{goals}</Text>
+      <Text size="xs" c="dimmed" className="num" ta="right">{xg == null ? "" : `${xg.toFixed(1)} xG`}</Text>
+    </div>
+  );
+  const upset = isUpset(g.winnerChance);
+  return (
+    <div className="panel game-card static">
+      {side(g.away, g.awayGoals, g.awayXg)}
+      {side(g.home, g.homeGoals, g.homeXg)}
+      <Text size="xs" c="dimmed">
+        {g.extra ? `Final (${g.extra})` : "Final"}{g.verdict && <> · <Text span size="xs" fw={600} c="var(--mantine-color-text)">{VERDICT_WORDS[g.verdict]}</Text></>}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {upset ? `Upset: ${g.winner} had a ${oddsWord(g.winnerChance)} chance to win going in` : `${g.winner} had a ${oddsWord(g.winnerChance)} chance to win going in`}
+        {swing != null && ` · ±${swing.toFixed(1)} ELO`}
+      </Text>
+      <Group gap={4} mt={4} grow wrap="nowrap">
+        <Button component={Link} to={`/game/${g.id}`} size="compact-xs" variant="default"
+          aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>Details</Button>
       </Group>
     </div>
   );
