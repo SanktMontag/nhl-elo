@@ -887,3 +887,9 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-01,REG,Minnesota Wild,1565,Anaheim Ducks,1468,Away,59.5,5,4,OTW,0.9,1566,2026020443,37,32
 2026-12-01,REG,Los Angeles Kings,1475,Vegas Golden Knights,1537,Home,45.4,4,3,SOW,1.8,1477,2026020444,14,38
 2026-12-01,REG,Vegas Golden Knights,1537,Los Angeles Kings,1475,Away,54.6,3,4,SOL,-1.8,1535,2026020444,38,14
+2026-12-02,REG,Montréal Canadiens,1521,Tampa Bay Lightning,1550,Home,50.1,1,2,L,-3.0,1518,2026020445,1,31
+2026-12-02,REG,Tampa Bay Lightning,1550,Montréal Canadiens,1521,Away,49.9,2,1,W,3.0,1553,2026020445,31,1
+2026-12-02,REG,St. Louis Blues,1512,Pittsburgh Penguins,1470,Home,60.3,2,3,L,-3.6,1509,2026020446,18,17
+2026-12-02,REG,Pittsburgh Penguins,1470,St. Louis Blues,1512,Away,39.7,3,2,W,3.6,1473,2026020446,17,18
+2026-12-02,REG,Utah Mammoth,1503,Winnipeg Jets,1494,Home,55.6,6,5,SOW,1.2,1504,2026020447,40,35
+2026-12-02,REG,Winnipeg Jets,1494,Utah Mammoth,1503,Away,44.4,5,6,SOL,-1.2,1493,2026020447,35,40
