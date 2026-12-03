@@ -46,7 +46,7 @@ export default function CompareModels() {
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Similar</Text>
           <Text size="sm">RAPM informed by prior estimates; finishing as goals above expected; player cards with percentiles.</Text>
           <Text size="xs" c="dimmed" fw={600} tt="uppercase" mt={6}>Different here</Text>
-          <Text size="sm">Their WAR and cards use weighted multi-season averages; our 5v5 and special-teams ratings are this season's fit starting from last season's, and goaltending/finishing pool every season since 2021-22.</Text>
+          <Text size="sm">Their WAR and cards use weighted multi-season averages; our 5v5 and special-teams Impact numbers are this season's fit starting from last season's, and goaltending/finishing pool every season since 2021-22.</Text>
         </div>
         <div key={4} className="panel" style={{ padding: "10px 12px" }}>
           <Text fw={700} ff="heading" size="lg"><A href="https://hockeystats.com/methodology/box-war">Box WAR</A> (HockeyStats.com, 2026)</Text>

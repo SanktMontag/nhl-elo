@@ -67,7 +67,7 @@ export default function Model() {
             and on the penalty kill, his on-ice numbers, and the "stints" the player ratings are fitted on.</Text>
         </Timeline.Item>
         <Timeline.Item bullet={6} title="Rate the players">
-          <Text size="sm">5v5, power-play and penalty-kill ratings (RAPM), finishing and goaltending.{" "}
+          <Text size="sm">5v5, power-play and penalty-kill Impact (RAPM ratings), finishing and goaltending.{" "}
             <Anchor href="#players" size="sm">Details below.</Anchor></Text>
         </Timeline.Item>
         <Timeline.Item bullet={7} title="Rate each game's lineups">
@@ -159,7 +159,7 @@ export default function Model() {
           don't move his rating. Goalie pages show each 10-game run against what luck alone produces for an average
           goalie facing the same shots.</List.Item>
         <List.Item><b>pELO, one number per player.</b> The parts add up to goals above an average player this season:
-          <F>goals = 5v5 rating × 5v5 min ÷ 60 + PP rating × PP min ÷ 60 + PK rating × PK min ÷ 60 + (finishing − 1) × ixG</F>
+          <F>goals = 5v5 Impact × 5v5 min ÷ 60 + PP Impact × PP min ÷ 60 + PK Impact × PK min ÷ 60 + (finishing − 1) × ixG</F>
           (for goalies, goals saved per 100 expected goals × the expected goals he faced). Per game, that is his share of
           the lineup strength the team model uses below, and the model moves a game's log-odds by 0.8 per goal of lineup
           edge, which is 139 ELO points. So
@@ -196,7 +196,7 @@ export default function Model() {
       </Table.ScrollContainer>
       <Text size="sm">
         <b>Lineups.</b> Since 2025-26 the chance also accounts for who is actually dressed. Each lineup's strength, L, is
-        in goals per game against an average lineup: the skaters' 5v5, power-play and penalty-kill ratings times their
+        in goals per game against an average lineup: the skaters' 5v5, power-play and penalty-kill Impact times their
         expected ice time, plus their finishing times their expected shots, plus the starting goalie. The gap shifts the
         win chance on the log-odds scale:
       </Text>

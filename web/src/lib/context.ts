@@ -19,7 +19,7 @@ export interface LinemateRow {
 
 /** The parts of the raw number, in display order, with plain labels and definitions. */
 export const PARTS: { key: keyof ContextRow; label: string; def: string }[] = [
-  { key: "own", label: "His own play", def: "His 5v5 rating (offence + defence): the part of the result the model credits to him after everything below." },
+  { key: "own", label: "His own play", def: "His 5v5 Impact (offence + defence): the part of the result the model credits to him after everything below." },
   { key: "teammates_f", label: "Forward linemates", def: "The ratings of the other forwards on the ice with him, added up over his shifts. Positive = he played with better-than-average forwards." },
   { key: "teammates_d", label: "Defence pair", def: "The ratings of the defencemen on the ice with him, added up over his shifts. Positive = he played with better-than-average defencemen." },
   { key: "opponents", label: "Opponents faced", def: "The ratings of the five skaters he faced. Positive = weaker opponents than average (they helped his numbers)." },

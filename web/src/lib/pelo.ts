@@ -5,7 +5,7 @@
 // lineup strength is therefore worth LINEUP_WEIGHT ÷ (ln 10 ÷ 400) ≈ 139 ELO points, and a player's pELO is his part
 // of that lineup term:
 //
-//   goals above average this season = 5v5 rating × 5v5 min/60 + PP rating × PP min/60 + PK rating × PK min/60
+//   goals above average this season = 5v5 Impact × 5v5 min/60 + PP Impact × PP min/60 + PK Impact × PK min/60
 //                                      + (finishing − 1) × his ixG                                   (skaters)
 //                                    = goals saved per 100 xG (talent) ÷ 100 × xG faced              (goalies)
 //   pELO = goals above average per game × ELO_PER_GOAL
@@ -68,7 +68,7 @@ export function goaliePelo(g: GoalieSeason, r: RatingRow | null | undefined): Pe
 export const PELO_HELP =
   "pELO (player ELO) is a player's share of his team's ELO rating, in ELO points per game. Team ratings are centred at " +
   "1500, so an otherwise average team with him in place of an average player would rate about 1500 + his pELO. It adds " +
-  "up his 5v5, power-play and penalty-kill ratings times his ice time, plus his finishing (goalies: goals saved above " +
+  "up his 5v5, power-play and penalty-kill Impact times his ice time, plus his finishing (goalies: goals saved above " +
   "average), and converts goals to ELO points with the team model's own lineup weight: 1 goal per game ≈ 139 points. " +
   "Blue or red only when its range at the chosen confidence level excludes 0.";
 

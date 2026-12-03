@@ -15,7 +15,7 @@ import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
   DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, mergeRatings,
-  percentiles, posGroup, qualifies, sortSkaters, teamsOf, toCsv,
+  percentiles, posGroup, viewFrom, qualifies, sortSkaters, teamsOf, toCsv,
   type PosGroup, type Skater, type View,
 } from "../lib/skaters";
 
@@ -38,8 +38,8 @@ export default function Skaters() {
   const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
   const season = params.get("season") ?? String(meta.data?.current_season ?? "");
   const isCurrent = season === String(meta.data?.current_season);
-  const viewParam = params.get("view") as View | null;
-  const view: View = viewParam && VIEWS.some((v) => v.value === viewParam) && (isCurrent || viewParam !== "ratings") ? viewParam : "individual";
+  const asked = viewFrom(params.get("view"));
+  const view: View = isCurrent || asked !== "impact" ? asked : "overview";
   const metrics = viewMetrics(view, isCurrent);
   const pos = (params.get("pos") ?? "all") as "all" | PosGroup;
   const team = params.get("team");
@@ -142,8 +142,8 @@ export default function Skaters() {
       </Group>
 
       <Group gap="sm" wrap="wrap" justify="space-between">
-        <SegmentedControl value={view} onChange={(v) => set({ view: v === "individual" ? null : v, sort: null, dir: null })}
-          data={VIEWS.filter((v) => isCurrent || v.value !== "ratings").map((v) => ({ value: v.value, label: v.label }))} />
+        <SegmentedControl value={view} onChange={(v) => set({ view: v === "overview" ? null : v, sort: null, dir: null })}
+          data={VIEWS.filter((v) => isCurrent || v.value !== "impact").map((v) => ({ value: v.value, label: v.label }))} />
         <Group gap="md" wrap="wrap">
           <ConfidencePicker />
           <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
@@ -173,7 +173,7 @@ export default function Skaters() {
           noRecordsText="No skaters match these filters" />
       )}
 
-      <ColourKey raw={view !== "ratings"} />
+      <ColourKey raw={view !== "impact"} />
       <ColumnGuide terms={guide} />
     </Stack>
   );

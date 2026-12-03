@@ -22,7 +22,7 @@ import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../
 import { AllTeams, RangeBar } from "../components/RealOrGrey";
 import { LoadError, Loading } from "../components/States";
 
-const MIN_5V5 = 150;   // minutes before a 5v5 rating is listed among the leaders
+const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
 
 const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
@@ -463,22 +463,22 @@ export default function Overview() {
           Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
         </SectionHead>
         <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
-          <Leaders title="pELO, skaters" to="/skaters?view=ratings" note="ELO points he adds to his team per game (team ratings are centred at 1500)."
+          <Leaders title="pELO, skaters" to="/skaters?sort=pelo" note="ELO points he adds to his team per game (team ratings are centred at 1500)."
             value={(v, m) => withRange(v, m, 0)}
             rows={sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5)
               .map((x) => ({ x, p: skaterPelo(x, byId.get(x.player_id)) })).filter((o) => o.p)
               .sort((a, b) => b.p!.pelo - a.p!.pelo).slice(0, 3)
               .map(({ x, p }) => ({ id: x.player_id, name: x.name, team: x.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))} />
-          <Leaders title="5v5 forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=ratings&pos=F"
+          <Leaders title="5v5 Impact, forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=impact&pos=F"
             note="Net expected goals per 60 at 5-on-5, vs average." />
-          <Leaders title="5v5 defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=ratings&pos=D"
+          <Leaders title="5v5 Impact, defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=impact&pos=D"
             note="Net expected goals per 60 at 5-on-5, vs average." />
           <UpDown title="Running hot, running cold" to="/skaters"
             note="Goals minus expected goals on his own shots this season. ± is what luck alone gives on that many chances."
             groups={[["Hot", hot], ["Cold", cold]]}
             value={(x) => <span title={`${x.g} goals on ${x.ixg!.toFixed(1)} expected`}>{withRange(x.v, x.m, 1)}</span>} />
           {thenDate && (
-            <UpDown title="pELO risers and fallers" to="/skaters?view=ratings"
+            <UpDown title="pELO risers and fallers" to="/skaters?sort=pelo"
               note={`Change in pELO since ${niceDate(thenDate, false)} as his ratings moved, at this season's ice time. Not coloured: no range for a two-week move.`}
               groups={[["Rising", risers], ["Falling", fallers]]}
               value={(x) => <span className="num" title={`${Math.round(x.from!)} to ${Math.round(x.to!)}`}>{fmtP(x.v)}<Text span size="xs" c="dimmed"> {fmtP(x.from!)} → {fmtP(x.to!)}</Text></span>} />

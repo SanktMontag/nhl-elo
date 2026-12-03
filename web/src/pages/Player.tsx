@@ -103,20 +103,20 @@ export default function Player() {
 
       {rating && !goalie && (
         <>
-          <Title order={2}>Ratings, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
+          <Title order={2}>pELO and Impact, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
           {me && (() => { const p = skaterPelo(me, rating); return p ? <PeloPanel p={p} /> : null; })()}
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
-            <RatingTile label="5v5 overall" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
+            <RatingTile label="5v5 Impact" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
               help="Net expected goals per 60 minutes of 5-on-5 compared with an average skater: offence plus defence, after adjusting for teammates, opponents, home ice, score and zone starts. +0.30 means his team gains about 0.3 expected goals per hour of 5v5 with him instead of an average player."
               note={rating.ev_toi ? `${Math.round(rating.ev_toi)} 5v5 min` : undefined} />
-            <RatingTile label="5v5 offence" value={rating.ev_off} sd={rating.ev_off_se} span={0.4}
+            <RatingTile label="Off Impact" value={rating.ev_off} sd={rating.ev_off_se} span={0.4}
               help="Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." />
-            <RatingTile label="5v5 defence" value={rating.ev_def} sd={rating.ev_def_se} span={0.4}
+            <RatingTile label="Def Impact" value={rating.ev_def} sd={rating.ev_def_se} span={0.4}
               help="Expected goals his team prevents per 60 minutes of 5v5 with him on the ice, compared with an average skater. Positive = fewer chances against." />
-            <RatingTile label="Power play" value={rating.pp} sd={rating.pp_se} span={1} tooFew={rating.pp_toi != null && rating.pp_toi < 10}
+            <RatingTile label="PP Impact" value={rating.pp} sd={rating.pp_se} span={1} tooFew={rating.pp_toi != null && rating.pp_toi < 10}
               help="Expected goals his team creates per 60 minutes of 5-on-4 power play with him on the ice, above an average power-play skater."
               note={minutes(rating.pp_toi, "PP")} />
-            <RatingTile label="Penalty kill" value={rating.pk} sd={rating.pk_se} span={1} tooFew={rating.pk_toi != null && rating.pk_toi < 10}
+            <RatingTile label="PK Impact" value={rating.pk} sd={rating.pk_se} span={1} tooFew={rating.pk_toi != null && rating.pk_toi < 10}
               help="Expected goals his team prevents per 60 minutes of 4-on-5 penalty kill with him on the ice, compared with an average penalty killer. Positive = fewer chances against."
               note={minutes(rating.pk_toi, "PK")} />
             <RatingTile label="Finishing" value={rating.fin} sd={rating.fin_sd} avg={1} span={0.3} format={(v) => `${v.toFixed(2)}×`}
@@ -124,9 +124,9 @@ export default function Player() {
               note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
           </SimpleGrid>
           <Text size="xs" c="dimmed" className="prose">
-            Each tile shows the rating, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
+            Each tile shows the number, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
             we're about {getLevel()}% sure his true value is inside. When the range crosses average (the thin vertical line), the data
-            can't yet separate him from an average player. Tap ⓘ for what each rating measures.
+            can't yet separate him from an average player. Tap ⓘ for what each one measures.
           </Text>
           <ColourKey />
         </>

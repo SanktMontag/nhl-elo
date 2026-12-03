@@ -234,7 +234,7 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
             <Table.ScrollContainer minWidth={480}>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
                 <Table.Thead><Table.Tr>
-                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th><Th ta="right">Shots</Th>
+                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th><Th ta="right">Shots faced</Th>
                   <Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th>
                 </Table.Tr></Table.Thead>
                 <Table.Tbody>
@@ -252,7 +252,7 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
                 </Table.Tbody>
               </Table>
             </Table.ScrollContainer>
-            <Text size="xs" c="dimmed" mt={4}>Shots: unblocked shots faced. A single game is mostly luck, so these aren't coloured.</Text>
+            <Text size="xs" c="dimmed" mt={4}>Shots faced: unblocked shot attempts (on goal or missed). A single game is mostly luck, so these aren't coloured.</Text>
           </div>
         </>
       )}

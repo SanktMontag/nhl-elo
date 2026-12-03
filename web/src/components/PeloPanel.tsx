@@ -37,7 +37,7 @@ export function PeloPanel({ p, goalie = false, lead }: { p: Pelo; goalie?: boole
         <Text fz={11} c="dimmed" lh={1.25}>
           {goalie
             ? "His talent (every season since 2021-22) × the expected goals he has faced this season. It follows his talent, not this season's GSAx."
-            : "Rating × ice time for 5v5, PP and PK; (finishing − 1) × his ixG. The parts aren't coloured: the tile's range covers them all."}
+            : "Impact × ice time for 5v5, PP and PK; (finishing − 1) × his ixG. The parts aren't coloured: the tile's range covers them all."}
         </Text>
       </div>
     </SimpleGrid>
