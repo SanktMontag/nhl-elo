@@ -173,7 +173,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     }
     if (kind === "preview") {
       if (!base.data || !pv.data || pid == null) return null;
-      const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, skaters: pv.data.skaters,
+      const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, teamGames: base.data.xg, skaters: pv.data.skaters,
         goalies: pv.data.goalies, ratings: pv.data.ratings, logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes, goalieProj: pv.data.goalieProj });
       return g ? gamePreviewCard(g, getLevel()) : null;
     }

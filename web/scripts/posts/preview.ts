@@ -55,7 +55,7 @@ const gpFile = join(here, "../../../data/goalie_projection.csv");
 const goalieProj = existsSync(gpFile) ? Papa.parse<GoalieProj>(readFileSync(gpFile, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data : [];
 const g = gamePreview({
   gameId, start, live, notes, goalieProj,
-  pred: csv(`elo_predictions.csv`), teams: teams as never, play,
+  pred: csv(`elo_predictions.csv`), teams: teams as never, play, teamGames: xg,
   skaters: csv<SkaterRow>(`skaters_${meta.current_season}.csv`), goalies: csv<GoalieRow>(`goalies_${meta.current_season}.csv`),
   ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), logs,
 });
