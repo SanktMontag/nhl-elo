@@ -26,12 +26,12 @@ export function useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c 
     if (!inputs.data) return m;
     const d = inputs.data;
     for (const p of upcoming) {
-      const g = gamePreview({ gameId: p.game_id, pred: preds, teams: teams as never, play, skaters: d.skaters, goalies: d.goalies,
+      const g = gamePreview({ gameId: p.game_id, pred: preds, teams: teams as never, play, teamGames: xgRows, skaters: d.skaters, goalies: d.goalies,
         ratings: d.ratings, logs: d.logs, live: d.live, notes: d.notes, goalieProj: d.goalieProj });
       if (g) m.set(p.game_id, g);
     }
     return m;
-  }, [inputs.data, upcoming, preds, teams, play]);
+  }, [inputs.data, upcoming, preds, teams, play, xgRows]);
   /** Win chance (0–100) for a side: from the projected lineups when we have them, else the model's own. */
   const chance = (p: EloPrediction, home: boolean) => {
     const g = previews.get(p.game_id);

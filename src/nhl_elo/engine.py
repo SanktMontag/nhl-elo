@@ -329,6 +329,7 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                 ra, rh = rr.final[g.away_franchise], rr.final[g.home_franchise]
                 e = method.home_expected(ra, rh, bool(g.neutral))
                 typical = near if (g.date - today).days <= PREGAME_NEAR_DAYS else far
+                th = ta = None
                 if typical:   # the lineup isn't known yet: assume the last known one (fading to typical beyond 14 days)
                     th, ta = typical.get(g.home_team_id), typical.get(g.away_team_id)
                     if (g.game_id, g.home) in pg and (g.game_id, g.away) in pg:   # injury-adjusted lineup + goalie probabilities
@@ -339,9 +340,11 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                              "Away": names[g.away_team_id], "Home": names[g.home_team_id],
                              "Away ELO": round(ra), "Home ELO": round(rh),
                              "Away Win %": round((1 - e) * 100, 1), "Home Win %": round(e * 100, 1),
-                             "game_id": g.game_id})
+                             "game_id": g.game_id,
+                             # each side's assumed lineup strength (goals/game vs an average lineup), as used in the chance
+                             "Away Lineup": None if ta is None else round(ta, 4), "Home Lineup": None if th is None else round(th, 4)})
             preds = pd.DataFrame(prow, columns=["Date", "Game Type", "Away", "Home", "Away ELO", "Home ELO",
-                                                "Away Win %", "Home Win %", "game_id"])
+                                                "Away Win %", "Home Win %", "game_id", "Away Lineup", "Home Lineup"])
         tables[season] = {"ratings": ratings, "team_games": tg.reset_index(drop=True),
                           "games": rr.games.loc[rr.games["game_id"].isin(set(sg["game_id"]))],
                           "predictions": preds}
