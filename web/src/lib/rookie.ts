@@ -1,7 +1,7 @@
 // NHL rookie status (the Calder Trophy rules), from a player's birth date and his NHL regular-season games per
 // season (data/players.csv `nhl_gp`, "season:gp;season:gp"). A player is a rookie in a season when, going into it:
 //   1. he has not turned 26 by September 15 of the season's first year,
-//   2. he has played fewer than 25 NHL games in any single earlier season, and
+//   2. he has played no more than 25 NHL games in any single earlier season, and
 //   3. he has played fewer than 6 NHL games in each of any two earlier seasons.
 // Plain TypeScript, no React.
 
@@ -24,11 +24,11 @@ export function isRookie(birthDate: string | null | undefined, nhlGp: string | n
   const start = Math.floor(Number(season) / 10000);
   if (birthDate <= `${start - 26}-09-15`) return false;                      // 26 or older by Sept 15
   const before = [...gp.entries()].filter(([y]) => y < start).map(([, g]) => g);
-  if (before.some((g) => g >= 25)) return false;
+  if (before.some((g) => g > 25)) return false;
   return before.filter((g) => g >= 6).length < 2;
 }
 
 export const ROOKIE_HELP =
   "An R beside a name marks an NHL rookie by the league's own rules (the Calder Trophy's): not 26 by September 15 of the season's first year, " +
-  "under 25 NHL games in any earlier season, and under 6 games in each of any two earlier seasons. Only NHL regular-season games count " +
+  "no more than 25 NHL games in any earlier season, and under 6 games in each of any two earlier seasons. Only NHL regular-season games count " +
   "(not the AHL, juniors or Europe). The Rookies switch keeps only those players.";
