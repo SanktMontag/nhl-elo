@@ -1,15 +1,12 @@
-import { Cell, natural, skaterColumns, viewMetrics } from "../components/SkaterColumns";
-import { posLabel } from "../lib/position";
+import { natural, skaterColumns, viewMetrics } from "../components/SkaterColumns";
 import { ageDate, ageOn } from "../lib/age";
-import { Anchor, Button, Group, Pagination, Select, SegmentedControl, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
-import { useMediaQuery } from "@mantine/hooks";
+import { Button, Group, Select, SegmentedControl, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { IconDownload, IconSearch } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { ROOKIE_HELP, isRookie } from "../lib/rookie";
-import { RookieTag } from "../components/RookieTag";
 import { niceDate } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
@@ -24,7 +21,6 @@ import {
 
 const PAGE = 50;
 
-const CARD_PAGE = 20;
 
 function downloadCsv(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -38,7 +34,6 @@ function downloadCsv(name: string, text: string) {
 export default function Skaters() {
   const meta = useMeta();
   const [params, setParams] = useSearchParams();
-  const phone = useMediaQuery("(max-width: 48em)", false, { getInitialValueInEffect: false });
 
   const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
   const season = params.get("season") ?? String(meta.data?.current_season ?? "");
@@ -56,7 +51,6 @@ export default function Skaters() {
   const dir = (params.get("dir") as "asc" | "desc" | null) ?? natural(sortKey);
   const page = Number(params.get("page") ?? 1);
   const showPct = params.get("pctl") === "1";
-  const layout = params.get("layout") ?? (phone ? "cards" : "table");
 
   const rows = useLoad(`skaters-${season}-${isCurrent}`, async () => {
     const [sk, ratings] = await Promise.all([
@@ -97,8 +91,7 @@ export default function Skaters() {
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
-  const perPage = layout === "cards" ? CARD_PAGE : PAGE;
-  const shown = filtered.slice((page - 1) * perPage, page * perPage);
+  const shown = filtered.slice((page - 1) * PAGE, page * PAGE);
   const viewInfo = VIEWS.find((v) => v.value === view)!;
 
   const columns = skaterColumns({ metrics, pct, showPct, rookies });
@@ -154,8 +147,6 @@ export default function Skaters() {
         <Group gap="md" wrap="wrap">
           <ConfidencePicker />
           <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
-          <SegmentedControl size="xs" value={layout} onChange={(v) => set({ layout: v === (phone ? "cards" : "table") ? null : v })}
-            data={[{ value: "table", label: "Table" }, { value: "cards", label: "Cards" }]} aria-label="Layout" />
           <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!filtered.length}>
             CSV
           </Button>
@@ -170,7 +161,7 @@ export default function Skaters() {
         {showPct && ` The small number after each value is his percentile among ${groupWord} with ${minToi ? `${minToi}+ minutes (${gamesWord(minToi, perGame)})` : "any ice time"} this season (${pool.F} forwards, ${pool.D} defencemen): 90 = better than 90% of them. Team and search filters don't change it.`}
       </Text>
 
-      {rows.error ? <LoadError message={rows.error} /> : layout === "table" ? (
+      {rows.error ? <LoadError message={rows.error} /> : (
         <DataTable<Skater>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn
           verticalSpacing={6} fz="sm" minHeight={200}
@@ -180,43 +171,6 @@ export default function Skaters() {
           totalRecords={filtered.length} recordsPerPage={PAGE} page={page}
           onPageChange={(p) => set({ page: p === 1 ? null : String(p) })}
           noRecordsText="No skaters match these filters" />
-      ) : !rows.data ? <Loading /> : (
-        <Stack gap="xs">
-          <Group gap="xs" wrap="nowrap">
-            <Text size="sm" c="dimmed">Sort by</Text>
-            <Select aria-label="Sort by" size="xs" w={170} allowDeselect={false} value={sortKey}
-              data={[{ value: "name", label: "Name" }, { value: "gp", label: "GP" }, ...metrics.map((m) => ({ value: m.key, label: m.label }))]}
-              onChange={(v) => v && onSort(v, natural(v))} />
-            <SegmentedControl size="xs" value={dir} onChange={(d) => onSort(sortKey, d as "asc" | "desc")}
-              data={[{ value: "desc", label: "High–low" }, { value: "asc", label: "Low–high" }]} aria-label="Sort direction" />
-          </Group>
-          {!shown.length && <Text size="sm" c="dimmed">No skaters match these filters</Text>}
-          {shown.map((r, i) => (
-            <div key={r.player_id} className="panel skater-card">
-              <Group justify="space-between" wrap="nowrap" gap="xs">
-                <Text size="sm" fw={600} truncate>
-                  <span className="num rank">{(page - 1) * perPage + i + 1}</span>
-                  <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} size="sm">{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}
-                </Text>
-                <Text size="xs" c="dimmed" className="num" style={{ flexShrink: 0 }}>
-                  <Anchor component={Link} to={`/teams/${r.team}`} size="xs" c="dimmed">{r.teams}</Anchor> · {posLabel(r.pos)}{(r as { age?: number | null }).age != null ? ` · ${(r as { age?: number | null }).age}` : ""} · {r.gp} GP
-                </Text>
-              </Group>
-              <SimpleGrid cols={{ base: 3, xs: 4 }} spacing={6} verticalSpacing={4} mt={4}>
-                {metrics.map((m) => (
-                  <div key={m.key} className={m.key === sortKey ? "card-stat sorted" : "card-stat"}>
-                    <Text fz={11} c="dimmed" lh={1.2}>{m.label}</Text>
-                    <Text size="sm" fw={500} lh={1.3}><Cell m={m} r={r} pct={pct} showPct={showPct} /></Text>
-                  </div>
-                ))}
-              </SimpleGrid>
-            </div>
-          ))}
-          {filtered.length > perPage && (
-            <Pagination size="sm" total={Math.ceil(filtered.length / perPage)} value={page}
-              onChange={(p) => set({ page: p === 1 ? null : String(p) })} />
-          )}
-        </Stack>
       )}
 
       <ColourKey raw={view !== "ratings"} />

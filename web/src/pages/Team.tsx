@@ -1,5 +1,5 @@
 import { ageOn } from "../lib/age";
-import { Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Group, SegmentedControl, Select, Stack, Switch, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
@@ -15,7 +15,7 @@ import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../componen
 import { goaliePelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
-import { TOI_STEPS, VIEWS, gamesWord, mergeRatings, posGroup, sortSkaters, typicalToiPerGame, type Percentiles, type Skater, type View } from "../lib/skaters";
+import { TOI_STEPS, VIEWS, defaultMinToi, gamesWord, mergeRatings, percentiles, posGroup, sortSkaters, typicalToiPerGame, type Skater, type View } from "../lib/skaters";
 import { natural, skaterColumns, viewMetrics } from "../components/SkaterColumns";
 
 type Gk = GoalieRow & { age?: number | null; saved?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
@@ -23,8 +23,6 @@ type Gk = GoalieRow & { age?: number | null; saved?: number | null; saved_sd?: n
 /** Margin for a rating: none (grey) when there's no standard error or too few minutes behind it. */
 const m = (se: number | null | undefined, minutes?: number | null) =>
   se == null || (minutes != null && minutes < 10) ? Infinity : z() * se;
-
-const noPct: Percentiles = new Map();
 
 function sortRows<T>(rows: T[], s: DataTableSortStatus<T>): T[] {
   const k = s.columnAccessor as keyof T, dir = s.direction === "asc" ? 1 : -1;
@@ -55,6 +53,7 @@ export default function Team() {
   // a sort column that the new view doesn't have falls back to ice time
   const skKey = String(skSort.columnAccessor);
   const sortKey = ["name", "age", "pos", "gp"].includes(skKey) || metrics.some((x) => x.key === skKey) ? skKey : "toi_gp";
+  const showPct = params.get("pctl") === "1";
   const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
 
   const data = useLoad(`team-${code}-${season}`, async () => {
@@ -83,6 +82,9 @@ export default function Team() {
     .filter((r) => r.team === code && (pos === "all" || posGroup(r.pos) === pos) && r.toi >= minToi)
     .map((r) => ({ ...r, age: data.data!.age(r.player_id) })), sortKey, skSort.direction), [data.data, code, sortKey, skSort.direction, pos, minToi]);
   const perGame = useMemo(() => typicalToiPerGame(data.data?.league ?? [], pos === "all" ? undefined : (pos as "F" | "D")), [data.data, pos]);
+  // percentiles rank against the whole league, not the roster: over the ice-time filter, or the Skaters page's default minimum
+  const pctMin = minToi || defaultMinToi(meta.data?.seasons[String(season)]?.games ?? 0);
+  const ranks = useMemo(() => percentiles(data.data?.merged ?? [], pctMin), [data.data, pctMin]);
   const goalies = useMemo(() => sortRows(data.data?.goalies ?? [], gkSort), [data.data, gkSort]);
 
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
@@ -96,6 +98,7 @@ export default function Team() {
   const guide: Term[] = [
         { term: "GP", def: "Games played." },
         ...metrics.map((x) => ({ term: x.label, def: x.def })),
+        { term: "Percentile", def: "Turn on \"Percentiles\" to see where each value ranks among all NHL skaters of the same position group, 0 to 100, higher = better. It ranks over the ice-time filter, or about 8 minutes per team game when set to any ice time. Raw percentiles say nothing about luck: a high one can still be grey." },
         { term: "Sv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's)." },
         { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
         { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
@@ -127,13 +130,15 @@ export default function Team() {
       </Group>
       <SegmentedControl value={view} onChange={(v) => setParam("view", v === "individual" ? null : v)}
         data={VIEWS.map((v) => ({ value: v.value, label: v.label }))} style={{ alignSelf: "flex-start" }} />
-      <Text size="sm" className="prose"><b>{viewInfo.label}.</b> {viewInfo.blurb}{view === "onice" && " Only games with an NHL shift chart count."}</Text>
+      <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => setParam("pctl", e.currentTarget.checked ? "1" : null)} />
+      <Text size="sm" className="prose"><b>{viewInfo.label}.</b> {viewInfo.blurb}{view === "onice" && " Only games with an NHL shift chart count."}
+        {showPct && ` The small number after each value is his percentile among all NHL skaters in his position group (forwards or defencemen) with ${pctMin ? `${pctMin}+ minutes` : "any ice time"} this season: 90 = better than 90% of them. A dash means he's under that or has too few minutes in that situation.`}</Text>
       <DataTable<Skater>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={skaters} sortStatus={{ columnAccessor: sortKey, direction: skSort.direction }}
         onSortStatusChange={(x) => setSkSort(String(x.columnAccessor) === sortKey ? x : { ...x, direction: natural(String(x.columnAccessor)) })}
         noRecordsText={minToi || pos !== "all" ? "No skaters match these filters" : "No skaters this season"}
-        columns={withTips(skaterColumns({ metrics, pct: noPct, withTeam: false }), tipsFrom(guide))}
+        columns={withTips(skaterColumns({ metrics, pct: ranks, showPct, withTeam: false }), tipsFrom(guide))}
       />
 
       <Title order={2}>Goalies</Title>
