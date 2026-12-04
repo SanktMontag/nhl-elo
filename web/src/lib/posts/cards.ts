@@ -331,7 +331,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     + footer(W, H, pad, `Grey band: the ${level}% margin around even. A bar past it is clearly better or worse. Not affiliated with the NHL.`, true);
   const parts: CaptionParts = {
     lines: [
-      `Real or grey? 5v5 expected-goal share for all ${rows.length} teams, with ${level}% ranges.`,
+      `Real or grey? 5v5 expected-goal share for all ${rows.length} teams: clearly better, grey area or clearly worse (${level}% margin).`,
       `${grey} teams are still in the grey area: not yet clearly better or worse than average.`,
       ...flagged.slice(0, 3).map((r) => `${r.code} (${r.record}) is clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record.`),
     ],

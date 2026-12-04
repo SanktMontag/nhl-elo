@@ -16,7 +16,8 @@ export function RangeBar({ r }: { r: RecordVsPlay }) {
   const half = r.lo != null ? (r.hi! - r.lo) / 2 : null;
   return (
     <div className={`rbar ${r.verdict}`} role="img"
-      aria-label={`5v5 xG share ${(s * 100).toFixed(1)}%${r.lo != null ? `, range ${(r.lo * 100).toFixed(1)} to ${(r.hi! * 100).toFixed(1)}%` : ""}`}>
+      aria-label={`5v5 xG share ${(s * 100).toFixed(1)}%${half == null ? "" : r.verdict === "even" ? `, inside the ${(half * 100).toFixed(1)}-point margin around 50%`
+        : `, ${r.verdict === "good" ? "above" : "below"} 50% by more than the ${(half * 100).toFixed(1)}-point margin`}`}>
       {half != null && <div className="rbar-band" style={{ left: at(0.5 - half), width: `calc(${at(0.5 + half)} - ${at(0.5 - half)})` }} />}
       <div className="rbar-fill" style={{ left: at(Math.min(s, 0.5)), width: `calc(${at(Math.max(s, 0.5))} - ${at(Math.min(s, 0.5))})` }} />
       <div className="rbar-mid" style={{ left: "50%" }} />
