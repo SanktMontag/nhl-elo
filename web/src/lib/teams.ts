@@ -14,6 +14,7 @@ export interface EloTeam {
 export interface EloTeamGame {
   Date: string; "Game Type": string; Team: string; ELO: number; Opponent: string; "Opp ELO": number; Side: string;
   "Win %": number; GF: number; GA: number; Result: string; "+/- ELO": number; "ELO Post Game": number; game_id: number;
+  "+/- Result": number | null; "+/- xG": number | null;   // the two parts of "+/- ELO" (empty: rated without xG)
 }
 
 /** elo_simulation.csv: season simulation (10,000 runs) per team. Odds are 0–1. */

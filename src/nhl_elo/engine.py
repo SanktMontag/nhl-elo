@@ -123,6 +123,15 @@ def _season_start_fn(method: Method):
     return lambda rating, season: method.season_start(rating)
 
 
+def delta_parts(delta: float, xg_delta: float | None) -> tuple[float | None, float | None]:
+    """A rating change split into (result, xG) at one decimal. The result part is taken from the rounded figures,
+    so the two always add up to the change shown. (None, None) when the game was rated without xG."""
+    if xg_delta is None:
+        return None, None
+    xg = round(xg_delta, 1)
+    return round(round(delta, 1) - xg, 1), xg
+
+
 def replay(games: pd.DataFrame, method: Method, light: bool = False,
            names: dict[int, str] | None = None, xg: dict[int, dict[str, float]] | None = None) -> ChainResult:
     """Apply `method` to every final game in date order, season by season.
@@ -175,6 +184,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
             if light:
                 continue
             ds = d.strftime("%Y-%m-%d")
+            home_parts = delta_parts(u.home_delta, u.home_xg_delta)
             game_rows.append({
                 "game_id": gid, "Date": ds, "Game Type": GAME_TYPE.get(gt, gt),
                 "Away": names.get(at, at), "Home": names.get(ht, ht),
@@ -182,12 +192,14 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
                 "Away ELO Prior": round(ra), "Home ELO Prior": round(rh),
                 "Home Win %": round(u.home_expected * 100, 1),
                 "Home Delta": round(u.home_delta, 1),
+                "Home Result Delta": home_parts[0], "Home xG Delta": home_parts[1],
                 "Away ELO Post": round(ratings[af]), "Home ELO Post": round(ratings[hf]),
                 "away_franchise": af, "home_franchise": hf,
             })
-            for side, fr, of, tid, oid, r, ro, gf, ga, e, delta in (
-                ("Home", hf, af, ht, at, rh, ra, hsc, asc, u.home_expected, u.home_delta),
-                ("Away", af, hf, at, ht, ra, rh, asc, hsc, 1 - u.home_expected, u.away_delta),
+            away_parts = delta_parts(u.away_delta, None if u.home_xg_delta is None else -u.home_xg_delta)
+            for side, fr, of, tid, oid, r, ro, gf, ga, e, delta, parts in (
+                ("Home", hf, af, ht, at, rh, ra, hsc, asc, u.home_expected, u.home_delta, home_parts),
+                ("Away", af, hf, at, ht, ra, rh, asc, hsc, 1 - u.home_expected, u.away_delta, away_parts),
             ):
                 tg_rows.append({
                     "Date": ds, "Game Type": GAME_TYPE.get(gt, gt), "Team": names.get(tid, tid),
@@ -195,6 +207,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
                     "Side": side, "Win %": round(e * 100, 1), "GF": gf, "GA": ga,
                     "Result": "T" if gf == ga else RESULT_CODE[(oc, gf > ga)],
                     "+/- ELO": round(delta, 1), "ELO Post Game": round(r + delta),
+                    "+/- Result": parts[0], "+/- xG": parts[1],
                     "game_id": gid, "franchise": fr, "opp_franchise": of,
                 })
         season_end[season] = {f: ratings[f] for f in in_season}

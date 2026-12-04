@@ -1,6 +1,7 @@
 import pytest
 
 from nhl_elo.config import deep_merge, load_method_config
+from nhl_elo.engine import delta_parts
 from nhl_elo.methods import Game, get_method
 from nhl_elo.methods.v1 import V1
 
@@ -155,3 +156,14 @@ def test_lineup_era_reset_and_k():
 def test_old_v2_dev_name_still_works():
     # v2 was developed as "v2-dev"; old links and scripts keep working.
     assert get_method("v2-dev").name == "v2"
+
+
+def test_delta_splits_into_result_and_xg():
+    m = get_method("v2")
+    ctx = {"xg": {"home_fxgf": 1.8, "away_fxgf": 3.1}, "season": 20262027}
+    u = m.update(1500, 1500, Game(3, 4), ctx)   # home won 4-3 but was outchanced
+    assert u.home_xg_delta < 0 < u.home_delta - u.home_xg_delta
+    assert m.update(1500, 1500, Game(3, 4)).home_xg_delta is None
+    result, xg = delta_parts(u.home_delta, u.home_xg_delta)
+    assert round(result + xg, 1) == round(u.home_delta, 1)
+    assert delta_parts(u.home_delta, None) == (None, None)

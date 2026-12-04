@@ -4,10 +4,11 @@ import { loadCsv, loadJson, useLoad } from "../data";
 import { fmt, niceDate, pct } from "../format";
 import { getLevel, strength, z } from "../lib/confidence";
 import {
-  codeByName, isWin, resultWord, shareVerdict, xgShare,
+  codeByName, resultWord, shareVerdict, xgShare,
   type EloPrediction, type EloTeam, type EloTeamGame, type SimTeam, type TeamXgGame,
 } from "../lib/teams";
 import { EloChart } from "./EloChart";
+import { EloBar, EloKey, hasParts } from "./EloParts";
 import { StatTile } from "./StatTile";
 import { LoadError, Loading } from "./States";
 import { Th } from "./HeadTip";
@@ -105,30 +106,30 @@ export function TeamOverview({ code, season }: { code: string; season: number })
         </div>
         <div>
           <Title order={2} mb={6}>Last 10 games</Title>
-          <Table.ScrollContainer minWidth={420}>
-            <Table striped fz="sm" verticalSpacing={4} withTableBorder>
-              <Table.Thead><Table.Tr>
-                <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Table.Th>Result</Table.Th><Th ta="right">xG</Th>
-                <Th ta="right">Chance</Th><Th ta="right">ELO</Th>
-              </Table.Tr></Table.Thead>
-              <Table.Tbody>
-                {recent.map((g) => {
-                  const x = xgByGame.get(g.game_id);
-                  return (
-                    <Table.Tr key={g.game_id}>
-                      <Table.Td className="num">{niceDate(g.Date, false)}</Table.Td>
-                      <Table.Td>{g.Side === "Home" ? "vs" : "at"} <Anchor component={Link} to={`/teams/${code_(g.Opponent)}`} size="sm">{code_(g.Opponent)}</Anchor></Table.Td>
-                      <Table.Td><Anchor component={Link} to={`/game/${g.game_id}`} size="sm" c={isWin(g.Result) ? undefined : "dimmed"}>{resultWord(g.Result)} {g.GF}–{g.GA}</Anchor></Table.Td>
-                      <Table.Td ta="right" className="num">{x ? `${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : "–"}</Table.Td>
-                      <Table.Td ta="right" className="num">{Math.round(g["Win %"])}%</Table.Td>
-                      <Table.Td ta="right" className="num">{signed(g["+/- ELO"], 1)}</Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-          <Text size="xs" c="dimmed" mt={4}>xG: expected goals for–against, all situations. Chance: the pre-game win chance. ELO: the rating change from that game.</Text>
+          <EloKey />
+          <ul className="panel egames">
+            {recent.map((g) => {
+              const x = xgByGame.get(g.game_id);
+              const split = hasParts(g["+/- Result"], g["+/- xG"]);
+              return (
+                <li key={g.game_id}>
+                  <Link className="egame" to={`/game/${g.game_id}`}
+                    aria-label={`${niceDate(g.Date, false)} ${g.Side === "Home" ? "vs" : "at"} ${code_(g.Opponent)}: ${resultWord(g.Result)} ${g.GF}–${g.GA}. ELO ${signed(g["+/- ELO"], 1)}${split ? `: result ${signed(g["+/- Result"]!, 1)}, chances ${signed(g["+/- xG"]!, 1)}` : ""}`}>
+                    <div className="egame-text">
+                      <Text fz={13} fw={600}>{niceDate(g.Date, false)} {g.Side === "Home" ? "vs" : "at"} {code_(g.Opponent)}</Text>
+                      <Text fz={12} c="dimmed" className="num">{resultWord(g.Result)} {g.GF}–{g.GA}{x ? ` · xG ${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : ""}</Text>
+                    </div>
+                    <div className="egame-bars">
+                      <EloBar v={split ? g["+/- Result"]! : 0} part="result" thin />
+                      <EloBar v={split ? g["+/- xG"]! : 0} part="chances" thin />
+                    </div>
+                    <div className="erow-value num">{signed(g["+/- ELO"], 1)}</div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <Text size="xs" c="dimmed" mt={4}>Number: the ELO change. Bars: its two parts, gains to the right and losses to the left. xG: expected goals for–against. Tap a game for more.</Text>
         </div>
       </SimpleGrid>
     </Stack>

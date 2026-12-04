@@ -208,3 +208,33 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .pts-range { position: relative; width: 90px; height: 14px; }
 .pts-band { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: var(--zone); }
 .pts-mid { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }
+
+/* Post-game ELO change: bars from a centre line (EloParts.tsx). Ink = result and total, grey = chances. */
+.ebar { position: relative; height: 16px; flex: 1; min-width: 80px; }
+.ebar-fill { position: absolute; top: 3px; height: 10px; border-radius: 3px; background: var(--chart-more); }
+.ebar-fill.chances { background: var(--chart-less); }
+.ebar.thin { height: 9px; }
+.ebar.thin .ebar-fill { top: 1px; height: 7px; }
+.ebar-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--mantine-color-dimmed); }
+.ekey { display: flex; gap: 14px; margin-bottom: 6px; font-size: 12px; color: var(--mantine-color-dimmed); }
+.ekey i { position: static; display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.ecard { padding: 10px 12px; max-width: 560px; }
+.ecard-head { font-size: 15px; margin-bottom: 2px; }
+.ecard-head span { font-size: 12px; color: var(--mantine-color-dimmed); }
+.erow { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+.erow-label { width: 42%; min-width: 0; font-size: 13px; }
+.erow-sub { font-size: 12px; line-height: 1.2; color: var(--mantine-color-dimmed); }
+.erow-value { width: 40px; text-align: right; font-size: 15px; font-weight: 600; }
+.erow.total { border-top: 1px solid var(--mantine-color-default-border); padding-top: 5px; margin-bottom: 0; }
+.erow.total .erow-label { font-weight: 600; }
+.erow.total .erow-value { font-size: 18px; }
+.egames { list-style: none; margin: 0; padding: 0; }
+.egames li { border-bottom: 1px solid var(--mantine-color-default-border); }
+.egames li:last-child { border-bottom: 0; }
+.egames a.egame, .egames a.egame * { text-decoration: none; }
+.egame { display: flex; align-items: center; gap: 8px; padding: 7px 10px; color: inherit; }
+.egame:hover { background: var(--mantine-color-default-hover); }
+.egame-text { width: 52%; min-width: 0; font-size: 13px; }
+.egame-bars { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.egame-bars .ebar { flex: none; min-width: 0; }
+.egame .erow-value { font-size: 17px; }
