@@ -6,11 +6,12 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
+//   above their usual   built daily, never due (on trial; look at it on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // POSTS_THROUGH=YYYY-MM-DD builds the recap and spotlight as of an earlier night (for previews and tests).
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Papa from "papaparse";
 import resvg from "@resvg/resvg-js";
@@ -18,6 +19,9 @@ import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../s
 import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
 import { movers, realOrGrey, recap, spotlight, type Format, type Post } from "../../src/lib/posts/cards.ts";
+import { aboveCard } from "../../src/lib/posts/above.ts";
+import { zFor } from "../../src/lib/confidence.ts";
+import type { GameRow, RatingRow } from "../../src/data.ts";
 import { allCaptions, captionLength, platformInfo, type Platform } from "../../src/lib/posts/platforms.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
@@ -59,6 +63,16 @@ if (night.date && night.games.length) {
 }
 if (mv.since && mv.asOf) posts.push(both((f) => movers(mv.since!, mv.asOf!, mv.up, mv.down, weekday === 1, f)));
 posts.push([realOrGrey(meta.last_game, rog.teams, rog.grey, getLevel(), weekday === 3)]);   // portrait only: 32 rows
+
+// "Above their usual": on trial. Built every day for /posts, never due, so nothing posts it.
+if (night.date && night.games.length) {
+  const rows = new Map(night.games.flatMap((g) => [g.away, g.home]).map((c) => {
+    const f = `games_${meta.current_season}_${c}.csv`;
+    return [c, existsSync(join(DATA, f)) ? csv<GameRow>(f) : []] as const;
+  }));
+  const card = aboveCard(night.date, night.games, rows, csv<RatingRow>("ratings.csv"), zFor(getLevel()), getLevel());
+  if (card) posts.push([card]);
+}
 
 mkdirSync(OUT, { recursive: true });
 const render = (p: Post) => {
