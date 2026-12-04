@@ -120,8 +120,10 @@ export function TeamOverview({ code, season }: { code: string; season: number })
                       <Text fz={12} c="dimmed" className="num">{resultWord(g.Result)} {g.GF}–{g.GA}{x ? ` · xG ${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : ""}</Text>
                     </div>
                     <div className="egame-bars">
-                      <EloBar v={split ? g["+/- Result"]! : 0} part="result" thin />
-                      <EloBar v={split ? g["+/- xG"]! : 0} part="chances" thin />
+                      {split ? <>
+                        <EloBar v={g["+/- Result"]!} part="result" thin />
+                        <EloBar v={g["+/- xG"]!} part="chances" thin />
+                      </> : <Text fz={12} c="dimmed" ta="center">no split</Text>}
                     </div>
                     <div className="erow-value num">{signed(g["+/- ELO"], 1)}</div>
                   </Link>
