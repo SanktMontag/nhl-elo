@@ -198,7 +198,8 @@ export default function Model() {
           of what is particular to him. By season, the blend left 10.3% outside in 2024-25, 10.9% in 2025-26 and 11.4%
           so far in 2026-27. These are checks on past games, and the 40 was picked using them.</List.Item>
         <List.Item><b>Stretches.</b> The 10-game form card judges a run of games against his earlier ones (at least 10),
-          with the same blend, and also allows for the uncertainty in his earlier rate.</List.Item>
+          with the same blend, and also allows for the uncertainty in his earlier rate. In the same seasons, 10 to 13% of 10-game stretches fell
+          outside the 90% range.</List.Item>
       </List>
 
       {/* ------------------------------------------------------------------ ELO */}
