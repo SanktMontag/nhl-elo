@@ -244,9 +244,9 @@ export function filterSkaters(rows: Skater[], f: Filters): Skater[] {
   const q = f.q?.trim().toLowerCase();
   return rows.filter((r) =>
     (!f.pos || f.pos === "all" || posGroup(r.pos) === f.pos) &&
-    (!f.team || teamsOf(r).includes(f.team)) &&
+    (!f.team || r.team === f.team) &&   // a traded player is listed under his current team only
     qualifies(r, f.minToi) &&
-    (!q || r.name?.toLowerCase().includes(q) || String(r.teams ?? "").toLowerCase().includes(q)));
+    (!q || r.name?.toLowerCase().includes(q) || String(r.team ?? "").toLowerCase().includes(q)));
 }
 
 /** Minimum-ice-time choices, in minutes. */

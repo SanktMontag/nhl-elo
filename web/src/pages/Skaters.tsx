@@ -15,7 +15,7 @@ import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
 import {
   DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, mergeRatings,
-  percentiles, posGroup, viewFrom, qualifies, sortSkaters, teamsOf, toCsv,
+  percentiles, posGroup, viewFrom, qualifies, sortSkaters, toCsv,
   type PosGroup, type Skater, type View,
 } from "../lib/skaters";
 
@@ -83,7 +83,7 @@ export default function Skaters() {
     const q = all.filter((r) => qualifies(r, minToi));
     return { F: q.filter((r) => posGroup(r.pos) === "F").length, D: q.filter((r) => posGroup(r.pos) === "D").length };
   }, [all, minToi]);
-  const teams = useMemo(() => [...new Set(all.flatMap(teamsOf))].sort(), [all]);
+  const teams = useMemo(() => [...new Set(all.map((r) => r.team))].filter(Boolean).sort(), [all]);
   const filtered = useMemo(
     () => sortSkaters(filterSkaters(all, { pos, team, minToi, q }).filter((r) => !rookieOnly || rookies.has(r.player_id)), sortKey, dir),
     [all, pos, team, minToi, q, sortKey, dir, rookieOnly, rookies]);
@@ -122,7 +122,7 @@ export default function Skaters() {
         <Title order={1}>Skaters</Title>
         <Text c="dimmed" size="sm" className="prose">
           Regular season, {seasonLabel(season)}{isCurrent && `, through ${niceDate(meta.data.last_game)}`}. xG is expected
-          goals: what an average shooter would score from the same shots. Totals cover every team he played for.
+          goals: what an average shooter would score from the same shots. Totals cover every team he played for; the team filter lists him under his latest one only.
         </Text>
       </div>
 
