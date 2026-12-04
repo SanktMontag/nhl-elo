@@ -1,66 +1,121 @@
-// Posting to X (v2 API) with OAuth 1.0a user keys, Node only. Each post is one image upload, its alt text and one
+// Posting to X (v2 API) with OAuth 2.0 user tokens, Node only. Each post is one image upload, its alt text and one
 // create. X charges per call, and a post containing a link costs over ten times a plain one, so links are refused.
-// Keys come from the environment: X_API_KEY, X_API_SECRET (the app), X_ACCESS_TOKEN, X_ACCESS_SECRET (the account;
-// generate them after giving the app "Read and write" permission).
+//
+// Environment: X_CLIENT_ID, X_CLIENT_SECRET (the app), X_REFRESH_TOKEN (the account, from x-authorize.mjs, scopes
+// tweet.read tweet.write users.read media.write offline.access), CF_KV_TOKEN (Workers KV Storage: Edit) and
+// CLOUDFLARE_ACCOUNT_ID.
+//
+// A refresh token works once: each use returns the next one. The next one is kept in a private Cloudflare KV
+// namespace (never in the repo or the logs). X_REFRESH_TOKEN only starts the chain; pasting a new value there
+// starts a new one.
 
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 
-export interface XKeys { key: string; secret: string; token: string; tokenSecret: string }
-export const xKeys = (env = process.env): XKeys | null => {
-  const k = { key: env.X_API_KEY ?? "", secret: env.X_API_SECRET ?? "", token: env.X_ACCESS_TOKEN ?? "", tokenSecret: env.X_ACCESS_SECRET ?? "" };
-  const set = Object.values(k).filter(Boolean).length;
-  if (set && set < 4) throw new Error("X: set all four of X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET (or none).");
-  return set ? k : null;
-};
+export interface XConfig { clientId: string; clientSecret: string; seed: string; cfToken: string; cfAccount: string }
 
-const enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+const NAMES = { clientId: "X_CLIENT_ID", clientSecret: "X_CLIENT_SECRET", seed: "X_REFRESH_TOKEN", cfToken: "CF_KV_TOKEN", cfAccount: "CLOUDFLARE_ACCOUNT_ID" } as const;
+export const SCOPES = ["tweet.read", "tweet.write", "users.read", "media.write", "offline.access"];
 
-/** OAuth 1.0a HMAC-SHA1 signature. Only the OAuth and query parameters are signed: JSON and multipart bodies aren't. */
-export function signature(method: string, url: string, oauth: Record<string, string>, secret: string, tokenSecret: string) {
-  const u = new URL(url);
-  const params = [...Object.entries(oauth), ...u.searchParams.entries()]
-    .map(([k, v]) => [enc(k), enc(v)])
-    .sort((a, b) => (a[0] === b[0] ? (a[1] < b[1] ? -1 : 1) : a[0] < b[0] ? -1 : 1))
-    .map(([k, v]) => `${k}=${v}`).join("&");
-  const base = [method.toUpperCase(), enc(`${u.protocol}//${u.host}${u.pathname}`), enc(params)].join("&");
-  return createHmac("sha1", `${enc(secret)}&${enc(tokenSecret)}`).update(base).digest("base64");
-}
-
-export function authHeader(method: string, url: string, k: XKeys) {
-  const oauth: Record<string, string> = {
-    oauth_consumer_key: k.key, oauth_nonce: randomBytes(16).toString("hex"), oauth_signature_method: "HMAC-SHA1",
-    oauth_timestamp: String(Math.floor(Date.now() / 1000)), oauth_token: k.token, oauth_version: "1.0",
-  };
-  oauth.oauth_signature = signature(method, url, oauth, k.secret, k.tokenSecret);
-  return `OAuth ${Object.entries(oauth).map(([key, v]) => `${enc(key)}="${enc(v)}"`).join(", ")}`;
+/** null when X isn't set up at all; an error when it is only partly set up. */
+export function xConfig(env = process.env): XConfig | null {
+  if (!env.X_CLIENT_ID && !env.X_CLIENT_SECRET && !env.X_REFRESH_TOKEN) return null;
+  const c = Object.fromEntries(Object.entries(NAMES).map(([k, n]) => [k, (env[n] ?? "").trim()])) as unknown as XConfig;
+  const missing = Object.entries(NAMES).filter(([k]) => !c[k as keyof XConfig]).map(([, n]) => n);
+  if (missing.length) throw new Error(`X: missing ${missing.join(", ")}.`);
+  return c;
 }
 
 export const hasLink = (text: string) => /https?:\/\/|\b[a-z0-9-]+\.(com|org|net|io|hockey|dev|ca|co)\b/i.test(text);
 
 const base = () => process.env.X_API_BASE ?? "https://api.x.com";
+const cfBase = () => process.env.CF_API_BASE ?? "https://api.cloudflare.com/client/v4";
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function call<T>(k: XKeys, path: string, body: FormData | object): Promise<T> {
-  const url = `${base()}${path}`, form = body instanceof FormData;
-  const r = await fetch(url, {
+// ------------------------------------------------------------------------------------------------------ token store
+
+const NAMESPACE = "grey-area-social", KEY = "x-refresh";
+
+async function cf(c: XConfig, path: string, init: RequestInit = {}) {
+  const r = await fetch(`${cfBase()}/accounts/${c.cfAccount}/storage/kv/namespaces${path}`, {
+    ...init, headers: { Authorization: `Bearer ${c.cfToken}`, ...init.headers },
+  });
+  if (!r.ok && !(r.status === 404 && !init.method)) throw new Error(`Cloudflare KV: HTTP ${r.status} ${(await r.text()).slice(0, 300)}`);
+  return r;
+}
+
+async function namespace(c: XConfig): Promise<string> {
+  const list = (await (await cf(c, "?per_page=100")).json()) as { result: { id: string; title: string }[] };
+  const found = list.result.find((n) => n.title === NAMESPACE);
+  if (found) return found.id;
+  const made = await cf(c, "", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: NAMESPACE }) });
+  return ((await made.json()) as { result: { id: string } }).result.id;
+}
+
+const put = (c: XConfig, ns: string, key: string, value: string) => cf(c, `/${ns}/values/${key}`, { method: "PUT", body: value });
+
+async function save(c: XConfig, ns: string, value: string) {
+  for (let i = 1; ; i++) {
+    try { await put(c, ns, KEY, value); return; }
+    catch (e) {
+      if (i === 4) throw new Error(`X: could not save the new refresh token, so the old one is spent. Run x-authorize.mjs again and update X_REFRESH_TOKEN. (${(e as Error).message})`);
+      await wait(i * Number(process.env.X_RETRY_MS ?? 1500));
+    }
+  }
+}
+
+/** Trades the current refresh token for an access token (good for two hours) and saves the next refresh token. */
+export async function accessToken(c: XConfig): Promise<string> {
+  const ns = await namespace(c);
+  const seedHash = createHash("sha256").update(c.seed).digest("hex");
+  const got = await cf(c, `/${ns}/values/${KEY}`);
+  const stored = got.status === 404 ? null : (JSON.parse(await got.text()) as { refresh: string; seedHash: string });
+  const refresh = stored?.seedHash === seedHash ? stored.refresh : c.seed;
+  await put(c, ns, "x-write-check", new Date().toISOString());   // never spend the token if we can't save the next one
+
+  const r = await fetch(`${base()}/2/oauth2/token`, {
     method: "POST",
-    headers: { Authorization: authHeader("POST", url, k), ...(form ? {} : { "Content-Type": "application/json" }) },
-    body: form ? body : JSON.stringify(body),
+    headers: { Authorization: `Basic ${Buffer.from(`${c.clientId}:${c.clientSecret}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
+  });
+  const out = await r.text();
+  if (!r.ok) throw new Error(`X sign-in: HTTP ${r.status} ${out.slice(0, 300)}\nCheck X_CLIENT_ID and X_CLIENT_SECRET; if they're right, run x-authorize.mjs again and update X_REFRESH_TOKEN.`);
+  const t = JSON.parse(out) as { access_token: string; refresh_token?: string; scope?: string };
+  if (!t.refresh_token) throw new Error("X sign-in returned no refresh token: run x-authorize.mjs again and update X_REFRESH_TOKEN.");
+  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${t.access_token}\n::add-mask::${t.refresh_token}`);
+  await save(c, ns, JSON.stringify({ refresh: t.refresh_token, seedHash }));
+  const have = (t.scope ?? "").split(" ");
+  const missing = SCOPES.filter((s) => s !== "offline.access" && !have.includes(s));
+  if (t.scope && missing.length) throw new Error(`X: the token lacks ${missing.join(", ")}: run x-authorize.mjs again (it asks for ${SCOPES.join(" ")}).`);
+  return t.access_token;
+}
+
+// ---------------------------------------------------------------------------------------------------------- posting
+
+async function call<T>(token: string, path: string, body?: FormData | object): Promise<T> {
+  const form = body instanceof FormData;
+  const r = await fetch(`${base()}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${token}`, ...(!body || form ? {} : { "Content-Type": "application/json" }) },
+    body: !body ? undefined : form ? body : JSON.stringify(body),
   });
   const out = await r.text();
   if (!r.ok) throw new Error(`X ${path}: HTTP ${r.status} ${out.slice(0, 400)}`);
   return (out ? JSON.parse(out) : {}) as T;
 }
 
+/** The handle the token posts as (a read, no post). */
+export const whoami = async (token: string) => (await call<{ data: { username: string } }>(token, "/2/users/me")).data.username;
+
 /** Uploads the image and posts it. Returns the post's URL. */
-export async function postToX(k: XKeys, text: string, png: Buffer, alt: string): Promise<string> {
+export async function postToX(token: string, text: string, png: Buffer, alt: string): Promise<string> {
   if (hasLink(text)) throw new Error(`X: caption contains a link, not posting:\n${text}`);
   const form = new FormData();
   form.set("media", new Blob([new Uint8Array(png)], { type: "image/png" }), "card.png");
   form.set("media_category", "tweet_image");
-  const media = await call<{ data: { id: string } }>(k, "/2/media/upload", form);
+  const media = await call<{ data: { id: string } }>(token, "/2/media/upload", form);
   // alt text is worth having but not worth losing the post over
-  await call(k, "/2/media/metadata", { id: media.data.id, metadata: { alt_text: { text: alt.slice(0, 1000) } } })
+  await call(token, "/2/media/metadata", { id: media.data.id, metadata: { alt_text: { text: alt.slice(0, 1000) } } })
     .catch((e: Error) => console.log(`::warning::X alt text not added: ${e.message}`));
-  const post = await call<{ data: { id: string } }>(k, "/2/tweets", { text, media: { media_ids: [media.data.id] } });
+  const post = await call<{ data: { id: string } }>(token, "/2/tweets", { text, media: { media_ids: [media.data.id] } });
   return `https://x.com/i/status/${post.data.id}`;
 }

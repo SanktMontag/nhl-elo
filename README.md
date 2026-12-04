@@ -445,8 +445,10 @@ what's due today and waits: its `post` job uses the GitHub environment `social`,
 GitHub emails (and GitHub Mobile notifies) the reviewer. Review the cards at https://greyareahockey.com/posts, then
 **Approve and deploy** to post or **Reject** to skip the day. It posts each due card once per day (a cache key per
 post day), never cards from another day, and only to the platforms set up (Bluesky and X: environment secrets
-`BSKY_HANDLE` and `BSKY_APP_PASSWORD`, an app password; `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`,
-`X_ACCESS_SECRET`). Each platform is marked posted separately, so a failure on one is retried alone with "Re-run failed jobs". `node web/scripts/posts/publish.ts <dir> --dry-run` prints
+`BSKY_HANDLE` and `BSKY_APP_PASSWORD`, an app password; `X_CLIENT_ID`, `X_CLIENT_SECRET`, `X_REFRESH_TOKEN`
+and `CF_KV_TOKEN`). X uses OAuth 2.0: get the refresh token by running
+`node web/scripts/posts/x-authorize.mjs` once on your own computer (the console's generator lacks `media.write`). It works once, so each run saves the next one in a private Cloudflare KV namespace
+(`CF_KV_TOKEN`: Workers KV Storage, Edit). To test without posting, run Actions > X sign-in check. Each platform is marked posted separately, so a failure on one is retried alone with "Re-run failed jobs". `node web/scripts/posts/publish.ts <dir> --dry-run` prints
 what would be posted.
 
 **Formats by platform** (`web/src/lib/posts/platforms.ts`): X, Bluesky, Threads and Instagram get 4:5 portrait images
