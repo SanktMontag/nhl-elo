@@ -27,9 +27,10 @@ function scoreLine(x: number, y: number, fs: number, g: NightGame) {
   const codeW = chipWidth(fs), digit = 0.62 * fs, gap = 0.3 * fs, pad = Math.round(fs * 0.4);
   const ag = x + pad + codeW + digit, dash = ag + 0.5 * fs, hg = dash + 0.5 * fs, hc = hg + digit + gap;
   const score = (cx: number, n: number, won: boolean) => {
-    const w = fs * (n > 9 ? 1 : 0.7);
+    const two = n > 9, w = fs * (two ? 0.8 : 0.7);   // two digits are set a little smaller so they keep clear of the dash
+    if (two) cx += (cx < dash ? -1 : 1) * 0.06 * fs;
     return (won ? `<rect x="${cx - w / 2}" y="${y - 0.83 * fs}" width="${w}" height="${1.02 * fs}" rx="${fs * 0.14}" fill="${C.ink}"/>` : "")
-      + text(cx, y, String(n), { size: fs, family: HEAD, weight: won ? 700 : 500, fill: won ? C.white : C.grey, anchor: "middle" });
+      + text(cx, y, String(n), { size: two ? fs * 0.86 : fs, family: HEAD, weight: won ? 700 : 500, fill: won ? C.white : C.grey, anchor: "middle" });
   };
   return coded(x, y, g.away, { size: fs })
     + score(ag - 0.24 * fs, g.awayGoals, !homeWon)
@@ -63,9 +64,9 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     intro = text(pad, 166, headline, { size: 56, family: HEAD, weight: 700, max: W - 2 * pad }) + p.svg;
     top = p.end + 36;
   } else {
-    intro = text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
-      + text(pad, 174, sub, { size: 19, fill: C.text2, max: W - 2 * pad });
-    top = 200;
+    const p = para(pad, 170, sub, { size: 18, lh: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
+    intro = text(pad, 138, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad }) + p.svg;
+    top = p.end + 22;
   }
   const bottom = H - pad - (tall ? 52 : 34);
   const one = tall || n <= 7;
@@ -161,10 +162,10 @@ export function spotlight(date: string, g: NightGame, _nightMax: number, play: R
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 60 : 48;
   const homeWon = g.homeGoals > g.awayGoals;
-  const [wGoals, lGoals] = homeWon ? [g.homeGoals, g.awayGoals] : [g.awayGoals, g.homeGoals];
   const wxg = (homeWon ? g.homeXg : g.awayXg) ?? 0, lxg = (homeWon ? g.awayXg : g.homeXg) ?? 0;
   const where = homeWon ? `against ${g.loser}` : `at ${g.loser}`;
-  const scoreText = `${g.winner} ${wGoals}–${lGoals} ${g.loser}${g.extra ? ` (${g.extra})` : ""}`;
+  // away on the left, home on the right, as in every two-sided block
+  const scoreText = `${g.away} ${g.awayGoals}–${g.homeGoals} ${g.home}${g.extra ? ` (${g.extra})` : ""}`;
   const story = `${g.winner} won ${where}${g.extra ? ` in ${g.extra === "OT" ? "overtime" : "a shootout"}` : ""} while creating less: ${wxg.toFixed(1)} expected goals to ${lxg.toFixed(1)}.`;
   const note = `Blue bar: won the chances by ${DESERVED_GAP}+ expected goals. ${g.winner} had a ${pct(g.winnerChance)} chance to win going in.`;
   const [wCol, lCol] = xgBarColours(wxg, lxg), gmax = Math.max(wxg, lxg, 0.1);
@@ -199,16 +200,16 @@ export function spotlight(date: string, g: NightGame, _nightMax: number, play: R
       + p.svg;
   }
   const body = header(W, pad, `Game spotlight · ${day(date)}`)
-    + text(pad, L.kicker, "STOLE ONE", { size: tall ? 24 : 18, weight: 600, fill: C.grey })
+    + text(pad, L.kicker, `${g.winner} STOLE ONE`, { size: tall ? 24 : 18, weight: 600, fill: C.grey })
     + text(pad, L.score, scoreText.replace(/ \((OT|SO)\)$/, ""), { size: L.scoreSize, family: HEAD, weight: 700, max: W - 2 * pad })
     + para(pad, L.story, story, { size: L.storySize, max: W - 2 * pad, fill: C.text2, lines: 2 }).svg
     + text(pad, L.xgTitle, "Expected goals, all situations", { size: tall ? 28 : 21, family: HEAD, weight: 600 })
-    + bar(L.bar1, g.winner, wxg, wCol) + bar(L.bar1 + L.barGap, g.loser, lxg, lCol)
+    + bar(L.bar1, g.away, homeWon ? lxg : wxg, homeWon ? lCol : wCol) + bar(L.bar1 + L.barGap, g.home, homeWon ? wxg : lxg, homeWon ? wCol : lCol)
     + para(pad, L.note, note, { size: L.noteSize, max: W - 2 * pad, fill: C.grey, lines: 2 }).svg
     + tie
     + footer(W, H, pad, "One game is mostly luck; the season number has a range. Not affiliated with the NHL.", tall);
   const parts: CaptionParts = {
-    lines: [`Stole one: ${scoreText}.`, `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`, tieCaption],
+    lines: [`${g.winner} stole one: ${scoreText}.`, `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`, tieCaption],
     must: 2, link: `${SITE}/game/${g.id}`,
     team: g.winner, teams: [g.loser],
   };

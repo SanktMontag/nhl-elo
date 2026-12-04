@@ -103,8 +103,8 @@ export function compareCard(c: Comparison): Post {
   if (clear) {
     body += text(pad, ny, String(t.a), { size: 170, family: HEAD, weight: 700, fill: t.a >= t.b ? C.ink : C.grey })
       + text(W - pad, ny, String(t.b), { size: 170, family: HEAD, weight: 700, fill: t.b >= t.a ? C.ink : C.grey, anchor: "end" })
-      + text(W / 2, ny - 70, "clearly better on", { size: 24, fill: C.grey, anchor: "middle" })
-      + text(W / 2, ny - 38, `of ${t.n} ratings`, { size: 24, fill: C.grey, anchor: "middle" });
+      + text(W / 2, ny - 70, "ratings clearly better", { size: 24, fill: C.grey, anchor: "middle" })
+      + text(W / 2, ny - 38, `out of ${t.n} compared`, { size: 24, fill: C.grey, anchor: "middle" });
     const by = ny + 26, bh = 44, inner = full - 12;
     const wA = t.n ? (inner * t.a) / t.n : 0, wB = t.n ? (inner * t.b) / t.n : 0, wM = inner - wA - wB;
     body += `<rect x="${pad}" y="${by}" width="${wA}" height="${bh}" rx="8" fill="${C.ink}"/>`
