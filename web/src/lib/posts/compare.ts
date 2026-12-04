@@ -146,7 +146,7 @@ export function compareCard(c: Comparison): Post {
   } else {
     // nothing clear: the one-number summary with its range, so "too close to call" still shows how close
     body += rect(pad, y - 20, full, 250, C.white, 16, `stroke="${C.zone}" stroke-width="2"`)
-      + text(W / 2, y + 22, t.n ? "NOTHING CLEAR YET" : "NOT ENOUGH MINUTES TO COMPARE", { size: 20, weight: 700, fill: C.grey, anchor: "middle" })
+      + text(W / 2, y + 22, t.n ? "NOTHING CLEAR YET" : "NOTHING TO COMPARE YET", { size: 20, weight: 700, fill: C.grey, anchor: "middle" })
       + text(W / 2, y + 66, "pELO", { size: 34, family: HEAD, weight: 700, anchor: "middle" })
       + text(W / 2, y + 98, "ELO points per game", { size: 19, fill: C.grey, anchor: "middle" })
       + (lead?.judged ? gapBar(W / 2, y + 156, 180, 18, lead) : "");
@@ -168,7 +168,7 @@ export function compareCard(c: Comparison): Post {
       body += rule(pad, y, W - pad, y, C.line)
         + text(pad, mid + 9, r.a, { size: r.a === "too few min" ? 20 : 28, family: HEAD, weight: 700, fill: C.grey })
         + text(pad + 150, mid + 8, r.label, { size: 22, weight: 600, fill: C.text2 })
-        + (r.judged ? gapBar(W / 2 + 80, mid, 255, 12, r) : text(W / 2 + 80, mid + 7, "not enough minutes", { size: 18, fill: C.grey, anchor: "middle" }))
+        + (r.judged ? gapBar(W / 2 + 80, mid, 255, 12, r) : text(W / 2 + 80, mid + 7, r.a === "too few min" || r.b === "too few min" ? "not enough minutes" : "not compared", { size: 18, fill: C.grey, anchor: "middle" }))
         + text(W - pad, mid + 9, r.b, { size: r.b === "too few min" ? 20 : 28, family: HEAD, weight: 700, fill: C.grey, anchor: "end" });
       y += rh;
     }
@@ -186,7 +186,9 @@ export function compareCard(c: Comparison): Post {
     must: 2, link: `${SITE}/compare?a=${c.a.id}&b=${c.b.id}`,
     teams: [c.a.team, c.b.team].map((t) => t.split("/").pop()!),
   };
-  const alt = `${head} One bar per rating pointing to the better player of ${c.a.last} and ${c.b.last}: ${c.rows.map((r) => lc(r.label)).join(", ")}. Gaps bigger than the margin are listed first, in blue.`;
+  const names = (rows: Row[]) => rows.map((r) => lc(r.label)).join(", ");
+  const compared = c.rows.filter((r) => r.judged), not = c.rows.filter((r) => !r.judged);
+  const alt = `${head}${compared.length ? ` Bars pointing to the better player of ${c.a.last} and ${c.b.last}: ${names(compared)}. Gaps bigger than the margin are listed first, in blue.` : ""}${not.length ? ` Not compared: ${names(not)}.` : ""}`;
   return { kind: `compare-${c.a.id}-${c.b.id}`, title: `${c.a.last} vs ${c.b.last}`, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 
