@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { TeamStripe } from "../components/TeamStripe";
 import { seasonLabel, useMeta } from "../data";
-import { niceDate, pct } from "../format";
+import { niceDate, pct, useConfidence } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
@@ -59,12 +59,13 @@ export default function Teams() {
   useEffect(() => {   // the Overview links to #real-or-grey; the section only exists once the data is in
     if (hash === "#real-or-grey" && d.data) document.getElementById("real-or-grey")?.scrollIntoView();
   }, [hash, d.data]);
+  const level = useConfidence();   // the groups and margins depend on it
   const grey = useMemo(() => {
     if (!d.data) return { teams: [] };
     const all = realOrGrey(d.data.ratings, d.data.xg);
     const keep = new Set(rows.filter((r) => group === "NHL" || r.conf === group || r.div === group).map((r) => r.code));
     return { ...all, teams: all.teams.filter((t) => keep.has(t.code)) };   // follows the Show dropdown
-  }, [d.data, rows, group]);
+  }, [d.data, rows, group, level]);
 
   if (meta.error || d.error) return <LoadError message={(meta.error ?? d.error)!} />;
   if (!meta.data || !d.data) return <Loading />;
