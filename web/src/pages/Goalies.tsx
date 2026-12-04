@@ -22,7 +22,10 @@ export default function Goalies() {
   const [params, setParams] = useSearchParams();
   const season = params.get("season") ?? String(meta.data?.current_season ?? "");
   const isCurrent = season === String(meta.data?.current_season);
-  const [sort, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+  const [picked, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+  // pELO and Talent exist this season only: on a past season, a sort by either falls back to GSAx
+  const gone = !isCurrent && ["pelo", "saved_per100"].includes(String(picked.columnAccessor));
+  const sort: DataTableSortStatus<Row> = gone ? { columnAccessor: "gsax", direction: "desc" } : picked;
 
   const rows = useLoad(`goalies-${season}`, async () => {
     const [gk, ratings] = await Promise.all([
@@ -51,7 +54,7 @@ export default function Goalies() {
       if (y == null) return -1;
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
-  }, [rows.data, sort, rookieOnly, rookies, born, meta.data, season]);
+  }, [rows.data, sort.columnAccessor, sort.direction, rookieOnly, rookies, born, meta.data, season]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
