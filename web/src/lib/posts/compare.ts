@@ -1,5 +1,5 @@
 // "Player comparison" post: two skaters, the post version of /compare. Each rating shows both players' own bar against
-// an average skater (worse left, better right, like every bar here), and a dark `${word.toUpperCase()} BETTER` tag by the name of the
+// an average skater (worse left, better right, like every bar here), and a dark "CLEARLY BETTER" tag (or "likely" / "leans", with the confidence level) by the name of the
 // one who is clearly ahead of the other. Uses the same metrics, gap rules and wording as the Compare page
 // (lib/skaters.ts), so the card never disagrees with the site.
 
@@ -56,7 +56,12 @@ export function comparePlayers(o: { league: Skater[]; a: number; b: number; minT
     peloRange: skaterPelo(r, r.rating)?.se == null ? null : z() * skaterPelo(r, r.rating)!.se!,
   });
   const sa = side(A), sb = side(B);
-  if (sa.last === sb.last) for (const s of [sa, sb]) s.last = `${s.name[0]}. ${s.last}`;
+  // a shared last name (the Hughes brothers) gets an initial; shared initials, the full name; the same name, the team, then the position
+  if (sa.last === sb.last) {
+    const labels = [(s: Side) => `${s.name[0]}. ${lastName(s.name)}`, (s: Side) => s.name, (s: Side) => `${s.name} (${s.team})`, (s: Side) => `${s.name} (${posLabel(s.pos)})`];
+    const label = labels.find((f) => f(sa) !== f(sb)) ?? labels[labels.length - 1];
+    [sa.last, sb.last] = [label(sa), label(sb)];
+  }
   const tally = { a: 0, b: 0, la: 0, lb: 0, even: 0, n: 0 };
   const rows: Row[] = COMPARE_KEYS.map((k) => {
     const m = metric(k)!, g = gap(m, A, B);
@@ -143,7 +148,7 @@ export function compareCard(c: Comparison): Post {
       body += text(pad, cy + 7, p.s.last, { size: 20, weight, fill: p.win ? C.ink : C.text2, max: 150 });
       if (p.win) {
         const x = pad + Math.min(150, width(p.s.last, 20, BODY, weight)) + 14;
-        body += rect(x, cy - 12, 148, 24, C.ink, 5) + text(x + 74, cy + 5, "CLEARLY BETTER", { size: 14, weight: 700, fill: C.white, anchor: "middle", max: 136 });
+        body += rect(x, cy - 12, 148, 24, C.ink, 5) + text(x + 74, cy + 5, `${word.toUpperCase()} BETTER`, { size: 14, weight: 700, fill: C.white, anchor: "middle", max: 136 });
       }
       body += p.bar ? ownBar(620, cy, 250, ext, p.bar, p.v)
         : text(620, cy + 6, p.value === "too few min" ? "not enough minutes" : "no rating", { size: 17, fill: C.grey, anchor: "middle" });
