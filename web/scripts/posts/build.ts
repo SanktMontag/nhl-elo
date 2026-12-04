@@ -18,11 +18,13 @@ import resvg from "@resvg/resvg-js";
 import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
-import { movers, realOrGrey, recap, spotlight, type Format, type Post } from "../../src/lib/posts/cards.ts";
+import { movers, realOrGrey, recap, type Format, type Post } from "../../src/lib/posts/cards.ts";
+import { spotlight } from "../../src/lib/posts/spotlight.ts";
+import type { GameShot, ShotRow } from "../../src/lib/posts/teamGame.ts";
 import { aboveCard } from "../../src/lib/posts/above.ts";
 import { matterCard, type LeverageRow } from "../../src/lib/posts/matter.ts";
 import { zFor } from "../../src/lib/confidence.ts";
-import type { GameRow, RatingRow } from "../../src/data.ts";
+import type { GameRow, PlayerInfo, RatingRow } from "../../src/data.ts";
 import { allCaptions, captionLength, platformInfo, type Platform } from "../../src/lib/posts/platforms.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
@@ -45,6 +47,16 @@ const rog = rogOf(teams, xg);
 const mv = moversOf(csv<SimSnapshot>("elo_simulation_history.csv"), 7, 5);
 void csv<SimTeam>;
 
+/** One game's unblocked shots with shooters' surnames; empty when the shot file isn't published yet. */
+function gameShots(id: number): GameShot[] {
+  const f = `games/${meta.current_season}/${id}.csv`;
+  if (!existsSync(join(DATA, f))) return [];
+  const names = new Map(csv<PlayerInfo>("player_info.csv").map((p) => [p.player_id, (p.name ?? "").split(" ").slice(1).join(" ")]));
+  return csv<ShotRow>(f).filter((q) => q.xg_flurry != null)
+    .map((q) => ({ team: q.team, t: q.t, goal: q.result === "G", xg: q.xg_flurry, name: q.shooter == null ? "" : names.get(q.shooter) ?? "" }))
+    .sort((a, b) => a.t - b.t);
+}
+
 const postDay = night.date ? new Date(Date.parse(`${night.date}T12:00:00Z`) + 86400e3) : new Date();
 const weekday = postDay.getUTCDay();   // 1 = Monday, 3 = Wednesday
 // Each post in both shapes where it has two: portrait for X / Bluesky / Threads / Instagram, landscape for Discord.
@@ -58,8 +70,8 @@ if (night.date && night.games.length) {
       return gap(b) - gap(a);
     })[0];
   if (stolen) {
-    const nightMax = Math.max(...night.games.flatMap((g) => [g.homeXg ?? 0, g.awayXg ?? 0]));
-    posts.push(both((f) => spotlight(night.date!, stolen, nightMax, rog.teams.find((t) => t.code === stolen.winner) ?? null, f)));
+    const shots = gameShots(stolen.id);
+    posts.push(both((f) => spotlight(night.date!, stolen, rog.teams.find((t) => t.code === stolen.winner) ?? null, shots, f)));
   }
 }
 if (mv.since && mv.asOf) posts.push(both((f) => movers(mv.since!, mv.asOf!, mv.up, mv.down, weekday === 1, f)));

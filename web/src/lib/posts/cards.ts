@@ -1,7 +1,7 @@
-// The four post cards as SVG, plus their captions and alt text. Numbers come from web/src/lib (the same code the
+// The recap, movers and Real or grey cards as SVG (the spotlight is in spotlight.ts), plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, wrap } from "./svg.ts";
+import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text } from "./svg.ts";
 import { DESERVED_GAP, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
@@ -156,65 +156,6 @@ export function xgBarColours(a: number | null, b: number | null): [string, strin
   if (a == null || b == null) return [C.greyMark, C.greyMark];
   const edge = Math.round(a * 10) / 10 - Math.round(b * 10) / 10;
   return edge >= DESERVED_GAP - 1e-9 ? [C.blue, C.zone] : edge <= -DESERVED_GAP + 1e-9 ? [C.zone, C.blue] : [C.greyMark, C.greyMark];
-}
-
-export function spotlight(date: string, g: NightGame, _nightMax: number, play: RecordVsPlay | null, format: Format = "landscape"): Post {
-  const tall = format === "portrait";
-  const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 60 : 48;
-  const homeWon = g.homeGoals > g.awayGoals;
-  const wxg = (homeWon ? g.homeXg : g.awayXg) ?? 0, lxg = (homeWon ? g.awayXg : g.homeXg) ?? 0;
-  const where = homeWon ? `against ${g.loser}` : `at ${g.loser}`;
-  // away on the left, home on the right, as in every two-sided block
-  const scoreText = `${g.away} ${g.awayGoals}–${g.homeGoals} ${g.home}${g.extra ? ` (${g.extra})` : ""}`;
-  const story = `${g.winner} won ${where}${g.extra ? ` in ${g.extra === "OT" ? "overtime" : "a shootout"}` : ""} while creating less: ${wxg.toFixed(1)} expected goals to ${lxg.toFixed(1)}.`;
-  const note = `Blue bar: won the chances by ${DESERVED_GAP}+ expected goals. ${g.winner} had a ${pct(g.winnerChance)} chance to win going in.`;
-  const [wCol, lCol] = xgBarColours(wxg, lxg), gmax = Math.max(wxg, lxg, 0.1);
-
-  // vertical rhythm: portrait spreads the same blocks down a taller card with bigger type
-  const L = tall
-    ? { kicker: 250, score: 410, scoreSize: 150, story: 484, storySize: 30, xgTitle: 626, bar1: 662, barGap: 66, barH: 40, label: 34, note: 818, noteSize: 20, box: 900, boxH: 180, tieSize: 28, shareSize: 66 }
-    : { kicker: 132, score: 232, scoreSize: 104, story: 280, storySize: 22, xgTitle: 340, bar1: 358, barGap: 40, barH: 24, label: 26, note: 450, noteSize: 16, box: 474, boxH: 100, tieSize: 20, shareSize: 46 };
-  const barX = pad + (tall ? 110 : 90), barW = W - 2 * pad - (tall ? 110 : 90) - (tall ? 90 : 80);
-  const bar = (y: number, code: string, v: number, fill: string) =>
-    coded(pad, y + L.barH * 0.85, code, { size: L.label, home: code === g.home })
-    + `<rect x="${barX}" y="${y}" width="${barW}" height="${L.barH}" rx="6" fill="${C.line}"/>`
-    + `<rect x="${barX}" y="${y}" width="${Math.max(4, (v / gmax) * barW)}" height="${L.barH}" rx="6" fill="${fill}"/>`
-    + text(W - pad, y + L.barH * 0.85, v.toFixed(1), { size: L.label, family: HEAD, weight: 600, anchor: "end" });
-  let tie = "";
-  let tieCaption = "";
-  if (play && play.xg.share != null) {
-    const s = pct(play.xg.share, 1), col = play.verdict === "good" ? C.blue : play.verdict === "bad" ? C.red : C.grey;
-    const line = play.verdict === "bad" ? `Not a one-off. ${g.winner}'s season 5v5 xG share is clearly below 50%, despite a ${play.record} record.`
-      : play.verdict === "good" ? `Usually they earn it: ${g.winner}'s season 5v5 xG share is clearly above 50%.`
-      : `${g.winner}'s season 5v5 xG share is still in the grey area: not yet clearly better or worse than average.`;
-    tieCaption = line.replace("Not a one-off. ", "Not a one-off: ").replace(" is clearly", ` is ${s}, clearly`).replace(" is still", ` (${s}) is still`);
-    const range = play.lo != null && play.hi != null ? `range ${pct(play.lo, 1)}–${pct(play.hi, 1)}` : "";
-    const tx = pad + (tall ? 240 : 210);
-    const lh = Math.round(L.tieSize * 1.35), max = W - pad - 30 - tx;
-    const n = Math.min(wrap(line, L.tieSize, max).length, tall ? 3 : 2);   // centre the lines in the box
-    const p = para(tx, L.box + L.boxH / 2 - ((n - 1) * lh) / 2 + L.tieSize * 0.35, line, { size: L.tieSize, lh, max, fill: C.text2, lines: tall ? 3 : 2 });
-    tie = `<rect x="${pad}" y="${L.box}" width="${W - 2 * pad}" height="${L.boxH}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
-      + text(pad + 26, L.box + (tall ? 40 : 24), "SEASON · 5v5 xG SHARE", { size: tall ? 15 : 12, weight: 600, fill: C.grey })
-      + text(pad + 26, L.box + L.boxH / 2 + L.shareSize * 0.35 + (tall ? 6 : 4), s, { size: L.shareSize, family: HEAD, weight: 700, fill: col })
-      + (range ? text(pad + 26, L.box + L.boxH - (tall ? 22 : 12), range, { size: tall ? 15 : 12, fill: C.grey }) : "")
-      + p.svg;
-  }
-  const body = header(W, pad, `Game spotlight · ${day(date)}`)
-    + text(pad, L.kicker, `${g.winner} STOLE ONE`, { size: tall ? 24 : 18, weight: 600, fill: C.grey })
-    + text(pad, L.score, scoreText.replace(/ \((OT|SO)\)$/, ""), { size: L.scoreSize, family: HEAD, weight: 700, max: W - 2 * pad })
-    + para(pad, L.story, story, { size: L.storySize, max: W - 2 * pad, fill: C.text2, lines: 2 }).svg
-    + text(pad, L.xgTitle, "Expected goals, all situations", { size: tall ? 28 : 21, family: HEAD, weight: 600 })
-    + bar(L.bar1, g.away, homeWon ? lxg : wxg, homeWon ? lCol : wCol) + bar(L.bar1 + L.barGap, g.home, homeWon ? wxg : lxg, homeWon ? wCol : lCol)
-    + para(pad, L.note, note, { size: L.noteSize, max: W - 2 * pad, fill: C.grey, lines: 2 }).svg
-    + tie
-    + footer(W, H, pad, "One game is mostly luck; the season number has a range. Not affiliated with the NHL.", tall);
-  const parts: CaptionParts = {
-    lines: [`${g.winner} stole one: ${scoreText}.`, `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`, tieCaption],
-    must: 2, link: `${SITE}/game/${g.id}`,
-    team: g.winner, teams: [g.loser],
-  };
-  const alt = `Final score ${scoreText} with an expected-goals bar for each team${play ? ` and ${g.winner}'s season 5v5 expected-goal share` : ""}.`;
-  return { kind: "spotlight", title: "Game spotlight", due: true, why: `A winner was outchanced by ${DESERVED_GAP}+ xG`, svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
 // ------------------------------------------------------------------------------------------------ weekly movers
