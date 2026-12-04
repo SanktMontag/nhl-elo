@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
 import { Loading } from "./components/States";
-import { usePageTitle } from "./lib/usePageTitle";
+import { useRouteTitle } from "./lib/usePageTitle";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const Skaters = lazy(() => import("./pages/Skaters"));
@@ -58,12 +58,14 @@ const NAV = [
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
-/** Titles for the fixed pages (see usePageTitle). */
-function pageName(pathname: string): string | null | undefined {
-  if (pathname === "/") return undefined;
-  if (/^\/(player|game|teams)\/./.test(pathname)) return null;
-  if (pathname === "/posts") return "Posts";
-  return NAV.find((n) => n.to !== "/" && n.to === pathname.replace(/\/$/, ""))?.label ?? "Page not found";
+/** Titles by route (see useRouteTitle). Like the router, ignores letter case and a trailing slash. */
+function pageName(pathname: string): string | undefined {
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  if (!path) return undefined;
+  const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
+  if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
+  if (path === "/posts") return "Posts";
+  return NAV.find((n) => n.to === path)?.label ?? "Page not found";
 }
 
 /** The neutral-zone mark: two blue lines, the grey zone between them, the red centre line. */
@@ -97,7 +99,7 @@ export default function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   useCanonical(pathname);
-  usePageTitle(pageName(pathname));
+  useRouteTitle(pageName(pathname));
   const meta = useMeta();
   useConfidence();   // re-render every page when the reader changes the confidence level
   useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
