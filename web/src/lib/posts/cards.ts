@@ -123,14 +123,14 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       ["Earned it", `the winner had ${DESERVED_GAP}+ more expected goals`],
       ["Stole one", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
       ["Coin flip", `the two sides were within ${DESERVED_GAP} expected goals`],
-      ...(rich ? [["Blue bar", `the side that won the chances by ${DESERVED_GAP}+`] as [string, string]] : []),
+      ...(rich ? [["Dark bar", `the side that won the chances by ${DESERVED_GAP}+`] as [string, string]] : []),
     ];
     rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="${190 + (rich ? 38 : 0)}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
       + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
   const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
-    + footer(W, H, pad, rich ? `Blue bar: won the chances by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck. Not affiliated with the NHL.` : `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, rich ? `Dark bar: won the chances by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
     lines: [
@@ -148,14 +148,13 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
 // ------------------------------------------------------------------------------------------------ game spotlight
 
 /**
- * Neutral single-game xG bars (recap panels, spotlight): the same rule as the team game card, seen from neither side.
- * The side that won the chances by DESERVED_GAP+ (rounded figures) gets the blue bar, the other a light one;
- * a coin flip stays grey for both. Bars are scaled to this game's higher figure.
+ * Neutral single-game xG bars (recap panels), seen from neither side. One game is never blue or red: the side that won
+ * the chances by DESERVED_GAP+ (rounded figures) gets the dark bar, the other a light one; a coin flip is mid grey for both. Bars are scaled to this game's higher figure.
  */
 export function xgBarColours(a: number | null, b: number | null): [string, string] {
   if (a == null || b == null) return [C.greyMark, C.greyMark];
   const edge = Math.round(a * 10) / 10 - Math.round(b * 10) / 10;
-  return edge >= DESERVED_GAP - 1e-9 ? [C.blue, C.zone] : edge <= -DESERVED_GAP + 1e-9 ? [C.zone, C.blue] : [C.greyMark, C.greyMark];
+  return edge >= DESERVED_GAP - 1e-9 ? [C.ink, C.zone] : edge <= -DESERVED_GAP + 1e-9 ? [C.zone, C.ink] : [C.greyMark, C.greyMark];
 }
 
 // ------------------------------------------------------------------------------------------------ weekly movers

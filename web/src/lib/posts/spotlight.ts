@@ -1,7 +1,7 @@
 // "Game spotlight" post: the night's biggest game where the winner was outchanced. Headline, the two scores side by
 // side (goals and expected goals, away left and home right), how the chances added up shot by shot, then the same shots
-// played again and the winner's season. The winner's goals sit in a dark box, as on the Overview's small game cards;
-// blue marks who won the chances.
+// played again and the winner's season. The winner's goals sit in a filled dark box, as on the Overview's small game cards;
+// the side that won the chances is dark too (an outlined box, its line on the chart). One game is never blue or red.
 
 import { DESERVED_GAP, type NightGame, type RecordVsPlay } from "../overview.ts";
 import { fullCaption, type Post } from "./cards.ts";
@@ -19,7 +19,7 @@ const odds = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? "
 
 interface Side { code: string; goals: number; xg: number }
 
-/** Cumulative xG through the game for both sides, goals circled and named; the side that won the chances in blue. */
+/** Cumulative xG through the game for both sides, goals circled and named; the side that won the chances dark. */
 function chart(sides: Side[], edge: string, shots: GameShot[], x: number, y: number, w: number, h: number, o: { name: number; end: number; axis: number }) {
   const sum = (c: string) => shots.filter((s) => s.team === c).reduce((v, s) => v + s.xg, 0);
   const end = Math.max(3600, ...shots.map((s) => s.t + 1));
@@ -35,8 +35,8 @@ function chart(sides: Side[], edge: string, shots: GameShot[], x: number, y: num
   });
 
   const marks: { x: number; y: number; name: string; colour: string }[] = [];
-  for (const s of [...sides].sort((a) => (a.code === edge ? 1 : -1))) {   // blue drawn last, on top
-    const colour = s.code === edge ? C.blue : C.greyMark;
+  for (const s of [...sides].sort((a) => (a.code === edge ? 1 : -1))) {   // dark drawn last, on top
+    const colour = s.code === edge ? C.ink : C.mid;
     let v = 0, d = `M${X(0)},${Y(0)}`;
     for (const q of shots.filter((q) => q.team === s.code)) {
       d += `H${X(q.t)}`;
@@ -45,9 +45,9 @@ function chart(sides: Side[], edge: string, shots: GameShot[], x: number, y: num
       if (q.goal) marks.push({ x: X(q.t), y: Y(v), name: q.name, colour });
     }
     d += `H${X(end)}`;
-    if (s.code === edge) out += `<path d="${d}V${Y(0)}Z" fill="${C.blue}" opacity="0.10"/>`;
+    if (s.code === edge) out += `<path d="${d}V${Y(0)}Z" fill="${C.ink}" opacity="0.07"/>`;
     out += `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${o.name / 4}"/>`;
-    out += text(x + w + 12, Y(v) + o.end * 0.32, `${s.code} ${s.xg.toFixed(1)}`, { size: o.end, family: HEAD, weight: 700, fill: s.code === edge ? C.blue : C.grey });
+    out += text(x + w + 12, Y(v) + o.end * 0.32, `${s.code} ${s.xg.toFixed(1)}`, { size: o.end, family: HEAD, weight: 700, fill: s.code === edge ? C.ink : C.grey });
   }
 
   const r = o.name * 0.55;
@@ -78,7 +78,7 @@ function totals(sides: Side[], edge: string, x: number, y: number, w: number, si
   return sides.map((s, i) => {
     const cy = y + i * size * 2.4;
     return coded(x, cy + size * 0.35, s.code, { size, home: i === 1 }) + rect(bx, cy - size / 2, bw, size, C.line, 5)
-      + rect(bx, cy - size / 2, Math.max(3, (s.xg / max) * bw), size, s.code === edge ? C.blue : C.greyMark, 5)
+      + rect(bx, cy - size / 2, Math.max(3, (s.xg / max) * bw), size, s.code === edge ? C.ink : C.mid, 5)
       + text(x + w, cy + size * 0.35, s.xg.toFixed(1), { size, family: HEAD, weight: 700, anchor: "end" });
   }).join("") + text(x, y + size * 4.6, "Shot-by-shot data for this game isn't published yet.", { size: size * 0.6, fill: C.grey });
 }
@@ -132,7 +132,7 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
   const season = play && play.xg.share != null ? play : null;
   const extra = g.extra === "OT" ? "in overtime" : g.extra === "SO" ? "in a shootout" : "";
 
-  /** The two scoreboard rows across [x, x+w]: goals (winner boxed) over expected goals (chance winner in blue). */
+  /** The two scoreboard rows across [x, x+w]: goals (winner's box filled) over expected goals (chance winner's outlined). */
   const board = (x: number, y: number, w: number, o: { chip: number; num: number; xg: number; label: number; gap: number; stack?: boolean }) => {
     const mid = x + w / 2, cols = [mid - o.gap, mid + o.gap];
     const bw = o.num * 1.17, bh = o.num * 0.98, base = y + o.num * 0.83;
@@ -149,8 +149,8 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
       const cx = cols[i], won = s.code === g.winner, chances = s.code === edge;
       out += (won ? rect(cx - bw / 2, y, bw, bh, C.ink, o.num * 0.14) : "")
         + text(cx, base, String(s.goals), { size: o.num, family: HEAD, weight: 700, anchor: "middle", fill: won ? C.white : C.mid })
-        + (chances ? rect(cx - o.xg * 1.28, xgY, o.xg * 2.56, xgH, C.blue, o.xg * 0.17) : "")
-        + text(cx, xgBase, s.xg.toFixed(1), { size: o.xg, family: HEAD, weight: 700, anchor: "middle", fill: chances ? C.white : C.grey });
+        + (chances ? rect(cx - o.xg * 1.28, xgY, o.xg * 2.56, xgH, "none", o.xg * 0.17, `stroke="${C.ink}" stroke-width="${o.xg * 0.07}"`) : "")
+        + text(cx, xgBase, s.xg.toFixed(1), { size: o.xg, family: HEAD, weight: 700, anchor: "middle", fill: chances ? C.ink : C.grey });
     });
     return out;
   };
@@ -181,7 +181,7 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
     if (away != null) body += replayTile(sides, g.winner, away, pad, 438, both ? tw : lw, 148, small);
     if (season) body += seasonTile(season, both ? pad + tw + 12 : pad, 438, both ? tw : lw, 148, small);
   }
-  body += footer(W, H, pad, `Blue: won the chances (all situations) by ${DESERVED_GAP}+ expected goals.${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
+  body += footer(W, H, pad, `Outlined and dark line: won the chances (all situations) by ${DESERVED_GAP}+ xG.${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
 
   const scoreText = `${A.code} ${A.goals}–${Hm.goals} ${Hm.code}${g.extra ? ` (${g.extra})` : ""}`;
   const winShare = away == null ? null : g.winner === A.code ? away : 1 - away;
