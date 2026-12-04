@@ -48,6 +48,24 @@ export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: 
   return { typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual", games: others.length };
 }
 
+/**
+ * A stretch of games against the same skater's earlier games: typical = his earlier rate × the stretch's 5v5 minutes.
+ * The range allows for noise in the stretch and in that earlier rate. Needs 5+ games in the stretch and 10+ before it.
+ */
+export function usualStretch(stretch: GameRow[], earlierGames: GameRow[], z: number):
+  { net: number; typical: number | null; lo: number | null; hi: number | null; call: SkaterLine["call"] } {
+  const netOf = (x: GameRow) => (x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0);
+  const toi = stretch.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0), net = stretch.reduce((s, x) => s + netOf(x), 0);
+  const earlier = earlierGames.filter((x) => (x.toi_5v5 ?? 0) >= 3 && x.has_shifts);
+  if (earlier.length < 10 || stretch.length < MIN_GAMES) return { net, typical: null, lo: null, hi: null, call: "few games" };
+  const t = earlier.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0), rate = earlier.reduce((s, x) => s + netOf(x), 0) / t;
+  const scaled = earlier.map((x) => (netOf(x) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
+  const v = scaled.reduce((s, q) => s + q * q, 0) / (scaled.length - 1);
+  const typical = rate * toi, m = z * Math.sqrt(v * (toi / 60) + (v * (toi / 60) ** 2) / (t / 60));
+  const lo = typical - m, hi = typical + m;
+  return { net, typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual" };
+}
+
 export function breakdown(o: {
   gameId: number; team: string; opp: string; home: boolean; date: string; gf: number; ga: number; extra: string;
   rows: GameRow[]; ratings: RatingRow[]; z: number; level: number;
