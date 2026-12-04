@@ -9,8 +9,8 @@ name: Social posts
 #      refuses to post stale cards.
 # An unapproved run never blocks a newer one: when a newer run has something to post, it cancels older runs that
 # are still waiting for approval (never one that is posting). Only the "post" jobs queue behind each other.
-# Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD; for X: X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN,
-# X_ACCESS_SECRET (without them X is skipped). Manual run: Actions > Social posts > Run workflow.
+# Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD; for X: X_CLIENT_ID, X_CLIENT_SECRET,
+# X_REFRESH_TOKEN, CF_KV_TOKEN, see web/scripts/posts/x.ts (without the three X_ ones X is skipped). Manual run: Actions > Social posts > Run workflow.
 # Each platform is marked as posted separately, so one failing never blocks or repeats the other: "Re-run failed
 # jobs" retries only what didn't post.
 on:
@@ -169,10 +169,11 @@ jobs:
         id: x
         if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',x,') && steps.x_done.outputs.cache-hit != 'true' }}
         env:
-          X_API_KEY: ${{ secrets.X_API_KEY }}
-          X_API_SECRET: ${{ secrets.X_API_SECRET }}
-          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node web/scripts/posts/publish.ts posts --platforms x
       - name: Remember X for the day
         if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}

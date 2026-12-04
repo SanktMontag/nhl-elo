@@ -9,7 +9,7 @@
 
 import { readFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { hasLink, postToX, xKeys } from "./x.ts";
+import { accessToken, hasLink, postToX, xConfig } from "./x.ts";
 
 interface Img { file: string; width: number; height: number }
 interface Item { kind: string; title: string; due: boolean; why: string; images: { portrait?: Img; landscape?: Img }; captions: Record<string, string>; alt: string }
@@ -88,19 +88,20 @@ async function postBluesky(items: Item[]) {
 
 /** Every card is tried even if one fails. A re-run skips cards X already has (it refuses identical text). */
 async function postX(items: Item[]): Promise<boolean> {
-  const keys = xKeys();
-  if (!dry && !keys) { console.log("::notice::X keys are not set in the social environment: nothing posted to X."); return false; }
+  const config = dry ? null : xConfig();
+  if (!dry && !config) { console.log("::notice::X is not set up in the social environment: nothing posted to X."); return false; }
+  const token = config ? await accessToken(config) : "";
   const failed: string[] = [];
   for (const it of items) {
     const img = it.images.portrait ?? it.images.landscape!;
     const bytes = readFileSync(join(dir, img.file));
     const text = it.captions.x;
-    if (dry || !keys) {
+    if (dry) {
       if (hasLink(text)) throw new Error(`${it.kind}: the X caption contains a link`);
       console.log(`[dry run] X: ${it.title} (${img.file}, ${bytes.length} bytes)\n${text}\n`); continue;
     }
     try {
-      const url = await postToX(keys, text, bytes, it.alt);
+      const url = await postToX(token, text, bytes, it.alt);
       console.log(`X: posted ${it.title}: ${url}`);
       summary(`- X: [${it.title}](${url})`);
     } catch (e) {
