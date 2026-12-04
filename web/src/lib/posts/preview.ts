@@ -354,6 +354,7 @@ export function gamePreviewCard(g: GamePreview, level: number): Post {
       both2.every((t) => t.likely.length) ? `Likely in net: ${both2.map((t) => `${lastName(t.likely[0].name)} ${Math.round(t.likely[0].p * 100)}%`).join(", ")}.` : "",
     ],
     must: 2, link: `${SITE}/teams/${g.home.code}`,
+    teams: [g.away.code, g.home.code],
   };
   const alt = `${headline} Win chances for ${g.away.code} and ${g.home.code}, each team's record, ELO and lineup adjustment, 5v5 expected goals and goals per game for and against, the highest-rated players out, and the likely starting goalies.`;
   return { kind: `game-preview-${g.id}`, title: `${g.away.code} at ${g.home.code} preview`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };

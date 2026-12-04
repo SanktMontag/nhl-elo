@@ -7,6 +7,8 @@
 // Captions are built from parts: lines in priority order (the first `must` always stay), plus a link. Each platform
 // keeps as many lines as fit its limit, in their original order.
 
+import { hashtags } from "./tags.ts";
+
 export type Platform = "x" | "bluesky" | "threads" | "instagram" | "discord";
 export type Format = "portrait" | "landscape";
 
@@ -26,6 +28,10 @@ export interface CaptionParts {
   must?: number;
   /** Site path or URL without the scheme, e.g. "greyareahockey.com/games". */
   link?: string;
+  /** The team the post is about (its tag is used on every platform that takes one). */
+  team?: string;
+  /** Other teams in the post; only Instagram tags these. */
+  teams?: string[];
 }
 
 /** X's weighted length: most Latin text and common punctuation counts 1, other characters 2, any URL 23. */
@@ -43,13 +49,14 @@ export function xLength(s: string): number {
 
 export const captionLength = (s: string, p: Platform) => (p === "x" ? xLength(s) : [...s].length);
 
-function render(lines: string[], link: string | undefined, p: Platform): string {
+function render(lines: string[], link: string | undefined, tags: string[], p: Platform): string {
+  const tagLine = tags.join(" ");
   if (p === "discord") {
     const [head, ...rest] = lines;
     return [`**${head}**`, ...rest.map((l) => `- ${l}`), link ? `<https://${link}>` : ""].filter(Boolean).join("\n");
   }
-  if (p === "instagram") return [...lines, "", link ? "Full numbers at greyareahockey.com (link in bio)." : ""].join("\n").trim();
-  return [...lines, link ?? ""].filter(Boolean).join("\n");
+  if (p === "instagram") return [...lines, "", link ? "Full numbers at greyareahockey.com (link in bio)." : "", tagLine].join("\n").trim();
+  return [...lines, link ?? "", tagLine].filter(Boolean).join("\n");
 }
 
 export function formatCaption(parts: CaptionParts, p: Platform): string {
@@ -57,11 +64,15 @@ export function formatCaption(parts: CaptionParts, p: Platform): string {
   const lines = parts.lines.filter(Boolean);
   const must = Math.min(parts.must ?? 1, lines.length);
   const keep = lines.map((_, i) => i < must);
+  const tags = hashtags(p, parts.team, parts.teams);
+  const draft = () => render(lines.filter((_, j) => keep[j]), parts.link, tags, p);
+  // Tags take their room first (they are how a post is found), but never push out a line that must stay.
+  while (tags.length && captionLength(draft(), p) > limit) tags.pop();
   for (let i = must; i < lines.length; i++) {
     keep[i] = true;
-    if (captionLength(render(lines.filter((_, j) => keep[j]), parts.link, p), p) > limit) keep[i] = false;
+    if (captionLength(draft(), p) > limit) keep[i] = false;
   }
-  return render(lines.filter((_, j) => keep[j]), parts.link, p);
+  return draft();
 }
 
 export const allCaptions = (parts: CaptionParts) =>

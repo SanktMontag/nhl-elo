@@ -47,6 +47,16 @@ function linkFacets(text: string) {
   return out;
 }
 
+/** Tag facets, so hashtags are clickable and searchable on Bluesky (plain "#text" is neither). */
+function tagFacets(text: string) {
+  const out: unknown[] = [];
+  for (const m of text.matchAll(/(?<=^|\s)#([A-Za-z][A-Za-z0-9_]*)/g)) {
+    const start = Buffer.byteLength(text.slice(0, m.index!), "utf8");
+    out.push({ index: { byteStart: start, byteEnd: start + Buffer.byteLength(m[0], "utf8") }, features: [{ $type: "app.bsky.richtext.facet#tag", tag: m[1] }] });
+  }
+  return out;
+}
+
 async function postBluesky(items: Item[]) {
   const handle = process.env.BSKY_HANDLE, password = process.env.BSKY_APP_PASSWORD;
   if (!dry && (!handle || !password)) throw new Error("BSKY_HANDLE and BSKY_APP_PASSWORD must be set (environment secrets).");
@@ -61,7 +71,7 @@ async function postBluesky(items: Item[]) {
     const res = await xrpc<{ uri: string }>("com.atproto.repo.createRecord", {
       repo: session.did, collection: "app.bsky.feed.post",
       record: {
-        $type: "app.bsky.feed.post", text, createdAt: new Date().toISOString(), langs: ["en"], facets: linkFacets(text),
+        $type: "app.bsky.feed.post", text, createdAt: new Date().toISOString(), langs: ["en"], facets: [...linkFacets(text), ...tagFacets(text)],
         embed: { $type: "app.bsky.embed.images", images: [{ alt: it.alt, image: blob, aspectRatio: { width: img.width, height: img.height } }] },
       },
     }, session.accessJwt);

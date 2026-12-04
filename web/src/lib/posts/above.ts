@@ -103,7 +103,7 @@ export function aboveCard(date: string, games: NightGame[], rowsByTeam: Map<stri
   s += footer(W, H, pad, "5-on-5 expected goals for minus against while on the ice, linemates included. One night is mostly noise; most won’t repeat. Not affiliated with the NHL.", true);
 
   const names = n.picks.map((l) => `${l.name} (${l.team}) ${signed(l.net, 2)}, usually ${signed(l.typical!, 2)}`);
-  const parts: CaptionParts = { must: 2, link: `${SITE}/games`, lines: [
+  const parts: CaptionParts = { must: 2, link: `${SITE}/games`, team: n.picks[0]?.team, lines: [
     `Above their usual, ${day(date, true)}.`,
     names.length ? `${names.join("; ")}.` : "A quiet night: nobody cleared the bar.",
     "5v5 on-ice expected goals against each player’s own normal. Most won’t repeat.",

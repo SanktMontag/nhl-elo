@@ -145,7 +145,7 @@ export function playerCard(d: PlayerCardData): Post {
   const weak = d.rows.filter((r) => r.verdict === "bad").slice(0, 2).map((r) => `Below average on ${lc(r.label)} (${r.value}).`);
   const parts: CaptionParts = {
     lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null ? "" : ` (±${d.peloRange.toFixed(0)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
-    must: 2, link: `${SITE}/player/${d.id}`,
+    must: 2, link: `${SITE}/player/${d.id}`, team: d.team.split("/").pop(),
   };
   const alt = `${head} Percentile bars for ${d.rows.map((r) => lc(r.label)).join(", ")}, coloured where the rating clearly differs from average.`;
   return { kind: `player-${d.id}`, title: d.name, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };

@@ -158,6 +158,7 @@ export function compareCard(c: Comparison): Post {
       `${t.even} of ${t.n} ratings are too close to call.`,
     ],
     must: 2, link: `${SITE}/compare?a=${c.a.id}&b=${c.b.id}`,
+    teams: [c.a.team, c.b.team].map((t) => t.split("/").pop()!),
   };
   const alt = `${head} Mirrored percentile bars for ${c.rows.map((r) => lc(r.label)).join(", ")}, with the better player of each pair shaded where the gap beats the margin.`;
   return { kind: `compare-${c.a.id}-${c.b.id}`, title: `${c.a.last} vs ${c.b.last}`, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
