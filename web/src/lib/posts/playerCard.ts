@@ -1,26 +1,34 @@
-// "Player card" post: one skater's season in one picture, the single-player version of the comparison card. One takeaway
-// (how many ratings are clearly above or below average), pELO as the hero number, then each rating as a percentile bar.
+// "Player card" post: one skater's season in one picture. pELO as the hero number, one takeaway (how many ratings are
+// clearly above or below average), each rating as the site's player bar (grey band = too close to average to call),
+// then every game against his usual range that night (or, if asked, the rolling 10-game form chart).
 // Same metrics, verdict rules and wording as the Player page (lib/skaters.ts), so the card never disagrees with the site.
 
 import { posLabel } from "../position.ts";
 import type { GameRow, PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
-import { formatValue, metric, ordinal, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
+import { avgOf, formatValue, metric, ordinal, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, day, footer, HEAD, header, para, svg as svgOf, text } from "./svg.ts";
+import { usualRange } from "./breakdown.ts";
+import { band, chipWidth, coded, C, day, footer, HEAD, header, signed, svg as svgOf, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
-const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Off Impact", ev_def: "Def Impact", pp: "PP Impact", pk: "PK Impact", fin: "Finishing" };
+const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Offence Impact", ev_def: "Defence Impact", pp: "Power-play Impact", pk: "Penalty-kill Impact", fin: "Finishing" };
 
-export interface PlayerRow { key: string; label: string; value: string; pct: number | null; verdict: Verdict }
+export interface PlayerRow {
+  key: string; label: string; value: string; pct: number | null; verdict: Verdict;
+  /** Distance from average in margins (1 = the edge of the "can't tell" band); null when there is no margin. */
+  units: number | null; tooFew: boolean;
+}
+/** One game: 5v5 on-ice xG for − against, with his usual range at that night's minutes (as on the game page). */
+export interface GameLine { date: string; team: string; net: number; lo: number | null; hi: number | null; call: "above" | "below" | "usual" | "few games" }
 export type FormMetric = "share" | "ixg";
 export const FORM_WINDOW = 10;
 export interface FormSeries { metric: FormMetric; pts: { date: string; v: number }[]; season: number | null; games: number }
 export interface PlayerCardData {
-  form: FormSeries | null;
+  form: FormSeries | null; log: GameLine[];
   id: number; name: string; first: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string;
   pelo: number | null; peloRange: number | null; peloVerdict: Verdict; rows: PlayerRow[]; level: number; minToi: number;
   season: string; through: string; good: number; bad: number; n: number;
@@ -44,6 +52,16 @@ export function formSeries(games: GameRow[], metric: FormMetric): FormSeries | n
   return pts.length < 2 ? null : { metric, pts, season: val(g), games: g.length };
 }
 
+/** Every game with a shift chart, each judged against his other games for the same team. */
+export function gameLines(games: GameRow[], z: number): GameLine[] {
+  const g = games.filter((x) => x.has_shifts && (x.toi_5v5 ?? 0) > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  return g.map((x) => {
+    const net = num(x.oi_xgf_5v5) - num(x.oi_xga_5v5);
+    const u = usualRange(x.toi_5v5 ?? 0, net, g.filter((o) => o.team === x.team && o.game_id !== x.game_id), z);
+    return { date: x.date, team: x.team, net, lo: u.lo, hi: u.hi, call: u.call };
+  });
+}
+
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, "0")}`;
 const ageOn = (birth: string | null | undefined, on: string) => {
   if (!birth) return null;
@@ -53,7 +71,7 @@ const ageOn = (birth: string | null | undefined, on: string) => {
   return a;
 };
 
-export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number; games?: GameRow[]; formMetric?: FormMetric }): PlayerCardData | null {
+export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number; games?: GameRow[]; withForm?: boolean; formMetric?: FormMetric }): PlayerCardData | null {
   const P = o.league.find((r) => r.player_id === o.id);
   if (!P) return null;
   const pct = percentiles(o.league, o.minToi, undefined, new Set([P.player_id]));
@@ -62,14 +80,17 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
   const rows: PlayerRow[] = COMPARE_KEYS.map((k) => {
     const m = metric(k)!, verdict = verdictOf(m, P);
     if (verdict !== "none") { n += 1; if (verdict === "good") good += 1; else if (verdict === "bad") bad += 1; }
-    return { key: k, label: NAMES[k] ?? m.label, value: m.tooFew?.(P) ? "too few min" : formatValue(m, m.get(P)), pct: m.tooFew?.(P) ? null : pct.get(P.player_id)?.[k] ?? null, verdict };
+    const few = !!m.tooFew?.(P), v = m.get(P), margin = m.margin?.(P), avg = avgOf(m, P);
+    const units = few || v == null || margin == null || !Number.isFinite(margin) || !margin || avg == null ? null : (v - avg) / margin;
+    return { key: k, label: NAMES[k] ?? m.label, value: few ? "–" : formatValue(m, v), pct: few ? null : pct.get(P.player_id)?.[k] ?? null, verdict, units, tooFew: few };
   });
   return {
     id: P.player_id, name: P.name, first: P.name.split(" ").slice(1).length ? P.name.split(" ")[0] : "", last: P.name.split(" ").slice(1).join(" ") || P.name, team: String(P.teams), pos: P.pos,
     age: ageOn(o.info.get(P.player_id)?.birth_date, o.asOf), gp: P.gp, toiGp: mmss(P.toi / P.gp),
     pelo: sp?.pelo ?? null, peloRange: sp?.se == null ? null : z() * sp.se, peloVerdict: rows[0].verdict, rows,
     level: o.level, minToi: o.minToi, season: o.season, through: o.through, good, bad, n,
-    form: o.games ? formSeries(o.games, o.formMetric ?? "share") : null,
+    form: o.games && o.withForm ? formSeries(o.games, o.formMetric ?? "share") : null,
+    log: o.games ? gameLines(o.games, z()) : [],
   };
 }
 
@@ -82,7 +103,7 @@ export function playerHeadline(d: PlayerCardData): string {
   return `${d.last} is ${s} above average on ${d.good} ratings and below on ${d.bad}.`;
 }
 
-const lc = (s: string) => (s === "pELO" || s.includes("Impact") ? s : s.toLowerCase());
+const lc = (s: string) => (s === "pELO" ? s : s === "Finishing" ? "finishing" : s.replace(/^(Offence|Defence|Power|Penalty)/, (w) => w.toLowerCase()));
 const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
 const sgn = (v: number | null) => (v == null ? "–" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
 
@@ -107,39 +128,91 @@ function formChart(f: FormSeries, x0: number, y0: number, w: number, h: number):
   return o;
 }
 
+const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, extra = "") =>
+  `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
+
+/**
+ * One rating as the site's player bar. Every row is scaled by its own margin, so the grey "can't tell" band is the
+ * same width on each and a bar reaching past it is blue or red.
+ */
+function ratingRow(r: PlayerRow, x: number, y: number, w: number, h: number) {
+  const cy = y + h / 2, out = r.verdict === "good" || r.verdict === "bad";
+  const bx = x + 320, bw = w - 320 - 130, mid = bx + bw / 2, X = (u: number) => mid + Math.max(-1, Math.min(1, u / 3)) * (bw / 2);
+  const note = r.tooFew ? "too few minutes to rate" : [r.pct == null ? "" : `${ordinal(r.pct)} percentile`, r.units == null ? "no margin yet" : ""].filter(Boolean).join(" · ");
+  return text(x, cy - 1, r.label, { size: 26, family: HEAD, weight: out ? 700 : 600, max: 300 })
+    + text(x, cy + 20, note, { size: 16, fill: C.grey })
+    + rect(mid - 0.5, cy - 20, 1, 40, C.zone)
+    + (r.units == null ? "" : rect(X(-1), cy - 14, X(1) - X(-1), 28, C.zone, 4, `opacity="0.6"`)
+      + rect(Math.min(mid, X(r.units)), cy - 5, Math.max(2, Math.abs(X(r.units) - mid)), 10, col(r.verdict), 3))
+    + text(x + w, cy + 10, r.value, { size: 30, family: HEAD, weight: 700, anchor: "end", fill: out ? col(r.verdict) : C.ink });
+}
+
+/** "29 games: 2 above his usual, 2 below. Chance alone would put about 3 outside." */
+export function logSummary(log: GameLine[], level: number): string {
+  const rated = log.filter((l) => l.call !== "few games");
+  if (!rated.length) return `${log.length} game${log.length === 1 ? "" : "s"}: too few yet to know his usual range.`;
+  const above = rated.filter((l) => l.call === "above").length, below = rated.filter((l) => l.call === "below").length;
+  const chance = Math.round(rated.length * (1 - level / 100));
+  return `${rated.length} games: ${above} above his usual, ${below} below. Chance alone would put about ${chance} outside.`;
+}
+
+/** Every game as an upright version of the same bar: grey = usual range that night, bar = what happened. */
+function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number): string {
+  const ext = Math.max(0.8, ...log.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.05;
+  const x0 = x + 40, step = Math.min(48, (w - 40) / log.length), mid = y + h / 2, Y = (v: number) => mid - (v / ext) * (h / 2);
+  let out = "";
+  for (let v = -Math.floor(ext); v <= Math.floor(ext); v += 1) {
+    out += `<line x1="${x0}" x2="${x + w}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? C.line : C.mid}"/>` + text(x0 - 8, Y(v) + 6, signed(v, 0), { size: 16, fill: C.grey, anchor: "end" });
+  }
+  log.forEach((l, i) => {
+    const bx = x0 + i * step + step * 0.12, bw = step * 0.76;
+    if (l.lo != null && l.hi != null) out += rect(bx, Y(l.hi), bw, Y(l.lo) - Y(l.hi), C.zone, Math.min(3, bw / 3), `opacity="0.55"`);
+    out += rect(bx + bw * 0.25, Math.min(Y(0), Y(l.net)), bw * 0.5, Math.max(2, Math.abs(Y(l.net) - Y(0))),
+      l.call === "above" ? C.blue : l.call === "below" ? C.red : C.greyMark, Math.min(2, bw / 5));
+  });
+  // a traded player's usual range is per team, so mark where the team changes
+  log.forEach((l, i) => {
+    if (!i || l.team === log[i - 1].team) return;
+    const cx = x0 + i * step;
+    out += `<line x1="${cx}" x2="${cx}" y1="${y - 4}" y2="${y + h}" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="4 5"/>`
+      + text(cx - 8, y + h + 4, log[i - 1].team, { size: 16, weight: 600, fill: C.grey, anchor: "end" })
+      + text(cx + 8, y + h + 4, l.team, { size: 16, weight: 600, fill: C.grey });
+  });
+  const end = x0 + log.length * step;
+  out += text(x0, y + h + 24, day(log[0].date), { size: 16, fill: C.grey });
+  if (end - x0 > 220) out += text(end, y + h + 24, day(log[log.length - 1].date), { size: 16, fill: C.grey, anchor: "end" });
+  return out;
+}
+
 export function playerCard(d: PlayerCardData): Post {
   const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
   const head = playerHeadline(d);
-  const h = para(pad, 160, head, { size: 46, lh: 54, family: HEAD, weight: 700, max: full, lines: 2 });
-  let body = header(W, pad, `${d.name} · ${d.season} through ${d.through}`) + band(pad, pad + 40, 200, d.team.split("/")[0]) + h.svg;
+  const code = d.team.split("/").pop() ?? d.team;
+  let body = header(W, pad, `${d.name} · ${d.season} through ${d.through}`) + band(pad, pad + 40, full, code)
+    + (d.first ? text(pad, 148, d.first, { size: 34, family: HEAD, weight: 600, fill: C.grey }) : "")
+    + text(pad, 222, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
+    + coded(pad, 272, code, { size: 34, home: true })
+    + text(pad + chipWidth(34) + 16, 270, `${d.team.includes("/") ? `${d.team} · ` : ""}${posLabel(d.pos)}${d.age != null ? ` · age ${d.age}` : ""} · ${d.gp} GP · ${d.toiGp} a game`, { size: 24, fill: C.text2, max: 560 })
+    // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
+    + text(W - pad, 226, sgn(d.pelo), { size: 136, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
+    + text(W - pad, 270, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)}`, { size: 24, fill: C.grey, anchor: "end" })
+    + text(pad, 330, head, { size: 34, family: HEAD, weight: 700, max: full })
+    + text(pad, 386, "Ratings", { size: 28, family: HEAD, weight: 600 })
+    + text(W - pad, 368, "right is better · grey band = can't tell from average", { size: 18, fill: C.grey, anchor: "end" })
+    + text(W - pad, 392, "Impact is adjusted for linemates and opponents", { size: 18, weight: 600, fill: C.text2, anchor: "end" });
+  let y = 398;
+  for (const r of d.rows) { body += ratingRow(r, pad, y, full, 62); y += 62; }
 
-  const top = h.end + 52;
-  body += (d.first ? text(pad, top + 4, d.first, { size: 32, family: HEAD, weight: 600, fill: C.grey }) : "")
-    + text(pad, top + 78, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
-    + text(pad, top + 116, `${d.team} · ${posLabel(d.pos)}${d.age != null ? ` · age ${d.age}` : ""}`, { size: 25, fill: C.grey })
-    + text(pad, top + 148, `${d.gp} GP · ${d.toiGp} a game`, { size: 22, fill: C.grey });
-  // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
-  body += text(W - pad, top + 100, sgn(d.pelo), { size: 150, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
-    + text(W - pad, top + 138, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)} ELO per game`, { size: 22, fill: C.grey, anchor: "end" });
-
-  // ratings as percentile bars: longer = better rank; the tick marks the 50th percentile
-  let y = top + 200;
-  const chartH = d.form ? 300 : 0, rowH = Math.min(112, Math.floor((H - pad - 70 - chartH - y) / d.rows.length)), labelW = 250, valW = 190, bx = pad + labelW, bw = full - labelW - valW;
-  for (const r of d.rows) {
-    const mid = y + rowH / 2;
-    body += text(pad, mid + 8, r.label, { size: 28, family: HEAD, weight: 600, fill: C.ink, max: labelW - 14 })
-      + `<rect x="${bx}" y="${mid - 13}" width="${bw}" height="26" rx="6" fill="${C.zone}" opacity="0.6"/>`;
-    if (r.pct != null) body += `<rect x="${bx}" y="${mid - 13}" width="${Math.max(8, (r.pct / 100) * bw)}" height="26" rx="6" fill="${col(r.verdict)}"/>`;
-    body += `<rect x="${bx + bw / 2 - 1.5}" y="${mid - 20}" width="3" height="40" fill="${C.ink}" opacity="0.55"/>`
-      + text(W - pad, mid + 2, r.value, { size: r.value === "too few min" ? 20 : 32, family: HEAD, weight: 700, fill: r.pct == null ? C.grey : col(r.verdict), anchor: "end" })
-      + (r.pct != null ? text(W - pad, mid + 28, `${ordinal(r.pct)} percentile`, { size: 16, fill: C.grey, anchor: "end" }) : "");
-    y += rowH;
+  if (d.form) body += formChart(d.form, pad, y + 24, full, 340);
+  else if (d.log.length) {
+    body += text(pad, y + 48, "Game by game", { size: 28, family: HEAD, weight: 600 })
+      + text(W - pad, y + 48, "raw 5v5 on-ice xG ± · grey = his usual that night", { size: 18, fill: C.grey, anchor: "end" })
+      + text(pad, y + 80, logSummary(d.log, d.level), { size: 21, fill: C.text2, max: full })
+      + gameStrip(d.log, pad, y + 100, full, 280);
   }
-  if (d.form) body += formChart(d.form, pad, y + 14, full, chartH - 30);
   const group = posGroup(d.pos) === "D" ? "defencemen" : "forwards";
-  body += footer(W, H, pad, d.form
-    ? `Bars = rank among ${group} with ${d.minToi}+ min, tick = 50th percentile; blue / red = clearly above / below average at ${d.level}%. Form: previous ${FORM_WINDOW} games, dashed = season.`
-    : `Bar length = rank among ${group} with ${d.minToi}+ minutes; the tick is the 50th percentile. Blue / red = clearly above / below average at ${d.level}%, grey = can't tell.`);
+  body += footer(W, H, pad, `Ratings: a bar past the grey band is clearly above / below average (${d.level}%); percentiles among ${group} with ${d.minToi}+ min. ${d.form
+    ? `Form: previous ${FORM_WINDOW} games, dashed = season.` : "Game by game compares him with himself, not the league."}`, true);
 
   const strong = d.rows.filter((r) => r.verdict === "good").slice(0, 3).map((r) => `Clearly above average on ${lc(r.label)} (${r.value}).`);
   const weak = d.rows.filter((r) => r.verdict === "bad").slice(0, 2).map((r) => `Below average on ${lc(r.label)} (${r.value}).`);
@@ -147,6 +220,7 @@ export function playerCard(d: PlayerCardData): Post {
     lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null ? "" : ` (±${d.peloRange.toFixed(0)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
     must: 2, link: `${SITE}/player/${d.id}`, team: d.team.split("/").pop(),
   };
-  const alt = `${head} Percentile bars for ${d.rows.map((r) => lc(r.label)).join(", ")}, coloured where the rating clearly differs from average.`;
+  const alt = `${head} Bars for ${d.rows.map((r) => lc(r.label)).join(", ")} against average, coloured where the rating clearly differs. Impact is adjusted for linemates and opponents.`
+    + (d.form ? ` A rolling ${FORM_WINDOW}-game form chart.` : d.log.length ? ` A bar for each game against his usual range. ${logSummary(d.log, d.level)}` : "");
   return { kind: `player-${d.id}`, title: d.name, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
