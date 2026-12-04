@@ -355,7 +355,7 @@ export default function Overview() {
         <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
         <Text size="lg" mt={6} className="prose">
           <Intro grey={rog.grey} n={rog.teams.length} />{" "}
-          Ratings come with ranges, and get colour only when it's clear.
+          Blue or red when it's clear. Grey when it isn't.
         </Text>
         {rog.teams.length > 0 && <PlayCounts rows={rog.teams} />}
         <Text size="xs" c="dimmed" mt={6} className="prose">

@@ -1,13 +1,13 @@
 // Brand graphics: the share image (public/og.png, committed) and, with a folder argument, the social profile pictures
 // and banners to upload by hand. Run: cd web && node scripts/brand.ts [outDir]
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
 import { BODY, C, HEAD, mark } from "../src/lib/posts/svg.ts";
 
 const fonts = ["Barlow-Regular", "Barlow-Medium", "Barlow-SemiBold", "BarlowSemiCondensed-SemiBold", "BarlowSemiCondensed-Bold"]
   .map((f) => `public/fonts/${f}.ttf`);
 const TAG = "Hockey numbers, honestly.";
-const LINE = "Ratings come with ranges, and get colour only when it's clear.";
+const LINE = "Blue or red when it's clear. Grey when it isn't.";
 const SITE = "greyareahockey.com";
 
 const t = (x: number, y: number, s: string, size: number, fill: string, o: { weight?: number; family?: string; anchor?: string } = {}) =>
@@ -52,7 +52,7 @@ if (out) {
   // Reddit profile banner: much wider than tall.
   png("banner-reddit-1920x384", 1920, 384, bg(1920, 384) + lockup(960, 160, 112) + t(960, 240, LINE, 38, C.text2, { weight: 500 })
     + bars(960, 285, 190, 20), out);
-  // Profile picture: the favicon's design, square (the sites crop it to a circle).
-  png("avatar-1024", 40, 40, `<rect width="40" height="40" fill="#13202F"/><rect x="14" width="12" height="40" fill="#C9D0D7"/>
-    <rect x="9" width="5" height="40" fill="#5B8DEF"/><rect x="26" width="5" height="40" fill="#5B8DEF"/><rect x="19.4" width="1.2" height="40" fill="#E5484D"/>`, out, 25.6);
+  // Profile picture: the favicon itself with square corners (the sites crop it to a circle).
+  const favicon = readFileSync("public/favicon.svg", "utf8").replace(/^<svg[^>]*>|<\/svg>\s*$/g, "").replace(' rx="8"', "");
+  png("avatar-1024", 40, 40, favicon, out, 25.6);
 }
