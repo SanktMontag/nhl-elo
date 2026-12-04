@@ -1,11 +1,12 @@
 import { useZoomPan } from "../lib/useZoomPan";
 import { ZoomControls } from "../components/ZoomControls";
-import { Anchor, Group, MultiSelect, SegmentedControl, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Group, MultiSelect, SegmentedControl, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { TeamStripe } from "../components/TeamStripe";
+import { useSearchParams } from "react-router";
+import { TeamCell } from "../components/TeamStripe";
+import { PointsRange } from "../components/VerdictBar";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
 import { ColumnGuide, type Term } from "../components/Guide";
@@ -76,14 +77,17 @@ export default function Outlook() {
   const { sm, hist, pts } = data.data;
   const hasPath = sim.some((r) => r.WC1 != null);
 
-  const team: DataTableColumn<Sim> = { accessor: "Team", title: "Team", sortable: true, width: 180,
-    render: (r) => <span style={{ whiteSpace: "nowrap" }}><TeamStripe code={r.Abbrev} /><Anchor component={Link} to={`/teams/${r.Abbrev}`} size="sm" fw={500}>{r.Team}</Anchor></span> };
+  const team: DataTableColumn<Sim> = { accessor: "Team", title: "Team", sortable: true, render: (r) => <TeamCell code={r.Abbrev} name={r.Team} /> };
+  // one points scale for every team, whichever group is shown
+  const ptsMin = Math.min(...sim.map((r) => r["PTS p10"])), ptsMax = Math.max(...sim.map((r) => r["PTS p90"]));
   const common: DataTableColumn<Sim>[] = [
     team,
-    { accessor: "PTS", title: "Points now", sortable: true, textAlign: "right" },
+    { accessor: "range", title: "Likely points",
+      render: (r) => <PointsRange lo={r["PTS p10"]} hi={r["PTS p90"]} mean={r["Proj PTS"]} min={ptsMin} max={ptsMax} /> },
     { accessor: "Proj PTS", title: "Projected", sortable: true, textAlign: "right", render: (r) => <span className="num">{Math.round(r["Proj PTS"])}</span> },
+    { accessor: "Playoffs", title: "Playoffs", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.Playoffs)}</span> },
     { accessor: "PTS p10", title: "80% range", textAlign: "right", render: (r) => <span className="num">{r["PTS p10"]}–{r["PTS p90"]}</span> },
-    { accessor: "Playoffs", title: "Playoffs", sortable: true, render: (r) => <Meter p={r.Playoffs} /> },
+    { accessor: "PTS", title: "Points now", sortable: true, textAlign: "right" },
   ];
   const pctCol = (k: keyof Sim, title: string): DataTableColumn<Sim> => ({ accessor: k as string, title, sortable: true, textAlign: "right",
     render: (r) => <span className="num">{odds(r[k] as number | undefined)}</span> });
@@ -98,7 +102,7 @@ export default function Outlook() {
   ];
 
   const guide: Term[] = mode === "rounds" ? [
-        { term: "Projected, 80% range", def: "Average final points across the simulations, and the range 8 in 10 of them ended in." },
+        { term: "Likely points, Projected, 80% range", def: "Average final points across the simulations (the line in the picture), and the range 8 in 10 of them ended in (the grey band). Every team is drawn on the same scale, more points to the right." },
         { term: "Playoffs", def: "Makes the playoffs: top three in the division or one of the conference's two wild cards." },
         { term: "Round 2, Conf. final, Cup final, Wins Cup", def: "Gets at least that far (each column includes the ones after it)." },
         { term: "Division, Presidents'", def: "Regular season: finishes first in the division / with the most points in the league." },
