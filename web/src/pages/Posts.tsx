@@ -11,6 +11,7 @@ import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../li
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
+import { formCard, teamForm } from "../lib/posts/formCard";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
 import { compareCard, comparePlayers } from "../lib/posts/compare";
@@ -117,7 +118,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     return { season, teams, games, xg, history, ratings, preds, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown" | "preview" | "compare" | "player">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "compare" | "player">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -135,6 +136,10 @@ function PostMaker({ platform }: { platform: Platform }) {
     ]);
     return { gid, shots, names: new Map(info.map((p) => [p.player_id, p.name ?? ""])) };
   });
+
+  // form card: who is on each team now, so a skater traded away is left out of his old team's card
+  const roster = useLoad(`postmaker-roster-${base.data?.season}`, () =>
+    base.data ? loadCsv<SkaterRow>(`skaters_${base.data.season}.csv`) : Promise.resolve([] as SkaterRow[]));
 
   // game preview: the team's next scheduled games (earliest first)
   const upcoming = useMemo(() => (base.data ? base.data.preds.filter((p) => p.Away === teamName || p.Home === teamName)
@@ -188,6 +193,12 @@ function PostMaker({ platform }: { platform: Platform }) {
         goalies: pv.data.goalies, ratings: pv.data.ratings, logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes, goalieProj: pv.data.goalieProj });
       return g ? gamePreviewCard(g, getLevel()) : null;
     }
+    if (kind === "form") {
+      if (!base.data || !rows.data || !roster.data) return null;
+      const current = new Set(roster.data.filter((r) => r.team === code).map((r) => r.player_id));
+      const f = teamForm({ code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, current, z: z(), level: getLevel() });
+      return f ? formCard(f) : null;
+    }
     if (!base.data || !rows.data || gid == null) return null;
     if (kind === "game" && shotData.data?.gid !== gid) return null;   // wait for this game's shots
     const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history,
@@ -197,7 +208,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data, shotData.data]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data, shotData.data, roster.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -229,10 +240,10 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. Drawn by the same renderer as the nightly cards.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. Drawn by the same renderer as the nightly cards.</Text>
       </div>
-      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview" | "compare" | "player")} w="fit-content"
-        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }]} aria-label="Card" />
+      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "form" | "preview" | "compare" | "player")} w="fit-content"
+        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }]} aria-label="Card" />
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
@@ -248,7 +259,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
-        {kind === "preview"
+        {kind === "form" ? null : kind === "preview"
           ? <Select label="Upcoming game" w={300} searchable allowDeselect={false} value={pid != null ? String(pid) : null}
               data={upcoming.map((g) => ({ value: String(g.game_id), label: `${niceDate(g.Date, false)} ${g.Home === teamName ? "vs" : "at"} ${codeName.get(g.Home === teamName ? g.Away : g.Home) ?? ""}` }))}
               onChange={setPreviewId} nothingFoundMessage="No upcoming games" />
@@ -257,7 +268,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">Pick a skater who has played this season.</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : post ? (
+      {kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">Pick a skater who has played this season.</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
