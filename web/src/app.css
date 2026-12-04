@@ -173,3 +173,5 @@ body { font-variant-numeric: tabular-nums; }
 .rog-all-axis > span { position: absolute; transform: translateX(-50%); }
 .rog-all-axis > span.mid { color: var(--mantine-color-text); font-weight: 600; }
 @media (max-width: 480px) { .rog-all-row { grid-template-columns: 3.2rem 1fr 2.9rem 3.9rem; gap: 6px; } }
+/* a long formula inside a list scrolls in its own box instead of widening the page on a phone */
+.model-page .mantine-List-itemWrapper, .model-page .mantine-List-itemLabel { min-width: 0; max-width: 100%; }

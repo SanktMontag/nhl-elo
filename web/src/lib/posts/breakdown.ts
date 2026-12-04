@@ -2,9 +2,9 @@
 // asks how good each player was; this asks whether the night was really unusual for him or just noise.
 //
 // Skaters: 5v5 on-ice expected goals for minus against in this game. His usual range comes from his other games this
-// season (leave-one-out): typical = his rate × this game's 5v5 minutes, and the spread scales with √minutes (random
-// chances pile up like a Poisson count): range = typical ± z × sd × √(minutes / 60), where sd is the spread of
-// (net − typical) / √(minutes / 60) over his other games. Goalies: goals saved above expected, with the band an average
+// season (leave-one-out): typical = his own rate × this game's 5v5 minutes, and the spread scales with √minutes (random
+// chances pile up like a Poisson count): range = typical ± z × sd × √(minutes / 60). sd is the spread of
+// (net − typical) / √(minutes / 60) over his other games, blended with the league's (see spread()). Goalies: goals saved above expected, with the band an average
 // goalie stays inside by luck (± z × √xGA) and a tick at what his talent rating expects. Plain TypeScript.
 
 import type { GameRow, RatingRow } from "../../data.ts";
@@ -15,6 +15,18 @@ import { band, C, day, footer, HEAD, header, signed, svg, text } from "./svg.ts"
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
 const FORWARD = new Set(["C", "L", "R"]);
+
+// How much a skater swings around his typical night, per √hour of 5v5. A few weeks of games measure that badly (a
+// range could double after a trade on luck alone), so the league's spread counts as SPREAD_PRIOR_GAMES extra games
+// next to his own. Only the width is blended; the typical night stays his. LEAGUE_SPREAD2 is the league's pooled
+// variance (0.88, 0.88 and 0.91 in 2026-27, 2024-25 and 2025-26). Tested on 97,000 player games, predicting each from
+// the ones before it: 10.7% fell outside the 90% range, against 12.7% with his own spread alone.
+export const SPREAD_PRIOR_GAMES = 40;
+const LEAGUE_SPREAD2 = 0.89;
+
+/** His blended variance, from each game's (net − typical) / √hours. */
+const spread = (scaled: number[]) =>
+  (scaled.reduce((s, v) => s + v * v, 0) + SPREAD_PRIOR_GAMES * LEAGUE_SPREAD2) / (scaled.length - 1 + SPREAD_PRIOR_GAMES);
 const short = (name: string) => {
   const [first, ...rest] = name.split(" ");
   return rest.length ? `${first[0]}. ${rest.join(" ")}` : name;
@@ -34,7 +46,7 @@ export interface Breakdown {
 
 /**
  * One game against a skater's usual range, from his other games (those with 3+ 5v5 minutes and a shift chart):
- * typical = his rate × this game's 5v5 minutes, range = typical ± z × sd × √(minutes / 60).
+ * typical = his rate × this game's 5v5 minutes, range = typical ± z × sd × √(minutes / 60), sd from spread().
  */
 export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: number):
   { typical: number | null; lo: number | null; hi: number | null; call: SkaterLine["call"]; games: number } {
@@ -43,8 +55,7 @@ export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: 
   const t = others.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0);
   const rate = others.reduce((s, x) => s + (x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0), 0) / t;   // per minute
   const scaled = others.map((x) => ((x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
-  const sd = Math.sqrt(scaled.reduce((s, v) => s + v * v, 0) / Math.max(scaled.length - 1, 1));
-  const typical = rate * toi5, m = z * sd * Math.sqrt(toi5 / 60), lo = typical - m, hi = typical + m;
+  const typical = rate * toi5, m = z * Math.sqrt(spread(scaled) * (toi5 / 60)), lo = typical - m, hi = typical + m;
   return { typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual", games: others.length };
 }
 
@@ -60,7 +71,7 @@ export function usualStretch(stretch: GameRow[], earlierGames: GameRow[], z: num
   if (earlier.length < 10 || stretch.length < MIN_GAMES) return { net, typical: null, lo: null, hi: null, call: "few games" };
   const t = earlier.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0), rate = earlier.reduce((s, x) => s + netOf(x), 0) / t;
   const scaled = earlier.map((x) => (netOf(x) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
-  const v = scaled.reduce((s, q) => s + q * q, 0) / (scaled.length - 1);
+  const v = spread(scaled);
   const typical = rate * toi, m = z * Math.sqrt(v * (toi / 60) + (v * (toi / 60) ** 2) / (t / 60));
   const lo = typical - m, hi = typical + m;
   return { net, typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual" };
