@@ -1,13 +1,15 @@
 // Posts the day's due cards (dist/posts/posts.json + PNGs) to social platforms. Run by .github/workflows/social-post.yml
 // after a human approves the job (GitHub environment "social" with a required reviewer).
 //
-// Usage: node scripts/posts/publish.ts <postsDir> [--platforms bluesky] [--dry-run]
+// Usage: node scripts/posts/publish.ts <postsDir> [--platforms bluesky,x] [--dry-run]
 // Secrets come from the environment: BSKY_HANDLE (e.g. greyareahockey.com), BSKY_APP_PASSWORD (an app password,
-// never the account password), optional BSKY_SERVICE (default https://bsky.social).
+// never the account password), optional BSKY_SERVICE (default https://bsky.social); for X see x.ts.
+// In GitHub Actions it writes posted=true to the step output only when a platform really posted.
 // No dependencies: Node's fetch only.
 
 import { readFileSync, appendFileSync } from "node:fs";
 import { join } from "node:path";
+import { hasLink, postToX, xKeys } from "./x.ts";
 
 interface Img { file: string; width: number; height: number }
 interface Item { kind: string; title: string; due: boolean; why: string; images: { portrait?: Img; landscape?: Img }; captions: Record<string, string>; alt: string }
@@ -82,11 +84,43 @@ async function postBluesky(items: Item[]) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------- X
+
+/** Every card is tried even if one fails. A re-run skips cards X already has (it refuses identical text). */
+async function postX(items: Item[]): Promise<boolean> {
+  const keys = xKeys();
+  if (!dry && !keys) { console.log("::notice::X keys are not set in the social environment: nothing posted to X."); return false; }
+  const failed: string[] = [];
+  for (const it of items) {
+    const img = it.images.portrait ?? it.images.landscape!;
+    const bytes = readFileSync(join(dir, img.file));
+    const text = it.captions.x;
+    if (dry || !keys) {
+      if (hasLink(text)) throw new Error(`${it.kind}: the X caption contains a link`);
+      console.log(`[dry run] X: ${it.title} (${img.file}, ${bytes.length} bytes)\n${text}\n`); continue;
+    }
+    try {
+      const url = await postToX(keys, text, bytes, it.alt);
+      console.log(`X: posted ${it.title}: ${url}`);
+      summary(`- X: [${it.title}](${url})`);
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (/duplicate content/i.test(msg)) console.log(`X: ${it.title} is already posted.`);
+      else { console.error(msg); failed.push(it.title); }
+    }
+  }
+  if (failed.length) throw new Error(`X: could not post ${failed.join(", ")}`);
+  return !dry;
+}
+
 // ---------------------------------------------------------------------------------------------------------- main
 
 if (!due.length) { console.log(`Nothing due for ${manifest.post_day}.`); process.exit(0); }
 summary(`### ${dry ? "Due to post" : "Posted"} for ${manifest.post_day} (games through ${manifest.through})`);
 for (const p of platforms) {
-  if (p === "bluesky") await postBluesky(due);
-  else throw new Error(`Unknown platform "${p}" (supported: bluesky)`);
+  let posted = false;
+  if (p === "bluesky") { await postBluesky(due); posted = !dry; }
+  else if (p === "x") posted = await postX(due);
+  else throw new Error(`Unknown platform "${p}" (supported: bluesky, x)`);
+  if (posted && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "posted=true\n");
 }

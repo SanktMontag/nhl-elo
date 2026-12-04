@@ -444,15 +444,16 @@ nightly-triggered deploy, the "Social posts" workflow takes that deploy's post c
 what's due today and waits: its `post` job uses the GitHub environment `social`, which has a required reviewer, so
 GitHub emails (and GitHub Mobile notifies) the reviewer. Review the cards at https://greyareahockey.com/posts, then
 **Approve and deploy** to post or **Reject** to skip the day. It posts each due card once per day (a cache key per
-post day), never cards from another day, and only to the platforms set up (Bluesky so far: environment secrets
-`BSKY_HANDLE` and `BSKY_APP_PASSWORD`, an app password). `node web/scripts/posts/publish.ts <dir> --dry-run` prints
+post day), never cards from another day, and only to the platforms set up (Bluesky and X: environment secrets
+`BSKY_HANDLE` and `BSKY_APP_PASSWORD`, an app password; `X_API_KEY`, `X_API_SECRET`, `X_ACCESS_TOKEN`,
+`X_ACCESS_SECRET`). Each platform is marked posted separately, so a failure on one is retried alone with "Re-run failed jobs". `node web/scripts/posts/publish.ts <dir> --dry-run` prints
 what would be posted.
 
 **Formats by platform** (`web/src/lib/posts/platforms.ts`): X, Bluesky, Threads and Instagram get 4:5 portrait images
 (1080 × 1350, the tallest single image their feeds show uncropped); Discord gets 16:9 landscape (1200 × 675). The recap,
 spotlight, movers and team-game cards are drawn in both shapes (`{kind}-portrait.png`, `{kind}-landscape.png`); Real or
 grey? and the player breakdown are portrait only. Captions are built from parts (lines in priority order plus a link) and
-fitted per platform: X 280 by X's own count (a link is 23), Bluesky 300, Threads 500, Instagram points to the link in bio,
+fitted per platform: X 280 by X's own count (no link: X charges far more for a post with one), Bluesky 300, Threads 500, Instagram points to the link in bio,
 Discord uses markdown with the link in `< >`. The build fails if any caption is over its limit. The platform picker at
 the top of `/posts` switches every card's image and caption and shows the character count.
 

@@ -13,7 +13,7 @@ export type Platform = "x" | "bluesky" | "threads" | "instagram" | "discord";
 export type Format = "portrait" | "landscape";
 
 export const PLATFORMS: { value: Platform; label: string; limit: number; format: Format; note: string }[] = [
-  { value: "x", label: "X", limit: 280, format: "portrait", note: "280 characters; a link counts as 23" },
+  { value: "x", label: "X", limit: 280, format: "portrait", note: "280 characters; no link (X charges far more for posts with one)" },
   { value: "bluesky", label: "Bluesky", limit: 300, format: "portrait", note: "300 characters" },
   { value: "threads", label: "Threads", limit: 500, format: "portrait", note: "500 characters" },
   { value: "instagram", label: "Instagram", limit: 2200, format: "portrait", note: "links in captions aren't clickable: point to the bio" },
@@ -56,7 +56,7 @@ function render(lines: string[], link: string | undefined, tags: string[], p: Pl
     return [`**${head}**`, ...rest.map((l) => `- ${l}`), link ? `<https://${link}>` : ""].filter(Boolean).join("\n");
   }
   if (p === "instagram") return [...lines, "", link ? "Full numbers at greyareahockey.com (link in bio)." : "", tagLine].join("\n").trim();
-  return [...lines, link ?? "", tagLine].filter(Boolean).join("\n");
+  return [...lines, p === "x" ? "" : link ?? "", tagLine].filter(Boolean).join("\n");
 }
 
 export function formatCaption(parts: CaptionParts, p: Platform): string {
