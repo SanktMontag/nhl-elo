@@ -9,7 +9,7 @@ import { getLevel, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { teamGame, teamGameCard, teamGames } from "../lib/posts/teamGame";
+import { teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
@@ -126,6 +126,16 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [gameId, setGameId] = useState<string | null>(null);
   const gid = options.some((g) => String(g.game_id) === gameId) ? Number(gameId) : options[0]?.game_id;
 
+  // the picked game's shots (for the replay share and the xG chart), with shooters' names
+  const shotData = useLoad(`postmaker-shots-${base.data?.season}-${gid}`, async () => {
+    if (!base.data || gid == null) return null;
+    const [shots, info] = await Promise.all([
+      loadCsv<ShotRow>(`games/${base.data.season}/${gid}.csv`).catch(() => [] as ShotRow[]),
+      loadCsv<PlayerInfo>("player_info.csv").catch(() => [] as PlayerInfo[]),
+    ]);
+    return { gid, shots, names: new Map(info.map((p) => [p.player_id, p.name ?? ""])) };
+  });
+
   // game preview: the team's next scheduled games (earliest first)
   const upcoming = useMemo(() => (base.data ? base.data.preds.filter((p) => p.Away === teamName || p.Home === teamName)
     .sort((a, b) => a.Date.localeCompare(b.Date) || a.game_id - b.game_id) : []), [base.data, teamName]);
@@ -179,13 +189,15 @@ function PostMaker({ platform }: { platform: Platform }) {
       return g ? gamePreviewCard(g, getLevel()) : null;
     }
     if (!base.data || !rows.data || gid == null) return null;
-    const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history });
+    if (kind === "game" && shotData.data?.gid !== gid) return null;   // wait for this game's shots
+    const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history,
+      shots: shotData.data?.shots, names: shotData.data?.names });
     if (!d) return null;
     const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data, shotData.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -215,8 +227,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       <div className="prose" id="make" style={{ scrollMarginTop: 64 }}>
         <Title order={2}>Make a post</Title>
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
-          injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, the expected-goals battle, who drove
-          it, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
+          injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
+          played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
           so you can see whose game was really unusual and whose was noise. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO and each rating as a percentile bar. Drawn by the same renderer as the nightly cards.</Text>
       </div>
       <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview" | "compare" | "player")} w="fit-content"
