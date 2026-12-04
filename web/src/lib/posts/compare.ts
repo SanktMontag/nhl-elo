@@ -1,15 +1,16 @@
-// "Player comparison" post: two skaters side by side, the post version of /compare. One big takeaway (how many ratings
-// are clearly better for each, the rest too close to call), then the ratings as mirrored percentile bars. Uses the
-// same metrics, gap rules and wording as the Compare page (lib/skaters.ts), so the card never disagrees with the site.
+// "Player comparison" post: two skaters, the post version of /compare. The ratings where one is clearly better come first
+// as large cards, the ones too close to call follow as compact rows; each has one bar pointing to the better player,
+// over a grey band for the margin of the gap. Uses the same metrics, gap rules and wording as the Compare page
+// (lib/skaters.ts), so the card never disagrees with the site.
 
 import { posLabel } from "../position.ts";
 import type { PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
-import { formatValue, gap, metric, ordinal, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
+import { formatValue, gap, metric, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, footer, HEAD, header, para, svg as svgOf, text } from "./svg.ts";
+import { band, C, footer, HEAD, header, para, svg as svgOf, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 export const COMPARE_KEYS = ["pelo", "ev_net", "ev_off", "ev_def", "pp", "pk", "fin"];
@@ -20,6 +21,8 @@ export interface Side { id: number; name: string; last: string; team: string; po
 export interface Row {
   key: string; label: string; a: string; b: string; pa: number | null; pb: number | null; va: Verdict; vb: Verdict;
   better: "a" | "b" | null; lean: "a" | "b" | null; judged: boolean; gapText: string;
+  /** The gap in units of its own margin, negative when A is better; null when it can't be judged. */
+  u: number | null;
 }
 export interface Comparison {
   a: Side; b: Side; rows: Row[]; level: number; minToi: number; samePos: boolean; season: string; through: string;
@@ -60,6 +63,7 @@ export function comparePlayers(o: { league: Skater[]; a: number; b: number; minT
       pa: m.tooFew?.(A) ? null : pct.get(A.player_id)?.[k] ?? null, pb: m.tooFew?.(B) ? null : pct.get(B.player_id)?.[k] ?? null,
       va: verdictOf(m, A), vb: verdictOf(m, B),
       better: g?.better === "a" || g?.better === "b" ? g.better : null, lean: g?.lean ?? null, judged, gapText: g?.text ?? "",
+      u: judged && Number.isFinite(g!.margin) ? Math.max(-3, Math.min(3, -(m.better === "lower" ? -g!.diff : g!.diff) / g!.margin || 0)) : null,
     };
   });
   return { a: side(A), b: side(B), rows, level: o.level, minToi: o.minToi, samePos: posGroup(A.pos) === posGroup(B.pos), season: o.season, through: o.through, tally };
@@ -78,75 +82,98 @@ export function headline(c: Comparison): string {
   return `${w.last} is ${s} better on ${cw} of ${t.n} ratings${cl ? `, ${l.last} on ${cl}` : ""}.`;
 }
 
-const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
+const rect = (x: number, y: number, w: number, h: number, fill: string, rx: number, extra = "") =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
+const rule = (x1: number, y1: number, x2: number, y2: number, stroke: string) =>
+  `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${stroke}" stroke-width="2"/>`;
+
+/** One gap bar: grey band = the margin, the bar points to the better player and is blue once it clears the band. */
+function gapBar(cx: number, cy: number, half: number, bh: number, r: Row) {
+  const k = half / 3;
+  let out = rect(cx - k, cy - bh, 2 * k, 2 * bh, C.zone, 5, 'opacity="0.55"');
+  if (r.u != null) {
+    const len = Math.max(2, Math.abs(r.u) * k);
+    out += rect(r.u < 0 ? cx - len : cx, cy - bh / 2, len, bh, r.better ? C.blue : C.greyMark, 3);
+  }
+  return out + rule(cx, cy - bh - 6, cx, cy + bh + 6, C.mid);
+}
 
 export function compareCard(c: Comparison): Post {
   const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
-  const head = headline(c);
-  const kicker = `${c.a.last} vs ${c.b.last} · ${c.season} through ${c.through}`;
-  const h = para(pad, 160, head, { size: 46, lh: 54, family: HEAD, weight: 700, max: full, lines: 2 });
-  let body = header(W, pad, kicker) + band(pad, pad + 40, full / 2 - 3, c.a.team.split("/")[0]) + band(pad + full / 2 + 3, pad + 40, full / 2 - 3, c.b.team.split("/")[0]) + h.svg;
-
-  // players: last name big, then team · position · age and ice time
-  const top = h.end + 38;
-  const sides = [{ s: c.a, x: pad, anchor: "start" as const }, { s: c.b, x: W - pad, anchor: "end" as const }];
-  for (const { s, x, anchor } of sides) {
-    body += text(x, top + 28, s.last, { size: 56, family: HEAD, weight: 700, anchor, max: full / 2 - 20 })
-      + text(x, top + 62, `${s.team} · ${posLabel(s.pos)}${s.age != null ? ` · age ${s.age}` : ""}`, { size: 23, fill: C.grey, anchor })
-      + text(x, top + 90, `${s.gp} GP · ${s.toiGp} a game`, { size: 21, fill: C.grey, anchor });
+  const head = headline(c), t = c.tally;
+  const word = strength(c.level as 90);
+  let body = header(W, pad, `${c.a.last} vs ${c.b.last} · ${c.season} through ${c.through}`)
+    + band(pad, pad + 40, full / 2 - 3, c.a.team.split("/")[0]) + band(pad + full / 2 + 3, pad + 40, full / 2 - 3, c.b.team.split("/")[0]);
+  const h = para(pad, 166, head, { size: 46, lh: 54, family: HEAD, weight: 700, max: full, lines: 2 });
+  body += h.svg;
+  const top = h.end + 70;
+  for (const { s, x, anchor } of [{ s: c.a, x: pad, anchor: "start" as const }, { s: c.b, x: W - pad, anchor: "end" as const }]) {
+    body += text(x, top, s.last, { size: 58, family: HEAD, weight: 700, anchor, max: full / 2 - 20 })
+      + text(x, top + 36, `${s.team} · ${posLabel(s.pos)}${s.age != null ? ` · age ${s.age}` : ""} · ${s.gp} GP · ${s.toiGp} a game`, { size: 19, fill: C.grey, anchor, max: full / 2 - 16 });
   }
-  // the takeaway: huge counts of ratings that are clearly better over a three-part bar; when nothing is clear, pELO
-  // (the one-number summary) with its range, so "too close to call" still shows how close
-  const t = c.tally, ny = top + 250, clear = t.a + t.b > 0;
-  const sgn = (v: number | null) => (v == null ? "–" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
-  let y: number;
-  if (clear) {
-    body += text(pad, ny, String(t.a), { size: 170, family: HEAD, weight: 700, fill: t.a >= t.b ? C.ink : C.grey })
-      + text(W - pad, ny, String(t.b), { size: 170, family: HEAD, weight: 700, fill: t.b >= t.a ? C.ink : C.grey, anchor: "end" })
-      + text(W / 2, ny - 70, "ratings clearly better", { size: 24, fill: C.grey, anchor: "middle" })
-      + text(W / 2, ny - 38, `out of ${t.n} compared`, { size: 24, fill: C.grey, anchor: "middle" });
-    const by = ny + 26, bh = 44, inner = full - 12;
-    const wA = t.n ? (inner * t.a) / t.n : 0, wB = t.n ? (inner * t.b) / t.n : 0, wM = inner - wA - wB;
-    body += `<rect x="${pad}" y="${by}" width="${wA}" height="${bh}" rx="8" fill="${C.ink}"/>`
-      + `<rect x="${pad + wA + 6}" y="${by}" width="${wM}" height="${bh}" rx="8" fill="${C.zone}"/>`
-      + `<rect x="${pad + wA + wM + 12}" y="${by}" width="${wB}" height="${bh}" rx="8" fill="${C.ink}"/>`
-      + text(W / 2, by + bh + 34, `${t.even} too close to call${c.level > 68 && (t.la || t.lb) ? ` (${t.la + t.lb} lean one way)` : ""}`, { size: 22, fill: C.text2, anchor: "middle" });
-    y = by + bh + 78;
+  body += text(W / 2, top + 80, "Impact is adjusted for linemates and opponents", { size: 18, fill: C.grey, anchor: "middle" })
+    + text(W / 2, top + 106, `the bar points to the better player · past the grey band = ${word.toLowerCase()} better`, { size: 18, fill: C.grey, anchor: "middle" });
+
+  const clear = c.rows.filter((r) => r.better).sort((x, y) => Math.abs(y.u ?? 3) - Math.abs(x.u ?? 3));
+  // with nothing clear, pELO's bar moves up into the summary panel, so it isn't listed twice
+  const lead = clear.length ? null : c.rows[0];
+  const rest = c.rows.filter((r) => !r.better && r !== lead).sort((x, y) => Number(y.judged) - Number(x.judged));
+  const skipped = rest.filter((r) => !r.judged).length;
+  const bottom = H - pad - 46;   // above the footer
+  let y = top + 154;
+
+  /** The winner's value sits in a blue pill. `edge` is the outer side of the pill. */
+  const value = (edge: number, cy: number, s: string, left: boolean, win: boolean, size: number) => {
+    const w = Math.max(width(s, size, HEAD, 700) + 40, size * 3.3), x = left ? edge : edge - w;
+    return (win ? rect(x, cy - size * 0.78, w, size * 1.56, C.blue, 10) : "")
+      + text(x + w / 2, cy + size * 0.35, s, { size, family: HEAD, weight: 700, fill: win ? C.white : C.grey, anchor: "middle", max: w - 12 });
+  };
+
+  if (clear.length) {
+    body += text(pad, y, `${word.toUpperCase()} BETTER · ${clear.length}`, { size: 20, weight: 700, fill: C.blue });
+    y += 18;
+    const restH = rest.length ? 42 + rest.length * Math.min(64, 300 / rest.length) : 0;
+    const ch = Math.min(158, Math.floor((bottom - y - restH) / clear.length) - 14), k = ch / 158;
+    for (const r of clear) {
+      body += rect(pad, y, full, ch, C.white, 16, `stroke="${C.blue}" stroke-opacity="0.35" stroke-width="2"`)
+        + text(W / 2, y + Math.max(30, 46 * k), r.label, { size: Math.max(22, 32 * k), family: HEAD, weight: 700, anchor: "middle" })
+        + value(pad + 22, y + ch / 2, r.a, true, r.better === "a", Math.max(30, 56 * k))
+        + value(W - pad - 22, y + ch / 2, r.b, false, r.better === "b", Math.max(30, 56 * k))
+        + gapBar(W / 2, y + ch * 0.66, 255, Math.max(14, 26 * k), r);
+      y += ch + 14;
+    }
+    y += 24;
   } else {
-    const pr = c.rows[0];
-    for (const { s, x, anchor, v } of [{ s: c.a, x: pad, anchor: "start" as const, v: pr.va }, { s: c.b, x: W - pad, anchor: "end" as const, v: pr.vb }]) {
-      body += text(x, ny, sgn(s.pelo), { size: 170, family: HEAD, weight: 700, fill: col(v), anchor })
-        + text(x, ny + 38, s.peloRange == null ? "" : `±${s.peloRange.toFixed(0)} ELO`, { size: 26, fill: C.grey, anchor });
+    // nothing clear: the one-number summary with its range, so "too close to call" still shows how close
+    body += rect(pad, y - 20, full, 250, C.white, 16, `stroke="${C.zone}" stroke-width="2"`)
+      + text(W / 2, y + 22, t.n ? "NOTHING CLEAR YET" : "NOTHING TO COMPARE YET", { size: 20, weight: 700, fill: C.grey, anchor: "middle" })
+      + text(W / 2, y + 66, "pELO", { size: 34, family: HEAD, weight: 700, anchor: "middle" })
+      + text(W / 2, y + 98, "ELO points per game", { size: 19, fill: C.grey, anchor: "middle" })
+      + (lead?.judged ? gapBar(W / 2, y + 156, 180, 18, lead) : "");
+    for (const { s, x, anchor } of [{ s: c.a, x: pad + 44, anchor: "start" as const }, { s: c.b, x: W - pad - 44, anchor: "end" as const }]) {
+      const v = s.pelo == null ? "–" : `${Math.round(s.pelo) < 0 ? "−" : "+"}${Math.abs(Math.round(s.pelo))}`;
+      body += text(x, y + 150, v, { size: 130, family: HEAD, weight: 700, fill: C.grey, anchor })
+        + text(x, y + 196, s.peloRange == null ? "" : `±${s.peloRange.toFixed(0)} ELO`, { size: 24, fill: C.grey, anchor });
     }
-    body += text(W / 2, ny - 70, "pELO", { size: 30, family: HEAD, weight: 700, fill: C.ink, anchor: "middle" })
-      + text(W / 2, ny - 38, "ELO points per game", { size: 22, fill: C.grey, anchor: "middle" })
-      + text(W / 2, ny + 38, `${t.n} ratings compared, none clearly different`, { size: 22, fill: C.text2, anchor: "middle" });
-    y = ny + 100;
+    y += 270;
   }
 
-  // ratings as mirrored percentile bars: his rank, longer = better; the shaded half is the better of the two
-  const rowH = Math.min(80, Math.floor((H - pad - 70 - y) / c.rows.length)), gapW = 210, SW = (full - gapW) / 2, cxL = pad + SW, cxR = W - pad - SW, barMax = SW - 150;
-  for (const r of c.rows) {
-    const mid = y + rowH / 2;
-    body += text(W / 2, mid + 7, r.label, { size: 22, family: HEAD, weight: 600, fill: C.ink, anchor: "middle", max: gapW - 16 });
-    for (const [who, side] of [["a", "L"], ["b", "R"]] as const) {
-      const val = who === "a" ? r.a : r.b, p = who === "a" ? r.pa : r.pb, v = who === "a" ? r.va : r.vb;
-      const win = r.better === who ? 0.9 : r.lean === who && c.level > 68 ? 0.4 : 0;
-      const x0 = side === "L" ? pad : cxR, outer = side === "L" ? pad + 14 : W - pad - 14, inner0 = side === "L" ? cxL - 14 : cxR + 14, dir = side === "L" ? -1 : 1;
-      if (win) body += `<rect x="${x0}" y="${y + 2}" width="${SW}" height="${rowH - 4}" rx="10" fill="${C.zone}" opacity="${win === 0.9 ? 0.75 : 0.35}"/>`;
-      const strong = win === 0.9;
-      body += text(outer, mid + 2, val, { size: val === "too few min" ? 20 : 30, family: HEAD, weight: strong ? 700 : 600, fill: p == null ? C.grey : col(v), anchor: side === "L" ? "start" : "end" })
-        + (p != null ? text(outer, mid + 26, `${ordinal(p)} percentile`, { size: 15, fill: C.grey, anchor: side === "L" ? "start" : "end" }) : "");
-      if (p != null) {
-        const len = Math.max(6, (p / 100) * barMax);
-        body += `<rect x="${dir < 0 ? inner0 - len : inner0}" y="${mid - 9}" width="${len}" height="18" rx="4" fill="${col(v)}"/>`;
-      }
+  if (rest.length) {
+    const even = rest.length - skipped;
+    body += text(pad, y, `${lead ? "ALSO " : ""}TOO CLOSE TO CALL · ${even}${skipped ? ` · NOT COMPARED · ${skipped}` : ""}`, { size: 20, weight: 700, fill: C.grey });
+    y += 14;
+    const rh = Math.min(clear.length ? 64 : 84, Math.floor((bottom - y) / rest.length));
+    for (const r of rest) {
+      const mid = y + rh / 2;
+      body += rule(pad, y, W - pad, y, C.line)
+        + text(pad, mid + 9, r.a, { size: r.a === "too few min" ? 20 : 28, family: HEAD, weight: 700, fill: C.grey })
+        + text(pad + 150, mid + 8, r.label, { size: 22, weight: 600, fill: C.text2 })
+        + (r.judged ? gapBar(W / 2 + 80, mid, 255, 12, r) : text(W / 2 + 80, mid + 7, r.a === "too few min" || r.b === "too few min" ? "not enough minutes" : "not compared", { size: 18, fill: C.grey, anchor: "middle" }))
+        + text(W - pad, mid + 9, r.b, { size: r.b === "too few min" ? 20 : 28, family: HEAD, weight: 700, fill: C.grey, anchor: "end" });
+      y += rh;
     }
-    y += rowH;
   }
-  // centre tick at the 50th percentile on each side would clutter; the footer explains the bars instead
-  const group = c.samePos ? (posGroup(c.a.pos) === "D" ? "defencemen" : "forwards") : "his own position group";
-  body += footer(W, H, pad, `Bar length = rank among ${group} with ${c.minToi}+ minutes; blue / red = clearly above / below average at ${c.level}%, grey = can't tell. Shaded half = clearly (dark) or probably (light) the better of the two. Impact: per 60 min vs an average skater; pELO = ELO per game. Not affiliated with the NHL.`, true);
+  body += footer(W, H, pad, `Bar length: the gap between the two, measured against its own margin (${c.level}%). Impact: per 60 minutes against an average skater; pELO: ELO points per game. Not affiliated with the NHL.`, true);
 
   const best = c.rows.filter((r) => r.better).slice(0, 3).map((r) => `${r.better === "a" ? c.a.last : c.b.last} ahead on ${lc(r.label)} (${r.better === "a" ? r.a : r.b} vs ${r.better === "a" ? r.b : r.a}).`);
   const parts: CaptionParts = {
@@ -154,13 +181,14 @@ export function compareCard(c: Comparison): Post {
       head,
       `pELO: ${c.a.last} ${c.rows[0].a}, ${c.b.last} ${c.rows[0].b}.`,
       ...best,
-      c.samePos ? "" : "Each is ranked within his own position group.",
       `${t.even} of ${t.n} ratings are too close to call.`,
     ],
     must: 2, link: `${SITE}/compare?a=${c.a.id}&b=${c.b.id}`,
     teams: [c.a.team, c.b.team].map((t) => t.split("/").pop()!),
   };
-  const alt = `${head} Mirrored percentile bars for ${c.rows.map((r) => lc(r.label)).join(", ")}, with the better player of each pair shaded where the gap beats the margin.`;
+  const names = (rows: Row[]) => rows.map((r) => lc(r.label)).join(", ");
+  const compared = c.rows.filter((r) => r.judged), not = c.rows.filter((r) => !r.judged);
+  const alt = `${head}${compared.length ? ` Bars pointing to the better player of ${c.a.last} and ${c.b.last}: ${names(compared)}. Gaps bigger than the margin are listed first, in blue.` : ""}${not.length ? ` Not compared: ${names(not)}.` : ""}`;
   return { kind: `compare-${c.a.id}-${c.b.id}`, title: `${c.a.last} vs ${c.b.last}`, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 
