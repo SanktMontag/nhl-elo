@@ -282,7 +282,7 @@ export default function Posts() {
           Cards marked "Due today" are on the schedule for that day; the others are ready if you want them. Check each card,
           then download the image and copy the caption and alt text. Pick where you're posting: X, Bluesky, Threads and
           Instagram get 4:5 portrait images, Discord gets 16:9 landscape, and each caption is cut to fit that platform's limit
-          (lowest-priority lines go first). On a phone, <b>Share</b> sends the image and caption straight to the X, Threads or Instagram app (posting by hand is free; Bluesky posts automatically after you approve). This page isn't in the menu or search results.{" "}
+          (lowest-priority lines go first). On a phone, <b>Share</b> sends the image and caption straight to the X, Threads or Instagram app (posting by hand is free; Bluesky and X post automatically after you approve). This page isn't in the menu or search results.{" "}
           <Anchor href="#make" size="sm">Make a post for any team's game ↓</Anchor>
         </Text>
       </div>

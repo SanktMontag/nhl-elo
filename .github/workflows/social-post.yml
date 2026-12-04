@@ -9,7 +9,10 @@ name: Social posts
 #      refuses to post stale cards.
 # An unapproved run never blocks a newer one: when a newer run has something to post, it cancels older runs that
 # are still waiting for approval (never one that is posting). Only the "post" jobs queue behind each other.
-# Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD. Manual run: Actions > Social posts > Run workflow.
+# Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD; for X: X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN,
+# X_ACCESS_SECRET (without them X is skipped). Manual run: Actions > Social posts > Run workflow.
+# Each platform is marked as posted separately, so one failing never blocks or repeats the other: "Re-run failed
+# jobs" retries only what didn't post.
 on:
   workflow_run:
     workflows: ["Deploy site"]
@@ -18,7 +21,7 @@ on:
     inputs:
       platforms:
         description: "Comma-separated platforms"
-        default: "bluesky"
+        default: "bluesky,x"
 
 permissions:
   contents: read
@@ -77,7 +80,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .posted
-          key: social-posted-${{ steps.check.outputs.post_day }}
+          key: social-posted-${{ inputs.platforms == 'x' && 'x-' || '' }}${{ steps.check.outputs.post_day }}
           lookup-only: true
       - name: Preview
         id: final
@@ -87,7 +90,7 @@ jobs:
             echo "Already posted for ${{ steps.check.outputs.post_day }}." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky' }}" --dry-run
+          node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky,x' }}" --dry-run
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Review the cards at https://greyareahockey.com/posts, then approve or reject the **post** job." >> "$GITHUB_STEP_SUMMARY"
           echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -108,6 +111,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: social
+    env:
+      PLATFORMS: ${{ inputs.platforms || 'bluesky,x' }}
     # One post at a time.
     concurrency:
       group: social-posts
@@ -123,29 +128,57 @@ jobs:
           run-id: ${{ needs.prepare.outputs.run_id }}
           github-token: ${{ github.token }}
       - name: Still today?
+        id: still
         run: |
           today=$(TZ=America/Los_Angeles date +%F)
           if [ "${{ needs.prepare.outputs.post_day }}" != "$today" ]; then
             echo "::error::Approved on $today but the cards are for ${{ needs.prepare.outputs.post_day }}: not posting stale cards."; exit 1
           fi
-      - name: Posted meanwhile?
-        id: again
+      - name: Bluesky posted meanwhile?
+        id: bluesky_done
+        if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',bluesky,') }}
         uses: actions/cache/restore@v4
         with:
           path: .posted
           key: social-posted-${{ needs.prepare.outputs.post_day }}
           lookup-only: true
-      - name: Post
-        if: steps.again.outputs.cache-hit != 'true'
+      - name: Post to Bluesky
+        id: bluesky
+        if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',bluesky,') && steps.bluesky_done.outputs.cache-hit != 'true' }}
         env:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
-        run: node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky' }}"
-      - name: Remember the day
-        if: steps.again.outputs.cache-hit != 'true'
+        run: node web/scripts/posts/publish.ts posts --platforms bluesky
+      - name: Remember Bluesky for the day
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
         run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
       - uses: actions/cache/save@v4
-        if: steps.again.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
         with:
           path: .posted
           key: social-posted-${{ needs.prepare.outputs.post_day }}
+      - name: X posted meanwhile?
+        id: x_done
+        if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',x,') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-posted-x-${{ needs.prepare.outputs.post_day }}
+          lookup-only: true
+      - name: Post to X
+        id: x
+        if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',x,') && steps.x_done.outputs.cache-hit != 'true' }}
+        env:
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+        run: node web/scripts/posts/publish.ts posts --platforms x
+      - name: Remember X for the day
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        with:
+          path: .posted
+          key: social-posted-x-${{ needs.prepare.outputs.post_day }}

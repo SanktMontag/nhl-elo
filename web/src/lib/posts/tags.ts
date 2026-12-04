@@ -2,14 +2,15 @@
 //   Bluesky: #HockeySky, the lead team, #NHL     X: the lead team only (or nothing)
 //   Threads: one topic tag                        Instagram: #NHL, the team(s), #HockeyAnalytics, #Hockey (3–5)
 //   Discord: none
-// Plain team-name tags, edit TEAM_TAGS to change one.
+// Team tags are the clubs' own 2026-27 hashtags as published by hockey sites (Pro Hockey Rumors, Inside the Rink),
+// the best public stand-in for "most used": actual use per platform isn't measured. Edit TEAM_TAGS to change one.
 
 export const TEAM_TAGS: Record<string, string> = {
-  ANA: "AnaheimDucks", BOS: "NHLBruins", BUF: "Sabres", CAR: "Canes", CBJ: "BlueJackets", CGY: "CalgaryFlames",
-  CHI: "Blackhawks", COL: "ColoradoAvalanche", DAL: "DallasStars", DET: "RedWings", EDM: "Oilers", FLA: "FlaPanthers",
-  LAK: "LAKings", MIN: "mnwild", MTL: "Habs", NJD: "NJDevils", NSH: "Preds", NYI: "Isles", NYR: "NYR", OTT: "Sens",
-  PHI: "Flyers", PIT: "Penguins", SEA: "SeaKraken", SJS: "SJSharks", STL: "stlblues", TBL: "TBLightning",
-  TOR: "MapleLeafs", UTA: "UtahMammoth", VAN: "Canucks", VGK: "GoldenKnights", WPG: "NHLJets", WSH: "WashingtonCapitals",
+  ANA: "FlyTogether", BOS: "NHLBruins", BUF: "LetsGoBuffalo", CAR: "CarolinaCulture", CBJ: "CBJ", CGY: "Flames",
+  CHI: "Blackhawks", COL: "GoAvsGo", DAL: "TexasHockey", DET: "LGRW", EDM: "LetsGoOilers", FLA: "FlaPanthers",
+  LAK: "GoKingsGo", MIN: "mnwild", MTL: "GoHabsGo", NJD: "NJDevils", NSH: "Preds", NYI: "Isles", NYR: "NYR",
+  OTT: "GoSensGo", PHI: "LetsGoFlyers", PIT: "LetsGoPens", SEA: "SeaKraken", SJS: "SJSharks", STL: "stlblues",
+  TBL: "GoBolts", TOR: "Leafs", UTA: "TusksUp", VAN: "Canucks", VGK: "VegasBorn", WPG: "GoJetsGo", WSH: "ALLCAPS",
 };
 
 type TagPlatform = "x" | "bluesky" | "threads" | "instagram" | "discord";
