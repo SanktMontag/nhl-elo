@@ -26,17 +26,20 @@ function Bar({ v, lo, hi, tick, ext, call }: { v: number; lo: number | null; hi:
 }
 
 function Tag({ call }: { call: "above" | "below" }) {
-  return <span style={{ background: hue(call), color: "#fff", fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: "1px 6px", borderRadius: 8, marginLeft: 6, verticalAlign: "middle" }}>{call === "above" ? "ABOVE" : "BELOW"}</span>;
+  return <span style={{ background: hue(call), color: "#fff", fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: "1px 6px", borderRadius: 8, whiteSpace: "nowrap" }}>{call === "above" ? "ABOVE" : "BELOW"}</span>;
 }
 
 const ROW: React.CSSProperties = { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 46%) 3.1rem", gap: 8, alignItems: "center", padding: "3px 0" };
+
+/** Name then tag; the tag drops to its own line rather than being cut off when the column is narrow (phones). */
+const NAME: React.CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 6 };
 
 function SkaterRow({ l, ext }: { l: SkaterLine; ext: number }) {
   const strong = l.call === "above" || l.call === "below";
   return (
     <div style={ROW}>
       <div style={{ minWidth: 0 }}>
-        <Text size="sm" fw={strong ? 700 : 500} lh={1.2} truncate>
+        <Text component="div" size="sm" fw={strong ? 700 : 500} lh={1.2} style={NAME}>
           <Anchor component={Link} to={`/player/${l.id}`} c="inherit" underline="hover" size="sm" fw="inherit">{shortName(l.name)}</Anchor>
           {strong && <Tag call={l.call as "above" | "below"} />}
         </Text>
@@ -53,7 +56,7 @@ function GoalieRow({ g, ext }: { g: GoalieLine; ext: number }) {
   return (
     <div style={ROW}>
       <div style={{ minWidth: 0 }}>
-        <Text size="sm" fw={strong ? 700 : 500} lh={1.2} truncate>{shortName(g.name)}{strong && <Tag call={g.call as "above" | "below"} />}</Text>
+        <Text component="div" size="sm" fw={strong ? 700 : 500} lh={1.2} style={NAME}><span>{shortName(g.name)}</span>{strong && <Tag call={g.call as "above" | "below"} />}</Text>
         <Text fz={11} c="dimmed" lh={1.2} className="num">{g.ga} GA on {g.xga.toFixed(1)} xGA</Text>
       </div>
       <Bar v={g.gsax} lo={-g.band} hi={g.band} tick={g.expected} ext={ext} call={g.call} />
