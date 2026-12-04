@@ -6,7 +6,7 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
-//   above their usual   built daily, never due (on trial; look at it on /posts)
+//   above their usual, games that matter   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // POSTS_THROUGH=YYYY-MM-DD builds the recap and spotlight as of an earlier night (for previews and tests).
@@ -20,6 +20,7 @@ import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type 
 import { getLevel } from "../../src/lib/confidence.ts";
 import { movers, realOrGrey, recap, spotlight, type Format, type Post } from "../../src/lib/posts/cards.ts";
 import { aboveCard } from "../../src/lib/posts/above.ts";
+import { matterCard, type LeverageRow } from "../../src/lib/posts/matter.ts";
 import { zFor } from "../../src/lib/confidence.ts";
 import type { GameRow, RatingRow } from "../../src/data.ts";
 import { allCaptions, captionLength, platformInfo, type Platform } from "../../src/lib/posts/platforms.ts";
@@ -71,6 +72,12 @@ if (night.date && night.games.length) {
     return [c, existsSync(join(DATA, f)) ? csv<GameRow>(f) : []] as const;
   }));
   const card = aboveCard(night.date, night.games, rows, csv<RatingRow>("ratings.csv"), zFor(getLevel()), getLevel());
+  if (card) posts.push([card]);
+}
+
+// "Games that matter": on trial too. The pipeline writes the odds; games already played are left out.
+if (existsSync(join(DATA, "elo_leverage.csv"))) {
+  const card = matterCard(csv<LeverageRow>("elo_leverage.csv"), meta.last_game, new Map(teams.map((t) => [code.get(t.Team) ?? t.Team, t.Team])));
   if (card) posts.push([card]);
 }
 

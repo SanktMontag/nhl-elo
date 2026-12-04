@@ -16,7 +16,7 @@ for (const f of files) cpSync(join(players, f), join(out, f));
 const current = JSON.parse(readFileSync(join(players, "meta.json"), "utf8")).current_season;
 const elo = join(root, "output", "v2", String(current));
 let nElo = 0;
-for (const f of ["ratings.csv", "team_games.csv", "games.csv", "predictions.csv", "simulation.csv", "simulation_meta.json", "simulation_history.csv", "simulation_points.csv"]) {
+for (const f of ["ratings.csv", "team_games.csv", "games.csv", "predictions.csv", "simulation.csv", "simulation_meta.json", "simulation_history.csv", "simulation_points.csv", "leverage.csv"]) {
   if (existsSync(join(elo, f))) { cpSync(join(elo, f), join(out, `elo_${f}`)); nElo++; }
 }
 // Model-level files (all seasons): accuracy, calibration, franchise history, past-season checkpoints.
