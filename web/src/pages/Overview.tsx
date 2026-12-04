@@ -391,7 +391,7 @@ export default function Overview() {
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         <SectionHead title="Real or grey?" to="/teams" more="All teams">
           Teams whose record and 5v5 play point opposite ways. The bar runs from 50% to the team's share of 5v5 expected
-          goals; the grey band is the {getLevel()}% margin around even. Blue or red only when the bar clears the band.
+          goals; the grey band is the {getLevel()}% margin around 50%. Blue or red only when the bar clears the band.
         </SectionHead>
         <ConfidencePicker />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">

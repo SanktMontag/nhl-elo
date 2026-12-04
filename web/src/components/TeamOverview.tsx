@@ -67,11 +67,11 @@ export function TeamOverview({ code, season }: { code: string; season: number })
           note={<Anchor component={Link} to="/outlook" size="xs">Season outlook</Anchor>}
           help="Share of the 10,000 simulated seasons in which the team makes the playoffs (top three in the division or a wild card)." />
         <StatTile label="Wins the Cup" value={odds(s?.["Stanley Cup"])} sub={s ? `Reaches the final: ${odds(s["Cup Final"])}` : undefined}
-          help="Share of the simulated seasons, playoffs included, in which the team wins the Stanley Cup. With 16 playoff teams an even team's chance is about 6%." />
+          help="Share of the simulated seasons, playoffs included, in which the team wins the Stanley Cup. With 16 playoff teams an average team's chance is about 6%." />
         <StatTile label="5v5 xG share" value={pct(x5.share)} cls={v5}
           sub={x5.se == null ? (x5.games ? `Under ${10} games: no margin yet` : "No data yet") : v5 === "even" ? `Within the margin (±${(100 * z() * (x5.se ?? 0)).toFixed(1)} pts at ${level}%)` : `${strength()} ${v5 === "good" ? "better" : "worse"} than 50%`}
           note={`All situations ${pct(xa.share)} · ${x5.games} games`}
-          help="The team's share of the expected goals at 5-on-5 (flurry-adjusted): xGF ÷ (xGF + xGA). 50% is even; it's a better guide to future results than goals. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level." />
+          help="The team's share of the expected goals at 5-on-5 (flurry-adjusted): xGF ÷ (xGF + xGA). 50% is an equal split; it's a better guide to future results than goals. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level." />
       </SimpleGrid>
 
       <div>

@@ -7,6 +7,7 @@ import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { getLevel } from "../lib/confidence";
+import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
 import { RatingHistory } from "../components/RatingHistory";
@@ -67,7 +68,7 @@ export default function Player() {
   const { info, rating, rows, league } = data.data;
   const latest = rows[rows.length - 1];
   const name = info?.name ?? latest?.sk?.name ?? latest?.gk?.name;
-  if (!name) return <Stack><Title order={1}>Player not found</Title><Text>There's no player {id} in the data. <Anchor component={Link} to="/skaters">Browse skaters</Anchor>.</Text></Stack>;
+  if (!name) return <Stack><PageTitle name="Player not found" /><Title order={1}>Player not found</Title><Text>There's no player {id} in the data. <Anchor component={Link} to="/skaters">Browse skaters</Anchor>.</Text></Stack>;
   const goalie = (info?.position ?? latest?.sk?.pos ?? latest?.gk?.pos) === "G";
   const team = latest?.sk?.team ?? latest?.gk?.team;
   const seasonAge = (s: string) => ageOn(info?.birth_date, ageDate(s, meta.data!.current_season, meta.data!.as_of)) ?? "–";
@@ -91,6 +92,7 @@ export default function Player() {
       </Anchor>
       <div>
         {team && <div style={{ marginBottom: 12 }}><TeamBand code={team} /></div>}
+        <PageTitle name={name} />
         <Title order={1}>{name}</Title>
         <Text c="dimmed" size="sm">
           {team && <><TeamChip code={team} to />{", "}</>}

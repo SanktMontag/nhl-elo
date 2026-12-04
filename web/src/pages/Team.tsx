@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, niceDate, pct, Signed, z } from "../format";
+import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FranchiseHistory } from "../components/FranchiseHistory";
@@ -91,7 +92,7 @@ export default function Team() {
   if (!meta.data || !data.data) return <Loading />;
   const { team } = data.data;
   if (!team && !data.data.merged.some((r) => r.team === code)) {
-    return <Stack><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
+    return <Stack><PageTitle name="Team not found" /><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
   }
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
 
@@ -108,6 +109,7 @@ export default function Team() {
       <Anchor component={Link} to="/teams" size="sm"><Group gap={4}><IconArrowLeft size={14} />Teams</Group></Anchor>
       <TeamBand code={code} />
       <div className="prose">
+        <PageTitle name={team?.name ?? code} />
         <Title order={1}>{team?.name ?? code}</Title>
         <Text c="dimmed" size="sm">
           {team ? `${team.division} Division · ` : ""}{seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}

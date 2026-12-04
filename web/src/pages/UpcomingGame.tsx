@@ -3,6 +3,7 @@ import { Anchor, Button, Group, SimpleGrid, Stack, Table, Text, Title } from "@m
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
@@ -126,6 +127,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
     <Stack gap="md">
       <Anchor component={Link} to="/games" size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
+        <PageTitle name={`${A} at ${H}, ${niceDate(pred.Date)}`} />
         <Title order={1}>
           <TeamChip code={A} to />{" "}
           <Text span c="dimmed" fz="lg">at</Text>{" "}

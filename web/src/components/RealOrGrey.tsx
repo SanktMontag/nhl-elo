@@ -7,7 +7,7 @@ const AXIS: [number, number] = [0.38, 0.62];
 const at = (v: number) => `${Math.min(100, Math.max(0, ((v - AXIS[0]) / (AXIS[1] - AXIS[0])) * 100))}%`;
 
 /**
- * The 5v5 xG share as a bar from 50% to the share, over a grey band for the margin around even.
+ * The 5v5 xG share as a bar from 50% to the share, over a grey band for the margin around 50%.
  * A bar past the band is clearly better or worse, and only then is it coloured.
  */
 export function RangeBar({ r }: { r: RecordVsPlay }) {

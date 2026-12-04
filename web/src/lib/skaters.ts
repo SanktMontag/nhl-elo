@@ -125,14 +125,14 @@ export const METRICS: Metric[] = [
     def: `Expected goals against his team per 60 minutes of 5v5 with him on the ice. Lower is better (blue = fewer than the league average); its percentile counts lower as better. ${ONICE_NOTE}` },
   { key: "xgf_pct", label: "5v5 xGF%", name: "5v5 xGF%", format: "pct", better: "higher",
     get: (r) => r.oi_xgf_pct_5v5, avg: 0.5, margin: gameMargin((r) => r.oi_xgf_pct_5v5_se),
-    def: `With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is even. ${ONICE_NOTE}` },
+    def: `With him on the ice at 5v5, his team's share of the expected goals (for ÷ (for + against)). 50% is an equal split. ${ONICE_NOTE}` },
   { key: "rel_xgf", label: "Rel xGF%", name: "5v5 relative xGF%", format: "pts", signed: true, better: "higher",
     get: (r) => r.rel_xgf_pct_5v5, avg: 0, margin: gameMargin((r) => r.rel_xgf_pct_5v5_se),
     def: `His 5v5 xGF% minus his team's 5v5 xGF% with him on the bench, in percentage points. ${ONICE_NOTE}` },
   { key: "gf_ga", label: "GF − GA", name: "5v5 goal difference", format: "int", signed: true, better: "higher", avg: 0,
     get: (r) => (r.oi_gf_5v5 == null || r.oi_ga_5v5 == null ? null : r.oi_gf_5v5 - r.oi_ga_5v5),
     margin: (r) => z() * Math.sqrt((r.oi_gf_5v5 ?? 0) + (r.oi_ga_5v5 ?? 0)),
-    def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than an even matchup usually produces by luck (at 90% confidence: ±1.645 × √(GF + GA)); grey otherwise." },
+    def: "Goals for minus goals against with him on the ice at 5v5. Blue or red only when the difference is bigger than two equal sides usually produce by luck (at 90% confidence: ±1.645 × √(GF + GA)); grey otherwise." },
 
   // --- pELO and Impact (current season)
   { key: "pelo", label: "pELO", name: "pELO", format: "int", signed: true, better: "higher", avg: 0,

@@ -60,7 +60,7 @@ export function FormChart({ games }: { games: GameRow[] }) {
             </g>
           ))}
           {ref0 != null && <><line x1={padL} x2={W - padR} y1={Y(ref0)} y2={Y(ref0)} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
-            <text x={W - padR + 4} y={Y(ref0) + 4} fontSize={11} fill="var(--mantine-color-dimmed)">even</text></>}
+            <text x={W - padR + 4} y={Y(ref0) + 4} fontSize={11} fill="var(--mantine-color-dimmed)">50%</text></>}
           {season != null && <><line x1={padL} x2={W - padR} y1={Y(season)} y2={Y(season)} stroke="var(--mantine-color-text)" strokeWidth={1} opacity={0.35} />
             <text x={W - padR + 4} y={Y(season) + (ref0 != null && Math.abs(Y(season) - Y(ref0)) < 12 ? 14 : 4)} fontSize={11} fill="var(--mantine-color-dimmed)">season</text></>}
           <path d={d} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />
