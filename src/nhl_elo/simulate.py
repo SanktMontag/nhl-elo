@@ -29,6 +29,8 @@ ODDS = ["Playoffs", "Div Title", "Presidents", "Round 2", "Conf Final", "Cup Fin
 # How a team gets in: its playoff seed. 1st in division is "Div Title"; together with these they add up to
 # "Playoffs". Seed codes used internally: 1-3 division place, 4 first wild card, 5 second wild card.
 SEEDS = {2: "Div 2nd", 3: "Div 3rd", 4: "WC1", 5: "WC2"}
+LEVERAGE_COLUMNS = ["game_id", "date", "away", "away_now", "away_win", "away_lose",
+                    "home", "home_now", "home_win", "home_lose"]
 
 
 # ------------------------------------------------------------------ inputs
@@ -129,7 +131,9 @@ def season_state(games: pd.DataFrame, season: int, ratings: dict[int, float], di
     rem = reg.loc[reg["state"] != "final"]
     remaining = pd.DataFrame({"a": rem["away_franchise"].map(idx).to_numpy(dtype=int),
                               "h": rem["home_franchise"].map(idx).to_numpy(dtype=int),
-                              "neutral": rem["neutral"].to_numpy(dtype=bool)})
+                              "neutral": rem["neutral"].to_numpy(dtype=bool),
+                              "game_id": rem["game_id"].to_numpy(dtype=int),
+                              "date": rem["date"].dt.strftime("%Y-%m-%d").to_numpy()})
 
     po = sg.loc[sg["game_type"] == 3]
     gid = po["game_id"].astype(str)
@@ -160,6 +164,7 @@ class SimResult:
     points: pd.DataFrame            # franchise, PTS, share of sims
     cut: dict[str, float]           # conference -> median points of the last playoff team
     meta: dict = field(default_factory=dict)
+    leverage: pd.DataFrame | None = None             # only when simulate() is asked to watch games
 
 
 def _play(R, method: Method, rows, a, h, neutral: bool, playoff: bool, rng, rates: Rates, hot: bool,
@@ -257,7 +262,8 @@ def _seed_wildcard(st: SeasonState, key, spots: int, wildcards: int):
 
 
 def simulate(st: SeasonState, method: Method, rates: Rates, sims: int = 10000, seed: int = 0,
-             hot: bool = True, playoffs: dict | None = None) -> SimResult:
+             hot: bool = True, playoffs: dict | None = None, watch: int = 0) -> SimResult:
+    """watch: also keep the results of the first `watch` unplayed games, to fill SimResult.leverage."""
     playoffs = playoffs or load_settings().playoffs
     if playoffs.get("format", "wildcard") != "wildcard":
         raise ValueError(f"playoff format {playoffs.get('format')!r} is not supported")
@@ -270,11 +276,14 @@ def simulate(st: SeasonState, method: Method, rates: Rates, sims: int = 10000, s
 
     # ---- regular season
     rem = st.remaining
+    watched: list[np.ndarray] = []                   # home_won per sim, for the first `watch` games
     if len(rem):
         margins = rng.choice(rates.margins, p=rates.margin_p, size=(len(rem), S))
         for i, (a, h, neu) in enumerate(zip(rem["a"], rem["h"], rem["neutral"])):
             hw, extra, so, margin = _play(R, method, rows, a, h, bool(neu), False, rng, rates, hot, margins[i],
                                           lineup=st.lineup)
+            if i < watch:
+                watched.append(hw)
             aw = ~hw
             pts[:, h] += np.where(hw, 2, extra)
             pts[:, a] += np.where(aw, 2, extra)
@@ -382,7 +391,45 @@ def simulate(st: SeasonState, method: Method, rates: Rates, sims: int = 10000, s
             "method": method.name, "params_hash": method.params_hash(), "rates": rates.as_dict(),
             "remaining_games": int(len(rem)), "bracket_from_real_series": bool(len(r1) == 8),
             "playoff_cut": cut}
-    return SimResult(table, pd.DataFrame(pts_rows), cut, meta)
+    return SimResult(table, pd.DataFrame(pts_rows), cut, meta, _leverage(st, watched, seeding > 0))
+
+
+def _leverage(st: SeasonState, watched: list[np.ndarray], made: np.ndarray) -> pd.DataFrame:
+    """For each watched game, each side's playoff odds across all runs, in the runs it won and in the runs it lost
+    (a loss includes overtime and shootout losses)."""
+    rows = []
+    for i, hw in enumerate(watched):
+        if hw.all() or not hw.any():                 # too few runs to have both results
+            continue
+        g = st.remaining.iloc[i]
+        row = {"game_id": int(g["game_id"]), "date": g["date"]}
+        for side, t, won in (("away", int(g["a"]), ~hw), ("home", int(g["h"]), hw)):
+            row.update({side: st.abbrevs[t], f"{side}_now": made[:, t].mean(),
+                        f"{side}_win": made[won, t].mean(), f"{side}_lose": made[~won, t].mean()})
+        rows.append(row)
+    return pd.DataFrame(rows, columns=LEVERAGE_COLUMNS).round(4)
+
+
+def upcoming_leverage(st: SeasonState, method: Method, rates: Rates, table: pd.DataFrame, sims: int = 40000,
+                      seed: int = 0, hot: bool = True, playoffs: dict | None = None, days: int = 7) -> pd.DataFrame:
+    """What is riding on each game of the next `days` days (from the first unplayed date).
+
+    A separate, larger run, because splitting runs by one game's result halves them. Its win and lose odds are then
+    shifted by the difference between its "now" and the published odds in `table`, so "now" matches the site and
+    the gap between win and lose keeps the larger run's precision."""
+    if st.remaining.empty:
+        return pd.DataFrame(columns=LEVERAGE_COLUMNS)
+    end = (pd.Timestamp(st.remaining["date"].iloc[0]) + timedelta(days=days)).strftime("%Y-%m-%d")
+    watch = int((st.remaining["date"] < end).sum())
+    lev = simulate(st, method, rates, sims=sims, seed=seed, hot=hot, playoffs=playoffs, watch=watch).leverage
+    published = table.set_index("Abbrev")["Playoffs"]
+    for side in ("away", "home"):
+        now = lev[side].map(published)
+        shift = now - lev[f"{side}_now"]
+        for col in ("win", "lose"):
+            lev[f"{side}_{col}"] = (lev[f"{side}_{col}"] + shift).clip(0, 1).round(4)
+        lev[f"{side}_now"] = now.round(4)
+    return lev
 
 
 # ------------------------------------------------------------------ running it
@@ -541,5 +588,5 @@ def _actual_outcomes(sim: Simulator, season: int, st: SeasonState | None = None)
                          "final_pts": st.pts})
 
 
-__all__ = ["Simulator", "simulate", "season_state", "measure_rates", "truncate", "write", "append_history",
+__all__ = ["Simulator", "simulate", "upcoming_leverage", "season_state", "measure_rates", "truncate", "write", "append_history",
            "backfill_dates", "backtest", "calibration_table", "ODDS", "SEEDS"]

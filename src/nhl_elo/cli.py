@@ -124,6 +124,9 @@ def cmd_simulate(a) -> int:
 
     res = sim.run(sims=a.sims, seed=a.seed, hot=False if a.cold else None)
     out = S.write(res, sim.method.name)
+    # what is riding on the coming week's games (for the "Games that matter" card)
+    S.upcoming_leverage(sim.state(), sim.method, sim.rates, res.table, seed=res.meta["seed"], hot=res.meta["hot"],
+                        playoffs=sim.settings.playoffs).to_csv(out / "leverage.csv", index=False)
     _checkpoints(sim, quiet=True)   # adds checkpoints that have passed; finished seasons are reused
     m = res.meta
     print(f"{m['sims']:,} simulations of {season_label(m['season'])} through {m['through']} "
