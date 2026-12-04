@@ -116,10 +116,9 @@ body { font-variant-numeric: tabular-nums; }
 .rbar { position: relative; height: 14px; margin: 4px 0 2px; }
 .rbar.even { color: var(--mantine-color-gray-6); }
 [data-mantine-color-scheme="dark"] .rbar.even { color: var(--mantine-color-dark-1); }
-.rbar-axis { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--mantine-color-default-border); }
-.rbar-mid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--mantine-color-dimmed); }
-.rbar-band { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.28; }
-.rbar-dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--mantine-color-body); }
+.rbar-band { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--zone); opacity: 0.55; }
+.rbar-fill { position: absolute; top: 3.5px; height: 7px; border-radius: 3px; background: currentColor; }
+.rbar-mid { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mantine-color-dimmed); }
 .night { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-md); align-items: flex-start; }
 .night-games { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm); flex: 0 1 auto; min-width: 0; }
 .night-games > .game-card { width: 200px; }
@@ -172,6 +171,8 @@ body { font-variant-numeric: tabular-nums; }
 .rog-all-axis { position: relative; height: 14px; }
 .rog-all-axis > span { position: absolute; transform: translateX(-50%); }
 .rog-all-axis > span.mid { color: var(--mantine-color-text); font-weight: 600; }
+.rog-group { margin: 10px 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+.rog-group.even { color: var(--mantine-color-dimmed); }
 @media (max-width: 480px) { .rog-all-row { grid-template-columns: 3.2rem 1fr 2.9rem 3.9rem; gap: 6px; } }
 /* a long formula inside a list scrolls in its own box instead of widening the page on a phone */
 .model-page .mantine-List-itemWrapper, .model-page .mantine-List-itemLabel { min-width: 0; max-width: 100%; }

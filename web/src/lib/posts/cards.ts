@@ -289,36 +289,46 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
 export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, level: number, due: boolean): Post {
   const W = 1080, H = 1350, pad = 56;
   const rows = [...teams].filter((t) => t.xg.share != null).sort((a, b) => b.xg.share! - a.xg.share!);
-  const lo = Math.min(0.36, ...rows.map((r) => r.lo ?? r.xg.share!)) - 0.005, hi = Math.max(0.64, ...rows.map((r) => r.hi ?? r.xg.share!)) + 0.005;
   const bx = pad + 70, bw = W - 2 * pad - 70 - 14 - 76 - 14 - 104;
-  const X = (v: number) => bx + ((v - lo) / (hi - lo)) * bw;
-  const col = (v: string) => (v === "good" ? C.blue : v === "bad" ? C.red : C.mid);
-  const tcol = (v: string) => (v === "good" ? C.blue : v === "bad" ? C.red : C.grey);
+  const lo = 0.38, hi = 0.62;
+  const X = (v: number) => bx + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * bw;
   const flagged = rows.filter((r) => r.verdict !== "even" && r.recordAbove !== (r.xg.share! > 0.5));
-  const top = 262, rh = Math.min(29, (H - top - 150) / rows.length);
+  const groups = [
+    { v: "good", label: "Clearly better", col: C.blue },
+    { v: "even", label: "Grey area: can't tell yet", col: C.grey },
+    { v: "bad", label: "Clearly worse", col: C.red },
+  ].map((g) => ({ ...g, rows: rows.filter((r) => r.verdict === g.v) })).filter((g) => g.rows.length);
+  const rh = 26.4;
+  let y = 238;
   let body = header(W, pad, `Weekly · through ${day(asOf)}`)
     + text(pad, 150, "Real or grey?", { size: 52, family: HEAD, weight: 700 })
-    + runs(pad, 188, [{ s: "Every team's share of 5v5 expected goals, with its " + level + "% range. ", fill: C.text2 }], 19)
-    + runs(pad, 214, [{ s: `${grey} of ${rows.length}`, weight: 700 }, { s: " are still in the grey area: not yet clearly better or worse than average.", fill: C.text2 }], 19)
-    + [0.4, 0.5, 0.6].map((v) => text(X(v), top - 10, pct(v), { size: 13, fill: v === 0.5 ? C.ink : C.grey, weight: v === 0.5 ? 600 : 400, anchor: "middle" })).join("")
-    + text(W - pad - 104 - 14, top - 10, "xG share", { size: 13, fill: C.grey, anchor: "end" })
-    + text(W - pad, top - 10, "Record", { size: 13, fill: C.grey, anchor: "end" })
-    + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${top - 2}" y2="${top + rows.length * rh}" stroke="${C.mid}"/>`;
-  rows.forEach((r, i) => {
-    const cy = top + i * rh + rh / 2, s = r.xg.share!;
-    body += coded(pad, cy + 6, r.code, { size: 18 })
-      + `<line x1="${bx}" x2="${bx + bw}" y1="${cy}" y2="${cy}" stroke="${C.line}"/>`
-      + (r.lo != null ? `<rect x="${X(r.lo)}" y="${cy - 4.5}" width="${X(r.hi!) - X(r.lo)}" height="9" rx="4.5" fill="${col(r.verdict)}" opacity="0.3"/>` : "")
-      + `<circle cx="${X(s)}" cy="${cy}" r="5.5" fill="${col(r.verdict)}" stroke="${C.ice}" stroke-width="2"/>`
-      + text(W - pad - 104 - 14, cy + 6, pct(s, 1), { size: 18, family: HEAD, weight: 600, fill: tcol(r.verdict), anchor: "end" })
-      + text(W - pad, cy + 5, r.record + (flagged.includes(r) ? " *" : ""), { size: 15, fill: C.text2, anchor: "end" });
-  });
+    + runs(pad, 188, [{ s: "Every team's share of 5v5 expected goals. ", fill: C.text2 }, { s: `${grey} of ${rows.length}`, weight: 700 }, { s: " are still in the grey area.", fill: C.text2 }], 19)
+    + [0.4, 0.5, 0.6].map((v) => text(X(v), y - 10, pct(v), { size: 13, fill: v === 0.5 ? C.ink : C.grey, weight: v === 0.5 ? 600 : 400, anchor: "middle" })).join("")
+    + text(W - pad - 104 - 14, y - 10, "xG share", { size: 13, fill: C.grey, anchor: "end" })
+    + text(W - pad, y - 10, "Record", { size: 13, fill: C.grey, anchor: "end" });
+  for (const g of groups) {
+    body += text(pad, y + 28, `${g.label.toUpperCase()} · ${g.rows.length}`, { size: 18, weight: 700, fill: g.col });
+    y += 38;
+    const start = y;
+    for (const [i, r] of g.rows.entries()) {
+      const cy = start + i * rh + rh / 2, s = r.xg.share!;
+      const half = r.lo != null ? (r.hi! - r.lo) / 2 : 0;
+      const col = r.verdict === "good" ? C.blue : r.verdict === "bad" ? C.red : C.greyMark;
+      body += coded(pad, cy + 6, r.code, { size: 18 })
+        + (half ? `<rect x="${X(0.5 - half)}" y="${cy - 11}" width="${X(0.5 + half) - X(0.5 - half)}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>` : "")
+        + `<rect x="${Math.min(X(s), X(0.5))}" y="${cy - 5}" width="${Math.abs(X(s) - X(0.5))}" height="10" rx="3" fill="${col}"/>`
+        + text(W - pad - 104 - 14, cy + 6, pct(s, 1), { size: 18, family: HEAD, weight: 700, fill: r.verdict === "even" ? C.grey : col, anchor: "end" })
+        + text(W - pad, cy + 5, r.record + (flagged.includes(r) ? " *" : ""), { size: 15, fill: C.text2, anchor: "end" });
+    }
+    y += g.rows.length * rh;
+    body += `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${start}" y2="${y}" stroke="${C.mid}" stroke-width="2"/>`;
+    y += 6;
+  }
   const note = flagged.length
     ? `* Record and play point opposite ways: ${flagged.map((r) => `${r.code} clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record`).join(", ")}.`
     : "No team's record clearly disagrees with its 5v5 play this week.";
-  body += `<line x1="${pad}" x2="${W - pad}" y1="${H - pad - 56}" y2="${H - pad - 56}" stroke="${C.line}"/>`
-    + text(pad, H - pad - 30, note, { size: 15, fill: C.text2, max: W - 2 * pad })
-    + text(pad, H - pad, `Blue or red only when the range clears 50%. Not affiliated with the NHL. · ${SITE}`, { size: 14, fill: C.grey });
+  body += text(pad, H - pad - 52, note, { size: 16, fill: C.text2, max: W - 2 * pad })
+    + footer(W, H, pad, `Grey band: the ${level}% margin around even. A bar past it is clearly better or worse. Not affiliated with the NHL.`, true);
   const parts: CaptionParts = {
     lines: [
       `Real or grey? 5v5 expected-goal share for all ${rows.length} teams, with ${level}% ranges.`,
@@ -327,7 +337,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     ],
     must: 2, link: `${SITE}/teams`,
   };
-  const alt = `All ${rows.length} teams ranked by 5v5 expected-goal share, each with a range bar; blue above even, red below, grey when the range includes 50%.`;
+  const alt = `All ${rows.length} teams ranked by 5v5 expected-goal share in three groups: clearly better than even (blue), too close to call (grey) and clearly worse (red). Each bar runs from 50% to the team's share, over a grey band for the margin around even.`;
   return { kind: "real-or-grey", title: "Weekly Real or grey?", due, why: "Wednesdays", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 
