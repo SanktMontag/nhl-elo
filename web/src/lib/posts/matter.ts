@@ -77,7 +77,7 @@ export function matterCard(rows: LeverageRow[], after: string, names: Map<string
       + text(W - pad - 36, y + 188, "if they win", { size: 21, weight: 600, anchor: "end" })
       + track(x0, x1, cy, t, 16, 10)
       + scale(x0, x1, cy - 34)
-      + text((x0 + x1) / 2, cy + 56, `playoff odds swing: ${swing(t)}%`, { size: 23, weight: 600, fill: C.text2, anchor: "middle" });
+      + text((x0 + x1) / 2, cy + 56, `playoff odds swing: ${swing(t)} point${swing(t) === 1 ? "" : "s"}`, { size: 23, weight: 600, fill: C.text2, anchor: "middle" });
   });
 
   const sx0 = 360, sx1 = 830;
