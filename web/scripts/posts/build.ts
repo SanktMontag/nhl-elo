@@ -51,7 +51,8 @@ void csv<SimTeam>;
 function gameShots(id: number): GameShot[] {
   const f = `games/${meta.current_season}/${id}.csv`;
   if (!existsSync(join(DATA, f))) return [];
-  const names = new Map(csv<PlayerInfo>("player_info.csv").map((p) => [p.player_id, (p.name ?? "").split(" ").slice(1).join(" ")]));
+  const players = existsSync(join(DATA, "player_info.csv")) ? csv<PlayerInfo>("player_info.csv") : [];   // names are optional
+  const names = new Map(players.map((p) => [p.player_id, (p.name ?? "").split(" ").slice(1).join(" ")]));
   return csv<ShotRow>(f).filter((q) => q.xg_flurry != null)
     .map((q) => ({ team: q.team, t: q.t, goal: q.result === "G", xg: q.xg_flurry, name: q.shooter == null ? "" : names.get(q.shooter) ?? "" }))
     .sort((a, b) => a.t - b.t);
