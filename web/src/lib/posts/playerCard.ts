@@ -156,6 +156,15 @@ export function logSummary(log: GameLine[], level: number): string {
   return `${rated.length} games: ${above} above his usual, ${below} below. Chance alone would put about ${chance} outside.`;
 }
 
+/** A picture key: his usual range with a bar inside it, one reaching above it and one below. */
+function key(x: number, y: number) {
+  const item = (ix: number, len: number, colour: string, label: string) => rect(ix, y - 11, 40, 22, C.zone, 3, `opacity="0.75"`)
+    + `<line x1="${ix}" x2="${ix + 40}" y1="${y}" y2="${y}" stroke="${C.mid}"/>`
+    + rect(ix + 15, Math.min(y, y - len), 10, Math.abs(len), colour, 2)
+    + text(ix + 52, y + 7, label, { size: 21, fill: C.ink });
+  return item(x, 7, C.greyMark, "a usual night for him") + item(x + 340, 18, C.blue, "unusually good") + item(x + 640, -18, C.red, "unusually bad");
+}
+
 /** Every game as an upright version of the same bar: grey = usual range that night, bar = what happened. */
 function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number): string {
   const ext = Math.max(0.8, ...log.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.05;
@@ -198,17 +207,18 @@ export function playerCard(d: PlayerCardData): Post {
     + text(W - pad, 270, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)}`, { size: 24, fill: C.grey, anchor: "end" })
     + text(pad, 330, head, { size: 34, family: HEAD, weight: 700, max: full })
     + text(pad, 386, "Ratings", { size: 28, family: HEAD, weight: 600 })
-    + text(W - pad, 368, "right is better · grey band = can't tell from average", { size: 18, fill: C.grey, anchor: "end" })
-    + text(W - pad, 392, "Impact is adjusted for linemates and opponents", { size: 18, weight: 600, fill: C.text2, anchor: "end" });
+    + text(W - pad, 368, "Impact is adjusted for linemates and opponents", { size: 18, fill: C.grey, anchor: "end" })
+    + text(W - pad, 392, "right is better · grey band = can't tell from average", { size: 18, fill: C.grey, anchor: "end" });
   let y = 398;
   for (const r of d.rows) { body += ratingRow(r, pad, y, full, 62); y += 62; }
 
   if (d.form) body += formChart(d.form, pad, y + 24, full, 340);
   else if (d.log.length) {
     body += text(pad, y + 48, "Game by game", { size: 28, family: HEAD, weight: 600 })
-      + text(W - pad, y + 48, "raw 5v5 on-ice xG ± · grey = his usual that night", { size: 18, fill: C.grey, anchor: "end" })
-      + text(pad, y + 80, logSummary(d.log, d.level), { size: 21, fill: C.text2, max: full })
-      + gameStrip(d.log, pad, y + 100, full, 280);
+      + text(W - pad, y + 48, "raw 5v5 on-ice xG ± · each bar is one game", { size: 18, fill: C.grey, anchor: "end" })
+      + key(pad, y + 82)
+      + gameStrip(d.log, pad, y + 112, full, 230)
+      + text(pad, y + 398, logSummary(d.log, d.level), { size: 21, fill: C.text2, max: full });
   }
   const group = posGroup(d.pos) === "D" ? "defencemen" : "forwards";
   body += footer(W, H, pad, `Ratings: a bar past the grey band is clearly above / below average (${d.level}%); percentiles among ${group} with ${d.minToi}+ min. ${d.form
