@@ -7,6 +7,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
 import { Loading } from "./components/States";
+import { useRouteTitle } from "./lib/usePageTitle";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const Skaters = lazy(() => import("./pages/Skaters"));
@@ -57,6 +58,16 @@ const NAV = [
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
+/** Titles by route (see useRouteTitle). Like the router, ignores letter case and a trailing slash. */
+function pageName(pathname: string): string | undefined {
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  if (!path) return undefined;
+  const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
+  if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
+  if (path === "/posts") return "Posts";
+  return NAV.find((n) => n.to === path)?.label ?? "Page not found";
+}
+
 /** The neutral-zone mark: two blue lines, the grey zone between them, the red centre line. */
 function Mark() {
   return (
@@ -88,6 +99,7 @@ export default function App() {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   useCanonical(pathname);
+  useRouteTitle(pageName(pathname));
   const meta = useMeta();
   useConfidence();   // re-render every page when the reader changes the confidence level
   useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
@@ -158,6 +170,8 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        {/* The sidebar's copy of this line is behind the menu on phones; every page needs it on screen. */}
+        <Text size="xs" c="dimmed" mt="xl" hiddenFrom="sm">Not affiliated with or endorsed by the NHL or its teams.</Text>
       </AppShell.Main>
     </AppShell>
   );

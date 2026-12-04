@@ -268,7 +268,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     ? `* Record and play point opposite ways: ${flagged.map((r) => `${r.code} clearly ${r.xg.share! > 0.5 ? "better" : "worse"} than its record`).join(", ")}.`
     : "No team's record clearly disagrees with its 5v5 play this week.";
   body += text(pad, H - pad - 52, note, { size: 16, fill: C.text2, max: W - 2 * pad })
-    + footer(W, H, pad, `Grey band: the ${level}% margin around even. A bar past it is clearly better or worse. Not affiliated with the NHL.`, true);
+    + footer(W, H, pad, `Grey band: the ${level}% margin around 50%. A bar past it is clearly better or worse. Not affiliated with the NHL.`, true);
   const parts: CaptionParts = {
     lines: [
       `Real or grey? 5v5 expected-goal share for all ${rows.length} teams: clearly better, grey area or clearly worse (${level}% margin).`,
@@ -277,7 +277,7 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     ],
     must: 2, link: `${SITE}/teams`,
   };
-  const alt = `All ${rows.length} teams ranked by 5v5 expected-goal share in three groups: clearly better than even (blue), too close to call (grey) and clearly worse (red). Each bar runs from 50% to the team's share, over a grey band for the margin around even.`;
+  const alt = `All ${rows.length} teams ranked by 5v5 expected-goal share in three groups: clearly better than average (blue), too close to call (grey) and clearly worse (red). Each bar runs from 50% to the team's share, over a grey band for the margin around 50%.`;
   return { kind: "real-or-grey", title: "Weekly Real or grey?", due, why: "Wednesdays", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
 

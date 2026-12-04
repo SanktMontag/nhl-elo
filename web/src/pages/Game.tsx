@@ -12,6 +12,7 @@ import { fmt, mmss, niceDate, useConfidence, z } from "../format";
 import { ConfidencePicker } from "../components/Guide";
 import { NightPanel } from "../components/NightPanel";
 import { breakdown } from "../lib/posts/breakdown";
+import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
@@ -51,7 +52,7 @@ export default function Game() {
   if (!meta.data || !data.data) return <Loading />;
   const { g, upcoming, code, shots, rows, all, ratings, names } = data.data;
   if (!g && upcoming) return <UpcomingGame pred={upcoming} />;
-  if (!g) return <Stack><Title order={1}>Game not found</Title><Text>No regular-season game {id} this season. <Anchor component={Link} to="/games">See all games</Anchor>.</Text></Stack>;
+  if (!g) return <Stack><PageTitle name="Game not found" /><Title order={1}>Game not found</Title><Text>No regular-season game {id} this season. <Anchor component={Link} to="/games">See all games</Anchor>.</Text></Stack>;
   const A = code.get(g.Away) ?? g.Away, H = code.get(g.Home) ?? g.Home;
   const homeWon = g["Home Score"] > g["Away Score"];
   const xg = (team: string, five = false) => shots.filter((s) => s.team === team && (!five || s.state === "EV")).reduce((t, s) => t + s.xg_flurry, 0);
@@ -61,6 +62,7 @@ export default function Game() {
     <Stack gap="md">
       <Anchor component={Link} to={`/games?day=${g.Date}`} size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
       <div>
+        <PageTitle name={`${A} ${g["Away Score"]}–${g["Home Score"]} ${H}, ${niceDate(g.Date)}`} />
         <Title order={1}>
           <TeamChip code={A} to />{" "}
           <span className="num"><Goals n={g["Away Score"]} won={!homeWon} />–<Goals n={g["Home Score"]} won={homeWon} /></span>{" "}

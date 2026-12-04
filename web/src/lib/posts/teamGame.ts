@@ -275,7 +275,7 @@ function playerRows(b: Breakdown | null | undefined) {
 function seasonParts(d: TeamGame) {
   const v = d.play?.verdict, col = v === "good" ? C.blue : v === "bad" ? C.red : C.grey;
   const share = d.play?.xg.share ?? null;
-  const words = v === "good" ? "clearly above even" : v === "bad" ? "clearly below even" : "still grey";
+  const words = v === "good" ? "clearly above 50%" : v === "bad" ? "clearly below 50%" : "still grey";
   const move = d.playoffs != null && d.playoffsBefore != null ? Math.round(d.playoffs * 100) - Math.round(d.playoffsBefore * 100) : null;   // from the shown (rounded) figures
   // When the nightly snapshots either side of this game are missing, the nearest ones span other games too: say their dates.
   const pd = d.playoffsDates;

@@ -161,7 +161,7 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
             </g>
           )}
         </svg>
-        <Text size="xs" mih={34} lh={1.35} className="num" aria-live="polite">
+        <Text size="xs" mih={34} lh={1.35} aria-live="polite">
           {cg && cursor != null
             ? <><b>{niceDate(cg.date)}</b> · {gamePhrase(cg)}{cg.po ? " (playoffs)" : ""} · ELO <b>{cg.post}</b> ({cg.post - cg.pre >= 0 ? "+" : "−"}{Math.abs(cg.post - cg.pre)})</>
             : <Text span size="xs" c="dimmed">Hover or tap a game to read it; the season below follows.</Text>}
@@ -184,21 +184,21 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
           }} />
         <Text fw={600}>{cur.label}{row ? ` · ${row.Team}` : ""}{isNow && <Text span fw={400} c="dimmed" size="sm"> · so far</Text>}</Text>
         {row && (
-          <Text size="sm" className="num">
+          <Text size="sm">
             {row.W}–{row.L}–{row.OTL}, {row.PTS} points · ELO {row["Start ELO"]} → <b>{row["End ELO"]}</b> (#{row.Rank} in the league at {isNow ? "this point" : "season's end"})
           </Text>
         )}
-        <Text size="sm" className="num">
+        <Text size="sm">
           Season high {seasonHi.post} ({niceDate(seasonHi.date, false)}) · low {seasonLo.post} ({niceDate(seasonLo.date, false)})
         </Text>
         <Text size="sm">{cur.series.length ? playoffText(cur) + "." : missed ? "Missed the playoffs." : isNow ? "Season in progress." : ""}</Text>
       </div>
 
-      <Text size="sm" mt={8} className="num">
+      <Text size="sm" mt={8}>
         <b>All-time high:</b> {hiG.post} after {gamePhraseA(hiG)}, {niceDate(hiG.date)} ({seasonName(seasonKey(hiG.game_id))}){hi.ties > 1 && `, first of ${hi.ties} games at ${hiG.post}`}.
         {gameLink(hiG, current) && <> <Anchor component={Link} to={gameLink(hiG, current)!} size="sm">Game page</Anchor></>}
       </Text>
-      <Text size="sm" className="num">
+      <Text size="sm">
         <b>All-time low:</b> {loG.post} after {gamePhraseA(loG)}, {niceDate(loG.date)} ({seasonName(seasonKey(loG.game_id))}){lo.ties > 1 && `, first of ${lo.ties} games at ${loG.post}`}.
         {gameLink(loG, current) && <> <Anchor component={Link} to={gameLink(loG, current)!} size="sm">Game page</Anchor></>}
       </Text>

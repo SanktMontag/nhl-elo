@@ -105,7 +105,7 @@ function replayTile(sides: Side[], edge: string, away: number, x: number, y: num
 const seasonWords = (p: RecordVsPlay) =>
   (p.verdict === "good" ? "Clearly above 50%" : p.verdict === "bad" ? "Clearly below 50%" : "Still in the grey area");
 
-/** The winner's season 5v5 share as the site's bar: grey margin around even, bar from 50% to the share. */
+/** The winner's season 5v5 share as the site's bar: grey margin around 50%, bar from 50% to the share. */
 function seasonTile(p: RecordVsPlay, x: number, y: number, w: number, h: number, o: { title: number; value: number; note: number; bar: number }) {
   const s = p.xg.share!, half = p.lo != null && p.hi != null ? (p.hi - p.lo) / 2 : 0;
   const ix = x + o.title, iw = w - 2 * o.title, vy = y + o.title * 1.7 + o.value * 1.15, by = vy + o.bar * 0.65;

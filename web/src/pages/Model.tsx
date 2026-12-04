@@ -233,7 +233,7 @@ export default function Model() {
       </Text>
       <F>E′ = 1 ÷ (1 + e^−(ln(E ÷ (1 − E)) + 0.8 × (L home − L away)))</F>
       <Text size="sm">
-        A quarter of a goal per game better on paper turns an even game into about 55–45. In 2025-26 every team's rating
+        A quarter of a goal per game better on paper turns a 50–50 game into about 55–45. In 2025-26 every team's rating
         was reset to 1500, so from then on the team rating holds only what the lineup doesn't explain: coaching, system,
         depth, and everything the player ratings miss.
       </Text>

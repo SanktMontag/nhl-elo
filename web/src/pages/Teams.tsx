@@ -79,7 +79,7 @@ export default function Teams() {
         { term: "ELO", def: "The team's strength rating after its latest game. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice. It moves after every game by how surprising the result was, using goals, expected goals and the lineups that played." },
         { term: "Season +/−", def: "ELO change since the start of the season (each team starts pulled part of the way back toward 1500)." },
         { term: "W–L–OTL, PTS", def: "Wins, regulation losses, overtime or shootout losses, and standings points." },
-        { term: "5v5 xG%", def: "Share of the expected goals at 5-on-5 (flurry-adjusted). 50% is even. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level; grey under 10 games." },
+        { term: "5v5 xG%", def: "Share of the expected goals at 5-on-5 (flurry-adjusted). 50% is an equal split. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level; grey under 10 games." },
         { term: "Proj PTS", def: "Average final points over 10,000 simulated seasons." },
         { term: "Playoffs, Cup", def: "Share of the 10,000 simulated seasons in which the team makes the playoffs / wins the Stanley Cup." },
       ];
@@ -121,7 +121,7 @@ export default function Teams() {
         <Title order={2}>Real or grey?</Title>
         <Text size="sm" c="dimmed" className="prose" mb="xs">
           Every team's share of 5v5 expected goals, in three groups. The bar runs from 50% to the share; the grey band is the
-          margin around even at the chosen confidence. A bar past the band is clearly better or worse; teams inside it are
+          margin around 50% at the chosen confidence. A bar past the band is clearly better or worse; teams inside it are
           still in the grey area.{group !== "NHL" && <> Showing {group}.</>}
         </Text>
         <AllTeams rows={grey.teams} />
