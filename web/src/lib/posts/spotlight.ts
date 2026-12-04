@@ -86,16 +86,17 @@ function totals(sides: Side[], edge: string, x: number, y: number, w: number, si
 const tile = (x: number, y: number, w: number, h: number, title: string, size: number) =>
   rect(x, y, w, h, C.white, 12, `stroke="${C.line}"`) + text(x + size, y + size * 1.7, title, { size, family: HEAD, weight: 700 });
 
-/** The same shots played again: away share from the left, home share from the right, the winner's in ink. */
-function replayTile(sides: Side[], winner: string, away: number, x: number, y: number, w: number, h: number, o: { title: number; value: number; note: number; bar: number }) {
+/** The same shots played again: away share from the left, home share from the right. Dark is the side that won the
+ *  chances, as on the chart; the score box alone marks who won the game. */
+function replayTile(sides: Side[], edge: string, away: number, x: number, y: number, w: number, h: number, o: { title: number; value: number; note: number; bar: number }) {
   const [A, H] = sides, ix = x + o.title, iw = w - 2 * o.title, vy = y + o.title * 1.7 + o.value * 1.15, by = vy + o.bar * 0.7;
   const shown = away > 0.005 && away < 0.995 ? Math.round(away * 100) / 100 : away, split = iw * away;
-  const ink = (c: string) => (c === winner ? C.ink : C.grey);
+  const ink = (c: string) => (c === edge ? C.ink : C.grey);
   return tile(x, y, w, h, "Same shots, played again", o.title)
     + text(ix, vy, odds(shown), { size: o.value, family: HEAD, weight: 700, fill: ink(A.code) })
     + text(ix + iw, vy, odds(1 - shown), { size: o.value, family: HEAD, weight: 700, fill: ink(H.code), anchor: "end" })
     + rect(ix, by, iw, o.bar, C.zone, 5)
-    + (winner === A.code ? rect(ix, by, Math.max(4, split), o.bar, C.ink, 5) : rect(ix + Math.min(split, iw - 4), by, Math.max(4, iw - split), o.bar, C.ink, 5))
+    + (edge === A.code ? rect(ix, by, Math.max(4, split), o.bar, C.ink, 5) : rect(ix + Math.min(split, iw - 4), by, Math.max(4, iw - split), o.bar, C.ink, 5))
     + rect(ix + iw / 2 - 1, by - 6, 2, o.bar + 12, C.mid)
     + text(ix, y + h - o.note * 0.9, `${A.code} wins`, { size: o.note, fill: C.grey })
     + text(ix + iw, y + h - o.note * 0.9, `${H.code} wins`, { size: o.note, fill: C.grey, anchor: "end" });
@@ -165,7 +166,7 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
       + (shots.length ? chart(sides, edge, shots, pad + 40, 524, W - 2 * pad - 170, 424, { name: 18, end: 25, axis: 15 })
         : totals(sides, edge, pad, 600, W - 2 * pad, 40));
     const both = away != null && season;
-    if (away != null) body += replayTile(sides, g.winner, away, pad, ty, both ? tw : W - 2 * pad, th, to);
+    if (away != null) body += replayTile(sides, edge, away, pad, ty, both ? tw : W - 2 * pad, th, to);
     if (season) body += seasonTile(season, both ? pad + tw + 24 : pad, ty, both ? tw : W - 2 * pad, th, to);
   } else {
     const lw = 430, cx = pad + lw + 44, to = { title: 18, value: 34, note: 13, bar: 18 };
@@ -178,10 +179,10 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
         : totals(sides, edge, cx, 280, W - pad - cx, 28));
     const small = { ...to, title: 16 };
     const both = away != null && season;
-    if (away != null) body += replayTile(sides, g.winner, away, pad, 438, both ? tw : lw, 148, small);
+    if (away != null) body += replayTile(sides, edge, away, pad, 438, both ? tw : lw, 148, small);
     if (season) body += seasonTile(season, both ? pad + tw + 12 : pad, 438, both ? tw : lw, 148, small);
   }
-  body += footer(W, H, pad, `Outlined and dark line: won the chances (all situations) by ${DESERVED_GAP}+ xG.${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
+  body += footer(W, H, pad, `Outlined and dark: won the chances (all situations) by ${DESERVED_GAP}+ xG.${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
 
   const scoreText = `${A.code} ${A.goals}–${Hm.goals} ${Hm.code}${g.extra ? ` (${g.extra})` : ""}`;
   const winShare = away == null ? null : g.winner === A.code ? away : 1 - away;
