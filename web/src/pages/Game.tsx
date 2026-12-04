@@ -22,10 +22,17 @@ import { Th } from "../components/HeadTip";
 
 interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
 
-/** Line and circle colours for one game: dark for the side with more expected goals, grey for the other. */
+/** Whether the two sides' expected goals differ as shown; if not, the keys don't claim the strong colour means more. */
+const xgDiffers = (shots: Shot[], A: string, H: string) => {
+  const total = (tm: string) => shots.reduce((t, s) => (s.team === tm ? t + s.xg_flurry : t), 0).toFixed(1);
+  return total(A) !== total(H);
+};
+
+/** Line and circle colours for one game: strong for the side with more expected goals, grey for the other. */
 function gameColours(shots: Shot[], A: string, H: string): Record<string, string> {
   const total = (tm: string) => shots.reduce((t, s) => (s.team === tm ? t + s.xg_flurry : t), 0);
-  const awayMore = total(A) > total(H);
+  // level totals as shown (one decimal): the away side takes grey only to tell the two apart, and the key says level
+  const away = total(A), home = total(H), awayMore = away > home && away.toFixed(1) !== home.toFixed(1);
   return { [A]: awayMore ? "var(--chart-more)" : "var(--chart-less)", [H]: awayMore ? "var(--chart-less)" : "var(--chart-more)" };
 }
 const clock = (t: number) => {
@@ -177,7 +184,7 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
       <Group gap="md" mt={4} aria-hidden>
         <Text fz={12}><span style={{ color: colours[A] }}>●</span> <TeamChip code={A} /></Text>
         <Text fz={12}><span style={{ color: colours[H] }}>●</span> <TeamChip code={H} home /></Text>
-        <Text fz={12} c="dimmed">Dots: goals · strong colour: more xG</Text>
+        <Text fz={12} c="dimmed">Dots: goals · {xgDiffers(shots, A, H) ? "strong colour: more xG" : "xG level"}</Text>
       </Group>
       <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
       <ZoomBar zp={zp} />
@@ -232,7 +239,7 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
       )}
       <Text size="xs" c="dimmed" mt={4}>
         Circle size: the shot's xG. Filled: goal; open: saved or missed. <span style={{ color: colours[A] }}>●</span> {A} shoot at the left net,{" "}
-        <span style={{ color: colours[H] }}>●</span> {H} at the right. Strong colour: more xG. Locations are as recorded by the NHL.
+        <span style={{ color: colours[H] }}>●</span> {H} at the right. {xgDiffers(shots, A, H) ? "Strong colour: more xG. " : "xG was level. "}Locations are as recorded by the NHL.
       </Text>
     </div>
   );
