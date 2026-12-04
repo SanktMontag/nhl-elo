@@ -327,7 +327,7 @@ export default function Posts() {
               <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
                 caption={p.captions[platform]} platform={platform}
                 download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`}
-                badge={p.due ? <Badge color="rink" variant="light">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>} />
+                badge={p.due ? <Badge variant="filled">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>} />
             );
           })}
         </SimpleGrid>

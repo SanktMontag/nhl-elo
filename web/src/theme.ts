@@ -1,6 +1,10 @@
 import { createTheme, type MantineColorsTuple } from "@mantine/core";
 
-// Blue line: the accent, and "better than average" on rating scales. Red line (in app.css) is only "worse".
+// Controls (menu, buttons, switches, tabs, pagination) are ink, so blue only ever means "better" and red "worse".
+const ink: MantineColorsTuple = [
+  "#F1F3F5", "#E4E8EC", "#C9D0D7", "#A6AFB8", "#808A94", "#5F6B76", "#47525E", "#2D3A49", "#13202F", "#0B1520",
+];
+// Blue line: "better than average" on rating scales. Red line (in app.css) is only "worse".
 const rink: MantineColorsTuple = [
   "#EAF1FD", "#D3E1FA", "#A6C2F4", "#76A1EE", "#4E85E8", "#3573E4", "#1D5FD1", "#164CAB", "#103B86", "#0A2961",
 ];
@@ -10,9 +14,10 @@ const dark: MantineColorsTuple = [
 ];
 
 export const theme = createTheme({
-  primaryColor: "rink",
-  primaryShade: { light: 6, dark: 4 },
-  colors: { rink, dark },
+  primaryColor: "ink",
+  primaryShade: { light: 8, dark: 1 },
+  autoContrast: true,   // dark text on the pale filled controls of dark mode
+  colors: { ink, rink, dark },
   fontFamily: "Barlow, system-ui, sans-serif",
   headings: {
     fontFamily: "'Barlow Semi Condensed', Barlow, system-ui, sans-serif",
