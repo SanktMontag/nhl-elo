@@ -286,7 +286,8 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
       <Title order={2} mb={2}>Whose night was real?</Title>
       <Text size="sm" c="dimmed" mb={6} className="prose">
         For each skater: the bar is his team's expected goals for minus against while he was on the ice at 5-on-5. The grey band is his usual range at this ice
-        time ({level}% of his other games this season), the tick his typical night. Blue or red only when the night was outside that range; one game is mostly noise, so most
+        time ({level}% of the time), the tick his typical night. The tick comes from his own other games this season; the band's width blends how much he swings with how much skaters
+        usually do (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>). Blue or red only when the night was outside that range; one game is mostly noise, so most
         players stay grey. Goalies: goals saved above expected, against the luck range of an average goalie, with a tick at what his talent rating expects.
       </Text>
       <Group mb={6}><ConfidencePicker /></Group>

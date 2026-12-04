@@ -1,6 +1,6 @@
 import { Anchor, List, Stack, Table, Text, Timeline, Title } from "@mantine/core";
-import { Link } from "react-router";
-import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
+import { useEffect, type ReactNode } from "react";
 
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
@@ -9,6 +9,7 @@ const TOC = [
   ["nightly", "What happens every night, step by step"],
   ["xg", "Expected goals"],
   ["players", "Player ratings"],
+  ["usual", "A skater's usual range"],
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
   ["preview", "Game previews: injuries, call-ups and projected lineups"],
@@ -16,6 +17,9 @@ const TOC = [
 ];
 
 export default function Model() {
+  const { hash } = useLocation();
+  // a link to a section from another page (or a fresh load) scrolls there once the page is drawn
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
   return (
     <Stack gap="md" className="model-page">
       <Title order={1}>How the model works</Title>
@@ -169,6 +173,28 @@ export default function Model() {
           everything else it's coloured only when the range excludes 0; this early in a season most players are grey.</List.Item>
         <List.Item><b>Standard errors.</b> Every rating comes with one, which is where the ± and the colours come from.{" "}
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
+      </List>
+
+      <Title order={3} id="usual">A skater's usual range</Title>
+      <Text>
+        Game pages and cards also ask a smaller question: was this night, or this stretch, unusual for him? The measure is
+        his team's 5-on-5 expected goals for minus against while he was on the ice. It is raw, so linemates and opponents
+        are in it.
+      </Text>
+      <List spacing={6} size="sm">
+        <List.Item><b>Typical night.</b> His rate per minute in his other games this season with the same team (3 or more
+          5v5 minutes; at least 5 such games), times the minutes he played that night.</List.Item>
+        <List.Item><b>Width.</b> Chances pile up at random, so the range grows with the square root of ice time. How much
+          he swings around typical is hard to measure from a few weeks, so the league's swing is blended in as if it were
+          40 more games of his:
+          <F>v = (his squared swings + 40 × league) ÷ (n − 1 + 40)</F>
+          <F>range = typical ± z × √(v × min ÷ 60)</F>
+          Here n is his games and min the minutes that night. Early in a season the range is mostly the league's; by a full season his own games count for about two thirds.
+          z is 1.64 at 90% confidence.</List.Item>
+        <List.Item><b>Why blend.</b> With his own games alone, a range could double after a trade on luck. Predicting
+          each of 97,000 player games from the ones before it, 12.7% fell outside that 90% range; with the blend, 10.7%.</List.Item>
+        <List.Item><b>Stretches.</b> The 10-game form card judges a run of games against his earlier ones (at least 10),
+          with the same blend, and also allows for the uncertainty in his earlier rate.</List.Item>
       </List>
 
       {/* ------------------------------------------------------------------ ELO */}

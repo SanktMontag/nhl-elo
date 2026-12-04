@@ -429,6 +429,10 @@ Cloudflare Pages at https://greyareahockey.com (the project's pages.dev address 
 `output/players/*` and `data/players.csv` into `web/public/data/` (plus the site model's current-season team files from `output/v2/<season>/` as `elo_*.csv`: ratings, team games, games, predictions, simulation), and the pages read those files in the browser.
 The Streamlit site keeps running until the team pages move over.
 
+**Usual range** (game pages, player and team cards, 10-game form, "above their usual"). One function in
+`web/src/lib/posts/breakdown.ts`: typical = his own rate × the night's 5v5 minutes; the width is his spread per √hour
+blended with the league's, which counts as 40 extra games (`SPREAD_PRIOR_GAMES`). Described on the site at `/model#usual`.
+
 **Social posts (drafts).** `npm run build` ends with `npm run posts` (`web/scripts/posts/build.ts`), which draws the
 day's post cards from the published data with the same `web/src/lib` code the site uses, and writes PNG + SVG images and
 `posts.json` (captions, alt text, whether each is due today) into `web/dist/posts/`. Nothing is committed: the images
