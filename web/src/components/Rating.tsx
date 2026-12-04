@@ -10,17 +10,20 @@ export function verdict(lo: number, hi: number, avg: number, better: "higher" | 
   return { text: good ? "Better than average" : "Worse than average", cls: good ? "good" : "bad" };
 }
 
-/** A horizontal 90% range with the estimate as a tick and average as a vertical line. */
+/**
+ * The site's player bar: a grey band for the margin around average, a bar from average to the estimate and a line at
+ * average. A bar past the band is clearly better or worse, and only then is it coloured. Same picture as .rbar.
+ */
 function RangeBar({ v, lo, hi, avg, span, cls }: { v: number; lo: number; hi: number; avg: number; span: number; cls: string }) {
-  const W = 160, pad = 4;
-  const x = (t: number) => pad + ((Math.max(avg - span, Math.min(avg + span, t)) - (avg - span)) / (2 * span)) * (W - 2 * pad);
+  const half = (hi - lo) / 2;
+  const at = (t: number) => `${((Math.max(avg - span, Math.min(avg + span, t)) - (avg - span)) / (2 * span)) * 100}%`;
+  const between = (a: number, b: number) => ({ left: at(a), width: `calc(${at(b)} - ${at(a)})` });
   return (
-    <svg width="100%" viewBox={`0 0 ${W} 14`} role="img" aria-label={`range ${lo.toFixed(2)} to ${hi.toFixed(2)}`} style={{ maxWidth: W, display: "block" }}>
-      <line x1={pad} x2={W - pad} y1={7} y2={7} stroke="var(--mantine-color-default-border)" strokeWidth={2} />
-      <line x1={x(avg)} x2={x(avg)} y1={1} y2={13} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
-      <line x1={x(lo)} x2={x(hi)} y1={7} y2={7} className={cls} stroke="currentColor" strokeWidth={4} strokeLinecap="round" opacity={0.45} />
-      <circle cx={x(v)} cy={7} r={4} className={cls} fill="currentColor" />
-    </svg>
+    <div className={`rbar tile-bar ${cls}`} role="img" aria-label={`range ${lo.toFixed(2)} to ${hi.toFixed(2)}, average ${avg}`}>
+      <div className="rbar-band" style={between(avg - half, avg + half)} />
+      <div className="rbar-fill" style={between(Math.min(v, avg), Math.max(v, avg))} />
+      <div className="rbar-mid" style={{ left: "50%" }} />
+    </div>
   );
 }
 
