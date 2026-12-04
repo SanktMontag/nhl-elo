@@ -239,7 +239,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       d.scorers.length ? `Goals: ${goals}.` : "",
       d.play && d.play.xg.share != null ? `Season: ${d.record}, 5v5 xG share ${pct(d.play.xg.share, 1)}.` : "",
     ],
-    must: 1, link: `${SITE}/game/${d.id}`,
+    must: 1, link: `${SITE}/game/${d.id}`, team: d.team,
   };
   const alt = `${headline} Expected-goals bars for both teams, ${d.team}'s goal scorers and goalie, the players whose night was above or below their usual range, and the season so far.`;
   return { kind: `team-game-${d.team}-${d.id}`, title: `${d.team} game`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };

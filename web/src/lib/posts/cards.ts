@@ -138,6 +138,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       upsetText,
     ],
     must: 2, link: `${SITE}/games`,
+    team: upsets[0]?.winner,                       // the biggest upset; no upset, no team tag
   };
   const alt = `Table of last night's ${n === 1 ? "score" : `${n} scores`} with each side's expected goals and whether the winner earned it, stole one or won a coin flip.`;
   return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
@@ -209,6 +210,7 @@ export function spotlight(date: string, g: NightGame, _nightMax: number, play: R
   const parts: CaptionParts = {
     lines: [`Stole one: ${scoreText}.`, `${g.loser} had ${lxg.toFixed(1)} expected goals to ${g.winner}'s ${wxg.toFixed(1)}.`, tieCaption],
     must: 2, link: `${SITE}/game/${g.id}`,
+    team: g.winner, teams: [g.loser],
   };
   const alt = `Final score ${scoreText} with an expected-goals bar for each team${play ? ` and ${g.winner}'s season 5v5 expected-goal share` : ""}.`;
   return { kind: "spotlight", title: "Game spotlight", due: true, why: `A winner was outchanced by ${DESERVED_GAP}+ xG`, svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
@@ -275,6 +277,7 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
   const parts: CaptionParts = {
     lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
     must: 2, link: `${SITE}/outlook`,
+    team: (up[0] ?? down[0])?.code,
   };
   const alt = `${up.length + down.length} teams, each with its playoff chance a week ago and now.`;
   return { kind: "movers", title: "Weekly playoff movers", due, why: "Mondays", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };

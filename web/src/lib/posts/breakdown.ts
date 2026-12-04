@@ -146,7 +146,7 @@ export function breakdownCard(b: Breakdown): Post {
   const best = [...skaters].filter((l) => l.call === "above").sort((a, c) => c.net - a.net);
   const worst = [...skaters].filter((l) => l.call === "below").sort((a, c) => a.net - c.net);
   const g0 = b.goalies[0];
-  const parts: CaptionParts = { must: 2, link: `${SITE}/game/${b.id}`, lines: [
+  const parts: CaptionParts = { must: 2, link: `${SITE}/game/${b.id}`, team: b.team, lines: [
     `${result}: whose night was real?`,
     `${outside.length} of ${rated.length} skaters were outside their usual 5v5 range; the rest was noise.`,
     best.length ? `Above usual: ${best.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
