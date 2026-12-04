@@ -22,7 +22,12 @@ import { Th } from "../components/HeadTip";
 
 interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
 
-const AWAY = "var(--series-1)", HOME = "var(--series-2)";
+/** Line and circle colours for one game: dark for the side with more expected goals, grey for the other. */
+function gameColours(shots: Shot[], A: string, H: string): Record<string, string> {
+  const total = (tm: string) => shots.reduce((t, s) => (s.team === tm ? t + s.xg_flurry : t), 0);
+  const awayMore = total(A) > total(H);
+  return { [A]: awayMore ? "var(--chart-more)" : "var(--chart-less)", [H]: awayMore ? "var(--chart-less)" : "var(--chart-more)" };
+}
 const clock = (t: number) => {
   const p = Math.floor(t / 1200) + 1, s = t - (p - 1) * 1200;
   return `${p <= 3 ? `P${p}` : "OT"} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -106,12 +111,13 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
   const [hover, setHover] = useState<number | null>(null);
   const live = useRef<[number, number]>([0, 1]);
   const end = Math.max(3600, ...shots.map((s) => s.t + 1));
+  const colours = gameColours(shots, A, H);
   const series = [A, H].map((tm) => {
     let c = 0;
     const pts = [{ t: 0, v: 0, s: null as Shot | null }];
     for (const s of shots.filter((x) => x.team === tm)) { c += s.xg_flurry; pts.push({ t: s.t, v: c, s }); }
     pts.push({ t: end, v: c, s: null });
-    return { tm, pts, color: tm === A ? AWAY : HOME };
+    return { tm, pts, color: colours[tm] };
   });
   const top = Math.max(1, ...series.map((s) => s.pts[s.pts.length - 1].v)) * 1.1;
   const W = Math.max(width, 280), H0 = 220, padL = 30, padR = 40, padT = 10, padB = 22;
@@ -169,9 +175,9 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
         </div>
       )}
       <Group gap="md" mt={4} aria-hidden>
-        <Text fz={12}><span style={{ color: AWAY }}>●</span> <TeamChip code={A} /> (away)</Text>
-        <Text fz={12}><span style={{ color: HOME }}>●</span> <TeamChip code={H} home /> (home)</Text>
-        <Text fz={12} c="dimmed">Dots: goals</Text>
+        <Text fz={12}><span style={{ color: colours[A] }}>●</span> <TeamChip code={A} /></Text>
+        <Text fz={12}><span style={{ color: colours[H] }}>●</span> <TeamChip code={H} home /></Text>
+        <Text fz={12} c="dimmed">Dots: goals · strong colour: more xG</Text>
       </Group>
       <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
       <ZoomBar zp={zp} />
@@ -191,6 +197,7 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
   const sc = 1 / zp.k;   // circles keep their screen size when zoomed
   const r = (xg: number) => (1.1 + Math.sqrt(xg) * 4.2) * sc;
   const hv = hover != null ? shots[hover] : null;
+  const colours = gameColours(shots, A, H);
   return (
     <div className="panel" style={{ padding: 8, position: "relative" }}>
       <SegmentedControl size="xs" mb={6} value={which} onChange={setWhich}
@@ -208,7 +215,7 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
         <text x={X(-60)} y={pad + 7} textAnchor="middle" fontSize={4} fill="var(--mantine-color-dimmed)">{A} shoot ←</text>
         <text x={X(60)} y={pad + 7} textAnchor="middle" fontSize={4} fill="var(--mantine-color-dimmed)">→ {H} shoot</text>
         {shown.map(({ s, i }) => {
-          const c = s.team === A ? AWAY : HOME;
+          const c = colours[s.team] ?? colours[H];
           return (
             <circle key={i} cx={X(px(s))} cy={Y(py(s))} r={r(s.xg)} fill={s.result === "G" ? c : "transparent"} stroke={c}
               strokeWidth={(s.result === "G" ? 0.8 : 0.6) * sc} opacity={hover === i ? 1 : 0.85} onPointerEnter={() => setHover(i)} />
@@ -224,8 +231,8 @@ function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; 
         </div>
       )}
       <Text size="xs" c="dimmed" mt={4}>
-        Circle size: the shot's xG. Filled: goal; open: saved or missed. <span style={{ color: AWAY }}>●</span> {A} shoot at the left net,{" "}
-        <span style={{ color: HOME }}>●</span> {H} at the right. Locations are as recorded by the NHL.
+        Circle size: the shot's xG. Filled: goal; open: saved or missed. <span style={{ color: colours[A] }}>●</span> {A} shoot at the left net,{" "}
+        <span style={{ color: colours[H] }}>●</span> {H} at the right. Strong colour: more xG. Locations are as recorded by the NHL.
       </Text>
     </div>
   );

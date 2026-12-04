@@ -14,6 +14,17 @@
 
 body { font-variant-numeric: tabular-nums; }
 
+/* Links are ink with an underline: blue only ever means "clearly better" (and red "clearly worse"). */
+:root[data-mantine-color-scheme] { --mantine-color-anchor: var(--mantine-color-text); --link-line: color-mix(in srgb, var(--mantine-color-text) 38%, transparent); }
+main a:not([data-variant], [class*="mantine-Button"], [class*="mantine-NavLink"], .game-card, .team-tile, .team-chip) {
+  color: var(--mantine-color-text); text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 3px;
+}
+main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .team-chip):hover { text-decoration-color: currentColor; }
+
+/* Single-game charts: strong colour (dark, or white in dark mode) = the side with more expected goals, grey = the other (as on the spotlight card). */
+:root { --chart-more: var(--ink); --chart-less: #8b949c; }
+[data-mantine-color-scheme="dark"] { --chart-more: #f1f3f5; --chart-less: #6f7880; }
+
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
@@ -113,11 +124,22 @@ body { font-variant-numeric: tabular-nums; }
 .game-card:hover { border-color: var(--good); }
 .game-card.static:hover { border-color: var(--mantine-color-default-border); }
 .gc-row { display: grid; grid-template-columns: 3.9rem 1.7rem 1fr; align-items: center; min-height: 30px; }
+.play-counts { padding: 10px 12px 4px; margin-top: 12px; max-width: 640px; }
+.play-bar { display: flex; gap: 3px; margin-top: 4px; }
+.play-part { flex-basis: 0; min-width: 0; padding: 5px 0; border: 0; background: none; cursor: pointer; }
+.play-part span { display: block; height: 14px; border-radius: 3px; background: currentColor; }
+.play-part.even span { background: var(--zone); }
+.play-part[data-open] span { outline: 2px solid var(--mantine-color-text); outline-offset: 1px; }
+.play-label { font-size: 13px; padding: 6px 0; }
+.play-label[aria-expanded="true"] { text-decoration: underline; text-underline-offset: 4px; }
+.play-teams { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 8px; border-top: 1px solid var(--mantine-color-default-border); }
+.play-teams .team-chip { display: inline-block; min-width: 3rem; text-align: center; padding-block: 3px; text-decoration: none; }
 .rbar { position: relative; height: 14px; margin: 4px 0 2px; }
 .rbar.even { color: var(--mantine-color-gray-6); }
 [data-mantine-color-scheme="dark"] .rbar.even { color: var(--mantine-color-dark-1); }
 .rbar-band { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--zone); opacity: 0.55; }
 .rbar-fill { position: absolute; top: 3.5px; height: 7px; border-radius: 3px; background: currentColor; }
+.tile-bar { max-width: 160px; margin: 2px 0; }
 .rbar-mid { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mantine-color-dimmed); }
 .night { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-md); align-items: flex-start; }
 .night-games { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm); flex: 0 1 auto; min-width: 0; }

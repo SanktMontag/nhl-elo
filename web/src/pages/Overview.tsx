@@ -20,6 +20,7 @@ import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
 import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
 import { AllTeams, RangeBar } from "../components/RealOrGrey";
+import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
@@ -354,8 +355,9 @@ export default function Overview() {
         <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
         <Text size="lg" mt={6} className="prose">
           <Intro grey={rog.grey} n={rog.teams.length} />{" "}
-          Every number here comes with its range, and gets colour only when the range is clear.
+          Ratings come with ranges, and get colour only when it's clear.
         </Text>
+        {rog.teams.length > 0 && <PlayCounts rows={rog.teams} />}
         <Text size="xs" c="dimmed" mt={6} className="prose">
           {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated overnight
         </Text>
