@@ -5,12 +5,12 @@ import { TeamChip } from "./TeamStripe";
 import type { RecordVsPlay } from "../lib/overview";
 
 const GROUPS = [
-  { v: "good", label: "clearly better" },
-  { v: "even", label: "can't tell yet" },
   { v: "bad", label: "clearly worse" },
+  { v: "even", label: "can't tell yet" },
+  { v: "good", label: "clearly better" },
 ] as const;
 
-/** Real or grey in one bar: how many teams are in each group at 5v5. Tap a part to see which teams. */
+/** Real or grey in one bar, worse on the left and better on the right like every bar here: how many teams are in each group at 5v5. Tap a part to see which teams. */
 export function PlayCounts({ rows: all }: { rows: RecordVsPlay[] }) {
   const rows = all.filter((r) => r.xg.share != null);   // no 5v5 data yet is not "can't tell"
   const [open, setOpen] = useState<RecordVsPlay["verdict"] | null>(null);

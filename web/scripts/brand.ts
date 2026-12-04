@@ -27,7 +27,7 @@ function bars(cx: number, y: number, w: number, gap: number) {
       <rect x="${Math.min(mid, end)}" y="${y + 4.5}" width="${Math.abs(end - mid)}" height="9" rx="4" fill="${fill}"/>
       <rect x="${mid - 1.25}" y="${y - 3}" width="2.5" height="24" fill="${C.mid}"/>`;
   };
-  return one(0, 0.84, C.blue) + one(1, 0.32, C.greyMark) + one(2, -0.84, C.red);
+  return one(0, -0.84, C.red) + one(1, 0.32, C.greyMark) + one(2, 0.84, C.blue);
 }
 
 /** Mark + wordmark centred on cx, `size` = the wordmark's font size. */
