@@ -164,15 +164,15 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
-  const pickedGames = useGames(String(base.data?.season ?? ""), picked && withForm ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
+  const pickedGames = useGames(String(base.data?.season ?? ""), picked ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
 
   const post = useMemo(() => {
     if (kind === "player") {
-      if (!cmp.data || !pa || !base.data) return null;
+      if (!cmp.data || !pa || !base.data || (!pickedGames.data && !pickedGames.error)) return null;   // wait for his games
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
       const d = playerCardData({ league: cmp.data.league, id: Number(pa), minToi, info: cmp.data.info, asOf: m.as_of,
         season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel(),
-        games: withForm ? pickedGames.data?.get(Number(pa)) : undefined, formMetric });
+        games: pickedGames.data?.get(Number(pa)), withForm, formMetric });
       return d ? playerCard(d) : null;
     }
     if (kind === "compare") {
@@ -229,14 +229,14 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO and each rating as a percentile bar. Drawn by the same renderer as the nightly cards.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. Drawn by the same renderer as the nightly cards.</Text>
       </div>
       <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "preview" | "compare" | "player")} w="fit-content"
         data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }]} aria-label="Card" />
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
-          <Switch label="Add form graph" checked={withForm} onChange={(e) => setWithForm(e.currentTarget.checked)} mt={28} />
+          <Switch label="Form graph instead of game by game" checked={withForm} onChange={(e) => setWithForm(e.currentTarget.checked)} mt={28} />
           {withForm && <SegmentedControl size="xs" mt={24} value={formMetric} onChange={(v) => setFormMetric(v as FormMetric)} data={[{ value: "share", label: "xG share" }, { value: "ixg", label: "His xG/60" }]} />}
         </Group>
       ) : kind === "compare" ? (

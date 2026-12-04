@@ -32,6 +32,22 @@ export interface Breakdown {
   forwards: SkaterLine[]; defence: SkaterLine[]; goalies: GoalieLine[]; level: number;
 }
 
+/**
+ * One game against a skater's usual range, from his other games (those with 3+ 5v5 minutes and a shift chart):
+ * typical = his rate × this game's 5v5 minutes, range = typical ± z × sd × √(minutes / 60).
+ */
+export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: number):
+  { typical: number | null; lo: number | null; hi: number | null; call: SkaterLine["call"]; games: number } {
+  const others = otherGames.filter((x) => (x.toi_5v5 ?? 0) >= 3 && x.has_shifts);
+  if (others.length < MIN_GAMES) return { typical: null, lo: null, hi: null, call: "few games", games: others.length };
+  const t = others.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0);
+  const rate = others.reduce((s, x) => s + (x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0), 0) / t;   // per minute
+  const scaled = others.map((x) => ((x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
+  const sd = Math.sqrt(scaled.reduce((s, v) => s + v * v, 0) / Math.max(scaled.length - 1, 1));
+  const typical = rate * toi5, m = z * sd * Math.sqrt(toi5 / 60), lo = typical - m, hi = typical + m;
+  return { typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual", games: others.length };
+}
+
 export function breakdown(o: {
   gameId: number; team: string; opp: string; home: boolean; date: string; gf: number; ga: number; extra: string;
   rows: GameRow[]; ratings: RatingRow[]; z: number; level: number;
@@ -40,19 +56,9 @@ export function breakdown(o: {
   const game = season.filter((r) => r.game_id === o.gameId);
   const lines: SkaterLine[] = game.filter((r) => r.pos !== "G" && (r.toi_5v5 ?? 0) > 0).map((r) => {
     const toi5 = r.toi_5v5 ?? 0, net = (r.oi_xgf_5v5 ?? 0) - (r.oi_xga_5v5 ?? 0);
-    const others = season.filter((x) => x.player_id === r.player_id && x.game_id !== o.gameId && (x.toi_5v5 ?? 0) >= 3 && x.has_shifts);
-    let typical: number | null = null, lo: number | null = null, hi: number | null = null;
-    if (others.length >= MIN_GAMES) {
-      const t = others.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0);
-      const rate = others.reduce((s, x) => s + (x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0), 0) / t;   // per minute
-      const scaled = others.map((x) => ((x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
-      const sd = Math.sqrt(scaled.reduce((s, v) => s + v * v, 0) / Math.max(scaled.length - 1, 1));
-      typical = rate * toi5;
-      const m = o.z * sd * Math.sqrt(toi5 / 60);
-      lo = typical - m; hi = typical + m;
-    }
-    const call = lo == null ? "few games" : net > hi! ? "above" : net < lo ? "below" : "usual";
-    return { id: r.player_id, name: r.name, pos: r.pos, toi5, net, g: r.g ?? 0, ixg: r.ixg ?? 0, typical, lo, hi, games: others.length, call };
+    const others = season.filter((x) => x.player_id === r.player_id && x.game_id !== o.gameId);
+    const { typical, lo, hi, call, games } = usualRange(toi5, net, others, o.z);
+    return { id: r.player_id, name: r.name, pos: r.pos, toi5, net, g: r.g ?? 0, ixg: r.ixg ?? 0, typical, lo, hi, games, call };
   });
   const byNet = (a: SkaterLine, b: SkaterLine) => b.net - a.net;
   const talent = new Map(o.ratings.map((r) => [r.player_id, r.gk_saved_per100]));
