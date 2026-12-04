@@ -446,3 +446,15 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020445,2026-12-02,REG,Tampa Bay Lightning,Montréal Canadiens,2,1,REG,False,1550,1521,50.1,-3.0,1553,1518,31,1
 2026020446,2026-12-02,REG,Pittsburgh Penguins,St. Louis Blues,3,2,REG,False,1470,1512,60.3,-3.6,1473,1509,17,18
 2026020447,2026-12-02,REG,Winnipeg Jets,Utah Mammoth,5,6,SO,False,1494,1503,55.6,1.2,1493,1504,35,40
+2026020448,2026-12-03,REG,Florida Panthers,Toronto Maple Leafs,2,1,REG,False,1521,1459,45.4,-2.7,1524,1456,33,5
+2026020449,2026-12-03,REG,New Jersey Devils,Ottawa Senators,5,1,REG,False,1522,1542,57.1,-6.4,1529,1536,23,30
+2026020450,2026-12-03,REG,Colorado Avalanche,Detroit Red Wings,4,0,REG,False,1589,1468,37.2,-4.2,1593,1464,27,12
+2026020451,2026-12-03,REG,San Jose Sharks,New York Rangers,3,10,REG,False,1425,1488,63.0,5.0,1420,1493,29,10
+2026020453,2026-12-03,REG,Columbus Blue Jackets,Carolina Hurricanes,3,2,REG,False,1472,1619,73.5,-4.4,1477,1615,36,26
+2026020452,2026-12-03,REG,New York Islanders,Philadelphia Flyers,3,2,REG,False,1485,1472,52.4,-3.1,1488,1469,22,16
+2026020454,2026-12-03,REG,Chicago Blackhawks,Nashville Predators,0,6,REG,False,1430,1500,64.0,4.6,1426,1505,11,34
+2026020455,2026-12-03,REG,Buffalo Sabres,Calgary Flames,4,0,REG,False,1519,1458,45.6,-5.1,1524,1453,19,21
+2026020456,2026-12-03,REG,Washington Capitals,Edmonton Oilers,2,4,REG,False,1512,1534,57.4,3.2,1509,1537,24,25
+2026020457,2026-12-03,REG,Dallas Stars,Seattle Kraken,3,4,REG,False,1539,1461,43.1,3.4,1536,1464,15,39
+2026020458,2026-12-03,REG,Utah Mammoth,Vegas Golden Knights,1,6,REG,False,1504,1535,58.6,5.0,1499,1540,40,38
+2026020459,2026-12-03,REG,Minnesota Wild,Los Angeles Kings,5,3,REG,False,1566,1477,41.6,-3.1,1569,1473,37,14

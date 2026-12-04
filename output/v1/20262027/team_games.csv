@@ -893,3 +893,27 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-02,REG,Pittsburgh Penguins,1470,St. Louis Blues,1512,Away,39.7,3,2,W,3.6,1473,2026020446,17,18
 2026-12-02,REG,Utah Mammoth,1503,Winnipeg Jets,1494,Home,55.6,6,5,SOW,1.2,1504,2026020447,40,35
 2026-12-02,REG,Winnipeg Jets,1494,Utah Mammoth,1503,Away,44.4,5,6,SOL,-1.2,1493,2026020447,35,40
+2026-12-03,REG,Toronto Maple Leafs,1459,Florida Panthers,1521,Home,45.4,1,2,L,-2.7,1456,2026020448,5,33
+2026-12-03,REG,Florida Panthers,1521,Toronto Maple Leafs,1459,Away,54.6,2,1,W,2.7,1524,2026020448,33,5
+2026-12-03,REG,Ottawa Senators,1542,New Jersey Devils,1522,Home,57.1,1,5,L,-6.4,1536,2026020449,30,23
+2026-12-03,REG,New Jersey Devils,1522,Ottawa Senators,1542,Away,42.9,5,1,W,6.4,1529,2026020449,23,30
+2026-12-03,REG,Detroit Red Wings,1468,Colorado Avalanche,1589,Home,37.2,0,4,L,-4.2,1464,2026020450,12,27
+2026-12-03,REG,Colorado Avalanche,1589,Detroit Red Wings,1468,Away,62.8,4,0,W,4.2,1593,2026020450,27,12
+2026-12-03,REG,New York Rangers,1488,San Jose Sharks,1425,Home,63.0,10,3,W,5.0,1493,2026020451,10,29
+2026-12-03,REG,San Jose Sharks,1425,New York Rangers,1488,Away,37.0,3,10,L,-5.0,1420,2026020451,29,10
+2026-12-03,REG,Carolina Hurricanes,1619,Columbus Blue Jackets,1472,Home,73.5,2,3,L,-4.4,1615,2026020453,26,36
+2026-12-03,REG,Columbus Blue Jackets,1472,Carolina Hurricanes,1619,Away,26.5,3,2,W,4.4,1477,2026020453,36,26
+2026-12-03,REG,Philadelphia Flyers,1472,New York Islanders,1485,Home,52.4,2,3,L,-3.1,1469,2026020452,16,22
+2026-12-03,REG,New York Islanders,1485,Philadelphia Flyers,1472,Away,47.6,3,2,W,3.1,1488,2026020452,22,16
+2026-12-03,REG,Nashville Predators,1500,Chicago Blackhawks,1430,Home,64.0,6,0,W,4.6,1505,2026020454,34,11
+2026-12-03,REG,Chicago Blackhawks,1430,Nashville Predators,1500,Away,36.0,0,6,L,-4.6,1426,2026020454,11,34
+2026-12-03,REG,Calgary Flames,1458,Buffalo Sabres,1519,Home,45.6,0,4,L,-5.1,1453,2026020455,21,19
+2026-12-03,REG,Buffalo Sabres,1519,Calgary Flames,1458,Away,54.4,4,0,W,5.1,1524,2026020455,19,21
+2026-12-03,REG,Edmonton Oilers,1534,Washington Capitals,1512,Home,57.4,4,2,W,3.2,1537,2026020456,25,24
+2026-12-03,REG,Washington Capitals,1512,Edmonton Oilers,1534,Away,42.6,2,4,L,-3.2,1509,2026020456,24,25
+2026-12-03,REG,Seattle Kraken,1461,Dallas Stars,1539,Home,43.1,4,3,W,3.4,1464,2026020457,39,15
+2026-12-03,REG,Dallas Stars,1539,Seattle Kraken,1461,Away,56.9,3,4,L,-3.4,1536,2026020457,15,39
+2026-12-03,REG,Vegas Golden Knights,1535,Utah Mammoth,1504,Home,58.6,6,1,W,5.0,1540,2026020458,38,40
+2026-12-03,REG,Utah Mammoth,1504,Vegas Golden Knights,1535,Away,41.4,1,6,L,-5.0,1499,2026020458,40,38
+2026-12-03,REG,Los Angeles Kings,1477,Minnesota Wild,1566,Home,41.6,3,5,L,-3.1,1473,2026020459,14,37
+2026-12-03,REG,Minnesota Wild,1566,Los Angeles Kings,1477,Away,58.4,5,3,W,3.1,1569,2026020459,37,14
