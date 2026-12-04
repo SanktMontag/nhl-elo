@@ -390,8 +390,8 @@ export default function Overview() {
 
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         <SectionHead title="Real or grey?" to="/teams" more="All teams">
-          Teams whose record and 5v5 play point opposite ways. The dot is the team's share of 5v5 expected goals, the band
-          its range at {getLevel()}% confidence, the line 50%. Blue or red only when the band clears 50%.
+          Teams whose record and 5v5 play point opposite ways. The bar runs from 50% to the team's share of 5v5 expected
+          goals; the grey band is the {getLevel()}% margin around even. Blue or red only when the bar clears the band.
         </SectionHead>
         <ConfidencePicker />
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
@@ -410,7 +410,7 @@ export default function Overview() {
           <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
           <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>
         </Group>
-        <Text size="xs" c="dimmed" mt={-8}>Their range still includes 50%: not yet clearly better or worse than average at 5v5.</Text>
+        <Text size="xs" c="dimmed" mt={-8}>Their bar is still inside the grey band: not yet clearly better or worse than average at 5v5.</Text>
         <AllTeams rows={rog.teams} only="even" />
       </Stack>
 

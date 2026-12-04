@@ -119,8 +119,9 @@ export default function Teams() {
       <div id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         <Title order={2}>Real or grey?</Title>
         <Text size="sm" c="dimmed" className="prose" mb="xs">
-          Every team's share of 5v5 expected goals, best first. The dot is the share, the band its range at the chosen
-          confidence, the line 50%. Blue or red only when the band clears 50%; grey teams are still in the grey area.{group !== "NHL" && <> Showing {group}.</>}
+          Every team's share of 5v5 expected goals, in three groups. The bar runs from 50% to the share; the grey band is the
+          margin around even at the chosen confidence. A bar past the band is clearly better or worse; teams inside it are
+          still in the grey area.{group !== "NHL" && <> Showing {group}.</>}
         </Text>
         <AllTeams rows={grey.teams} />
       </div>
