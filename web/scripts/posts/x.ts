@@ -1,7 +1,7 @@
 // Posting to X (v2 API) with OAuth 2.0 user tokens, Node only. Each post is one image upload, its alt text and one
 // create. X charges per call, and a post containing a link costs over ten times a plain one, so links are refused.
 //
-// Environment: X_CLIENT_ID, X_CLIENT_SECRET (the app), X_REFRESH_TOKEN (the account, generated with scopes
+// Environment: X_CLIENT_ID, X_CLIENT_SECRET (the app), X_REFRESH_TOKEN (the account, from x-authorize.mjs, scopes
 // tweet.read tweet.write users.read media.write offline.access), CF_KV_TOKEN (Workers KV Storage: Edit) and
 // CLOUDFLARE_ACCOUNT_ID.
 //
