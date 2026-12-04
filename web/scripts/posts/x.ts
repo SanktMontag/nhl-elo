@@ -57,7 +57,7 @@ async function save(c: XConfig, ns: string, value: string) {
   for (let i = 1; ; i++) {
     try { await put(c, ns, KEY, value); return; }
     catch (e) {
-      if (i === 4) throw new Error(`X: could not save the new refresh token, so the old one is spent. Generate a new one and update X_REFRESH_TOKEN. (${(e as Error).message})`);
+      if (i === 4) throw new Error(`X: could not save the new refresh token, so the old one is spent. Run x-authorize.mjs again and update X_REFRESH_TOKEN. (${(e as Error).message})`);
       await wait(i * Number(process.env.X_RETRY_MS ?? 1500));
     }
   }
@@ -78,14 +78,14 @@ export async function accessToken(c: XConfig): Promise<string> {
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
   });
   const out = await r.text();
-  if (!r.ok) throw new Error(`X sign-in: HTTP ${r.status} ${out.slice(0, 300)}\nCheck X_CLIENT_ID and X_CLIENT_SECRET; if they're right, generate a new refresh token and update X_REFRESH_TOKEN.`);
+  if (!r.ok) throw new Error(`X sign-in: HTTP ${r.status} ${out.slice(0, 300)}\nCheck X_CLIENT_ID and X_CLIENT_SECRET; if they're right, run x-authorize.mjs again and update X_REFRESH_TOKEN.`);
   const t = JSON.parse(out) as { access_token: string; refresh_token?: string; scope?: string };
-  if (!t.refresh_token) throw new Error("X sign-in returned no refresh token: generate one with offline.access ticked.");
+  if (!t.refresh_token) throw new Error("X sign-in returned no refresh token: run x-authorize.mjs again and update X_REFRESH_TOKEN.");
   if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${t.access_token}\n::add-mask::${t.refresh_token}`);
   await save(c, ns, JSON.stringify({ refresh: t.refresh_token, seedHash }));
   const have = (t.scope ?? "").split(" ");
   const missing = SCOPES.filter((s) => s !== "offline.access" && !have.includes(s));
-  if (t.scope && missing.length) throw new Error(`X: the token lacks ${missing.join(", ")}: generate a new one with all of ${SCOPES.join(" ")}.`);
+  if (t.scope && missing.length) throw new Error(`X: the token lacks ${missing.join(", ")}: run x-authorize.mjs again (it asks for ${SCOPES.join(" ")}).`);
   return t.access_token;
 }
 
