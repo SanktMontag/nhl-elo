@@ -2,7 +2,8 @@ import { Anchor, Select, Stack, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { TeamStripe } from "../components/TeamStripe";
+import { TeamCell } from "../components/TeamStripe";
+import { VerdictBar } from "../components/VerdictBar";
 import { seasonLabel, useMeta } from "../data";
 import { niceDate, pct, useConfidence } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
@@ -10,7 +11,7 @@ import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { useTeamElo } from "../components/TeamOverview";
-import { shareVerdict, xgShare, type XgShare } from "../lib/teams";
+import { xgShare, type XgShare } from "../lib/teams";
 import { realOrGrey } from "../lib/overview";
 import { AllTeams } from "../components/RealOrGrey";
 
@@ -67,6 +68,8 @@ export default function Teams() {
     return { ...all, teams: all.teams.filter((t) => keep.has(t.code)) };   // follows the Show dropdown
   }, [d.data, rows, group, level]);
 
+  const play = new Map(grey.teams.map((t) => [t.code, t]));   // verdicts and margins, as in "Real or grey?" below
+
   if (meta.error || d.error) return <LoadError message={(meta.error ?? d.error)!} />;
   if (!meta.data || !d.data) return <Loading />;
   const set = (patch: Record<string, string | null>) => {
@@ -101,16 +104,21 @@ export default function Teams() {
         idAccessor="code" records={shown} sortStatus={sort}
         onSortStatusChange={(s) => set({ sort: s.columnAccessor === "elo" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })}
         columns={withTips([
-          { accessor: "name", title: "Team", sortable: true, width: 190,
-            render: (r) => <span style={{ whiteSpace: "nowrap" }}><TeamStripe code={r.code} /><Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={500}>{r.name}</Anchor></span> },
+          { accessor: "name", title: "Team", sortable: true, render: (r) => <TeamCell code={r.code} name={r.name} /> },
+          { accessor: "x5v", title: "5v5 xG%", sortable: true, textAlign: "right",
+            render: (r) => {
+              const t = play.get(r.code), s = r.x5.share;
+              const cls = t?.verdict ?? "even";
+              const half = t?.lo != null ? (t.hi! - t.lo) / 2 : null;
+              return <VerdictBar v={s == null ? null : s - 0.5} margin={half} span={0.12} cls={cls} text={<span className={`num ${cls}`}>{pct(s)}</span>}
+                label={`5v5 xG share ${pct(s)} against 50%`} />;
+            } },
           { accessor: "div", title: "Division", sortable: true },
           { accessor: "elo", title: "ELO", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.elo}</span> },
           { accessor: "rank", title: "Rank", sortable: true, textAlign: "right", render: (r) => <span className="num">#{r.rank}</span> },
           { accessor: "delta", title: "Season +/−", sortable: true, textAlign: "right", render: (r) => <span className="num">{signed(r.delta)}</span> },
           { accessor: "record", title: "W–L–OTL", textAlign: "right", render: (r) => <span className="num">{r.record}</span> },
           { accessor: "pts", title: "PTS", sortable: true, textAlign: "right" },
-          { accessor: "x5v", title: "5v5 xG%", sortable: true, textAlign: "right",
-            render: (r) => <span className={`num ${shareVerdict(r.x5)}`}>{pct(r.x5.share)}</span> },
           { accessor: "proj", title: "Proj PTS", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.proj == null ? "–" : Math.round(r.proj)}</span> },
           { accessor: "po", title: "Playoffs", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.po)}</span> },
           { accessor: "cup", title: "Cup", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.cup)}</span> },

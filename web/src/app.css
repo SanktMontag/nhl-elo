@@ -201,3 +201,10 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 
 /* dark mode: the switched-on track is pale, so its knob has to be dark */
 [data-mantine-color-scheme="dark"] .mantine-Switch-input:checked + .mantine-Switch-track .mantine-Switch-thumb { background-color: var(--ink); border-color: var(--ink); }
+
+/* The verdict column that leads the Skaters, Goalies and Teams tables, and the points picture on Season outlook */
+.table-bar { width: 84px; flex: none; margin: 0; }
+.table-bar-value { min-width: 3.2em; text-align: right; font-weight: 600; white-space: nowrap; }
+.pts-range { position: relative; width: 90px; height: 14px; }
+.pts-band { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: var(--zone); }
+.pts-mid { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }

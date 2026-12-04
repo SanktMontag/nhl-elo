@@ -1,3 +1,4 @@
+import { Anchor, Box } from "@mantine/core";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { needsDarkText, TEAM_COLOURS } from "../lib/teamColours";
@@ -43,6 +44,16 @@ export function TeamCodes({ teams }: { teams: string }) {
   return (
     <span style={{ whiteSpace: "nowrap" }}>
       {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamChip code={t} /></span>)}
+    </span>
+  );
+}
+
+/** A table's team cell: the code chip on a phone (so the numbers fit beside it), stripe and full name on wider screens. */
+export function TeamCell({ code, name }: { code: string; name: string }) {
+  return (
+    <span style={{ whiteSpace: "nowrap" }}>
+      <Box component="span" hiddenFrom="sm" title={name}><TeamChip code={code} to /></Box>
+      <Box component="span" visibleFrom="sm"><TeamStripe code={code} /><Anchor component={Link} to={`/teams/${code}`} size="sm" fw={500}>{name}</Anchor></Box>
     </span>
   );
 }

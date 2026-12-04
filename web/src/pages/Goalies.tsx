@@ -9,7 +9,8 @@ import { RookieTag } from "../components/RookieTag";
 import { fmt, pct, Signed, z } from "../format";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { PELO_HELP, goaliePelo } from "../lib/pelo";
-import { withTips } from "../components/HeadTip";
+import { HeadTip, withTips } from "../components/HeadTip";
+import { PELO_SPAN, VerdictBar } from "../components/VerdictBar";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
@@ -21,7 +22,10 @@ export default function Goalies() {
   const [params, setParams] = useSearchParams();
   const season = params.get("season") ?? String(meta.data?.current_season ?? "");
   const isCurrent = season === String(meta.data?.current_season);
-  const [sort, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+  const [picked, setSort] = useState<DataTableSortStatus<Row>>({ columnAccessor: "gsax", direction: "desc" });
+  // pELO and Talent exist this season only: on a past season, a sort by either falls back to GSAx
+  const gone = !isCurrent && ["pelo", "saved_per100"].includes(String(picked.columnAccessor));
+  const sort: DataTableSortStatus<Row> = gone ? { columnAccessor: "gsax", direction: "desc" } : picked;
 
   const rows = useLoad(`goalies-${season}`, async () => {
     const [gk, ratings] = await Promise.all([
@@ -50,7 +54,7 @@ export default function Goalies() {
       if (y == null) return -1;
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
-  }, [rows.data, sort, rookieOnly, rookies, born, meta.data, season]);
+  }, [rows.data, sort.columnAccessor, sort.direction, rookieOnly, rookies, born, meta.data, season]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
@@ -90,13 +94,18 @@ export default function Goalies() {
           columns={withTips([
             { accessor: "name", title: "Goalie", sortable: true, width: 140,
               render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
+            ...(isCurrent ? [{ accessor: "pelo" as const, title: <HeadTip label="pELO vs average" tip={PELO_HELP} />, sortable: true, textAlign: "right" as const,
+              render: (r: Row) => {
+                const v = r.pelo ?? null, margin = r.pelo_se != null ? z() * r.pelo_se : Infinity;
+                const cls = v == null || Math.round(v) === 0 || Math.abs(v) <= margin ? "even" : v > 0 ? "good" : "bad";
+                return <VerdictBar v={v} margin={margin} span={PELO_SPAN} cls={cls} text={<Signed v={v} digits={0} margin={margin} />}
+                  label={`pELO ${v == null ? "not rated" : Math.round(v)} against an average goalie`} />;
+              } }] : []),
             { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
             { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
             { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
             { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
             { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
-            ...(isCurrent ? [{ accessor: "pelo" as const, title: "pELO", sortable: true, textAlign: "right" as const,
-              render: (r: Row) => <Signed v={r.pelo ?? null} digits={0} margin={r.pelo_se != null ? z() * r.pelo_se : Infinity} /> }] : []),
             { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
               render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),

@@ -46,7 +46,7 @@ export default function Skaters() {
   const q = params.get("q") ?? "";
   const autoMin = defaultMinToi(meta.data?.seasons[season]?.games ?? 0);
   const minToi = params.has("min") ? Number(params.get("min")) || 0 : autoMin;
-  const sortKey = params.get("sort") && (metrics.some((m) => m.key === params.get("sort")) || ["name", "age", "team", "pos", "gp"].includes(params.get("sort")!))
+  const sortKey = params.get("sort") && (metrics.some((m) => m.key === params.get("sort")) || ["name", "age", "team", "pos", "gp", ...(isCurrent ? ["pelo"] : [])].includes(params.get("sort")!))
     ? params.get("sort")! : DEFAULT_SORT[view];
   const dir = (params.get("dir") as "asc" | "desc" | null) ?? natural(sortKey);
   const page = Number(params.get("page") ?? 1);
@@ -94,7 +94,7 @@ export default function Skaters() {
   const shown = filtered.slice((page - 1) * PAGE, page * PAGE);
   const viewInfo = VIEWS.find((v) => v.value === view)!;
 
-  const columns = skaterColumns({ metrics, pct, showPct, rookies });
+  const columns = skaterColumns({ metrics, pct, showPct, rookies, lead: isCurrent });
   const sort: DataTableSortStatus<Skater> = { columnAccessor: sortKey, direction: dir };
   const onSort = (key: string, d: "asc" | "desc") => {
     if (key !== sortKey) d = natural(key);   // a new column starts best-first (A–Z for names)
