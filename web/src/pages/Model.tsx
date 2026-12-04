@@ -191,8 +191,12 @@ export default function Model() {
           <F>range = typical ± z × √(v × min ÷ 60)</F>
           Here n is his games and min the minutes that night. Early in a season the range is mostly the league's; by a full season his own games count for about two thirds.
           z is 1.64 at 90% confidence.</List.Item>
-        <List.Item><b>Why blend.</b> With his own games alone, a range could double after a trade on luck. Predicting
-          each of 97,000 player games from the ones before it, 12.7% fell outside that 90% range; with the blend, 10.7%.</List.Item>
+        <List.Item><b>Why blend.</b> With his own games alone, a range could double after a trade on luck.</List.Item>
+        <List.Item><b>Accuracy test (Dec 2026).</b> A 90% range should leave about 10% of nights outside it. Predicting
+          each of 97,000 player games (2024-25 to Dec 3, 2026) only from his earlier games with that team, 12.7% fell
+          outside using his own swing alone, 10.6% using only the league's, and 10.7% with the blend, which keeps some
+          of what is particular to him. By season, the blend left 10.3% outside in 2024-25, 10.9% in 2025-26 and 11.4%
+          so far in 2026-27. These are checks on past games, and the 40 was picked using them.</List.Item>
         <List.Item><b>Stretches.</b> The 10-game form card judges a run of games against his earlier ones (at least 10),
           with the same blend, and also allows for the uncertainty in his earlier rate.</List.Item>
       </List>
