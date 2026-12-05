@@ -101,6 +101,7 @@ PHI,8477499,Rasmus Ristolainen,D
 PHI,8477948,Travis Sanheim,D
 PHI,8476372,Nick Seeler,D
 PHI,8481546,Cam York,D
+PHI,8482783,Aleksei Kolosov,G
 PHI,8478435,Dan Vladar,G
 PHI,8479361,Joseph Woll,G
 PIT,8479638,Justin Brazeau,R
@@ -129,7 +130,6 @@ PIT,8481056,Spencer Stastney,D
 PIT,8477845,Trevor van Riemsdyk,D
 PIT,8483703,Sergei Murashov,G
 PIT,8481668,Arturs Silovs,G
-BOS,8482213,Riley Duran,C
 BOS,8479987,Morgan Geekie,C
 BOS,8485395,James Hagens,C
 BOS,8479661,Tanner Jeannot,L
@@ -171,6 +171,7 @@ BUF,8475722,Jason Zucker,L
 BUF,8481806,Louis Crevier,D
 BUF,8480839,Rasmus Dahlin,D
 BUF,8476891,Matt Grzelcyk,D
+BUF,8478452,Caleb Jones,D
 BUF,8484305,Zach Metsa,D
 BUF,8482671,Owen Power,D
 BUF,8480807,Mattias Samuelsson,D

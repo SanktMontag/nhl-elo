@@ -925,3 +925,9 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-04,REG,Buffalo Sabres,1524,Vancouver Canucks,1375,Away,66.4761,6,4,W,2.5,1526,,,2026020462,19,20
 2026-12-04,REG,Anaheim Ducks,1467,Seattle Kraken,1464,Home,54.6411,7,4,W,4.8,1472,,,2026020463,32,39
 2026-12-04,REG,Seattle Kraken,1464,Anaheim Ducks,1467,Away,45.3589,4,7,L,-4.8,1460,,,2026020463,39,32
+2026-12-05,REG,Boston Bruins,1514,Detroit Red Wings,1464,Home,61.2609,6,3,W,4.1,1518,,,2026020464,6,12
+2026-12-05,REG,Detroit Red Wings,1464,Boston Bruins,1514,Away,38.7391,3,6,L,-4.1,1460,,,2026020464,12,6
+2026-12-05,REG,Montréal Canadiens,1518,Florida Panthers,1524,Home,53.488,4,2,W,3.5,1522,,,2026020465,1,33
+2026-12-05,REG,Florida Panthers,1524,Montréal Canadiens,1518,Away,46.512,2,4,L,-3.5,1520,,,2026020465,33,1
+2026-12-05,REG,Nashville Predators,1505,Columbus Blue Jackets,1477,Home,58.2833,1,2,L,-3.5,1501,,,2026020466,34,36
+2026-12-05,REG,Columbus Blue Jackets,1477,Nashville Predators,1505,Away,41.7167,2,1,W,3.5,1480,,,2026020466,36,34

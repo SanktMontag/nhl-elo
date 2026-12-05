@@ -87,4 +87,4 @@ period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
 3,3498,FLA,8479314,8480193,S,snap,68,-29,PP,0.0252,0.0252
 3,3499,FLA,8477935,8480193,M,backhand,81,-5,PP,0.0229,0.0223
 3,3564,FLA,8477933,8480193,M,snap,70,-4,PP,0.1736,0.1736
-3,3597,DET,8484471,,G,wrist,15,-30,EN,0.5675,0.5675
+3,3597,DET,8484471,,G,wrist,15,-30,EN,0.6135,0.6135

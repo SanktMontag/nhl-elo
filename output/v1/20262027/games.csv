@@ -462,3 +462,6 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020461,2026-12-04,REG,Chicago Blackhawks,St. Louis Blues,0,3,REG,False,1426,1509,65.7006,3.6,,,1422,1512,11,18
 2026020462,2026-12-04,REG,Buffalo Sabres,Vancouver Canucks,6,4,REG,False,1524,1375,33.5239,-2.5,,,1526,1372,19,20
 2026020463,2026-12-04,REG,Seattle Kraken,Anaheim Ducks,4,7,REG,False,1464,1467,54.6411,4.8,,,1460,1472,39,32
+2026020464,2026-12-05,REG,Detroit Red Wings,Boston Bruins,3,6,REG,False,1464,1514,61.2609,4.1,,,1460,1518,12,6
+2026020465,2026-12-05,REG,Florida Panthers,Montréal Canadiens,2,4,REG,False,1524,1518,53.488,3.5,,,1520,1522,33,1
+2026020466,2026-12-05,REG,Columbus Blue Jackets,Nashville Predators,2,1,REG,False,1477,1505,58.2833,-3.5,,,1480,1501,36,34
