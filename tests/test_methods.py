@@ -1,7 +1,7 @@
 import pytest
 
 from nhl_elo.config import deep_merge, load_method_config
-from nhl_elo.engine import delta_parts
+from nhl_elo.engine import delta_parts, win_pct
 from nhl_elo.methods import Game, get_method
 from nhl_elo.methods.v1 import V1
 
@@ -170,3 +170,8 @@ def test_delta_splits_into_result_and_xg():
     result, xg = delta_parts(u.home_delta, u.home_xg_delta)
     assert round(result + xg, 1) == round(u.home_delta, 1)
     assert delta_parts(u.home_delta, None) == (None, None)
+
+
+def test_win_pct_rounds_only_once():
+    home, away = win_pct(0.365499282), win_pct(1 - 0.365499282)
+    assert round(home) + round(away) == 100 and round(home) == 37
