@@ -41,6 +41,8 @@ export interface SkaterLine {
 export interface GoalieLine {
   name: string; ga: number; xga: number; gsax: number; lo: number; hi: number; expected: number | null; call: "above" | "below" | "usual";
   hdSa: number | null; hdGa: number | null;
+  /** Chance an average goalie does at least this well on these shots (ties count half): smaller = a better night. */
+  chance: number;
 }
 export interface Breakdown {
   id: number; date: string; team: string; opp: string; home: boolean; gf: number; ga: number; extra: string;
@@ -91,15 +93,17 @@ export function goalieRange(dist: string | number | null | undefined, xga: numbe
   const p = dist == null || dist === "" ? [] : String(dist).split(";").map(Number);
   if (!p.length || p.some((v) => !Number.isFinite(v))) {
     const m = z * Math.sqrt(Math.max(xga, 0));
-    return { lo: -m, hi: m, call: gsax > m ? "above" as const : gsax < -m ? "below" as const : "usual" as const };
+    const chance = 1 / (1 + Math.exp((1.7 * gsax) / Math.sqrt(Math.max(xga, 0.5))));   // logistic stand-in for the normal
+    return { lo: -m, hi: m, chance, call: gsax > m ? "above" as const : gsax < -m ? "below" as const : "usual" as const };
   }
   const alpha = (1 - level / 100) / 2;
   let fewest = 0, below = p[0];                           // below = P(goals <= fewest)
   while (below <= alpha && fewest < p.length - 1) below += p[++fewest];
   let most = 0, under = 0;                                // 1 − under = P(goals >= most)
   while (most < p.length - 1 && 1 - (under + p[most]) > alpha) under += p[most++];
+  const chance = p.slice(0, ga).reduce((s, v) => s + v, 0) + (p[ga] ?? 0) / 2;
   return {
-    lo: xga - (most + 0.5), hi: xga - Math.max(fewest - 0.5, 0),
+    chance, lo: xga - (most + 0.5), hi: xga - Math.max(fewest - 0.5, 0),
     call: ga < fewest ? "above" as const : ga > most ? "below" as const : "usual" as const,
   };
 }
