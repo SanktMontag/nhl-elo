@@ -33,6 +33,8 @@ export interface GameRow {
   has_shifts: number; toi: number; toi_5v5: Num; toi_pp?: Num; toi_pk?: Num; iff: Num; isog: Num; g: Num; a?: Num; ixg: Num; g_5v5: Num; ixg_5v5: Num;
   oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num; team_xgf_5v5: Num; team_xga_5v5: Num;
   sa_unblocked: Num; ga: Num; xga_faced: Num; gsax: Num;
+  /** Goalies: high-danger shots and goals, and ";"-joined chances of 0, 1, 2 ... goals (absent in older exports). */
+  hd_sa?: Num; hd_ga?: Num; gk_dist?: string | number | null;
 }
 
 /** One rating snapshot (ratings_history.csv). */

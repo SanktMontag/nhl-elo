@@ -14,7 +14,8 @@ games it hasn't seen.
     ratings_history.csv     the same ratings at every 14-day snapshot since 2022-23 (5v5/PP/PK from 2025-26),
                             each fitted only on games before its date, with their standard errors
     games_<season>_<TEAM>.csv  one row per player per game for that team (a traded player's games are in each
-                            team's file): TOI, individual shots and xG, on-ice 5v5 xG and goals, team 5v5 xG
+                            team's file): TOI, individual shots and xG, on-ice 5v5 xG and goals, team 5v5 xG; goalies
+                            also high-danger shots and goals (xG 0.15+) and gk_dist, the chance of 0, 1, 2 ... goals
     context_<season>.csv    what explains each skater's raw 5v5 on-ice net xG/60 this season: his own rating,
                             teammates, opponents, zone starts, score/home, luck; quality of teammates and
                             competition; offensive-zone start share (per team, plus "ALL" for traded players)
@@ -91,7 +92,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
         raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
-          + "|shots:" + str(_marked(shots_path)) + "|cols:a")   # a column added to the rows rebuilds finished seasons
+          + "|shots:" + str(_marked(shots_path)) + "|cols:b")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
@@ -114,7 +115,7 @@ SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
 GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5", "toi_pp", "toi_pk",
              "iff", "isog", "g", "a", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
-             "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax"]
+             "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax", "hd_sa", "hd_ga", "gk_dist"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "ga", "xga_faced", "gsax",
                "gsax_per100", "sv_pct_unblocked", "xsv_pct_unblocked"]

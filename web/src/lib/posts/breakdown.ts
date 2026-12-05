@@ -5,7 +5,7 @@
 // season (leave-one-out): typical = his own rate × this game's 5v5 minutes, and the spread scales with √minutes (random
 // chances pile up like a Poisson count): range = typical ± z × sd × √(minutes / 60). sd is the spread of
 // (net − typical) / √(minutes / 60) over his other games, blended with the league's (see spread()). Goalies: goals saved above expected, with the band an average
-// goalie stays inside by luck (± z × √xGA) and a tick at what his talent rating expects. Plain TypeScript.
+// goalie stays inside by luck on those same shots (goalieRange()), their high-danger shots and goals, and a tick at what his talent rating expects. Plain TypeScript.
 
 import type { GameRow, RatingRow } from "../../data.ts";
 import { fullCaption, type Post } from "./cards.ts";
@@ -38,7 +38,10 @@ export interface SkaterLine {
   typical: number | null; lo: number | null; hi: number | null; games: number;
   call: "above" | "below" | "usual" | "few games";
 }
-export interface GoalieLine { name: string; ga: number; xga: number; gsax: number; band: number; expected: number | null; call: "above" | "below" | "usual" }
+export interface GoalieLine {
+  name: string; ga: number; xga: number; gsax: number; lo: number; hi: number; expected: number | null; call: "above" | "below" | "usual";
+  hdSa: number | null; hdGa: number | null;
+}
 export interface Breakdown {
   id: number; date: string; team: string; opp: string; home: boolean; gf: number; ga: number; extra: string;
   forwards: SkaterLine[]; defence: SkaterLine[]; goalies: GoalieLine[]; level: number;
@@ -77,6 +80,34 @@ export function usualStretch(stretch: GameRow[], earlierGames: GameRow[], z: num
   return { net, typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual" };
 }
 
+/**
+ * An average goalie's luck range for one night, in goals saved above expected. From the chance of allowing 0, 1, 2 ...
+ * goals on these shots: a goal count is inside the range unless it, or something more extreme, happens less than
+ * (100 − level) / 2 percent of the time. Edges sit half a goal past the last count inside. Not symmetric: goals are
+ * whole numbers with a long tail. Older exports without the distribution fall back to ± z × √xGA.
+ */
+export function goalieRange(dist: string | number | null | undefined, xga: number, ga: number, z: number, level: number) {
+  const gsax = xga - ga;
+  const p = dist == null || dist === "" ? [] : String(dist).split(";").map(Number);
+  if (!p.length || p.some((v) => !Number.isFinite(v))) {
+    const m = z * Math.sqrt(Math.max(xga, 0));
+    return { lo: -m, hi: m, call: gsax > m ? "above" as const : gsax < -m ? "below" as const : "usual" as const };
+  }
+  const alpha = (1 - level / 100) / 2;
+  let fewest = 0, below = p[0];                           // below = P(goals <= fewest)
+  while (below <= alpha && fewest < p.length - 1) below += p[++fewest];
+  let most = 0, under = 0;                                // 1 − under = P(goals >= most)
+  while (most < p.length - 1 && 1 - (under + p[most]) > alpha) under += p[most++];
+  return {
+    lo: xga - (most + 0.5), hi: xga - Math.max(fewest - 0.5, 0),
+    call: ga < fewest ? "above" as const : ga > most ? "below" as const : "usual" as const,
+  };
+}
+
+/** "High-danger: 2 of 3 scored", or null when the export doesn't carry it. */
+export const highDanger = (g: GoalieLine): string | null =>
+  g.hdSa == null || g.hdGa == null ? null : g.hdSa === 0 ? "No high-danger shots" : `High-danger: ${g.hdGa} of ${g.hdSa} scored`;
+
 export function breakdown(o: {
   gameId: number; team: string; opp: string; home: boolean; date: string; gf: number; ga: number; extra: string;
   rows: GameRow[]; ratings: RatingRow[]; z: number; level: number;
@@ -92,9 +123,10 @@ export function breakdown(o: {
   const byNet = (a: SkaterLine, b: SkaterLine) => b.net - a.net;
   const talent = new Map(o.ratings.map((r) => [r.player_id, r.gk_saved_per100]));
   const goalies: GoalieLine[] = game.filter((r) => r.pos === "G" && (r.toi ?? 0) > 0).map((r) => {
-    const xga = r.xga_faced ?? 0, gsax = r.gsax ?? 0, band = o.z * Math.sqrt(Math.max(xga, 0));
+    const xga = r.xga_faced ?? 0, gsax = r.gsax ?? 0, ga = r.ga ?? 0;
     const t = talent.get(r.player_id);
-    return { name: r.name, ga: r.ga ?? 0, xga, gsax, band, expected: t == null ? null : (t / 100) * xga, call: gsax > band ? "above" : gsax < -band ? "below" : "usual" };
+    return { name: r.name, ga, xga, gsax, ...goalieRange(r.gk_dist, xga, ga, o.z, o.level),
+      expected: t == null ? null : (t / 100) * xga, hdSa: r.hd_sa ?? null, hdGa: r.hd_ga ?? null };
   });
   return {
     id: o.gameId, date: o.date, team: o.team, opp: o.opp, home: o.home, gf: o.gf, ga: o.ga, extra: o.extra,
@@ -107,10 +139,10 @@ export function breakdownCard(b: Breakdown): Post {
   const W = 1080, pad = 56, rowH = 40;
   const skaters = [...b.forwards, ...b.defence];
   const groups = [["Forwards", b.forwards], ["Defence", b.defence]] as const;
-  const top = 262;
-  const H = Math.max(1080, top + (skaters.length + b.goalies.length) * rowH + 3 * 44 + 150);
+  const top = 262, goalieH = 56;
+  const H = Math.max(1080, top + skaters.length * rowH + b.goalies.length * goalieH + 3 * 44 + 150);
   const ext = Math.max(0.8, ...skaters.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
-  const gExt = Math.max(2, ...b.goalies.flatMap((g) => [Math.abs(g.gsax), g.band])) * 1.08;
+  const gExt = Math.max(2, ...b.goalies.flatMap((g) => [Math.abs(g.gsax), Math.abs(g.lo), Math.abs(g.hi)])) * 1.08;
   const nameX = pad, tagX = 236, toiX = 352, bx = 374, bw = 446, cx = bx + bw / 2, valX = 900, callX = W - pad;
   const hue = (call: string) => (call === "above" ? C.blue : call === "below" ? C.red : null);
   /** A small filled tag (text too, so the call never rests on colour alone). */
@@ -162,18 +194,19 @@ export function breakdownCard(b: Breakdown): Post {
     body += text(pad, y + 28, "IN NET · GOALS SAVED ABOVE EXPECTED (BAND: AN AVERAGE GOALIE'S LUCK RANGE; TICK: HIS TALENT)", { size: 13, weight: 600, fill: C.grey, max: W - 2 * pad });
     y += 36;
     const gx = (v: number) => X(v, gExt);
-    body += `<line x1="${cx}" x2="${cx}" y1="${y}" y2="${y + b.goalies.length * rowH}" stroke="${C.mid}"/>`;
+    body += `<line x1="${cx}" x2="${cx}" y1="${y}" y2="${y + b.goalies.length * goalieH}" stroke="${C.mid}"/>`;
     for (const g of b.goalies) {
-      const cy = y + rowH / 2, strong = g.call !== "usual", col = hue(g.call);
-      body += text(nameX, cy + 6, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+      const cy = y + goalieH / 2, hd = highDanger(g), strong = g.call !== "usual", col = hue(g.call);
+      body += (hd ? text(nameX, cy + 24, hd, { size: 13, fill: C.grey, max: bx - nameX - 8 }) : "")
+        + text(nameX, cy + 6, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
         + (strong ? tag(tagX, cy, g.call as "above" | "below") : "")
         + text(toiX, cy + 6, `${g.ga} GA`, { size: 15, fill: C.grey, anchor: "end" })
-        + `<rect x="${gx(-g.band)}" y="${cy - 11}" width="${gx(g.band) - gx(-g.band)}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`
+        + `<rect x="${gx(g.lo)}" y="${cy - 11}" width="${gx(g.hi) - gx(g.lo)}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`
         + `<rect x="${Math.min(gx(0), gx(g.gsax))}" y="${cy - 6}" width="${Math.max(2, Math.abs(gx(g.gsax) - gx(0)))}" height="12" rx="3" fill="${col ?? C.greyMark}"/>`
         + (g.expected != null ? `<line x1="${gx(g.expected)}" x2="${gx(g.expected)}" y1="${cy - 12}" y2="${cy + 12}" stroke="${C.ink}" stroke-width="2"/>` : "")
         + text(valX, cy + 6, signed(g.gsax, 1), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
         + text(callX, cy + 6, `on ${g.xga.toFixed(1)} xGA`, { size: 15, fill: C.grey, anchor: "end" });
-      y += rowH;
+      y += goalieH;
     }
   }
   body += footer(W, H, pad, "Coloured only outside his usual range; grey = within it (one game is mostly noise). Raw on-ice numbers include linemates and opponents. Not affiliated with the NHL.");
@@ -186,7 +219,7 @@ export function breakdownCard(b: Breakdown): Post {
     `${outside.length} of ${rated.length} skaters were outside their usual 5v5 range; the rest was noise.`,
     best.length ? `Above usual: ${best.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     worst.length ? `Below usual: ${worst.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
-    g0 ? `In net: ${short(g0.name)} ${signed(g0.gsax)} saved above expected (luck range ±${g0.band.toFixed(1)}).` : "",
+    g0 ? `In net: ${short(g0.name)} ${signed(g0.gsax)} saved above expected (${g0.call === "usual" ? "inside" : "outside"} luck’s usual range).` : "",
   ] };
   const alt = `Bar chart of each ${b.team} player's 5v5 on-ice expected-goal difference in the game, each against a grey band for his usual range; ${outside.length} players fall outside it. Goalie's goals saved above expected against an average goalie's luck range.`;
   return { kind: `breakdown-${b.team}-${b.id}`, title: `${b.team} player breakdown`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
