@@ -65,6 +65,12 @@ export interface PlayerInfo {
 
 const cache = new Map<string, Promise<unknown>>();
 
+/** Cache a load, but forget it if it fails, so a later visit tries again. */
+function remember(file: string, load: Promise<unknown>) {
+  cache.set(file, load);
+  load.catch(() => cache.delete(file));
+}
+
 declare const __BUILD_ID__: string | undefined;
 /** Added to every data URL: the files change every night, and without it a browser (or edge) may keep serving yesterday's CSV. */
 const VERSION = typeof __BUILD_ID__ === "string" ? `?v=${__BUILD_ID__}` : "";
@@ -82,7 +88,7 @@ function fetchText(file: string): Promise<string> {
 
 export function loadCsv<T>(file: string): Promise<T[]> {
   if (!cache.has(file)) {
-    cache.set(file, fetchText(file).then((text) => {
+    remember(file, fetchText(file).then((text) => {
       const res = Papa.parse<T>(text, { header: true, dynamicTyping: true, skipEmptyLines: true });
       return res.data;
     }));
@@ -91,7 +97,7 @@ export function loadCsv<T>(file: string): Promise<T[]> {
 }
 
 export function loadJson<T>(file: string): Promise<T> {
-  if (!cache.has(file)) cache.set(file, fetchText(file).then((t) => JSON.parse(t) as T));
+  if (!cache.has(file)) remember(file, fetchText(file).then((t) => JSON.parse(t) as T));
   return cache.get(file) as Promise<T>;
 }
 

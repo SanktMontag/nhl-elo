@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import type { GameRow, GoalieRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
 import { getLevel, strength, z } from "../lib/confidence";
-import { useGames, useHomeSides } from "./GameStats";
+import { HOME_UNKNOWN, useGames, useHomeSides } from "./GameStats";
 import { TeamChip } from "./TeamStripe";
 import { StatTile } from "./StatTile";
 import { GoalieShots } from "./GoalieShots";
@@ -168,7 +168,7 @@ function Runs({ games }: { games: GameRow[] }) {
 
 export function GoalieSeason({ id, name, teams, season, row }: { id: number; name: string; teams: string; season: string; row: GoalieRow }) {
   const games = useGames(season, [{ id, name, teams }]);
-  const home = useHomeSides(season);
+  const { home, failed } = useHomeSides(season);
   const level = getLevel();
   const margin = z() * Math.sqrt(Math.max(row.xga_faced, 0));
   const cls = gsaxClass(row.gsax, row.xga_faced);
@@ -233,16 +233,18 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
           </div>
           <div>
             <Title order={2} mb={6}>Last 10 games</Title>
-            <Table.ScrollContainer minWidth={480}>
+            {failed && <Text size="xs" c="dimmed">{HOME_UNKNOWN}</Text>}
+            <Table.ScrollContainer minWidth={520}>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
                 <Table.Thead><Table.Tr>
-                  <Table.Th>Date</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th><Th ta="right">Shots faced</Th>
+                  <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th><Th ta="right">TOI</Th><Th ta="right">Shots faced</Th>
                   <Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th>
                 </Table.Tr></Table.Thead>
                 <Table.Tbody>
                   {[...mine].reverse().slice(0, 10).map((g) => (
                     <Table.Tr key={g.game_id}>
                       <Table.Td className="num">{niceDate(g.date, false)}</Table.Td>
+                      <Table.Td><TeamChip code={g.team} home={home.has(`${g.game_id}:${g.team}`)} to /></Table.Td>
                       <Table.Td><TeamChip code={g.opp} home={home.has(`${g.game_id}:${g.opp}`)} to /></Table.Td>
                       <Table.Td ta="right" className="num">{mmss(g.toi)}</Table.Td>
                       <Table.Td ta="right" className="num">{n(g.sa_unblocked)}</Table.Td>

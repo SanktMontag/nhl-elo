@@ -98,24 +98,28 @@ export function TeamSplits({ season, who }: { season: string; who: Who[] }) {
   );
 }
 
-/** Who was home, as `game_id:team` keys, for the chips (solid = home). Empty until loaded or if the file is missing. */
-export function useHomeSides(season: string): Set<string> {
+/** Who was home, as `game_id:team` keys, for the chips (solid = home). `failed`: the file didn't load, so nobody is known. */
+export function useHomeSides(season: string): { home: Set<string>; failed: boolean } {
   const d = useLoad(`home-sides-${season}`, async () => {
-    const rows = await loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]);
+    const rows = await loadCsv<TeamXgGame>(`team_xg_${season}.csv`);
     return new Set(rows.filter((r) => r.home).map((r) => `${r.game_id}:${r.team}`));
   });
-  return d.data ?? new Set<string>();
+  return { home: d.data ?? new Set<string>(), failed: d.error != null };
 }
+
+export const HOME_UNKNOWN = "Couldn't load who was home, so every chip shows the road style.";
 
 /** One player's last games, newest first. */
 export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?: number }) {
   const games = useGames(season, [who]);
-  const home = useHomeSides(season);
+  const { home, failed } = useHomeSides(season);
   if (games.error) return notYet;
   if (!games.data) return <Loading />;
   const rows = lastGames(games.data.get(who.id) ?? [], n);
   if (!rows.length) return <Text size="sm" c="dimmed">No games this season.</Text>;
   return (
+    <>
+    {failed && <Text size="xs" c="dimmed">{HOME_UNKNOWN}</Text>}
     <Table.ScrollContainer minWidth={520}>
       <Table striped fz="sm" verticalSpacing={4} withTableBorder>
         <Table.Thead>
@@ -144,5 +148,6 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
         </Table.Tbody>
       </Table>
     </Table.ScrollContainer>
+    </>
   );
 }
