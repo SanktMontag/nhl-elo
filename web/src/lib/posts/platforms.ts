@@ -30,7 +30,7 @@ export interface CaptionParts {
   link?: string;
   /** The team the post is about (its tag is used on every platform that takes one). */
   team?: string;
-  /** Other teams in the post; only Instagram tags these. */
+  /** Other teams in the post; X (up to two tags, lead first) and Instagram tag these. */
   teams?: string[];
 }
 
