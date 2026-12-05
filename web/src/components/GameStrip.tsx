@@ -30,7 +30,9 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
   const w = slots * step, offset = slots - log.length;
   const Y = (v: number) => h / 2 - (v / ext) * (h / 2 - 5);
   const ticks = Array.from({ length: 2 * Math.floor(ext) + 1 }, (_, i) => i - Math.floor(ext));
-  useLayoutEffect(() => { if (width && el.current) el.current.scrollLeft = el.current.scrollWidth; }, [width, w]);
+  // open on the latest games; after that, a resize only follows them if the reader was still there
+  const atEnd = useRef(true);
+  useLayoutEffect(() => { if (width && atEnd.current && el.current) el.current.scrollLeft = el.current.scrollWidth; }, [width, w]);
 
   const key = (e: KeyboardEvent) => {
     const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
@@ -59,7 +61,11 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
       <svg width={AXIS} height={h + FOOT} aria-hidden style={{ flex: "none" }}>
         {ticks.map((v) => <text key={v} x={AXIS - 4} y={Y(v) + 3.5} textAnchor="end" fontSize={10} fill="var(--mantine-color-dimmed)">{v ? signed(v, 0) : "0"}</text>)}
       </svg>
-      <div ref={ref} onScroll={(e) => onScroll(e.currentTarget.scrollLeft)} onKeyDown={key} tabIndex={0} role="group"
+      <div ref={ref} onScroll={(e) => {
+        const box = e.currentTarget;
+        atEnd.current = box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+        onScroll(box.scrollLeft);
+      }} onKeyDown={key} tabIndex={0} role="group"
         aria-label={`${label} Left and right arrows move between games.`} style={{ overflowX: "auto", flex: 1, minWidth: 0 }}>
         {width > 0 && (
           <svg width={w} height={h + FOOT} style={{ display: "block" }}>
@@ -105,7 +111,7 @@ export function GameByGame({ season, who }: { season: string; who: Who[] }) {
     return () => { clearTimeout(t); window.removeEventListener("resize", check); };
   }, [slots]);
 
-  if (games.error) return <Text size="sm" c="dimmed">Game-by-game numbers aren't published yet; they arrive with the next nightly update.</Text>;
+  if (games.error) return <Text size="sm" c="dimmed">Couldn't load the game-by-game numbers. Reload the page to try again.</Text>;
   if (!games.data) return <Loading />;
   if (!slots) return <Text size="sm" c="dimmed">No games with a shift chart this season.</Text>;
 
@@ -115,7 +121,7 @@ export function GameByGame({ season, who }: { season: string; who: Who[] }) {
   const who1 = (pick && all.find((w) => w.id === pick.player)) || first;
   const sel = who1.log.find((l) => l.id === pick?.game) ?? who1.log[who1.log.length - 1];
   const sync = (from: number, left: number) => boxes.current.forEach((b, i) => { if (i !== from && b && Math.abs(b.scrollLeft - left) > 1) b.scrollLeft = left; });
-  const where = failed ? "against" : home.has(`${sel.id}:${sel.team}`) ? "vs" : "at";
+  const where = failed || !home.size ? "against" : home.has(`${sel.id}:${sel.team}`) ? "vs" : "at";
 
   return (
     <div className="panel" style={{ padding: "10px 12px" }}>

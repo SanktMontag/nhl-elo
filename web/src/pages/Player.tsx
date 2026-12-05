@@ -201,7 +201,7 @@ export default function Player() {
           <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} evPerGame={evPerGame} />
           <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
           <Title order={2}>Game by game</Title>
-          <GameByGame season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
+          <GameByGame key={id} season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>
