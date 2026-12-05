@@ -190,7 +190,7 @@ def test_previous_lineup_uses_each_teams_earlier_game(tmp_path):
 def test_previous_lineup_score_only_for_lineup_seasons():
     import pandas as pd
     from nhl_elo.engine import previous_lineup_score
-    d = pd.DataFrame({"e": [0.6, 0.6], "e_pre": [float("nan")] * 2, "home_win": [1.0, 0.0]})
+    d = pd.DataFrame({"e": [0.6] * 4, "e_pre": [float("nan")] * 4, "home_win": [1.0, 0.0, 1.0, 1.0]})
     assert previous_lineup_score(d) == {}
-    s = previous_lineup_score(d.assign(e_pre=[0.7, 0.4]))
-    assert s["pre_pick_pct"] == 1.0
+    s = previous_lineup_score(d.assign(e_pre=[0.7, 0.4, 0.3, float("nan")]))   # third pick wrong, fourth not scored
+    assert s["pre_pick_pct"] == pytest.approx(2 / 3)

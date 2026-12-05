@@ -195,11 +195,9 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
             u = method.update(ra, rh, g, ctx)
             # the same ratings, predicting with the previous game's lineups (lineup seasons only)
             pre = np.nan
-            if lineup and method.in_lineup_era(ctx):
-                pre = u.home_expected
-                if int(gid) in lineup and int(gid) in prev_lineup:
-                    pre = method.expected_with_lineup(method.home_expected(ra, rh, g.neutral),
-                                                      {"lineup": prev_lineup[int(gid)], "season": int(season)})
+            if int(gid) in prev_lineup and method.in_lineup_era(ctx):   # no previous-lineup data: not scored
+                pre = method.expected_with_lineup(method.home_expected(ra, rh, g.neutral),
+                                                  {"lineup": prev_lineup[int(gid)], "season": int(season)})
             sc_pre.append(pre)
             ratings[af] = ra + u.away_delta
             ratings[hf] = rh + u.home_delta
