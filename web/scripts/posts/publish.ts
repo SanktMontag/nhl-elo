@@ -118,6 +118,14 @@ async function postX(items: Item[]): Promise<boolean> {
 
 if (!due.length) { console.log(`Nothing due for ${manifest.post_day}.`); process.exit(0); }
 summary(`### ${dry ? "Due to post" : "Posted"} for ${manifest.post_day} (games through ${manifest.through})`);
+// Before approval (the dry run): list every card going out, with the text each platform will get.
+if (dry) {
+  summary(`**${due.length} card${due.length === 1 ? "" : "s"}:** ${due.map((i) => i.title).join(", ")}`);
+  for (const it of due) {
+    summary(`\n#### ${it.title}`);
+    for (const p of platforms) summary(`\n${p === "x" ? "X" : "Bluesky"}:\n\n\`\`\`text\n${it.captions[p]}\n\`\`\``);
+  }
+}
 for (const p of platforms) {
   let posted = false;
   if (p === "bluesky") { await postBluesky(due); posted = !dry; }
