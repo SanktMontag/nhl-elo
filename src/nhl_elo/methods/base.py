@@ -32,6 +32,7 @@ class GameUpdate:
     home_score: float        # S for the home team (0..1)
     home_delta: float
     away_delta: float
+    home_xg_delta: float | None = None   # the part of home_delta that came from xG (None: no xG used); the rest is the result
 
 
 class Method:

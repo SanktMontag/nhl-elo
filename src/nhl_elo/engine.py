@@ -123,6 +123,21 @@ def _season_start_fn(method: Method):
     return lambda rating, season: method.season_start(rating)
 
 
+def win_pct(p: float) -> float:
+    """A win chance in percent for the output files. Four decimals, because the site rounds it to a whole number:
+    rounding here first made some pairs read 37% and 64% (36.55 → 36.5, 63.45 → 63.5)."""
+    return round(p * 100, 4)
+
+
+def delta_parts(delta: float, xg_delta: float | None) -> tuple[float | None, float | None]:
+    """A rating change split into (result, xG) at one decimal. The result part is taken from the rounded figures,
+    so the two always add up to the change shown. (None, None) when the game was rated without xG."""
+    if xg_delta is None:
+        return None, None
+    xg = round(xg_delta, 1)
+    return round(round(delta, 1) - xg, 1), xg
+
+
 def replay(games: pd.DataFrame, method: Method, light: bool = False,
            names: dict[int, str] | None = None, xg: dict[int, dict[str, float]] | None = None) -> ChainResult:
     """Apply `method` to every final game in date order, season by season.
@@ -175,26 +190,30 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
             if light:
                 continue
             ds = d.strftime("%Y-%m-%d")
+            home_parts = delta_parts(u.home_delta, u.home_xg_delta)
             game_rows.append({
                 "game_id": gid, "Date": ds, "Game Type": GAME_TYPE.get(gt, gt),
                 "Away": names.get(at, at), "Home": names.get(ht, ht),
                 "Away Score": asc, "Home Score": hsc, "Outcome": oc, "Neutral": bool(neu),
                 "Away ELO Prior": round(ra), "Home ELO Prior": round(rh),
-                "Home Win %": round(u.home_expected * 100, 1),
+                "Home Win %": win_pct(u.home_expected),
                 "Home Delta": round(u.home_delta, 1),
+                "Home Result Delta": home_parts[0], "Home xG Delta": home_parts[1],
                 "Away ELO Post": round(ratings[af]), "Home ELO Post": round(ratings[hf]),
                 "away_franchise": af, "home_franchise": hf,
             })
-            for side, fr, of, tid, oid, r, ro, gf, ga, e, delta in (
-                ("Home", hf, af, ht, at, rh, ra, hsc, asc, u.home_expected, u.home_delta),
-                ("Away", af, hf, at, ht, ra, rh, asc, hsc, 1 - u.home_expected, u.away_delta),
+            away_parts = delta_parts(u.away_delta, None if u.home_xg_delta is None else -u.home_xg_delta)
+            for side, fr, of, tid, oid, r, ro, gf, ga, e, delta, parts in (
+                ("Home", hf, af, ht, at, rh, ra, hsc, asc, u.home_expected, u.home_delta, home_parts),
+                ("Away", af, hf, at, ht, ra, rh, asc, hsc, 1 - u.home_expected, u.away_delta, away_parts),
             ):
                 tg_rows.append({
                     "Date": ds, "Game Type": GAME_TYPE.get(gt, gt), "Team": names.get(tid, tid),
                     "ELO": round(r), "Opponent": names.get(oid, oid), "Opp ELO": round(ro),
-                    "Side": side, "Win %": round(e * 100, 1), "GF": gf, "GA": ga,
+                    "Side": side, "Win %": win_pct(e), "GF": gf, "GA": ga,
                     "Result": "T" if gf == ga else RESULT_CODE[(oc, gf > ga)],
                     "+/- ELO": round(delta, 1), "ELO Post Game": round(r + delta),
+                    "+/- Result": parts[0], "+/- xG": parts[1],
                     "game_id": gid, "franchise": fr, "opp_franchise": of,
                 })
         season_end[season] = {f: ratings[f] for f in in_season}
@@ -339,7 +358,7 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                 prow.append({"Date": g.date.strftime("%Y-%m-%d"), "Game Type": GAME_TYPE.get(g.game_type),
                              "Away": names[g.away_team_id], "Home": names[g.home_team_id],
                              "Away ELO": round(ra), "Home ELO": round(rh),
-                             "Away Win %": round((1 - e) * 100, 1), "Home Win %": round(e * 100, 1),
+                             "Away Win %": win_pct(1 - e), "Home Win %": win_pct(e),
                              "game_id": g.game_id,
                              # each side's assumed lineup strength (goals/game vs an average lineup), as used in the chance
                              "Away Lineup": None if ta is None else round(ta, 4), "Home Lineup": None if th is None else round(th, 4)})

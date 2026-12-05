@@ -122,5 +122,6 @@ class V2(V1):
         if self.xg_weight > 0 and rec:
             x = self.xg_result(rec[f"home_{self.xg_source}"], rec[f"away_{self.xg_source}"])
         w = self.xg_weight if x is not None else 0.0
-        delta = k * ((1 - w) * self.gd_multiplier(g, edge) * (s - e) + (w * (x - e) if w else 0.0))
-        return GameUpdate(e, s, delta, -delta)
+        xg_part = k * w * (x - e) if w else None
+        delta = k * (1 - w) * self.gd_multiplier(g, edge) * (s - e) + (xg_part or 0.0)
+        return GameUpdate(e, s, delta, -delta, xg_part)

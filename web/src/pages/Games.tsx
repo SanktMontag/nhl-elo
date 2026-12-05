@@ -12,7 +12,7 @@ import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../
 export interface EloGame {
   game_id: number; Date: string; "Game Type": string; Away: string; Home: string; "Away Score": number; "Home Score": number;
   Outcome: string; "Away ELO Prior": number; "Home ELO Prior": number; "Home Win %": number; "Home Delta": number;
-  "Away ELO Post": number; "Home ELO Post": number;
+  "Home Result Delta": number | null; "Home xG Delta": number | null; "Away ELO Post": number; "Home ELO Post": number;
 }
 
 

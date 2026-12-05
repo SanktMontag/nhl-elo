@@ -14,6 +14,7 @@ import { NightPanel } from "../components/NightPanel";
 import { breakdown } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
+import { EloCard, hasParts } from "../components/EloParts";
 import { StatTile } from "../components/StatTile";
 import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
 import type { EloGame } from "./Games";
@@ -83,6 +84,17 @@ export default function Game() {
         </Title>
         <Text c="dimmed" size="sm">{g.Away} at {g.Home} · {niceDate(g.Date)}</Text>
       </div>
+      <div>
+        <Title order={2} mb={6}>What it did to ELO</Title>
+        <EloCard team={H} after={g["Home ELO Post"]} chance={g["Home Win %"]}
+          total={g["Home Delta"]} result={g["Home Result Delta"]} xg={g["Home xG Delta"]}
+          resultSub={`${H} ${homeWon ? "won" : "lost"} ${g["Home Score"]}–${g["Away Score"]}${g.Outcome === "OT" || g.Outcome === "SO" ? ` (${g.Outcome})` : ""}`}
+          chancesSub={shots.length ? `xG ${H} ${fmt(xg(H), 1)}, ${A} ${fmt(xg(A), 1)}` : "Expected goals"} />
+        <Text size="xs" c="dimmed" mt={4}>
+          {hasParts(g["Home Result Delta"], g["Home xG Delta"]) && "Each part is measured against what was expected before the game. "}
+          {A} (now {g["Away ELO Post"]}) gets the exact reverse.
+        </Text>
+      </div>
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
         <StatTile label="Expected goals" value={shots.length ? `${fmt(xg(A), 1)}–${fmt(xg(H), 1)}` : "–"} sub={`${A}–${H}, all situations`}
           help="Sum of the flurry-adjusted xG of each team's unblocked shots: how many goals an average shooter would score from those chances (rebounds in one sequence count at most one goal)." />
@@ -92,8 +104,7 @@ export default function Game() {
           sub={`Unblocked attempts ${shots.filter((s) => s.team === A).length}–${shots.filter((s) => s.team === H).length}`}
           help="Shots on goal (including goals), and all unblocked attempts (adding misses)." />
         <StatTile label="Model's view" value={`${Math.round(chance)}%`} sub={`${homeWon ? H : A}'s pre-game win chance`}
-          note={`ELO ${homeWon ? H : A} +${Math.abs(g["Home Delta"]).toFixed(1)}, ${homeWon ? A : H} −${Math.abs(g["Home Delta"]).toFixed(1)}`}
-          help="The winner's win chance before the game, from the two teams' ratings, home ice and lineups; and how much the result moved their ELO." />
+          help="The winner's win chance before the game, from the two teams' ratings, home ice and lineups." />
       </SimpleGrid>
       {!shots.length ? <Text size="sm" c="dimmed">Shot data for this game isn't published yet; it arrives with the nightly update.</Text> : (
         <>
