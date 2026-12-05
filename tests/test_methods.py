@@ -175,3 +175,22 @@ def test_delta_splits_into_result_and_xg():
 def test_win_pct_rounds_only_once():
     home, away = win_pct(0.365499282), win_pct(1 - 0.365499282)
     assert round(home) + round(away) == 100 and round(home) == 37
+
+
+def test_previous_lineup_uses_each_teams_earlier_game(tmp_path):
+    from nhl_elo.engine import load_game_prev_lineup
+    p = tmp_path / "team_lineup_strength.csv"
+    p.write_text("game_id,team,side,date,total\n1,10,h,2025-10-01,0.5\n1,20,a,2025-10-01,0.1\n"
+                 "2,20,h,2025-10-03,0.9\n2,10,a,2025-10-03,0.2\n")
+    d = load_game_prev_lineup(p)
+    assert d[1] == pytest.approx(0.0)           # no earlier game: both count as average
+    assert d[2] == pytest.approx(0.1 - 0.5)     # home (team 20) and away (team 10) as they dressed in game 1
+
+
+def test_previous_lineup_score_only_for_lineup_seasons():
+    import pandas as pd
+    from nhl_elo.engine import previous_lineup_score
+    d = pd.DataFrame({"e": [0.6, 0.6], "e_pre": [float("nan")] * 2, "home_win": [1.0, 0.0]})
+    assert previous_lineup_score(d) == {}
+    s = previous_lineup_score(d.assign(e_pre=[0.7, 0.4]))
+    assert s["pre_pick_pct"] == 1.0
