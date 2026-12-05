@@ -10,7 +10,7 @@ import { StatTile } from "../components/StatTile";
 import { getLevel, z } from "../lib/confidence";
 import { Th } from "../components/HeadTip";
 
-interface Acc { season: number; Season: string; games: number; logloss: number; brier: number; pick_pct: number; home_win_pred: number; home_win_actual: number }
+interface Acc { season: number; Season: string; games: number; logloss: number; brier: number; pick_pct: number; home_win_pred: number; home_win_actual: number; pre_logloss?: number | null; pre_pick_pct?: number | null }
 interface Cal { bin: string; n: number; predicted: number; actual: number }
 interface Cp {
   season: number; checkpoint: string; as_of: string; franchise: number; Team: string; Abbrev: string; Conference: string;
@@ -41,8 +41,9 @@ export default function Accuracy() {
       <div className="prose">
         <Title order={1}>How accurate is the model?</Title>
         <Text c="dimmed" size="sm">
-          Every game since 2005-06, predicted before it was played with only the games before it. The ratings are the
-          site's model (v2: ELO with expected goals and, from 2025-26, the lineups that played).
+          Every game since 2005-06, scored with ratings built only from earlier games. The ratings are the site's model
+          (v2: ELO with expected goals and, from 2025-26, lineups). From 2025-26 the figures use the lineup that actually
+          played, known only at game time.
         </Text>
       </div>
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
@@ -55,6 +56,8 @@ export default function Accuracy() {
         <StatTile label="Log loss, this season" value={cur.logloss.toFixed(3)} sub={`${cur.games} games`}
           help="Same, for the season in progress (a small sample early on)." />
       </SimpleGrid>
+
+      <LineupCompare acc={acc} />
 
       <div>
         <Title order={2} mb={6}>Favourite won, by season</Title>
@@ -70,6 +73,41 @@ export default function Accuracy() {
 
       {cp.length > 0 && <Checkpoints cp={cp} />}
     </Stack>
+  );
+}
+
+/** Lineup seasons scored two ways: with each team's previous lineup, and with the one that played. */
+function LineupCompare({ acc }: { acc: Acc[] }) {
+  const rows = acc.filter((r) => typeof r.pre_pick_pct === "number" && typeof r.pre_logloss === "number");
+  if (!rows.length) return null;
+  const current = acc[acc.length - 1].season;
+  const body = (pre: (r: Acc) => string, real: (r: Acc) => string) => rows.map((r) => (
+    <Table.Tr key={r.season}>
+      <Table.Td>{r.Season}{r.season === current ? " so far" : ""}</Table.Td>
+      <Table.Td ta="right" className="num">{pre(r)}</Table.Td>
+      <Table.Td ta="right" className="num">{real(r)}</Table.Td>
+    </Table.Tr>
+  ));
+  const head = (label: string) => (
+    <Table.Tr>
+      <Table.Th>{label}</Table.Th><Table.Th ta="right">Previous lineup</Table.Th><Table.Th ta="right">Real lineup</Table.Th>
+    </Table.Tr>
+  );
+  return (
+    <div>
+      <Title order={2} mb={6}>Previous lineup or real lineup?</Title>
+      <Table fz="sm" verticalSpacing={4} withTableBorder>
+        <Table.Thead>{head("Favourite won")}</Table.Thead>
+        <Table.Tbody>{body((r) => pc(r.pre_pick_pct!, 1), (r) => pc(r.pick_pct, 1))}</Table.Tbody>
+        <Table.Thead>{head("Log loss (lower is better)")}</Table.Thead>
+        <Table.Tbody>{body((r) => r.pre_logloss!.toFixed(3), (r) => r.logloss.toFixed(3))}</Table.Tbody>
+      </Table>
+      <Text size="xs" c="dimmed" mt={4} className="prose">
+        Previous lineup: each team's skaters and goalie from its game before, with no injury or starting-goalie news. Real
+        lineup: who actually dressed. Same ratings for both; playoff games included. This isn't a record of the chances
+        the site showed before each game.
+      </Text>
+    </div>
   );
 }
 

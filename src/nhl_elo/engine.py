@@ -79,6 +79,18 @@ def _game_xg() -> dict[int, dict[str, float]]:
     return _XG_CACHE
 
 
+def load_game_prev_lineup(path: Path | None = None) -> dict[int, float]:
+    """game_id -> home minus away lineup strength using each team's *previous* game's lineup and goalie: what could be
+    known before puck drop (no injury news). A team with no earlier game counts as average (0)."""
+    path = path or GAME_LINEUP_CSV.with_name("team_lineup_strength.csv")
+    if not path.exists():
+        return {}
+    t = pd.read_csv(path, usecols=["game_id", "team", "side", "date", "total"]).sort_values(["team", "date", "game_id"])
+    t["prev"] = t.groupby("team")["total"].shift(1).fillna(0.0)
+    w = t.pivot(index="game_id", columns="side", values="prev").dropna()
+    return {int(k): float(v) for k, v in (w["h"] - w["a"]).items()}
+
+
 def typical_lineup(n: int = 10, before=None) -> dict[int, float]:
     """team_id -> mean lineup strength over its last n games (output/xg/team_lineup_strength.csv),
     counting only games before `before` (a date) if given — so a backtest sees no later lineups."""
@@ -144,6 +156,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
 
     games: GAME_COLS rows (see fetch.py), any order; non-final rows only register teams for their season.
     names: team_id -> display name (light=False only).
+    scored.e_pre: in lineup seasons, the home chance using each team's previous lineup instead of the dressed one.
     xg: game_id -> per-game xG (load_game_xg). Loaded automatically when the method uses xG; passed to
         method.update as ctx["xg"] (None for games without xG, e.g. before 2009-10).
     """
@@ -152,12 +165,13 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
         xg = _game_xg()
     xg = xg or {}
     lineup = _game_lineup() if getattr(method, "uses_lineup", False) else {}
+    prev_lineup = load_game_prev_lineup() if lineup else {}
     games = games.sort_values(["date", "start_et", "game_id"], kind="stable")
     ratings: dict[int, float] = {}
     season_start: dict[int, dict[int, float]] = {}
     season_end: dict[int, dict[int, float]] = {}
     tg_rows, game_rows = [], []
-    sc_season, sc_type, sc_e, sc_s, sc_win, sc_gid = [], [], [], [], [], []
+    sc_season, sc_type, sc_e, sc_s, sc_win, sc_gid, sc_pre = [], [], [], [], [], [], []
 
     start = _season_start_fn(method)
     for season, sg in games.groupby("season", sort=True):
@@ -179,6 +193,12 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
             if xg or lineup:
                 ctx = {"xg": xg.get(int(gid)), "lineup": lineup.get(int(gid)), "season": int(season)}
             u = method.update(ra, rh, g, ctx)
+            # the same ratings, predicting with the previous game's lineups (lineup seasons only)
+            pre = np.nan
+            if int(gid) in prev_lineup and method.in_lineup_era(ctx):   # no previous-lineup data: not scored
+                pre = method.expected_with_lineup(method.home_expected(ra, rh, g.neutral),
+                                                  {"lineup": prev_lineup[int(gid)], "season": int(season)})
+            sc_pre.append(pre)
             ratings[af] = ra + u.away_delta
             ratings[hf] = rh + u.home_delta
             sc_season.append(season)
@@ -219,7 +239,7 @@ def replay(games: pd.DataFrame, method: Method, light: bool = False,
         season_end[season] = {f: ratings[f] for f in in_season}
 
     scored = pd.DataFrame({"season": sc_season, "game_type": sc_type, "e": sc_e, "s": sc_s, "home_win": sc_win,
-                           "game_id": sc_gid})
+                           "game_id": sc_gid, "e_pre": sc_pre})
     return ChainResult(pd.DataFrame(tg_rows), pd.DataFrame(game_rows), season_start, season_end,
                        dict(ratings), scored)
 
@@ -241,6 +261,15 @@ def score(scored: pd.DataFrame) -> dict:
         "home_win_pred": float(np.mean(e)),
         "home_win_actual": float(np.mean(w)),
     }
+
+
+def previous_lineup_score(scored: pd.DataFrame) -> dict:
+    """pre_logloss / pre_brier / pre_pick_pct: score() of e_pre. Empty for seasons without lineups."""
+    d = scored.dropna(subset=["e_pre"])
+    if d.empty:
+        return {}
+    s = score(d.assign(e=d["e_pre"]))
+    return {f"pre_{k}": s[k] for k in ("logloss", "brier", "pick_pct")}
 
 
 def calibration(scored: pd.DataFrame) -> pd.DataFrame:
@@ -323,9 +352,10 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                             "Peak ELO": r["Peak ELO"], "GP": r["GP"], "W": r["W"], "L": r["L"],
                             "OTL": r["OTL"], "PTS": r["PTS"], "PO W": r["PO W"], "PO L": r["PO L"]})
 
-        sc = score(rr.scored.loc[rr.scored["season"] == season])
+        mine_scored = rr.scored.loc[rr.scored["season"] == season]
+        sc = score(mine_scored)
         if sc["games"]:
-            accuracy.append({"season": season, "Season": season_label(season), **sc})
+            accuracy.append({"season": season, "Season": season_label(season), **sc, **previous_lineup_score(mine_scored)})
 
         preds = pd.DataFrame()
         if season == current:
