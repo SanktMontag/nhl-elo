@@ -1,6 +1,8 @@
 import { Anchor, Table, Text } from "@mantine/core";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type GameRow } from "../data";
+import type { TeamXgGame } from "../lib/teams";
+import { TeamChip } from "./TeamStripe";
 import { fmt, mmss, niceDate, pct } from "../format";
 import { gameFiles, lastGames, splitByTeam, type Split } from "../lib/games";
 import { Loading } from "./States";
@@ -96,9 +98,19 @@ export function TeamSplits({ season, who }: { season: string; who: Who[] }) {
   );
 }
 
+/** Who was home, as `game_id:team` keys, for the chips (solid = home). Empty until loaded or if the file is missing. */
+export function useHomeSides(season: string): Set<string> {
+  const d = useLoad(`home-sides-${season}`, async () => {
+    const rows = await loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]);
+    return new Set(rows.filter((r) => r.home).map((r) => `${r.game_id}:${r.team}`));
+  });
+  return d.data ?? new Set<string>();
+}
+
 /** One player's last games, newest first. */
 export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?: number }) {
   const games = useGames(season, [who]);
+  const home = useHomeSides(season);
   if (games.error) return notYet;
   if (!games.data) return <Loading />;
   const rows = lastGames(games.data.get(who.id) ?? [], n);
@@ -117,8 +129,8 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
           {rows.map((r) => (
             <Table.Tr key={r.game_id}>
               <Table.Td className="num">{niceDate(r.date, false)}</Table.Td>
-              <Table.Td>{r.team}</Table.Td>
-              <Table.Td>{r.opp}</Table.Td>
+              <Table.Td><TeamChip code={r.team} home={home.has(`${r.game_id}:${r.team}`)} to /></Table.Td>
+              <Table.Td><TeamChip code={r.opp} home={home.has(`${r.game_id}:${r.opp}`)} to /></Table.Td>
               <Table.Td ta="right" className="num">{r.g ?? 0}</Table.Td>
               <Table.Td ta="right" className="num">{r.a ?? "–"}</Table.Td>
               <Table.Td ta="right" className="num">{r.a == null ? "–" : (r.g ?? 0) + r.a}</Table.Td>

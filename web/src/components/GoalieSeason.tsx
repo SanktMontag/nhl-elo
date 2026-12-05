@@ -5,7 +5,8 @@ import { Link } from "react-router";
 import type { GameRow, GoalieRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
 import { getLevel, strength, z } from "../lib/confidence";
-import { useGames } from "./GameStats";
+import { useGames, useHomeSides } from "./GameStats";
+import { TeamChip } from "./TeamStripe";
 import { StatTile } from "./StatTile";
 import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
@@ -167,6 +168,7 @@ function Runs({ games }: { games: GameRow[] }) {
 
 export function GoalieSeason({ id, name, teams, season, row }: { id: number; name: string; teams: string; season: string; row: GoalieRow }) {
   const games = useGames(season, [{ id, name, teams }]);
+  const home = useHomeSides(season);
   const level = getLevel();
   const margin = z() * Math.sqrt(Math.max(row.xga_faced, 0));
   const cls = gsaxClass(row.gsax, row.xga_faced);
@@ -241,7 +243,7 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
                   {[...mine].reverse().slice(0, 10).map((g) => (
                     <Table.Tr key={g.game_id}>
                       <Table.Td className="num">{niceDate(g.date, false)}</Table.Td>
-                      <Table.Td>{g.opp}</Table.Td>
+                      <Table.Td><TeamChip code={g.opp} home={home.has(`${g.game_id}:${g.opp}`)} to /></Table.Td>
                       <Table.Td ta="right" className="num">{mmss(g.toi)}</Table.Td>
                       <Table.Td ta="right" className="num">{n(g.sa_unblocked)}</Table.Td>
                       <Table.Td ta="right" className="num">{n(g.ga)}</Table.Td>
