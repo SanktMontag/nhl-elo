@@ -42,6 +42,7 @@ jobs:
     outputs:
       go: ${{ steps.final.outputs.go }}
       post_day: ${{ steps.check.outputs.post_day }}
+      cards: ${{ steps.check.outputs.cards }}
       run_id: ${{ steps.run.outputs.id }}
     steps:
       - uses: actions/checkout@v6
@@ -71,6 +72,7 @@ jobs:
           today=$(TZ=America/Los_Angeles date +%F)
           due=$(jq '[.items[] | select(.due)] | length' posts/posts.json)
           echo "post_day=$day" >> "$GITHUB_OUTPUT"
+          echo "cards=$(jq -r '[.items[] | select(.due) | .title] | join(" + ")' posts/posts.json)" >> "$GITHUB_OUTPUT"
           if [ "$day" != "$today" ]; then echo "Cards are for $day, today is $today: not posting."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$due" = 0 ]; then echo "Nothing due."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -106,6 +108,8 @@ jobs:
             gh api -X POST "repos/${{ github.repository }}/actions/runs/$old/cancel" || echo "::warning::Couldn't cancel run $old."
           done
   post:
+    # The job's name is what the approval box shows: say what is going out, and where.
+    name: "Post ${{ needs.prepare.outputs.cards }} to ${{ inputs.platforms || 'bluesky,x' }}"
     needs: prepare
     if: needs.prepare.outputs.go == 'yes'
     runs-on: ubuntu-latest
