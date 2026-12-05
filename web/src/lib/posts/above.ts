@@ -39,10 +39,9 @@ export function aboveUsual(date: string, games: NightGame[], rowsByTeam: Map<str
       goalies.push(...b.goalies.map((q) => ({ ...q, team, opp, home })));
     }
   }
-  const luck = (q: GoalieLine) => q.gsax / Math.sqrt(Math.max(q.xga, 0.5));
   return {
     picks: picks.sort((x, y) => y.score - x.score).slice(0, MAX_PICKS),
-    goalie: goalies.sort((x, y) => luck(y) - luck(x))[0] ?? null,
+    goalie: goalies.sort((x, y) => x.chance - y.chance)[0] ?? null,
     rated, above,
   };
 }

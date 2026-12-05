@@ -6,7 +6,7 @@ import { VERDICT_WORDS, gameVerdict, isUpset, type EloGame, type RecordVsPlay, t
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
-import type { Breakdown } from "./breakdown.ts";
+import { highDanger, type Breakdown } from "./breakdown.ts";
 import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, pct, runs, signed, svg, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
@@ -229,7 +229,7 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
     { size: o.end, family: HEAD, weight: 700, fill: e.us ? C.ink : C.grey })).join("");
 }
 
-interface BarRow { name: string; sub: string; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string }
+interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string }
 interface RowSize { h: number; name: number; sub: number; value: number; nameW: number; valueW: number; bar: number; pill: number }
 
 /** The site's player bar (as on a game page): grey usual range, a bar from zero to tonight, a tick at his typical night. */
@@ -242,11 +242,14 @@ function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, o: 
   const nameMax = o.nameW - (out ? pillW + 8 : 0) - 8;
   const nameSize = Math.min(o.name, Math.floor(o.name * (nameMax / (width(r.name, o.name, HEAD, 700) * 1.14))));
   const pillX = x + Math.min(nameMax, width(r.name, nameSize, HEAD, 700) * 1.12) + 15;
-  const ny = cy - o.h * 0.04;
+  // three lines (name, sub, sub2) are spaced by the type size; two keep their place in the row
+  const ny = r.sub2 ? cy - o.sub * 0.55 : cy - o.h * 0.04;
+  const sy = r.sub2 ? ny + o.sub * 1.25 : cy + o.h * 0.34;
   return text(x, ny, r.name, { size: nameSize, family: HEAD, weight: out ? 700 : 600 })
     + (out ? rect(pillX, ny - nameSize * 0.36 - pillH / 2, pillW, pillH, col, pillH / 2)
       + text(pillX + pillW / 2, ny - nameSize * 0.36 + o.pill * 0.36, r.call.toUpperCase(), { size: o.pill, weight: 700, fill: C.white, anchor: "middle" }) : "")
-    + text(x, cy + o.h * 0.34, r.sub, { size: o.sub, fill: C.grey, max: o.nameW - 8 })
+    + text(x, sy, r.sub, { size: o.sub, fill: C.grey, max: o.nameW - 8 })
+    + (r.sub2 ? text(x, sy + o.sub * 1.2, r.sub2, { size: o.sub, fill: C.grey, max: o.nameW - 8 }) : "")
     + rect(mid - 0.5, cy - o.h * 0.42, 1, o.h * 0.84, C.zone)
     + (r.lo != null && r.hi != null ? rect(X(r.lo), cy - o.bar / 2, Math.max(2, X(r.hi) - X(r.lo)), o.bar, C.zone, 4, `opacity="0.6"`) : "")
     + rect(Math.min(mid, X(r.v)), cy - o.bar * 0.19, Math.max(2, Math.abs(X(r.v) - mid)), o.bar * 0.38, col, 3)
@@ -263,7 +266,7 @@ function playerRows(b: Breakdown | null | undefined) {
   const skaters: BarRow[] = shown.map((l) => ({ name: shortName(l.name), sub: `${mmss(l.toi5)} 5v5 · ${l.g} G, ${l.ixg.toFixed(2)} ixG`,
     v: l.net, lo: l.lo, hi: l.hi, tick: l.typical, call: l.call, value: signed(l.net, 2) }));
   const goalies: BarRow[] = (b?.goalies ?? []).map((g) => ({ name: shortName(g.name), sub: `${g.ga} GA on ${g.xga.toFixed(1)} xGA`,
-    v: g.gsax, lo: -g.band, hi: g.band, tick: g.expected, call: g.call, value: signed(g.gsax, 1) }));
+    v: g.gsax, lo: g.lo, hi: g.hi, sub2: highDanger(g), tick: g.expected, call: g.call, value: signed(g.gsax, 1) }));
   const ext = (rows: BarRow[], floor: number) => Math.max(floor, ...rows.flatMap((r) => [Math.abs(r.v), Math.abs(r.lo ?? 0), Math.abs(r.hi ?? 0)])) * 1.08;
   const none = !all.length ? "Player ranges unavailable." : all.every((l) => l.call === "few games") ? "Too few games yet to know each skater's usual range."
     : "No skater was outside his usual 5v5 range.";
@@ -299,10 +302,12 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const share = season.share == null ? [] : [{ s: " · season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }];
 
   let body = header(W, pad, `${d.team} game · ${day(d.date)}`) + band(pad, pad + 40, full, d.team);
+  /** Goalie rows are taller when they carry the high-danger line. */
+  const goalieRow = (R: RowSize): RowSize => (p.goalies.some((r) => r.sub2) ? { ...R, h: Math.round(R.sub * 4.3) } : R);
   if (tall) {
     const R: RowSize = { h: 52, name: 25, sub: 16, value: 25, nameW: 340, valueW: 90, bar: 30, pill: 12 };
     // built from the bottom up; the chart takes whatever height is left
-    const panelY = 1146, gTop = 1134 - p.goalies.length * R.h;
+    const G = goalieRow(R), panelY = 1146, gTop = 1134 - p.goalies.length * G.h;
     const gHead = p.goalies.length ? gTop - 14 : panelY + 12;
     const sTop = gHead - 34 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
     const sHead = sTop - 14;
@@ -314,7 +319,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, p.ext, R)).join("")
         : text(pad, sTop + 22, p.none, { size: 22, fill: C.text2 }))
       + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · band = luck alone")
-        + p.goalies.map((r, i) => playerRow(r, pad, gTop + R.h / 2 + i * R.h, full, p.gExt, R)).join("") : "")
+        + p.goalies.map((r, i) => playerRow(r, pad, gTop + G.h / 2 + i * G.h, full, p.gExt, G)).join("") : "")
       + rect(pad, panelY, full, 92, C.white, 12, `stroke="${C.line}"`)
       + runs(pad + 24, panelY + 38, [{ s: `${d.team} ${d.record}` }, ...share], 24)
       + text(pad + 24, panelY + 73, [season.odds, season.going].filter(Boolean).join(" · "), { size: 22, fill: C.text2, max: full - 48 });
@@ -322,7 +327,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     const lw = 600, rx = 688, rw = W - pad - rx;
     const R: RowSize = { h: 46, name: 20, sub: 13, value: 20, nameW: 214, valueW: 62, bar: 26, pill: 10 };
     const sTop = 128, gHead = sTop + Math.max(1, p.skaters.length) * R.h + 34, gTop = gHead + 10;
-    const panelY = p.goalies.length ? gTop + p.goalies.length * R.h + 14 : gHead;
+    const G = goalieRow(R), panelY = p.goalies.length ? gTop + p.goalies.length * G.h + 14 : gHead;
     const panelLines = [season.odds, season.going].filter(Boolean);
     body += hero(d, pad, 98, lw, { chip: 44, num: 76, pill: 17 })
       + (replay ? replayBar(d, pad, 238, lw, { head: 20, value: 25, bar: 20 }) : "")
@@ -332,7 +337,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, rx, sTop + R.h / 2 + i * R.h, rw, p.ext, R)).join("")
         : text(rx, sTop + 20, p.none, { size: 16, fill: C.text2, max: rw }))
       + (p.goalies.length ? title(rx, gHead, rw, "In net", 20, "saved above expected")
-        + p.goalies.map((r, i) => playerRow(r, rx, gTop + R.h / 2 + i * R.h, rw, p.gExt, R)).join("") : "")
+        + p.goalies.map((r, i) => playerRow(r, rx, gTop + G.h / 2 + i * G.h, rw, p.gExt, G)).join("") : "")
       + rect(rx, panelY, rw, 592 - panelY, C.white, 10, `stroke="${C.line}"`)
       + runs(rx + 16, panelY + 28, [{ s: `${d.team} ${d.record}`, weight: 700 }], 18)
       + (season.share == null ? "" : runs(rx + 16, panelY + 54, [{ s: "Season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }], 16))

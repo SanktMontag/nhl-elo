@@ -232,6 +232,19 @@ def _special_teams_seconds(shifts: pd.DataFrame, goalies: set[int], teams: tuple
             b: {"pp": both & (sk[b] > sk[a]), "pk": both & (sk[b] < sk[a])}}
 
 
+HIGH_DANGER_XG = 0.15    # a shot this likely to score (or more) counts as high-danger on the goalie rows
+
+
+def goals_dist(xg) -> str:
+    """Chance an average goalie allows 0, 1, 2, ... goals on these shots (each shot its own xG; Poisson binomial),
+    as ";"-joined probabilities, cut once less than 0.01% is left. The site reads its luck range off this."""
+    d = np.array([1.0])
+    for p in np.asarray(xg, dtype=float):
+        d = np.convolve(d, [1 - p, p])
+    n = min(len(d), int(np.searchsorted(d.cumsum(), 0.9999)) + 1)
+    return ";".join(f"{v:.5f}" for v in d[:n])
+
+
 def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | None = None) -> pd.DataFrame:
     """One row per player in game `gid` (both teams). u: scored unblocked shots of this game.
     shifts: the game's shift chart if already loaded (an empty frame = none); by default it is loaded/downloaded."""
@@ -264,6 +277,11 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
     faced = s.loc[s["goalie"].notna()]
     gk = faced.groupby("goalie").agg(sa_unblocked=("goal", "size"), ga=("goal", "sum"), xga_faced=("xg", "sum"))
     out = out.merge(gk, left_on="player_id", right_index=True, how="left")
+    night = pd.DataFrame.from_dict(
+        {pid: {"hd_sa": int((x["xg"] >= HIGH_DANGER_XG).sum()), "hd_ga": int(x.loc[x["xg"] >= HIGH_DANGER_XG, "goal"].sum()),
+               "gk_dist": goals_dist(x["xg"])} for pid, x in faced.groupby("goalie")},
+        orient="index", columns=["hd_sa", "hd_ga", "gk_dist"])
+    out = out.merge(night, left_on="player_id", right_index=True, how="left")
 
     # on-ice
     on_cols = ["oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "toi_5v5",
@@ -302,7 +320,8 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
     out[fill0] = out[fill0].fillna(0)
     is_g = out["pos"] == "G"
     out.loc[is_g, fill0] = np.nan
-    for c in ("sa_unblocked", "ga", "xga_faced"):
+    out.loc[is_g & out["gk_dist"].isna(), "gk_dist"] = "1"    # no shots faced: zero goals for certain
+    for c in ("sa_unblocked", "ga", "xga_faced", "hd_sa", "hd_ga"):
         out.loc[is_g, c] = out.loc[is_g, c].fillna(0)
         out.loc[~is_g, c] = np.nan
     out["gsax"] = out["xga_faced"] - out["ga"]

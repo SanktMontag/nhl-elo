@@ -2,6 +2,7 @@ import { Anchor, Group, Text } from "@mantine/core";
 import { Link } from "react-router";
 import { TeamChip } from "./TeamStripe";
 import { signed } from "../lib/posts/svg";
+import { highDanger } from "../lib/posts/breakdown";
 import type { Breakdown, GoalieLine, SkaterLine } from "../lib/posts/breakdown";
 
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60) % 60).padStart(2, "0")}`;
@@ -52,14 +53,15 @@ function SkaterRow({ l, ext }: { l: SkaterLine; ext: number }) {
 }
 
 function GoalieRow({ g, ext }: { g: GoalieLine; ext: number }) {
-  const strong = g.call !== "usual";
+  const strong = g.call !== "usual", hd = highDanger(g);
   return (
     <div style={ROW}>
       <div style={{ minWidth: 0 }}>
         <Text component="div" size="sm" fw={strong ? 700 : 500} lh={1.2} style={NAME}><span>{shortName(g.name)}</span>{strong && <Tag call={g.call as "above" | "below"} />}</Text>
         <Text fz={11} c="dimmed" lh={1.2} className="num">{g.ga} GA on {g.xga.toFixed(1)} xGA</Text>
+        {hd && <Text fz={11} c="dimmed" lh={1.2} className="num">{hd}</Text>}
       </div>
-      <Bar v={g.gsax} lo={-g.band} hi={g.band} tick={g.expected} ext={ext} call={g.call} />
+      <Bar v={g.gsax} lo={g.lo} hi={g.hi} tick={g.expected} ext={ext} call={g.call} />
       <Text size="sm" ta="right" className="num" fw={strong ? 700 : 500} style={{ color: strong ? hue(g.call) : undefined }}>{signed(g.gsax, 1)}</Text>
     </div>
   );

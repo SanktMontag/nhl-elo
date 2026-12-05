@@ -306,7 +306,7 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
   const both = [a, h];
   const sk = both.flatMap((b) => [...b.forwards, ...b.defence]);
   const ext = Math.max(0.8, ...sk.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
-  const gExt = Math.max(2, ...both.flatMap((b) => b.goalies.flatMap((x) => [Math.abs(x.gsax), x.band]))) * 1.08;
+  const gExt = Math.max(2, ...both.flatMap((b) => b.goalies.flatMap((x) => [Math.abs(x.gsax), Math.abs(x.lo), Math.abs(x.hi)]))) * 1.08;
   if (!sk.length) return null;
   return (
     <div>
@@ -315,7 +315,7 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
         For each skater: the bar is his team's expected goals for minus against while he was on the ice at 5-on-5. The grey band is his usual range at this ice
         time ({level}% of the time), the tick his typical night. The tick comes from his own other games this season; the band's width blends how much he swings with how much skaters
         usually do (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>). Blue or red only when the night was outside that range; one game is mostly noise, so most
-        players stay grey. Goalies: goals saved above expected, against the luck range of an average goalie, with a tick at what his talent rating expects.
+        players stay grey. Goalies: goals saved above expected, against where an average goalie would land on the same shots ({level}% of the time), with a tick at what his talent rating expects. High-danger shots are those with a 15% or better chance to score.
       </Text>
       <Group mb={6}><ConfidencePicker /></Group>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} ext={ext} gExt={gExt} /><NightPanel b={h} ext={ext} gExt={gExt} home /></SimpleGrid>
