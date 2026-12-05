@@ -1,6 +1,8 @@
 import { Anchor, List, Stack, Table, Text, Timeline, Title } from "@mantine/core";
 import { Link, useLocation } from "react-router";
 import { useEffect, type ReactNode } from "react";
+import { loadCsv, useLoad } from "../data";
+import type { SeasonAccuracy } from "../lib/overview";
 
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
@@ -20,6 +22,9 @@ export default function Model() {
   const { hash } = useLocation();
   // a link to a section from another page (or a fresh load) scrolls there once the page is drawn
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+  // the latest season's scores, kept current by the nightly run; the sentence is left out until (or unless) they load
+  const acc = useLoad("model-accuracy", () => loadCsv<SeasonAccuracy>("elo_accuracy.csv"));
+  const cur = acc.data?.[acc.data.length - 1];
   return (
     <Stack gap="md" className="model-page">
       <Title order={1}>How the model works</Title>
@@ -283,8 +288,10 @@ export default function Model() {
       <Title order={3}>Why these numbers</Title>
       <Text size="sm">
         Each setting was chosen by replaying every game since 2010-11 and keeping what predicted the next game best
-        (log-loss, lower is better). Results only: 0.6729. Adding shots: 0.6709. This season with lineups: 0.660, picking
-        the winner 60% of the time. The best settings sit on a flat plateau (nearby values do almost as well), which is a
+        (log-loss, lower is better). Results only: 0.6729. Adding shots: 0.6709.{" "}
+        {cur && <>In {cur.Season}, with the lineups that actually played, over {cur.games.toLocaleString()} games:{" "}
+          {cur.logloss.toFixed(3)}, picking the winner {(cur.pick_pct * 100).toFixed(0)}% of the time.{" "}</>}
+        The best settings sit on a flat plateau (nearby values do almost as well), which is a
         sign they aren't overfitted. The <Anchor component={Link} to="/accuracy" size="sm">model accuracy</Anchor> page
         tracks how the predictions hold up.
       </Text>
