@@ -1,5 +1,5 @@
 // Hashtags per platform. The rule: tag only the team the post is about, and keep it short.
-//   Bluesky: #HockeySky, the lead team, #NHL     X: the lead team only (or nothing)
+//   Bluesky: #HockeySky, the lead team, #NHL     X: up to two teams, lead first (or nothing)
 //   Threads: one topic tag                        Instagram: #NHL, the team(s), #HockeyAnalytics, #Hockey (3–5)
 //   Discord: none
 // Team tags are the clubs' own 2026-27 hashtags as published by hockey sites (Pro Hockey Rumors, Inside the Rink),
@@ -19,7 +19,7 @@ type TagPlatform = "x" | "bluesky" | "threads" | "instagram" | "discord";
 export function hashtags(p: TagPlatform, lead?: string, teams: string[] = []): string[] {
   const team = (c?: string) => (c && TEAM_TAGS[c] ? `#${TEAM_TAGS[c]}` : "");
   const first = team(lead);
-  const all = p === "x" ? [first]
+  const all = p === "x" ? [...new Set([first, ...teams.map(team)].filter(Boolean))].slice(0, 2)
     : p === "bluesky" ? ["#HockeySky", first, "#NHL"]
     : p === "threads" ? [first || "#NHL"]
     : p === "instagram" ? ["#NHL", first, ...teams.map(team), "#HockeyAnalytics", "#Hockey"]
