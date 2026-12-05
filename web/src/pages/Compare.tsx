@@ -11,6 +11,7 @@ import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
+import { GameByGame } from "../components/GameStrip";
 import { ContextGuide, ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame, verdictOf,
@@ -182,6 +183,10 @@ export default function Compare() {
                 ranks, not like for like.
               </Text>
             )}
+            <div>
+              <Title order={2} mb={6}>Game by game</Title>
+              <GameByGame key={`${A.player_id}-${B.player_id}`} season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+            </div>
             <div>
               <Title order={2} mb={6}>This season, by team</Title>
               <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />

@@ -12,6 +12,7 @@ import { LoadError, Loading } from "../components/States";
 import { RatingTile } from "../components/Rating";
 import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
+import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
 import { GoalieSeason } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
@@ -199,6 +200,8 @@ export default function Player() {
           <Title order={2}>What's behind his on-ice numbers</Title>
           <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} evPerGame={evPerGame} />
           <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
+          <Title order={2}>Game by game</Title>
+          <GameByGame season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
           <Title order={2}>Last 10 games</Title>
           <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
         </Stack>
