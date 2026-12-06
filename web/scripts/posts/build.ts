@@ -9,14 +9,16 @@
 //   above their usual, games that matter   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
-// POSTS_THROUGH=YYYY-MM-DD builds the recap and spotlight as of an earlier night (for previews and tests).
+// Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
+// morning's cards instead of part of the new day.
+// POSTS_THROUGH=YYYY-MM-DD builds them as of an earlier night (for previews and tests).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Papa from "papaparse";
 import resvg from "@resvg/resvg-js";
 import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../src/lib/teams.ts";
-import { lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
+import { asOfNight, lastFullNight, lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
 import { movers, realOrGrey, recap, type Format, type Post } from "../../src/lib/posts/cards.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
@@ -38,13 +40,17 @@ const csv = <T>(f: string): T[] =>
   Papa.parse<T>(readFileSync(join(DATA, f), "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
 
 const meta = JSON.parse(readFileSync(join(DATA, "meta.json"), "utf8")) as { current_season: number; last_game: string };
-const teams = csv<EloTeam>("elo_ratings.csv");
-const code = codeByName(teams);
-const xg = csv<TeamXgGame>(`team_xg_${meta.current_season}.csv`);
-const through = process.env.POSTS_THROUGH;
-const night = lastNight(csv<EloGame>("elo_games.csv").filter((g) => !through || g.Date <= through), xg, code);
+const published = csv<EloTeam>("elo_ratings.csv");
+const code = codeByName(published);
+const allGames = csv<EloGame>("elo_games.csv");
+// predictions.csv lists the games not yet final; it isn't published once the season is over
+const unplayed = existsSync(join(DATA, "elo_predictions.csv")) ? csv<{ Date: string }>("elo_predictions.csv") : [];
+const asOf = process.env.POSTS_THROUGH ?? lastFullNight(allGames, unplayed) ?? meta.last_game;
+const { teams, games, xg, history } = asOfNight(asOf, published, allGames,
+  csv<TeamXgGame>(`team_xg_${meta.current_season}.csv`), csv<SimSnapshot>("elo_simulation_history.csv"));
+const night = lastNight(games, xg, code);
 const rog = rogOf(teams, xg);
-const mv = moversOf(csv<SimSnapshot>("elo_simulation_history.csv"), 7, 5);
+const mv = moversOf(history, 7, 5);
 void csv<SimTeam>;
 
 /** One game's unblocked shots with shooters' surnames; empty when the shot file isn't published yet. */
@@ -76,7 +82,7 @@ if (night.date && night.games.length) {
   }
 }
 if (mv.since && mv.asOf) posts.push(both((f) => movers(mv.since!, mv.asOf!, mv.up, mv.down, weekday === 1, f)));
-posts.push([realOrGrey(meta.last_game, rog.teams, rog.grey, getLevel(), weekday === 3)]);   // portrait only: 32 rows
+posts.push([realOrGrey(asOf, rog.teams, rog.grey, getLevel(), weekday === 3)]);   // portrait only: 32 rows
 
 // "Above their usual": on trial. Built every day for /posts, never due, so nothing posts it.
 if (night.date && night.games.length) {
@@ -90,7 +96,7 @@ if (night.date && night.games.length) {
 
 // "Games that matter": on trial too. The pipeline writes the odds; games already played are left out.
 if (existsSync(join(DATA, "elo_leverage.csv"))) {
-  const card = matterCard(csv<LeverageRow>("elo_leverage.csv"), meta.last_game, new Map(teams.map((t) => [code.get(t.Team) ?? t.Team, t.Team])));
+  const card = matterCard(csv<LeverageRow>("elo_leverage.csv"), asOf, new Map(teams.map((t) => [code.get(t.Team) ?? t.Team, t.Team])));
   if (card) posts.push([card]);
 }
 
@@ -102,7 +108,7 @@ const render = (p: Post) => {
   return { file, width: p.size[0], height: p.size[1] };
 };
 const manifest = {
-  built: new Date().toISOString(), through: meta.last_game, post_day: postDay.toISOString().slice(0, 10),
+  built: new Date().toISOString(), through: asOf, post_day: postDay.toISOString().slice(0, 10),
   items: posts.map((set) => {
     const p = set[0];
     const images = Object.fromEntries(set.map((v) => [v.format, render(v)]));
