@@ -45,7 +45,10 @@ const code = codeByName(published);
 const allGames = csv<EloGame>("elo_games.csv");
 // predictions.csv lists the games not yet final; it isn't published once the season is over
 const unplayed = existsSync(join(DATA, "elo_predictions.csv")) ? csv<{ Date: string }>("elo_predictions.csv") : [];
-const asOf = process.env.POSTS_THROUGH ?? lastFullNight(allGames, unplayed) ?? meta.last_game;
+const full = process.env.POSTS_THROUGH ?? lastFullNight(allGames, unplayed);
+const asOf = full ?? meta.last_game;
+// No night finished yet and the only one is still being played (opening day): build no cards.
+const midOpener = full == null && unplayed.some((u) => u.Date === meta.last_game);
 const { teams, games, xg, history } = asOfNight(asOf, published, allGames,
   csv<TeamXgGame>(`team_xg_${meta.current_season}.csv`), csv<SimSnapshot>("elo_simulation_history.csv"));
 const night = lastNight(games, xg, code);
@@ -109,7 +112,7 @@ const render = (p: Post) => {
 };
 const manifest = {
   built: new Date().toISOString(), through: asOf, post_day: postDay.toISOString().slice(0, 10),
-  items: posts.map((set) => {
+  items: (midOpener ? [] : posts).map((set) => {
     const p = set[0];
     const images = Object.fromEntries(set.map((v) => [v.format, render(v)]));
     const captions = allCaptions(p.parts);
