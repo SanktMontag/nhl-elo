@@ -442,7 +442,8 @@ winner was outchanced by 0.75+ xG, playoff movers on Mondays, Real or grey? on W
 after the last game). The card code is in `web/src/lib/posts/` (shared with the site). Fonts are Barlow TTFs (SIL Open Font
 License) in `web/public/fonts/`; images are rendered with resvg (`@resvg/resvg-js` in the build, `@resvg/resvg-wasm` in the
 browser). `/posts` also has **Make a post**: pick any team and any of its games this season for a one-team game card
-(score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews the recap and spotlight as of an earlier night.
+(score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG. Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
+morning's cards rather than part of the new day. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews them as of an earlier night.
 **Posting with approval** (`.github/workflows/social-post.yml`, `web/scripts/posts/publish.ts`). After each
 nightly-triggered deploy, the "Social posts" workflow takes that deploy's post cards (an artifact named `posts`), lists
 what's due today and waits: its `post` job uses the GitHub environment `social`, which has a required reviewer, so

@@ -73,6 +73,43 @@ export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, 
   return { date, games: out.sort((a, b) => a.id - b.id) };
 }
 
+/**
+ * The latest date with results on which no game is still unfinished (`unplayed`: the predictions file, which lists
+ * games not yet final). A run partway through a day's games therefore still points at the night before.
+ */
+export function lastFullNight(games: EloGame[], unplayed: { Date: string }[]): string | null {
+  const open = new Set(unplayed.map((p) => p.Date));
+  return games.reduce<string | null>((d, g) =>
+    g["Away Score"] != null && !open.has(g.Date) && (d == null || g.Date > d) ? g.Date : d, null);
+}
+
+/**
+ * The published data as it stood after `date`: later games, their xG rows and later odds snapshots dropped, and their
+ * results taken back out of the team records. (Team ELO in `teams` is left as published.)
+ */
+export function asOfNight(date: string, teams: EloTeam[], games: EloGame[], xg: TeamXgGame[], history: SimSnapshot[]) {
+  const later = games.filter((g) => g.Date > date && g["Away Score"] != null);
+  const records = new Map(teams.map((t) => [t.Team, { ...t }]));
+  for (const g of later) {
+    if (g["Game Type"] !== "REG") continue;   // records count the regular season only
+    const homeWon = g["Home Score"] > g["Away Score"];
+    const w = records.get(homeWon ? g.Home : g.Away), l = records.get(homeWon ? g.Away : g.Home);
+    if (w) { w.GP -= 1; w.W -= 1; w.PTS -= 2; }
+    if (l) {
+      l.GP -= 1;
+      if (g.Outcome === "REG") l.L -= 1;
+      else { l.OTL -= 1; l.PTS -= 1; }
+    }
+  }
+  const dropped = new Set(later.map((g) => g.game_id));
+  return {
+    teams: [...records.values()],
+    games: games.filter((g) => g.Date <= date),
+    xg: xg.filter((r) => !dropped.has(r.game_id)),
+    history: history.filter((h) => String(h.Date) <= date),
+  };
+}
+
 /** The next date with scheduled games, and those games. */
 export function nextSlate(preds: EloPrediction[], code: Map<string, string>) {
   if (!preds.length) return { date: null as string | null, games: [] as { id: number; away: string; home: string; awayChance: number; homeChance: number }[] };
