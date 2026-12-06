@@ -23,7 +23,7 @@ export interface PlayerRow {
   units: number | null; tooFew: boolean;
 }
 /** One game: 5v5 on-ice xG for − against, with his usual range at that night's minutes (as on the game page). */
-export interface GameLine { date: string; team: string; net: number; lo: number | null; hi: number | null; call: "above" | "below" | "usual" | "few games" }
+export interface GameLine { id: number; date: string; opp: string; team: string; net: number; lo: number | null; hi: number | null; call: "above" | "below" | "usual" | "few games" }
 export type FormMetric = "share" | "ixg";
 export const FORM_WINDOW = 10;
 export interface FormSeries { metric: FormMetric; pts: { date: string; v: number }[]; season: number | null; games: number }
@@ -58,7 +58,7 @@ export function gameLines(games: GameRow[], z: number): GameLine[] {
   return g.map((x) => {
     const net = num(x.oi_xgf_5v5) - num(x.oi_xga_5v5);
     const u = usualRange(x.toi_5v5 ?? 0, net, g.filter((o) => o.team === x.team && o.game_id !== x.game_id), z);
-    return { date: x.date, team: x.team, net, lo: u.lo, hi: u.hi, call: u.call };
+    return { id: x.game_id, date: x.date, opp: x.opp, team: x.team, net, lo: u.lo, hi: u.hi, call: u.call };
   });
 }
 
