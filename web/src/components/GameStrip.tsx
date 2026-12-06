@@ -145,7 +145,7 @@ export function GameByGame({ season, who }: { season: string; who: Who[] }) {
         </Text>
         <Text size="xs" c="dimmed" className="prose">
           Each bar is one game: 5v5 on-ice expected goals for minus against, raw (not adjusted for linemates or
-          opponents). Grey band: his usual range at that night's minutes; blue is above it, red below. Tap a bar for the game.
+          opponents). Grey band: his usual range at that night's minutes; blue is above it, red below. Tap a bar for the game: the shaded column is the one picked (the latest until you tap), and the line above describes it.
           {many && " Both use the same scale, with the latest games lined up on the right. Colour compares each player with himself, not with the other."}
           {scrolls && " Swipe sideways for earlier games."}
         </Text>
