@@ -931,3 +931,21 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-05,REG,Florida Panthers,1524,Montréal Canadiens,1518,Away,46.512,2,4,L,-3.5,1520,,,2026020465,33,1
 2026-12-05,REG,Nashville Predators,1505,Columbus Blue Jackets,1477,Home,58.2833,1,2,L,-3.5,1501,,,2026020466,34,36
 2026-12-05,REG,Columbus Blue Jackets,1477,Nashville Predators,1505,Away,41.7167,2,1,W,3.5,1480,,,2026020466,36,34
+2026-12-05,REG,Pittsburgh Penguins,1473,New Jersey Devils,1529,Home,46.3499,4,7,L,-4.9,1468,,,2026020467,17,23
+2026-12-05,REG,New Jersey Devils,1529,Pittsburgh Penguins,1473,Away,53.6501,7,4,W,4.9,1534,,,2026020467,23,17
+2026-12-05,REG,Calgary Flames,1453,Washington Capitals,1509,Home,46.2807,3,10,L,-6.2,1447,,,2026020468,21,24
+2026-12-05,REG,Washington Capitals,1509,Calgary Flames,1453,Away,53.7193,10,3,W,6.2,1515,,,2026020468,24,21
+2026-12-05,REG,Ottawa Senators,1536,Tampa Bay Lightning,1553,Home,51.8108,4,0,W,5.4,1541,,,2026020469,30,31
+2026-12-05,REG,Tampa Bay Lightning,1553,Ottawa Senators,1536,Away,48.1892,0,4,L,-5.4,1548,,,2026020469,31,30
+2026-12-05,REG,New York Rangers,1493,Colorado Avalanche,1593,Home,39.9948,3,4,OTL,-0.9,1492,,,2026020470,10,27
+2026-12-05,REG,Colorado Avalanche,1593,New York Rangers,1493,Away,60.0052,4,3,OTW,0.9,1594,,,2026020470,27,10
+2026-12-05,REG,Carolina Hurricanes,1615,Toronto Maple Leafs,1456,Home,74.7553,4,3,OTW,0.0,1615,,,2026020471,26,5
+2026-12-05,REG,Toronto Maple Leafs,1456,Carolina Hurricanes,1615,Away,25.2447,3,4,OTL,-0.0,1456,,,2026020471,5,26
+2026-12-05,REG,Vegas Golden Knights,1540,Winnipeg Jets,1493,Home,60.8343,3,2,W,2.3,1542,,,2026020472,38,35
+2026-12-05,REG,Winnipeg Jets,1493,Vegas Golden Knights,1540,Away,39.1657,2,3,L,-2.3,1491,,,2026020472,35,38
+2026-12-05,REG,Minnesota Wild,1569,Philadelphia Flyers,1469,Home,67.914,2,1,W,1.9,1571,,,2026020473,37,16
+2026-12-05,REG,Philadelphia Flyers,1469,Minnesota Wild,1569,Away,32.086,1,2,L,-1.9,1467,,,2026020473,16,37
+2026-12-05,REG,Los Angeles Kings,1473,Utah Mammoth,1499,Home,50.5732,4,1,W,5.2,1479,,,2026020474,14,40
+2026-12-05,REG,Utah Mammoth,1499,Los Angeles Kings,1473,Away,49.4268,1,4,L,-5.2,1494,,,2026020474,40,14
+2026-12-05,REG,Vancouver Canucks,1372,Dallas Stars,1536,Home,31.6762,2,5,L,-3.3,1369,,,2026020475,20,15
+2026-12-05,REG,Dallas Stars,1536,Vancouver Canucks,1372,Away,68.3238,5,2,W,3.3,1539,,,2026020475,15,20
