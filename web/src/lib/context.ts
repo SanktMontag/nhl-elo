@@ -56,7 +56,7 @@ export const POOL_MIN = 100;
 
 /** The comparison pool: his position group, one row per skater (the whole season), 100+ 5v5 minutes. */
 export function contextPool(ctx: ContextRow[], pos: Map<number, string>, id: number): ContextRow[] {
-  const group = (p: number) => posGroup(pos.get(p) ?? "C");
+  const group = (p: number) => posGroup(pos.get(p) || "C");
   const one = new Map<number, ContextRow>();
   for (const x of ctx) if (x.team === "ALL" || !one.has(x.player_id)) one.set(x.player_id, x);
   return [...one.values()].filter((x) => x.toi_5v5 >= POOL_MIN && group(x.player_id) === group(id));

@@ -171,18 +171,21 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
   const [withDeploy, setWithDeploy] = useState(false);
   const ctx = useLoad(`postmaker-context-${base.data?.season}`, () =>
-    base.data ? loadCsv<ContextRow>(`context_${base.data.season}.csv`).catch(() => [] as ContextRow[]) : Promise.resolve([] as ContextRow[]));
+    base.data ? loadCsv<ContextRow>(`context_${base.data.season}.csv`) : Promise.resolve([] as ContextRow[]));
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
   const pickedGames = useGames(String(base.data?.season ?? ""), picked ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
 
   const post = useMemo(() => {
     if (kind === "player") {
-      if (!cmp.data || !pa || !base.data || (!pickedGames.data && !pickedGames.error)) return null;   // wait for his games
+      if (!cmp.data || !pa || !base.data) return null;
+      if (!withDeploy && !pickedGames.data && !pickedGames.error) return null;   // wait for his games
+      // with Deployment on, never fall back to another chart: no card until his breakdown is there
+      const deployment = withDeploy && ctx.data?.length ? deploymentFor(ctx.data, new Map([...cmp.data.info].map(([k, p]) => [k, p.position ?? ""])), Number(pa)) : null;
+      if (withDeploy && !deployment) return null;
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
       const d = playerCardData({ league: cmp.data.league, id: Number(pa), minToi, info: cmp.data.info, asOf: m.as_of,
         season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel(),
-        games: pickedGames.data?.get(Number(pa)), withForm, formMetric,
-        deployment: withDeploy && ctx.data ? deploymentFor(ctx.data, new Map([...cmp.data.info].map(([k, p]) => [k, p.position ?? ""])), Number(pa)) : null });
+        games: pickedGames.data?.get(Number(pa)), withForm, formMetric, deployment });
       return d ? playerCard(d) : null;
     }
     if (kind === "compare") {
@@ -274,7 +277,9 @@ function PostMaker({ platform }: { platform: Platform }) {
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">Pick a skater who has played this season.</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
+      {kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
+        : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
+        : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
