@@ -949,3 +949,15 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-05,REG,Utah Mammoth,1499,Los Angeles Kings,1473,Away,49.4268,1,4,L,-5.2,1494,,,2026020474,40,14
 2026-12-05,REG,Vancouver Canucks,1372,Dallas Stars,1536,Home,31.6762,2,5,L,-3.3,1369,,,2026020475,20,15
 2026-12-05,REG,Dallas Stars,1536,Vancouver Canucks,1372,Away,68.3238,5,2,W,3.3,1539,,,2026020475,15,20
+2026-12-06,REG,Pittsburgh Penguins,1468,San Jose Sharks,1424,Home,60.5484,3,2,OTW,0.9,1469,,,2026020476,17,29
+2026-12-06,REG,San Jose Sharks,1424,Pittsburgh Penguins,1468,Away,39.4516,2,3,OTL,-0.9,1423,,,2026020476,29,17
+2026-12-06,REG,St. Louis Blues,1512,Nashville Predators,1501,Home,55.8504,5,4,OTW,1.1,1513,,,2026020477,18,34
+2026-12-06,REG,Nashville Predators,1501,St. Louis Blues,1512,Away,44.1496,4,5,OTL,-1.1,1500,,,2026020477,34,18
+2026-12-06,REG,Montréal Canadiens,1522,Ottawa Senators,1541,Home,51.504,1,2,L,-3.1,1518,,,2026020478,1,30
+2026-12-06,REG,Ottawa Senators,1541,Montréal Canadiens,1522,Away,48.496,2,1,W,3.1,1544,,,2026020478,30,1
+2026-12-06,REG,Chicago Blackhawks,1422,Edmonton Oilers,1537,Home,38.0094,2,4,L,-2.9,1419,,,2026020479,11,25
+2026-12-06,REG,Edmonton Oilers,1537,Chicago Blackhawks,1422,Away,61.9906,4,2,W,2.9,1540,,,2026020479,25,11
+2026-12-06,REG,Anaheim Ducks,1472,Winnipeg Jets,1491,Home,51.5268,4,3,W,2.9,1474,,,2026020480,32,35
+2026-12-06,REG,Winnipeg Jets,1491,Anaheim Ducks,1472,Away,48.4732,3,4,L,-2.9,1488,,,2026020480,35,32
+2026-12-06,REG,Seattle Kraken,1460,Buffalo Sabres,1526,Home,44.7482,5,3,W,4.1,1464,,,2026020481,39,19
+2026-12-06,REG,Buffalo Sabres,1526,Seattle Kraken,1460,Away,55.2518,3,5,L,-4.1,1522,,,2026020481,19,39
