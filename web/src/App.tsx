@@ -1,13 +1,14 @@
-import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, SegmentedControl, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
-import { Link, Route, Routes, useLocation } from "react-router";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
 import { Loading } from "./components/States";
 import { useRouteTitle } from "./lib/usePageTitle";
+import { usePwhl } from "./lib/pwhl";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const Skaters = lazy(() => import("./pages/Skaters"));
@@ -20,6 +21,19 @@ const Outlook = lazy(() => import("./pages/Outlook"));
 const Games = lazy(() => import("./pages/Games"));
 const Game = lazy(() => import("./pages/Game"));
 const Accuracy = lazy(() => import("./pages/Accuracy"));
+const PwhlOverview = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlOverview })));
+const PwhlSkaters = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlSkaters })));
+const PwhlGoalies = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGoalies })));
+const PwhlTeams = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
+const PwhlGames = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGames })));
+const PwhlAccuracy = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
+const PwhlModel = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlModel })));
+const PwhlTeamPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlTeamPage })));
+const PwhlPlayerPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlPlayerPage })));
+const PwhlGamePage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlGamePage })));
+const PwhlOutlook = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlOutlook })));
+const PwhlCompare = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCompare })));
+const PwhlCredits = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCredits })));
 const SOCIAL = [
   { href: "https://x.com/greyareahockey", label: "X", icon: IconBrandX },
   { href: "https://bsky.app/profile/greyareahockey.com", label: "Bluesky", icon: IconBrandBluesky },
@@ -58,10 +72,31 @@ const NAV = [
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
+// The PWHL side mirrors the NHL menu, page for page, where it has the page.
+const PWHL_PATHS = ["/", "/skaters", "/goalies", "/teams", "/games", "/outlook", "/compare", "/accuracy", "/model", "/credits"];
+const PWHL_NAV = NAV.filter((n) => PWHL_PATHS.includes(n.to)).map((n) => ({ ...n, to: n.to === "/" ? "/pwhl" : `/pwhl${n.to}` }));
+const isPwhl = (path: string) => /^\/pwhl(\/|$)/i.test(path);
+
+/** Switch league and stay on the same page when the other side has it. */
+function LeagueSwitch({ pathname }: { pathname: string }) {
+  const go = useNavigate();
+  const pwhl = isPwhl(pathname);
+  const to = (league: string) => {
+    const page = (pwhl ? pathname.slice(5) : pathname).replace(/\/+$/, "") || "/";
+    const same = PWHL_PATHS.includes(page) ? page : "/";
+    go(league === "pwhl" ? (same === "/" ? "/pwhl" : `/pwhl${same}`) : same);
+  };
+  return <SegmentedControl size="xs" aria-label="League" value={pwhl ? "pwhl" : "nhl"} onChange={to}
+    data={[{ value: "nhl", label: "NHL" }, { value: "pwhl", label: "PWHL" }]} />;
+}
+
 /** Titles by route (see useRouteTitle). Like the router, ignores letter case and a trailing slash. */
 function pageName(pathname: string): string | undefined {
   const path = pathname.toLowerCase().replace(/\/+$/, "");
   if (!path) return undefined;
+  const women = /^\/pwhl\/(player|game|teams)\/[^/]+$/.exec(path);
+  if (women) return `PWHL ${{ player: "Player", game: "Game", teams: "Team" }[women[1] as "player" | "game" | "teams"]}`;
+  if (isPwhl(path)) return `PWHL ${PWHL_NAV.find((n) => n.to === path)?.label ?? "Page not found"}`;
   const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
   if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
   if (path === "/posts") return "Posts";
@@ -101,6 +136,11 @@ export default function App() {
   useCanonical(pathname);
   useRouteTitle(pageName(pathname));
   const meta = useMeta();
+  const women = usePwhl();   // no data file, no switch: the PWHL side stays out of sight
+  const pwhl = isPwhl(pathname);
+  const nav = pwhl ? PWHL_NAV : NAV;
+  const through = pwhl ? women.data?.through : meta.data?.last_game;
+  const disclaimer = pwhl ? "Unofficial. Not affiliated with or endorsed by the PWHL or its teams." : "Not affiliated with or endorsed by the NHL or its teams.";
   useConfidence();   // re-render every page when the reader changes the confidence level
   useEffect(close, [pathname]);   // a tap on a nav item closes the menu on phones
 
@@ -111,27 +151,28 @@ export default function App() {
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#f2f5f9" aria-label="Menu" />
-            <Link to="/" className="wordmark">
+            <Link to={pwhl ? "/pwhl" : "/"} className="wordmark">
               <Mark />
               <span>Grey <span className="area">Area</span></span>
             </Link>
           </Group>
           <Group gap="md" wrap="nowrap">
-            {meta.data && (
-              <Text size="xs" c="gray.4" visibleFrom="xs">Games through {niceDate(meta.data.last_game)}</Text>
+            {through && (
+              <Text size="xs" c="gray.4" visibleFrom="sm">Games through {niceDate(through)}</Text>
             )}
+            {women.data && <LeagueSwitch pathname={pathname} />}
             <ThemeToggle />
           </Group>
         </Group>
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {NAV.slice(0, 7).map(({ to, label, icon: Icon }) => (
+        {nav.slice(0, pwhl ? 5 : 7).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
-            active={to === "/" ? pathname === "/" : pathname.startsWith(to)} />
+            active={to === "/" || to === "/pwhl" ? pathname === to : pathname.startsWith(to)} />
         ))}
         <Divider my="xs" />
-        {NAV.slice(7).map(({ to, label, icon: Icon }) => (
+        {nav.slice(pwhl ? 5 : 7).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={pathname.startsWith(to)} />
         ))}
@@ -144,7 +185,7 @@ export default function App() {
         </Group>
         <Text size="xs" c="dimmed" px="sm" pb="xs">
           Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/credits" size="xs">Details</Anchor>
-          <br />Not affiliated with or endorsed by the NHL or its teams.
+          <br />{disclaimer}
         </Text>
       </AppShell.Navbar>
 
@@ -167,11 +208,24 @@ export default function App() {
           <Route path="/compare-models" element={<CompareModels />} />
           <Route path="/credits" element={<Credits />} />
           <Route path="/posts" element={<Posts />} />
+          <Route path="/pwhl" element={<PwhlOverview />} />
+          <Route path="/pwhl/skaters" element={<PwhlSkaters />} />
+          <Route path="/pwhl/goalies" element={<PwhlGoalies />} />
+          <Route path="/pwhl/teams" element={<PwhlTeams />} />
+          <Route path="/pwhl/games" element={<PwhlGames />} />
+          <Route path="/pwhl/accuracy" element={<PwhlAccuracy />} />
+          <Route path="/pwhl/model" element={<PwhlModel />} />
+          <Route path="/pwhl/teams/:code" element={<PwhlTeamPage />} />
+          <Route path="/pwhl/player/:id" element={<PwhlPlayerPage />} />
+          <Route path="/pwhl/game/:id" element={<PwhlGamePage />} />
+          <Route path="/pwhl/outlook" element={<PwhlOutlook />} />
+          <Route path="/pwhl/compare" element={<PwhlCompare />} />
+          <Route path="/pwhl/credits" element={<PwhlCredits />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         {/* The sidebar's copy of this line is behind the menu on phones; every page needs it on screen. */}
-        <Text size="xs" c="dimmed" mt="xl" hiddenFrom="sm">Not affiliated with or endorsed by the NHL or its teams.</Text>
+        <Text size="xs" c="dimmed" mt="xl" hiddenFrom="sm">{disclaimer}</Text>
       </AppShell.Main>
     </AppShell>
   );

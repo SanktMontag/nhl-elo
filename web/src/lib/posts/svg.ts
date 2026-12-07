@@ -1,7 +1,13 @@
 // Small SVG helpers for the post cards: brand colours, the mark, header and footer, text that fits its width.
 // Text width is estimated (no layout engine): long strings are shrunk with fit() or wrapped with wrap()/para().
 
+import { PWHL_COLOURS } from "../pwhlColours.ts";
 import { needsDarkText, TEAM_COLOURS } from "../teamColours.ts";
+
+// Which league the cards are drawn for: team colours, the header's label and the footer's disclaimer. NHL unless set.
+let pwhl = false;
+export const setPwhlCards = (on: boolean) => { pwhl = on; };
+const colours = () => (pwhl ? PWHL_COLOURS : TEAM_COLOURS);
 
 export const C = {
   ice: "#F5F8FB", ink: "#13202F", text2: "#3B4752", grey: "#5F6B76", greyMark: "#6B7782", line: "#DCE2E8",
@@ -50,7 +56,7 @@ export function mark(x: number, y: number, w = 40) {
 export function header(W: number, pad: number, kicker: string) {
   return mark(pad, pad, 40)
     + `<text x="${pad + 50}" y="${pad + 21}" font-family="${HEAD}" font-weight="600" font-size="24" fill="${C.ink}">Grey <tspan fill="${C.greyMark}">Area</tspan></text>`
-    + text(W - pad, pad + 19, kicker, { size: 16, fill: C.grey, anchor: "end" });
+    + text(W - pad, pad + 19, pwhl ? `PWHL · ${kicker}` : kicker, { size: 16, fill: C.grey, anchor: "end" });
 }
 
 /** Greedy word wrap on the estimated width (with a margin for estimate error). */
@@ -76,6 +82,7 @@ export function para(x: number, y: number, s: string, o: { size: number; lh?: nu
 
 /** Rule, note and site name. In a narrow card a long note wraps onto two lines (the rule moves up to make room). */
 export function footer(W: number, H: number, pad: number, note: string, twoLines = false) {
+  if (pwhl) note = note.replace("Not affiliated with the NHL.", "Unofficial, not affiliated with the PWHL. Data can contain errors.");
   const room = W - 2 * pad - 190;
   const ls = twoLines ? wrap(note, 13, room) : [note];
   const two = ls.length > 1;
@@ -99,7 +106,7 @@ export const day = (iso: string, long = false) => new Date(`${iso}T12:00:00Z`).t
 
 /** The team colour stripe (as on the site): identity only, beside a team code. `y` is the stripe's top. Returns its width. */
 export function stripe(x: number, y: number, h: number, code: string, width?: number): { svg: string; w: number } {
-  const c = TEAM_COLOURS[code];
+  const c = colours()[code];
   if (!c) return { svg: "", w: 0 };
   const w = width ?? Math.max(6, Math.round(h * 0.36)), half = w / 2;
   return {
@@ -111,7 +118,7 @@ export function stripe(x: number, y: number, h: number, code: string, width?: nu
 
 /** A thin two-colour band across the card (team-specific cards), like the band on a team page. */
 export function band(x: number, y: number, w: number, code: string, h = 6) {
-  const c = TEAM_COLOURS[code];
+  const c = colours()[code];
   if (!c) return "";
   return `<rect x="${x}" y="${y}" width="${w / 2}" height="${h}" fill="${c[0]}"/><rect x="${x + w / 2}" y="${y}" width="${w / 2}" height="${h}" fill="${c[1]}"/>`;
 }
@@ -121,7 +128,7 @@ export const chipWidth = (size: number) => size * 2.05;
 
 /** A team's code on its chip, as on the site: solid for the home team, light with a colour edge otherwise. `y` is the baseline. */
 export function coded(x: number, y: number, code: string, o: { size: number; home?: boolean }) {
-  const c = TEAM_COLOURS[code], z = o.size;
+  const c = colours()[code], z = o.size;
   const w = chipWidth(z), h = z * 1.02, top = y - z * 0.83;
   const label = (cx: number, fill: string) => text(cx, y - z * 0.03, code, { family: HEAD, weight: 700, size: z * 0.9, fill, anchor: "middle" });
   if (!c) return label(x + w / 2, C.ink);

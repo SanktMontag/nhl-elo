@@ -105,3 +105,11 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
   }
   console.log(`elo_franchise_<id>.csv: ${by.size} franchises, ${[...by.values()].reduce((n, r) => n + r.length, 0)} team games`);
 }
+
+// PWHL preview (git-ignored, local only). Without the file the site shows no league switch.
+{
+  const src = join(root, "output", "pwhl", "site.json");
+  if (existsSync(src)) { cpSync(src, join(out, "pwhl.json")); console.log("copied PWHL preview data"); }
+  const games = join(root, "output", "pwhl", "games");
+  if (existsSync(games)) cpSync(games, join(out, "pwhl_games"), { recursive: true });
+}

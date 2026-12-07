@@ -1,0 +1,62 @@
+import { loadJson, useLoad } from "../data";
+
+export interface PwhlSeason { gp: number; record: [number, number, number, number]; gf: number; ga: number; share: number; se: number | null; xgf: number; xga: number }
+export interface PwhlTeam {
+  code: string; name: string; elo: number; gp: number; share: number | null; se: number | null; xgf: number | null; xga: number | null;
+  history: [string, number][]; seasons: Record<string, PwhlSeason>;
+}
+/** shots, goals, xG, variance of goals */
+type Sums = [number, number, number, number];
+export interface PwhlEntry { id: number; name: string; former: string | null; team: string; pos: "F" | "D" | "G"; first: number; by: Record<string, Sums>;
+  /** games, goals, assists, minutes by season */
+  box: Record<string, [number, number, number, number]>;
+  /** this season: game id, goals, assists, minutes, shots (goalies: faced), xG */
+  log: [number, number, number, number, number, number][];
+}
+export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
+export interface PwhlGame {
+  id: number; date: string; home: string; away: string; home_goals: number; away_goals: number; home_xg: number; away_xg: number;
+  home_chance: number; extra: "OT" | "SO" | null; regular: boolean;
+}
+type Prior = { mean: number; spread: number };
+export interface Pwhl {
+  through: string; current_season: number; xg_season: number;
+  teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
+  odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
+  prior: { skaters: Prior; goalies: Prior };
+  xg_test: { shots: number; log_loss: number; base_log_loss: number; auc: number };
+  elo_test: { games: number; elo: number; home_only: number; coin: number };
+}
+
+export interface PwhlDetail {
+  id: number; venue: string;
+  goals: { period: string; time: string; team: string; scorer: number; name: string; assists: string[]; tag: string | null }[];
+  shots: { team: string; t: number; xg: number; goal: number; x: number; y: number; name: string }[];
+  skaters: { id: number; name: string; team: string; min: number; g: number; a: number; shots: number; xg: number }[];
+  goalies: { id: number; name: string; team: string; faced: number; ga: number; xg: number }[];
+}
+export const usePwhlGame = (id: string) => useLoad(`pwhl-game-${id}`, () => loadJson<PwhlDetail>(`pwhl_games/${id}.json`));
+
+export const usePwhl = () => useLoad("pwhl", () => loadJson<Pwhl>("pwhl.json"));
+export const season = (end: number) => `${end - 1}-${String(end).slice(2)}`;
+export { call, rate, type Verdict } from "./pwhlRate";
+import { call, type Verdict } from "./pwhlRate";
+export const teamCall = (t: PwhlTeam): Verdict => (t.share == null ? "even" : call(t.share - 0.5, t.se!));
+
+// "Follow your team" for the PWHL: its own slot, since several codes are also NHL codes
+const KEY = "greyarea:pwhl-team";
+const listeners = new Set<() => void>();
+export function getPwhlTeam(): string | null {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
+export function setPwhlTeam(code: string | null) {
+  try {
+    if (code) localStorage.setItem(KEY, code);
+    else localStorage.removeItem(KEY);
+  } catch { /* private mode */ }
+  listeners.forEach((f) => f());
+}
+export function subscribePwhlTeam(f: () => void) {
+  listeners.add(f);
+  return () => { listeners.delete(f); };
+}

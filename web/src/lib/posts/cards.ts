@@ -54,7 +54,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     : `${earned} of ${n} winners earned it.`;
   const upsetText = upsets.length === 0 ? "Every favourite won."
     : `${upsets.length === 1 ? "The only upset by the odds" : `${upsets.length} upsets by the odds`}: ${upsets.slice(0, 2)
-      .map((g) => `${g.winner} (${pct(g.winnerChance)} to win going in) won ${winnerLine(g).replace(/^[A-Z]{3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
+      .map((g) => `${g.winner} (${pct(g.winnerChance)} to win going in) won ${winnerLine(g).replace(/^[A-Z]{2,3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
   const sub = `${stole ? `${stole} stole one` : "None stole one"}, ${coin === 1 ? "1 was a coin flip" : `${coin || "none"} were coin flips`}. ${upsetText}`;
 
   // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night

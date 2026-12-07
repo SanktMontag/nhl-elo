@@ -1,17 +1,18 @@
 import { Anchor, Box } from "@mantine/core";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
+import { PWHL_COLOURS } from "../lib/pwhlColours";
 import { needsDarkText, TEAM_COLOURS } from "../lib/teamColours";
 
 /**
  * A team's code on a chip in its colours. Solid = the home team in a game; light (a colour edge) = the road team, and any
  * place with no home side. So two clubs with the same colours still look different in a matchup.
  */
-export function TeamChip({ code, home = false, to }: { code: string; home?: boolean; to?: boolean }) {
-  const c = TEAM_COLOURS[code];
+export function TeamChip({ code, home = false, to, pwhl }: { code: string; home?: boolean; to?: boolean; pwhl?: boolean }) {
+  const c = (pwhl ? PWHL_COLOURS : TEAM_COLOURS)[code];   // several codes are shared, so the league picks the map
   const cls = c ? `team-chip ${home ? `solid${needsDarkText(c[0]) ? " dark-text" : ""}` : "light"}` : undefined;
   const style = c ? ({ "--chip-a": c[0], "--chip-b": c[1] } as CSSProperties) : undefined;
-  return to ? <Link to={`/teams/${code}`} className={cls} style={style}>{code}</Link> : <span className={cls} style={style}>{code}</span>;
+  return to ? <Link to={`${pwhl ? "/pwhl" : ""}/teams/${code}`} className={cls} style={style}>{code}</Link> : <span className={cls} style={style}>{code}</span>;
 }
 
 /** A game score; the winner's is boxed. */
@@ -20,8 +21,8 @@ export function Goals({ n, won }: { n: number; won: boolean }) {
 }
 
 /** A small two-colour stripe that says which team, beside a team's full name: never alone. */
-export function TeamStripe({ code, h = 16, w }: { code: string; h?: number; w?: number }) {
-  const c = TEAM_COLOURS[code];
+export function TeamStripe({ code, h = 16, w, pwhl }: { code: string; h?: number; w?: number; pwhl?: boolean }) {
+  const c = (pwhl ? PWHL_COLOURS : TEAM_COLOURS)[code];
   if (!c) return null;
   return (
     <span className="team-stripe" style={{ height: h, width: w ?? Math.max(6, Math.round(h * 0.36)) }} aria-hidden="true">

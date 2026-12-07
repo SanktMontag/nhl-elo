@@ -238,3 +238,9 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .egame-bars { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .egame-bars .ebar { flex: none; min-width: 0; }
 .egame .erow-value { font-size: 17px; }
+
+/* league switch on the dark top bar: ink, never blue */
+.topbar .mantine-SegmentedControl-root { background: rgba(255,255,255,0.12); }
+.topbar .mantine-SegmentedControl-label { color: #f2f5f9; }
+.topbar .mantine-SegmentedControl-indicator { background: #f2f5f9; }
+.topbar .mantine-SegmentedControl-label[data-active] { color: #13202f; }
