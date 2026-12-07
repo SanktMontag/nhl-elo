@@ -17,6 +17,7 @@ import { getRenderer } from "../lib/posts/render";
 import { compareCard, comparePlayers } from "../lib/posts/compare";
 import { useGames } from "../components/GameStats";
 import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
+import { deploymentFor, type ContextRow } from "../lib/context";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
@@ -168,6 +169,9 @@ function PostMaker({ platform }: { platform: Platform }) {
 
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
+  const [withDeploy, setWithDeploy] = useState(false);
+  const ctx = useLoad(`postmaker-context-${base.data?.season}`, () =>
+    base.data ? loadCsv<ContextRow>(`context_${base.data.season}.csv`).catch(() => [] as ContextRow[]) : Promise.resolve([] as ContextRow[]));
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
   const pickedGames = useGames(String(base.data?.season ?? ""), picked ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
 
@@ -177,7 +181,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
       const d = playerCardData({ league: cmp.data.league, id: Number(pa), minToi, info: cmp.data.info, asOf: m.as_of,
         season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel(),
-        games: pickedGames.data?.get(Number(pa)), withForm, formMetric });
+        games: pickedGames.data?.get(Number(pa)), withForm, formMetric,
+        deployment: withDeploy && ctx.data ? deploymentFor(ctx.data, new Map([...cmp.data.info].map(([k, p]) => [k, p.position ?? ""])), Number(pa)) : null });
       return d ? playerCard(d) : null;
     }
     if (kind === "compare") {
@@ -208,7 +213,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, pickedGames.data, shotData.data, roster.data]);
+  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, ctx.data, pickedGames.data, shotData.data, roster.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -247,7 +252,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
-          <Switch label="Form graph instead of game by game" checked={withForm} onChange={(e) => setWithForm(e.currentTarget.checked)} mt={28} />
+          <Switch label="Deployment instead of game by game" checked={withDeploy} onChange={(e) => { setWithDeploy(e.currentTarget.checked); if (e.currentTarget.checked) setWithForm(false); }} mt={28} />
+          <Switch label="Form graph instead of game by game" checked={withForm} onChange={(e) => { setWithForm(e.currentTarget.checked); if (e.currentTarget.checked) setWithDeploy(false); }} mt={28} />
           {withForm && <SegmentedControl size="xs" mt={24} value={formMetric} onChange={(v) => setFormMetric(v as FormMetric)} data={[{ value: "share", label: "xG share" }, { value: "ixg", label: "His xG/60" }]} />}
         </Group>
       ) : kind === "compare" ? (

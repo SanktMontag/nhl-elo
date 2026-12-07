@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
 import { pct } from "../format";
-import { partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
+import { contextPool, medianOf, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
 
@@ -36,9 +36,6 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
   );
 }
 
-/** Minimum 5v5 minutes for the comparison pool (percentiles and the tick). */
-const POOL_MIN = 100;
-
 /** "100+ minutes (about 8 games for a regular)" when the typical 5v5 minutes per game is known. */
 const poolMin = (evPerGame?: number) => `${POOL_MIN}+ 5v5 minutes${evPerGame ? ` (${gamesWord(POOL_MIN, evPerGame)} for a regular player)` : ""}`;
 
@@ -59,15 +56,9 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
 
   // percentiles for the descriptions: same position group, one row per skater (his whole season), 100+ 5v5 minutes
   const group = posGroup(d.data.pos.get(id) ?? "C");
-  const season1 = new Map<number, ContextRow>();
-  for (const x of d.data.ctx) if (x.team === "ALL" || !season1.has(x.player_id)) season1.set(x.player_id, x);
-  const pool = [...season1.values()].filter((x) => x.toi_5v5 >= POOL_MIN && posGroup(d.data!.pos.get(x.player_id) ?? "C") === group);
+  const pool = contextPool(d.data.ctx, d.data.pos, id);
   const pr = (k: "qot" | "qot_f" | "qot_d" | "qoc" | "oz_pct") => rankIn(pool.map((x) => x[k] as number), r[k] as number);
-  const median = (k: keyof ContextRow) => {
-    const xs = pool.map((x) => x[k] as number).filter((x) => x != null && !Number.isNaN(x)).sort((a, b) => a - b);
-    return xs.length ? xs[Math.floor(xs.length / 2)] : null;
-  };
-  const typ = Object.fromEntries([...parts.map((p) => p.key), "raw_net60"].map((k) => [k, median(k as keyof ContextRow)])) as Record<string, number | null>;
+  const typ = Object.fromEntries([...parts.map((p) => p.key), "raw_net60"].map((k) => [k, medianOf(pool, k as keyof ContextRow)])) as Record<string, number | null>;
   const max = Math.max(max0, ...Object.values(typ).map((v) => Math.abs(v ?? 0)));
   const groupWord = group === "D" ? "defencemen" : "forwards";
   const mine_lm = d.data.lm.filter((m) => m.player_id === id && (team === "ALL" ? true : m.team === team)).sort((a, b) => b.toi_with - a.toi_with);

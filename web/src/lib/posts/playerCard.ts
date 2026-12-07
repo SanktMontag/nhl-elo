@@ -12,6 +12,7 @@ import { fullCaption, type Post } from "./cards.ts";
 import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
 import { usualRange } from "./breakdown.ts";
+import { signed as signed2, type Deployment } from "../context.ts";
 import { band, chipWidth, coded, C, day, footer, HEAD, header, signed, svg as svgOf, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
@@ -29,6 +30,8 @@ export const FORM_WINDOW = 10;
 export interface FormSeries { metric: FormMetric; pts: { date: string; v: number }[]; season: number | null; games: number }
 export interface PlayerCardData {
   form: FormSeries | null; log: GameLine[];
+  /** Set when the card shows the Player page's deployment breakdown in place of the games. */
+  deployment: Deployment | null;
   id: number; name: string; first: string; last: string; team: string; pos: string; age: number | null; gp: number; toiGp: string;
   pelo: number | null; peloRange: number | null; peloVerdict: Verdict; rows: PlayerRow[]; level: number; minToi: number;
   season: string; through: string; good: number; bad: number; n: number;
@@ -71,7 +74,7 @@ const ageOn = (birth: string | null | undefined, on: string) => {
   return a;
 };
 
-export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number; games?: GameRow[]; withForm?: boolean; formMetric?: FormMetric }): PlayerCardData | null {
+export function playerCardData(o: { league: Skater[]; id: number; minToi: number; info: Map<number, PlayerInfo>; asOf: string; season: string; through: string; level: number; games?: GameRow[]; withForm?: boolean; formMetric?: FormMetric; deployment?: Deployment | null }): PlayerCardData | null {
   const P = o.league.find((r) => r.player_id === o.id);
   if (!P) return null;
   const pct = percentiles(o.league, o.minToi, undefined, new Set([P.player_id]));
@@ -91,6 +94,7 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
     level: o.level, minToi: o.minToi, season: o.season, through: o.through, good, bad, n,
     form: o.games && o.withForm ? formSeries(o.games, o.formMetric ?? "share") : null,
     log: o.games ? gameLines(o.games, z()) : [],
+    deployment: o.deployment ?? null,
   };
 }
 
@@ -193,6 +197,20 @@ function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number):
   return out;
 }
 
+/** The Player page's deployment bars: grey from a centre line (no verdict colour), tick = typical for his position. */
+function deploymentChart(dp: Deployment, x: number, y: number, w: number): string {
+  const bx = x + 250, bw = w - 250 - 100, mid = bx + bw / 2, X = (v: number) => mid + Math.max(-1, Math.min(1, v / dp.scale)) * (bw / 2);
+  const row = (label: string, v: number, typ: number | null, cy: number, bold = false) =>
+    text(x, cy + 7, label, { size: 22, weight: bold ? 700 : 500, max: 235 })
+    + rect(mid - 0.5, cy - 14, 1, 28, C.mid)
+    + rect(Math.min(mid, X(v)), cy - 8, Math.max(2, Math.abs(X(v) - mid)), 16, C.greyMark, 4)
+    + (typ == null ? "" : rect(X(typ) - 1.5, cy - 14, 3, 28, C.ink, 1))
+    + text(x + w, cy + 8, signed2(v), { size: 24, family: HEAD, weight: 700, anchor: "end", fill: C.ink });
+  let out = "", cy = y;
+  for (const p of dp.parts) { out += row(p.label, p.v, p.typ, cy); cy += 38; }
+  return out + `<line x1="${x}" x2="${x + w}" y1="${cy - 16}" y2="${cy - 16}" stroke="${C.line}"/>` + row("Raw on-ice net", dp.raw, dp.rawTyp, cy + 6, true);
+}
+
 export function playerCard(d: PlayerCardData): Post {
   const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
   const head = playerHeadline(d);
@@ -212,7 +230,12 @@ export function playerCard(d: PlayerCardData): Post {
   let y = 398;
   for (const r of d.rows) { body += ratingRow(r, pad, y, full, 62); y += 62; }
 
-  if (d.form) body += formChart(d.form, pad, y + 24, full, 340);
+  if (d.deployment) {
+    body += text(pad, y + 48, "Deployment", { size: 28, family: HEAD, weight: 600 })
+      + text(W - pad, y + 36, `what made up his raw 5v5 xG ± per 60 · ${Math.round(d.deployment.minutes)} min`, { size: 18, fill: C.grey, anchor: "end" })
+      + text(W - pad, y + 60, "right added to it · tick = typical for his position", { size: 18, fill: C.grey, anchor: "end" })
+      + deploymentChart(d.deployment, pad, y + 100, full);
+  } else if (d.form) body += formChart(d.form, pad, y + 24, full, 340);
   else if (d.log.length) {
     body += text(pad, y + 48, "Game by game", { size: 28, family: HEAD, weight: 600 })
       + text(W - pad, y + 48, "raw 5v5 on-ice xG ± · each bar is one game", { size: 18, fill: C.grey, anchor: "end" })
@@ -221,7 +244,8 @@ export function playerCard(d: PlayerCardData): Post {
       + text(pad, y + 398, logSummary(d.log, d.level), { size: 21, fill: C.text2, max: full });
   }
   const group = posGroup(d.pos) === "D" ? "defencemen" : "forwards";
-  body += footer(W, H, pad, `Ratings: a bar past the grey band is clearly above / below average (${d.level}%); percentiles among ${group} with ${d.minToi}+ min. ${d.form
+  body += footer(W, H, pad, `Ratings: a bar past the grey band is clearly above / below average (${d.level}%); percentiles among ${group} with ${d.minToi}+ min. ${d.deployment
+    ? `Deployment ticks: ${group} with 100+ 5v5 min.` : d.form
     ? `Form: previous ${FORM_WINDOW} games, dashed = season.` : "Game by game compares him with himself, not the league."}`, true);
 
   const strong = d.rows.filter((r) => r.verdict === "good").slice(0, 3).map((r) => `Clearly above average on ${lc(r.label)} (${r.value}).`);
@@ -231,6 +255,6 @@ export function playerCard(d: PlayerCardData): Post {
     must: 2, link: `${SITE}/player/${d.id}`, team: d.team.split("/").pop(),
   };
   const alt = `${head} Bars for ${d.rows.map((r) => lc(r.label)).join(", ")} against average, coloured where the rating clearly differs. Impact is adjusted for linemates and opponents.`
-    + (d.form ? ` A rolling ${FORM_WINDOW}-game form chart.` : d.log.length ? ` A bar for each game against his usual range. ${logSummary(d.log, d.level)}` : "");
+    + (d.deployment ? ` A deployment breakdown of his raw 5v5 number: ${d.deployment.parts.map((p) => `${p.label.toLowerCase()} ${signed2(p.v)}`).join(", ")}; net ${signed2(d.deployment.raw)} per 60.` : d.form ? ` A rolling ${FORM_WINDOW}-game form chart.` : d.log.length ? ` A bar for each game against his usual range. ${logSummary(d.log, d.level)}` : "");
   return { kind: `player-${d.id}`, title: d.name, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
