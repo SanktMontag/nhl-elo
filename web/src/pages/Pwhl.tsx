@@ -352,6 +352,24 @@ export const PwhlAccuracy = () => <Page>{(d) => (
   </>
 )}</Page>;
 
+export const PwhlAbout = () => <Page>{() => (
+  <>
+    <Head title="About the numbers">What the PWHL numbers mean, and what they can't tell you yet.</Head>
+    <Note />
+    <Title order={2}>Blue, red and grey</Title>
+    <Text className="prose">Blue means clearly better than average, red clearly worse, and grey that we can't tell. Grey doesn't mean average: it means there isn't enough to go on. Team colours only say who is who, and one game is never coloured blue or red.</Text>
+    <Title order={2}>Expected goals (xG)</Title>
+    <Text className="prose">The chance that a shot on goal like this one scores, from where and how it was taken. Adding them up shows who had the better chances, which isn't always who won. Missed and blocked shots aren't counted, and neither are empty-net shots.</Text>
+    <Title order={2}>Players</Title>
+    <Text className="prose">Shooters are rated on goals above what their shots were expected to produce, goalies on goals saved above it, per 100 shots on goal. With few shots, a rating is pulled toward average. These measure finishing and stopping only, not passing, defence or anything else away from the shot.</Text>
+    <Title order={2}>Teams and playoff odds</Title>
+    <Text className="prose">ELO moves with results and starts each season partway back to average. It doesn't know who changed teams. Playoff odds play out the rest of the schedule many times; when we tested past seasons, they only became useful around halfway.</Text>
+    <Title order={2}>What's missing</Title>
+    <Text className="prose">No on-ice impact, lineups, injuries, game previews or awards: the data we have can't support them. The league is young, seasons are short and rosters have changed a lot, so expect wide ranges and plenty of grey.</Text>
+    <Text className="prose">More detail: <Anchor component={Link} to="/pwhl/model">how the model works</Anchor>.</Text>
+  </>
+)}</Page>;
+
 export const PwhlModel = () => <Page>{() => (
   <>
     <Head title="How the model works">The PWHL side is a smaller, earlier version of the NHL model.</Head>

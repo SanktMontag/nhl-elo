@@ -23,7 +23,7 @@ let women = [], womenDay = "";
 if (existsSync(join(DATA, "pwhl.json"))) {
   const d = JSON.parse(readFileSync(join(DATA, "pwhl.json"), "utf8"));
   womenDay = d.through;
-  const main = ["", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/model", "/credits"];
+  const main = ["", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/credits"];
   const season = d.current_season;
   const active = [...d.skaters, ...d.goalies].filter((p) => p.box?.[season]).map((p) => p.id);
   women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`)].map((p) => `/pwhl${p}`);

@@ -27,6 +27,7 @@ const PwhlGoalies = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.
 const PwhlTeams = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
 const PwhlGames = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGames })));
 const PwhlAccuracy = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
+const PwhlAbout = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAbout })));
 const PwhlModel = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlModel })));
 const PwhlTeamPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlTeamPage })));
 const PwhlPlayerPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlPlayerPage })));
@@ -73,7 +74,7 @@ const NAV = [
 ];
 
 // The PWHL side mirrors the NHL menu, page for page, where it has the page.
-const PWHL_PATHS = ["/", "/skaters", "/goalies", "/teams", "/games", "/outlook", "/compare", "/accuracy", "/model", "/credits"];
+const PWHL_PATHS = ["/", "/skaters", "/goalies", "/teams", "/games", "/outlook", "/compare", "/accuracy", "/about", "/model", "/credits"];
 const PWHL_NAV = NAV.filter((n) => PWHL_PATHS.includes(n.to)).map((n) => ({ ...n, to: n.to === "/" ? "/pwhl" : `/pwhl${n.to}` }));
 const isPwhl = (path: string) => /^\/pwhl(\/|$)/i.test(path);
 
@@ -214,6 +215,7 @@ export default function App() {
           <Route path="/pwhl/teams" element={<PwhlTeams />} />
           <Route path="/pwhl/games" element={<PwhlGames />} />
           <Route path="/pwhl/accuracy" element={<PwhlAccuracy />} />
+          <Route path="/pwhl/about" element={<PwhlAbout />} />
           <Route path="/pwhl/model" element={<PwhlModel />} />
           <Route path="/pwhl/teams/:code" element={<PwhlTeamPage />} />
           <Route path="/pwhl/player/:id" element={<PwhlPlayerPage />} />

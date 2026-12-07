@@ -1,4 +1,4 @@
-// PWHL cards that have no NHL twin. The recap and game spotlight reuse the NHL cards (see scripts/posts/pwhl.ts).
+// PWHL cards that have no NHL twin. The recap and game spotlight reuse the NHL cards (see pwhlPosts.ts).
 import type { PwhlPlayer } from "../pwhl.ts";
 import { call } from "../pwhlRate.ts";
 import { z } from "../confidence.ts";
@@ -31,7 +31,8 @@ export function ratingsCard(asOf: string, kind: "skaters" | "goalies", rows: Pwh
   const card = header(W, pad, `Real or grey? · through ${day(asOf)}`)
     + text(pad, 166, headline, { size: 52, family: HEAD, weight: 700, max: W - 2 * pad }) + sub.svg + body
     + footer(W, H, pad, `Grey band: the ${level}% margin around average. Ratings pulled toward average until there's evidence. Not affiliated with the NHL.`, true);
-  const parts = { lines: [`PWHL, real or grey? ${headline}`, `Early days: a short history and unstable data.`], must: 2, link: `greyareahockey.com/pwhl/${kind}` };
+  const parts = { lines: [`PWHL, real or grey? ${headline}`, `Early days: a short history and unstable data.`], must: 2, link: `greyareahockey.com/pwhl/${kind}`,
+    team: pool.find((r) => call(r.rating, r.se) === "good")?.team };   // tag the best of the clear ones, if any
   return { kind: `pwhl-${kind}`, title: `PWHL ${kind}`, due: false, why: "On demand", svg: svg(W, H, card), size: [W, H], format: "portrait", parts, caption: fullCaption(parts),
     alt: `The top ${top.length} PWHL ${goalie ? "goalies" : "shooters"} by rating, each with its margin. ${headline}` };
 }

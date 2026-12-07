@@ -30,6 +30,8 @@ export interface CaptionParts {
   link?: string;
   /** The team the post is about (its tag is used on every platform that takes one). */
   team?: string;
+  /** Which league's tags to use (NHL when unset). */
+  league?: "pwhl";
   /** Other teams in the post; X (up to two tags, lead first) and Instagram tag these. */
   teams?: string[];
 }
@@ -64,7 +66,7 @@ export function formatCaption(parts: CaptionParts, p: Platform): string {
   const lines = parts.lines.filter(Boolean);
   const must = Math.min(parts.must ?? 1, lines.length);
   const keep = lines.map((_, i) => i < must);
-  const tags = hashtags(p, parts.team, parts.teams);
+  const tags = hashtags(p, parts.team, parts.teams, parts.league);
   const draft = () => render(lines.filter((_, j) => keep[j]), parts.link, tags, p);
   // Tags take their room first (they are how a post is found), but never push out a line that must stay.
   while (tags.length && captionLength(draft(), p) > limit) tags.pop();
