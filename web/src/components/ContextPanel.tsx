@@ -55,7 +55,7 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
   const max0 = Math.max(0.2, Math.abs(r.raw_net60), ...parts.map((p) => Math.abs(r[p.key] as number)));
 
   // percentiles for the descriptions: same position group, one row per skater (his whole season), 100+ 5v5 minutes
-  const group = posGroup(d.data.pos.get(id) ?? "C");
+  const group = posGroup(d.data.pos.get(id) || "C");
   const pool = contextPool(d.data.ctx, d.data.pos, id);
   const pr = (k: "qot" | "qot_f" | "qot_d" | "qoc" | "oz_pct") => rankIn(pool.map((x) => x[k] as number), r[k] as number);
   const typ = Object.fromEntries([...parts.map((p) => p.key), "raw_net60"].map((k) => [k, medianOf(pool, k as keyof ContextRow)])) as Record<string, number | null>;
