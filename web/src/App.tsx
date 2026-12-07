@@ -73,6 +73,8 @@ const NAV = [
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
+const MAIN = 7;   // items above the divider, the same on both sides
+
 // The PWHL side mirrors the NHL menu, page for page, where it has the page.
 const PWHL_PATHS = ["/", "/skaters", "/goalies", "/teams", "/games", "/outlook", "/compare", "/accuracy", "/about", "/model", "/credits"];
 const PWHL_NAV = NAV.filter((n) => PWHL_PATHS.includes(n.to)).map((n) => ({ ...n, to: n.to === "/" ? "/pwhl" : `/pwhl${n.to}` }));
@@ -168,12 +170,12 @@ export default function App() {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {nav.slice(0, pwhl ? 5 : 7).map(({ to, label, icon: Icon }) => (
+        {nav.slice(0, MAIN).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={to === "/" || to === "/pwhl" ? pathname === to : pathname.startsWith(to)} />
         ))}
         <Divider my="xs" />
-        {nav.slice(pwhl ? 5 : 7).map(({ to, label, icon: Icon }) => (
+        {nav.slice(MAIN).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={pathname.startsWith(to)} />
         ))}
