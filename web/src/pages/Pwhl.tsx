@@ -207,7 +207,9 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
   const goalie = kind === "goalies";
   return <Page>{(d) => {
     const years = [...new Set(d[kind].flatMap((p) => Object.keys(p.by).map(Number)))].sort((a, b) => b - a);
-    const year = years.find((y) => String(y) === params.get("season")) ?? null;
+    // this season unless the reader picks another, or all of them
+    const asked = params.get("season");
+    const year = asked === "all" ? null : years.find((y) => String(y) === asked) ?? years.find((y) => y === d.current_season) ?? null;
     const pos = params.get("pos") ?? "all", team = params.get("team"), q = params.get("q") ?? "";
     const rookies = params.get("rookie") === "1";
     const auto = DEFAULT_MIN[kind][year == null ? "all" : "one"];
@@ -243,7 +245,7 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
         <Group gap="sm" wrap="wrap">
           <Select aria-label="Season" w={150} allowDeselect={false} value={year == null ? "all" : String(year)}
             data={[{ value: "all", label: "All seasons" }, ...years.map((y) => ({ value: String(y), label: season(y) }))]}
-            onChange={(v) => set({ season: v === "all" ? null : v, min: null })} />
+            onChange={(v) => set({ season: v === String(d.current_season) ? null : v, min: null })} />
           {!goalie && (
             <SegmentedControl value={pos} onChange={(v) => set({ pos: v === "all" ? null : v })}
               data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />

@@ -4,7 +4,7 @@ import { DESERVED_GAP, type NightGame } from "../overview.ts";
 import type { Pwhl, PwhlDetail, PwhlGame } from "../pwhl.ts";
 import { rate } from "../pwhlRate.ts";
 import { fullCaption, recap, type Post } from "./cards.ts";
-import { ratingsCard } from "./pwhlCards.ts";
+import { ratingsCard, ratingsReady } from "./pwhlCards.ts";
 import { spotlight } from "./spotlight.ts";
 import { setPwhlCards } from "./svg.ts";
 
@@ -34,7 +34,8 @@ function dress(p: Post, due: boolean, why: string): Post {
 
 /**
  * `postDay` is the day the cards would go out. Recap and spotlight are due only the morning after PWHL games, so stale
- * data never posts them; the shooter card is due on Tuesdays and the goalie card on Fridays.
+ * data never posts them; the shooter card is due on Tuesdays and the goalie card on Fridays,
+ * once enough players have a real sample this season.
  */
 export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => PwhlDetail | null): Post[] {
   const age = (Date.parse(postDay) - Date.parse(d.through)) / 86400e3;
@@ -52,8 +53,12 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
       const shots = x.shots.map((s) => ({ team: s.team, t: s.t, goal: !!s.goal, xg: s.xg, name: s.name.split(" ").slice(1).join(" ") })).sort((a, b) => a.t - b.t);
       posts.push(dress(spotlight(d.through, stolen, null, shots, "portrait"), fresh, "A PWHL winner was outchanced"));
     }
-    posts.push(dress(ratingsCard(d.through, "skaters", rate(d, "skaters", null), getLevel()), inSeason && weekday === 2, "Tuesdays"));
-    posts.push(dress(ratingsCard(d.through, "goalies", rate(d, "goalies", null), getLevel()), inSeason && weekday === 5, "Fridays"));
+    for (const [kind, weekdayDue, why] of [["skaters", 2, "Tuesdays"], ["goalies", 5, "Fridays"]] as const) {
+      const rows = rate(d, kind, d.current_season);
+      if (!rows.length) continue;
+      const ready = ratingsReady(kind, rows);
+      posts.push(dress(ratingsCard(d.through, kind, rows, getLevel()), inSeason && ready && weekday === weekdayDue, ready ? why : "Waits for enough shots this season"));
+    }
     return posts;
   } finally {
     setPwhlCards(false);

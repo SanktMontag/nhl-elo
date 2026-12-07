@@ -5,14 +5,19 @@ import { z } from "../confidence.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import { C, HEAD, coded, day, footer, header, para, signed, svg, text } from "./svg.ts";
 
-/** "Real or grey?" for shooters or goalies: the top ratings, each with its margin, coloured only when clear. */
+/** A ratings card is worth posting once enough players have a real sample this season (shots, and how many players). */
+const READY = { skaters: [40, 12], goalies: [100, 6] };
+export const ratingsReady = (kind: "skaters" | "goalies", rows: PwhlPlayer[]) =>
+  rows.filter((r) => r.shots >= READY[kind][0]).length >= READY[kind][1];
+
+/** "Real or grey?" for shooters or goalies, this season: the top ratings, each with its margin, coloured only when clear. */
 export function ratingsCard(asOf: string, kind: "skaters" | "goalies", rows: PwhlPlayer[], level: number): Post {
   const W = 1080, H = 1350, pad = 56, goalie = kind === "goalies";
-  const pool = rows.filter((r) => r.shots >= (goalie ? 200 : 100)).sort((a, b) => b.rating - a.rating);
+  const pool = rows.filter((r) => !ratingsReady(kind, rows) || r.shots >= READY[kind][0]).sort((a, b) => b.rating - a.rating);
   const top = pool.slice(0, goalie ? 12 : 15);
   const clear = pool.filter((r) => call(r.rating, r.se) !== "even").length;
   const headline = `${clear} of ${pool.length} ${goalie ? "goalies" : "shooters"} ${clear === 1 ? "is" : "are"} clear of average.`;
-  const sub = para(pad, 214, `${goalie ? "Goals saved" : "Goals scored"} above expected per 100 shots on goal, all PWHL seasons. The rest are in the grey area: we can't tell yet.`,
+  const sub = para(pad, 214, `${goalie ? "Goals saved" : "Goals scored"} above expected per 100 shots on goal, this season. The rest are in the grey area: we can't tell yet.`,
     { size: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
   const span = goalie ? 2.5 : 5, bx = 560, bw = 340;
   const X = (v: number) => bx + bw / 2 + (Math.max(-span, Math.min(span, v)) / span) * (bw / 2);
