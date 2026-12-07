@@ -961,3 +961,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-06,REG,Winnipeg Jets,1491,Anaheim Ducks,1472,Away,48.4732,3,4,L,-2.9,1488,,,2026020480,35,32
 2026-12-06,REG,Seattle Kraken,1460,Buffalo Sabres,1526,Home,44.7482,5,3,W,4.1,1464,,,2026020481,39,19
 2026-12-06,REG,Buffalo Sabres,1526,Seattle Kraken,1460,Away,55.2518,3,5,L,-4.1,1522,,,2026020481,19,39
+2026-12-07,REG,New York Islanders,1484,Colorado Avalanche,1594,Home,38.7442,1,2,SOL,-0.8,1484,,,2026020482,22,27
+2026-12-07,REG,Colorado Avalanche,1594,New York Islanders,1484,Away,61.2558,2,1,SOW,0.8,1595,,,2026020482,27,22
