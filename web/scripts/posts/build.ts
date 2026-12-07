@@ -6,6 +6,7 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
+//   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri
 //   above their usual, games that matter   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
@@ -21,6 +22,8 @@ import { codeByName, type EloTeam, type SimTeam, type TeamXgGame } from "../../s
 import { asOfNight, lastFullNight, lastNight, movers as moversOf, realOrGrey as rogOf, type EloGame, type SimSnapshot } from "../../src/lib/overview.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
 import { movers, realOrGrey, recap, type Format, type Post } from "../../src/lib/posts/cards.ts";
+import { pwhlPosts } from "../../src/lib/posts/pwhlPosts.ts";
+import type { Pwhl, PwhlDetail } from "../../src/lib/pwhl.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
 import type { GameShot, ShotRow } from "../../src/lib/posts/teamGame.ts";
 import { aboveCard } from "../../src/lib/posts/above.ts";
@@ -101,6 +104,17 @@ if (night.date && night.games.length) {
 if (existsSync(join(DATA, "elo_leverage.csv"))) {
   const card = matterCard(csv<LeverageRow>("elo_leverage.csv"), asOf, new Map(teams.map((t) => [code.get(t.Team) ?? t.Team, t.Team])));
   if (card) posts.push([card]);
+}
+
+// PWHL cards. A problem there must never stop the NHL cards, so it is reported and skipped.
+if (existsSync(join(DATA, "pwhl.json"))) {
+  try {
+    const json = <T>(f: string) => JSON.parse(readFileSync(join(DATA, f), "utf8")) as T;
+    const detail = (id: number) => (existsSync(join(DATA, "pwhl_games", `${id}.json`)) ? json<PwhlDetail>(`pwhl_games/${id}.json`) : null);
+    for (const p of pwhlPosts(json<Pwhl>("pwhl.json"), postDay.toISOString().slice(0, 10), detail)) posts.push([p]);
+  } catch (e) {
+    console.warn(`::warning::PWHL cards skipped: ${(e as Error).message}`);
+  }
 }
 
 mkdirSync(OUT, { recursive: true });

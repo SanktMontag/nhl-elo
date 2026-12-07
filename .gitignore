@@ -5,3 +5,6 @@ __pycache__/
 
 # raw API responses; `nhl fetch` rebuilds them. The normalized CSVs in data/ are committed.
 data/cache/
+
+# PWHL site data: rebuilt by the deploy workflow, not committed
+output/pwhl/

@@ -8,9 +8,9 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/deploy-site.yml"]
+    paths: ["web/**", "src/nhl_elo/pwhl.py", "data/pwhl/**", ".github/workflows/deploy-site.yml"]
   pull_request:
-    paths: ["web/**", ".github/workflows/deploy-site.yml"]
+    paths: ["web/**", "src/nhl_elo/pwhl.py", "data/pwhl/**", ".github/workflows/deploy-site.yml"]
   workflow_run:
     workflows: ["Nightly update"]
     types: [completed]
@@ -77,6 +77,43 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      # PWHL data isn't committed: it is rebuilt here from the SportsDataverse mirror (refreshed about midnight
+      # Pacific, before the nightly update), so every deploy after a nightly run carries last night's games.
+      # None of these steps can block the NHL site: if the PWHL build fails, the last good copy is used.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Restore the last good PWHL data
+        uses: actions/cache/restore@v5
+        with:
+          path: output/pwhl
+          key: pwhl-site-${{ github.run_id }}
+          restore-keys: pwhl-site-
+
+      - name: Build PWHL data
+        id: pwhl
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          pip install -e .[xg]
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/sportsdataverse/fastRhockey-pwhl-raw.git "$RUNNER_TEMP/pwhl"
+          git -C "$RUNNER_TEMP/pwhl" sparse-checkout set pwhl/json/final
+          python -m nhl_elo.pwhl --raw "$RUNNER_TEMP/pwhl/pwhl/json/final" --out "$RUNNER_TEMP/pwhl-site/site.json"
+          rm -rf output/pwhl
+          mv "$RUNNER_TEMP/pwhl-site" output/pwhl
+
+      - name: Keep the PWHL data
+        if: steps.pwhl.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: output/pwhl
+          key: pwhl-site-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Flag a failed PWHL build
+        if: steps.pwhl.outcome == 'failure'
+        run: echo "::warning::PWHL data build failed; the site shows the last good copy, or no PWHL section if there is none."
 
       # Builds the React site into web/dist; `npm run build` first copies output/players/*.csv and data/players.csv
       # into web/public/data, so each deploy ships the data that's on the checked-out commit.

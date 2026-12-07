@@ -1,0 +1,452 @@
+"""PWHL preview data: team ELO, expected goals, shooter and goalie ratings -> output/pwhl/site.json.
+
+    python -m nhl_elo.pwhl --raw <checkout of sportsdataverse/fastRhockey-pwhl-raw>/pwhl/json/final
+
+The source is a copy of an undocumented feed, so it can change or contain errors. output/pwhl/ is git-ignored:
+the deploy workflow rebuilds it each time, so only the schedule (data/pwhl/) is committed.
+"""
+from __future__ import annotations
+
+import argparse
+import collections as co
+import csv
+import glob
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+# HockeyTech season id -> ending year; regular seasons only where noted
+YEAR = {1: 2024, 3: 2024, 5: 2025, 6: 2025, 8: 2026, 9: 2026, 11: 2027}
+REGULAR = {1, 5, 8, 11}
+SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
+MIN_SHOOTER, MIN_GOALIE = 100, 200  # who sets the average and the spread
+# earlier names, so a search still finds the player (player id -> former surname)
+FORMER = {21: "Heise"}
+# team names as the league's calendar writes them -> codes in the game data
+CALENDAR = {"Boston Fleet": "BOS", "Minnesota Frost": "MIN", "Montréal Victoire": "MTL", "New York Sirens": "NY",
+            "Ottawa Charge": "OTT", "Toronto Sceptres": "TOR", "Seattle Torrent": "SEA", "Vancouver Goldeneyes": "VAN",
+            "PWHL Detroit": "DET", "PWHL Hamilton": "HAM", "PWHL San Jose": "SJ", "PWHL Las Vegas": "VGS"}
+# 2026-27: two conferences of six, the top four of each make the playoffs
+CONFERENCES = {"East": ["BOS", "HAM", "MTL", "NY", "OTT", "TOR"], "West": ["DET", "MIN", "SEA", "SJ", "VAN", "VGS"]}
+
+
+def load(raw: str) -> list[dict]:
+    games = [json.load(open(f, encoding="utf-8")) for f in glob.glob(f"{raw}/*.json")]
+    games = [g for g in games if str(g["game_info"][0]["final"]) in ("1", "True")]
+    unknown = {g["game_info"][0]["game_season_id"] for g in games} - set(YEAR)
+    if unknown:
+        raise SystemExit(f"new season id(s) {sorted(unknown)}: add them to YEAR before building")
+    return sorted(games, key=lambda g: (g["game_info"][0]["game_date_iso"], g["game_info"][0]["game_id"]))
+
+
+def elo(games: list[dict], k=6, home=30, revert=0.33, ot_win=0.75):
+    """NHL-like settings, fixed in advance. Returns ratings and (year, p, home_won) per game."""
+    ratings, year, out = {}, None, []
+    for d in games:
+        g = d["game_info"][0]
+        y = YEAR[g["game_season_id"]]
+        if y != year:
+            ratings = {t: 1500 + (r - 1500) * (1 - revert) for t, r in ratings.items()}
+            year = y
+        h, a = g["home_team_id"], g["away_team_id"]
+        diff = ratings.get(h, 1500) - ratings.get(a, 1500) + home
+        p = 1 / (1 + 10 ** (-diff / 400))
+        won = int(g["home_score"] > g["away_score"])
+        ot = bool(g["has_shootout"]) or any(int(s["period_id"]) > 3 for s in d["scoring_summary"])
+        actual, mult = (ot_win if won else 1 - ot_win) if ot else won, 1.0
+        if not ot:
+            wd = diff if won else -diff
+            mult = math.log(abs(g["home_score"] - g["away_score"]) + 1) * 2.2 / (wd * 0.001 + 2.2)
+        delta = k * mult * (actual - p)
+        ratings[h] = ratings.get(h, 1500) + delta
+        ratings[a] = ratings.get(a, 1500) - delta
+        out.append((y, p, won))
+    return ratings, out
+
+
+def shots(games: list[dict]):
+    """Shots on goal (empty net left out). The feed's `shot` rows include goals; `goal` rows repeat them."""
+    rows = []
+    for d in games:
+        g = d["game_info"][0]
+        sid = g["game_season_id"]
+        goalies = {int(r["player_id"]) for r in d["game_rosters"] if r["player_type"] == "goalie"}
+        empty = {(e["period_of_game"], e["time_of_period"], e["player_id"]) for e in d["pbp"]
+                 if e["event"] == "goal" and str(e["empty_net"]) == "1"}
+        prev = None
+        for e in d["pbp"]:
+            if e["event"] != "shot":
+                continue
+            raw = str(e["period_of_game"])
+            if raw.startswith("OT"):
+                period = 3 + int(raw[2:] or 1)
+            elif raw.isdigit():
+                period = int(raw)
+            else:
+                continue
+            m, s = map(int, e["time_of_period"].split(":"))
+            t = (period - 1) * 1200 + m * 60 + s
+            tm = int(e["player_team_id"] or e["team_id"])
+            rebound = prev is not None and prev[:2] == (period, tm) and t - prev[2] <= 3
+            prev = (period, tm, t)
+            if (e["period_of_game"], e["time_of_period"], e["player_id"]) in empty:
+                continue
+            # skater advantage from the shift clock, which counts down (the mirror's own on-ice lists get this wrong)
+            length = 300 if period > 3 and sid in REGULAR else 1200
+            now = length - (m * 60 + s)
+            on = {(int(x["player_id"]), int(x["home"])) for x in d["shifts"]
+                  if int(x["period"]) == period and x["start_s"] > now and (x["end_s"] or 0) <= now}
+            n = co.Counter(h for pid, h in on if pid not in goalies)
+            home = int(tm == g["home_team_id"])
+            ok = 3 <= n[0] <= 6 and 3 <= n[1] <= 6
+            # rink spot, turned so every shot attacks the goal at x = +89
+            x, y = float(e["x_coord"]), float(e["y_coord"])
+            side = 1 if abs(math.hypot(89 - x, y) - float(e["shot_distance"])) < abs(math.hypot(89 + x, y) - float(e["shot_distance"])) else -1
+            rows.append({
+                "t": t, "x": round(side * x, 1), "y": round(side * y, 1),
+                "game": g["game_id"], "sid": sid, "year": YEAR[sid], "team": tm, "goal": int(bool(e["goal"])),
+                "shooter": int(e["player_id"]), "goalie": int(e["goalie_id"]), "dist": float(e["shot_distance"]),
+                "angle": abs(float(e["shot_angle"])), "type": e["event_type"], "rebound": int(rebound),
+                "man": max(-2, min(2, n[home] - n[1 - home])) if ok else 0,
+            })
+    return rows
+
+
+def features(rows):
+    return np.array([[r["dist"] / 10, math.log(r["dist"] + 1), r["angle"] / 45, r["rebound"], r["man"]]
+                     + [int(r["type"] == t) for t in SHOT_TYPES] for r in rows])
+
+
+def fit(rows):
+    return LogisticRegression(C=1, max_iter=5000).fit(features(rows), [r["goal"] for r in rows])
+
+
+def score(rows) -> dict:
+    """Walk-forward test, then give every shot an xG from a model fit on the other seasons."""
+    years = sorted({r["year"] for r in rows})
+    pred, base, actual = [], [], []
+    for y in years[1:]:
+        train, test = [r for r in rows if r["year"] < y], [r for r in rows if r["year"] == y]
+        pred += list(fit(train).predict_proba(features(test))[:, 1])
+        base += [np.mean([r["goal"] for r in train])] * len(test)
+        actual += [r["goal"] for r in test]
+    p, b, a = np.array(pred), np.array(base), np.array(actual)
+    ll = lambda q: float(-(a * np.log(q) + (1 - a) * np.log(1 - q)).mean())
+    for y in years:
+        test = [r for r in rows if r["year"] == y]
+        for r, q in zip(test, fit([r for r in rows if r["year"] != y]).predict_proba(features(test))[:, 1]):
+            r["xg"] = float(q)
+    return {"shots": len(a), "log_loss": ll(p), "base_log_loss": ll(b), "auc": float(roc_auc_score(a, p))}
+
+
+def prior(rows, key, sign, minimum):
+    """Average and true spread of goals above (or saved above) expected per shot, from players with enough shots."""
+    by = co.defaultdict(list)
+    for r in rows:
+        by[r[key]].append(r)
+    q = [(sum(sign * (r["goal"] - r["xg"]) for r in v) / len(v), sum(r["xg"] * (1 - r["xg"]) for r in v) / len(v) ** 2)
+         for v in by.values() if len(v) >= minimum]
+    w, o = np.array([1 / v[1] for v in q]), np.array([v[0] for v in q])
+    mean = (w * o).sum() / w.sum()
+    spread = max(0, ((w * (o - mean) ** 2).sum() - (len(o) - 1)) / (w.sum() - (w ** 2).sum() / w.sum()))
+    return {"mean": float(mean), "spread": float(spread)}
+
+
+def players(games, rows, key, goalie):
+    """Everyone with a shot, split by season; the site pools the chosen seasons and rates them against `prior`."""
+    info = {}
+    for d in games:  # date order: the latest name, team and position win
+        g = d["game_info"][0]
+        year = YEAR[g["game_season_id"]]
+        for r in d["game_rosters"]:
+            pid = int(r["player_id"])
+            p = info.setdefault(pid, {"id": pid, "first": year, "pos": None})
+            p["name"] = f'{r["first_name"]} {r["last_name"]}'
+            p["team"] = r["team_abbr"]
+            p["pos"] = "G" if r["position"] == "G" else "D" if r["position"].endswith("D") else "F"
+    sums = co.defaultdict(lambda: [0, 0, 0.0, 0.0])  # shots, goals, xg, variance
+    for r in rows:
+        t = sums[r[key], r["year"]]
+        t[0] += 1
+        t[1] += r["goal"]
+        t[2] += r["xg"]
+        t[3] += r["xg"] * (1 - r["xg"])
+    out = {}
+    for (pid, year), (n, goals, xg, var) in sums.items():
+        p = info.get(pid)
+        if p is None or (p["pos"] == "G") != goalie:
+            continue
+        row = out.setdefault(pid, {**p, "former": FORMER.get(pid), "by": {}})
+        row["by"][year] = [n, goals, round(xg, 3), round(var, 3)]
+    return list(out.values())
+
+
+def box(games, current):
+    """Box-score totals by season (games, goals, assists, minutes) and this season's game log, per player."""
+    totals, log = co.defaultdict(lambda: co.defaultdict(lambda: [0, 0, 0, 0.0])), co.defaultdict(list)
+    for d in games:
+        g = d["game_info"][0]
+        year = YEAR[g["game_season_id"]]
+        for r in d["skaters"] + d["goalies"]:
+            mins = float(r["time_on_ice"] or 0)
+            if mins <= 0:
+                continue
+            pid = int(r["player_id"])
+            t = totals[pid][year]
+            for i, v in enumerate((1, r["goals"] or 0, r["assists"] or 0, mins)):
+                t[i] += v
+            if year == current:
+                log[pid].append([g["game_id"], r["goals"] or 0, r["assists"] or 0, round(mins, 1)])
+    return totals, log
+
+
+def game_detail(d, mine):
+    """One game's page: goals, shots with their xG and rink spot, and each player's line."""
+    g = d["game_info"][0]
+    codes = {g["home_team_id"]: g["home_team_abbr"], g["away_team_id"]: g["away_team_abbr"]}
+    names = {int(r["player_id"]): f'{r["first_name"]} {r["last_name"]}' for r in d["game_rosters"]}
+    shots_by, faced = co.defaultdict(lambda: [0, 0.0]), co.defaultdict(lambda: [0, 0, 0.0])
+    for r in mine:
+        shots_by[r["shooter"]][0] += 1
+        shots_by[r["shooter"]][1] += r["xg"]
+        f = faced[r["goalie"]]
+        f[0] += 1
+        f[1] += r["goal"]
+        f[2] += r["xg"]
+    return {
+        "id": g["game_id"], "venue": g["game_venue"],
+        "goals": [{"period": s["period"], "time": s["time"], "team": s["team_abbr"], "scorer": int(s["scorer_id"]),
+                   "name": f'{s["scorer_first"]} {s["scorer_last"]}',
+                   "assists": [f'{s[f"assist_{i}_first"]} {s[f"assist_{i}_last"]}' for i in (1, 2) if s.get(f"assist_{i}_id")],
+                   "tag": "PP" if s["is_power_play"] else "SH" if s["is_short_handed"] else "EN" if s["is_empty_net"] else None}
+                  for s in d["scoring_summary"]],
+        "shots": [{"team": codes[r["team"]], "t": r["t"], "xg": round(r["xg"], 3), "goal": r["goal"], "x": r["x"], "y": r["y"],
+                   "name": names.get(r["shooter"], "")} for r in mine],
+        "skaters": [{"id": int(r["player_id"]), "name": names[int(r["player_id"])], "team": codes[r["team_id"]],
+                     "min": r["time_on_ice"], "g": r["goals"] or 0, "a": r["assists"] or 0,
+                     "shots": shots_by[int(r["player_id"])][0], "xg": round(shots_by[int(r["player_id"])][1], 2)}
+                    for r in d["skaters"] if (r["time_on_ice"] or 0) > 0],
+        "goalies": [{"id": int(r["player_id"]), "name": names[int(r["player_id"])], "team": codes[r["team_id"]],
+                     "faced": faced[int(r["player_id"])][0], "ga": faced[int(r["player_id"])][1],
+                     "xg": round(faced[int(r["player_id"])][2], 2)}
+                    for r in d["goalies"] if (r["time_on_ice"] or 0) > 0],
+    }
+
+
+def read_ics(text: str) -> list[dict]:
+    """Games from a calendar export: summaries are "Away @ Home", times UTC. Dates are given in Eastern time."""
+    out = []
+    for event in text.split("BEGIN:VEVENT")[1:]:
+        f = dict(line.split(":", 1) for line in event.splitlines() if ":" in line)
+        away, home = f["SUMMARY"].strip().split(" @ ")
+        unknown = {away, home} - set(CALENDAR)
+        if unknown:
+            raise SystemExit(f"calendar has unknown team(s) {sorted(unknown)}: add them to CALENDAR")
+        start = datetime.strptime(f["DTSTART"].strip(), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        out.append({"date": start.astimezone(ZoneInfo("America/New_York")).date().isoformat(),
+                    "away": CALENDAR[away], "home": CALENDAR[home]})
+    return sorted(out, key=lambda g: g["date"])
+
+
+def read_schedule(path) -> list[dict]:
+    """The season schedule: the committed date,away,home CSV, or a calendar export (.ics) to rebuild it from."""
+    text = Path(path).read_text(encoding="utf-8")
+    if str(path).endswith(".ics"):
+        return read_ics(text)
+    return list(csv.DictReader(text.splitlines()))
+
+
+def upcoming(path, through, elo_by_code, home=30):
+    """Games still to play from an optional hand-supplied calendar (the data source has no future games)."""
+    if not path or not Path(path).exists():
+        return []
+    out = []
+    for g in read_schedule(path):
+        if g["date"] <= through:
+            continue
+        p = 1 / (1 + 10 ** (-(elo_by_code.get(g["home"], 1500) - elo_by_code.get(g["away"], 1500) + home) / 400))
+        out.append({**g, "home_chance": round(p, 4)})
+    return out
+
+
+def odds(schedule, results, elo_by_code, home=30, sims=20000, spread=50, extra_rate=0.27, seed=1,
+         conferences=CONFERENCES):
+    """Playoff chances: play out the remaining games. Each run first nudges every team's strength (sd `spread` ELO
+    points, the best fit on the 2023-26 seasons, though only just). `results`: this season's regular-season games."""
+    if not schedule:
+        return None
+    codes = [c for conf in conferences.values() for c in conf]
+    ix = {c: i for i, c in enumerate(codes)}
+    rng = np.random.default_rng(seed)
+    points, reg_wins, played = np.zeros((sims, len(codes))), np.zeros((sims, len(codes))), np.zeros(len(codes), int)
+
+    def add(h, a, home_won, ot):
+        for team, won in ((h, home_won), (a, ~home_won)):
+            points[:, team] += np.where(won, np.where(ot, 2, 3), np.where(ot, 1, 0))
+            reg_wins[:, team] += won & ~ot
+
+    for g in results:
+        h, a = ix[g["home"]], ix[g["away"]]
+        add(h, a, np.full(sims, g["home_goals"] > g["away_goals"]), np.full(sims, g["extra"] is not None))
+        played[[h, a]] += 1
+    now = points[0].copy()
+    strength = np.array([elo_by_code.get(c, 1500) for c in codes]) + spread * rng.standard_normal((sims, len(codes)))
+    for g in schedule:
+        h, a = ix[g["home"]], ix[g["away"]]
+        p = 1 / (1 + 10 ** (-(strength[:, h] - strength[:, a] + home) / 400))
+        add(h, a, rng.random(sims) < p, rng.random(sims) < extra_rate)
+    # points, then regulation wins, then a coin flip
+    order = points * 1000 + reg_wins + rng.random(points.shape) / 2
+    rows = []
+    for conf, members in conferences.items():
+        cols = [ix[c] for c in members]
+        rank = (-order[:, cols]).argsort(axis=1).argsort(axis=1)
+        for j, c in enumerate(members):
+            lo, hi = np.percentile(points[:, ix[c]], [10, 90])
+            rows.append({"code": c, "conference": conf, "playoffs": round(float((rank[:, j] < 4).mean()), 3),
+                         "gp": int(played[ix[c]]), "points": int(now[ix[c]]), "mean": round(float(points[:, ix[c]].mean()), 1),
+                         "low": int(lo), "high": int(hi)})
+    return {"sims": sims, "rows": rows}
+
+
+def build(raw: str, schedule: str | None = None) -> dict:
+    games = load(raw)
+    elo_now, preds = elo(games)
+    # home win chance going in, and how each game ended, by game id
+    going_in = {d["game_info"][0]["game_id"]: p for d, (_, p, _) in zip(games, preds)}
+    extra = {d["game_info"][0]["game_id"]:
+             "SO" if d["game_info"][0]["has_shootout"] else
+             "OT" if any(int(s["period_id"]) > 3 for s in d["scoring_summary"]) else None for d in games}
+    rows = shots(games)
+    xg_test = score(rows)
+    info = [d["game_info"][0] for d in games]
+    current = max(YEAR[g["game_season_id"]] for g in info)
+    last_full = current - 1
+    xg_by = co.defaultdict(float)
+    for r in rows:
+        xg_by[r["game"], r["team"]] += r["xg"]
+    names_t, codes_t = {}, {}
+    for g in info:
+        for side in ("home", "away"):
+            names_t[g[f"{side}_team_id"]] = g[f"{side}_team"]
+            codes_t[g[f"{side}_team_id"]] = g[f"{side}_team_abbr"]
+    split = co.defaultdict(list)
+    for g in info:
+        if YEAR[g["game_season_id"]] == last_full and g["game_season_id"] in REGULAR:
+            h, a = g["home_team_id"], g["away_team_id"]
+            for t, o_ in ((h, a), (a, h)):
+                split[t].append((xg_by[g["game_id"], t], xg_by[g["game_id"], o_]))
+    # ELO after each game, and each regular season's record and xG share
+    history, running = co.defaultdict(list), {}
+    for i, d in enumerate(games):
+        g = d["game_info"][0]
+        after, _ = elo(games[: i + 1])
+        for t in (g["home_team_id"], g["away_team_id"]):
+            history[t].append([g["game_date_iso"][:10], round(after[t])])
+    by_season = co.defaultdict(lambda: co.defaultdict(list))
+    for g in info:
+        if g["game_season_id"] not in REGULAR:
+            continue
+        h, a = g["home_team_id"], g["away_team_id"]
+        for t, o_, gf, ga in ((h, a, g["home_score"], g["away_score"]), (a, h, g["away_score"], g["home_score"])):
+            by_season[t][YEAR[g["game_season_id"]]].append((xg_by[g["game_id"], t], xg_by[g["game_id"], o_], gf, ga, extra[g["game_id"]]))
+
+    def line(v):
+        f, a = np.array([x[0] for x in v]), np.array([x[1] for x in v])
+        s = f.sum() / (f + a).sum()
+        se = (f - s * (f + a)).std(ddof=1) * len(f) ** 0.5 / (f + a).sum() if len(f) >= 10 else None  # too few games for a fair range: no colour
+        rec = [sum(1 for x in v if (x[2] > x[3]) == won and bool(x[4]) == ot) for won, ot in ((True, False), (True, True), (False, True), (False, False))]
+        return {"gp": len(v), "record": rec, "gf": sum(x[2] for x in v), "ga": sum(x[3] for x in v),
+                "share": round(float(s), 4), "se": None if se is None else round(float(se), 4),
+                "xgf": round(float(f.mean()), 2), "xga": round(float(a.mean()), 2)}
+
+    teams = []
+    for t, name in names_t.items():
+        row = {"code": codes_t[t], "name": name, "elo": round(elo_now.get(t, 1500)), "gp": 0,
+               "share": None, "se": None, "xgf": None, "xga": None}
+        if t in split:
+            f, a = np.array([x[0] for x in split[t]]), np.array([x[1] for x in split[t]])
+            s = f.sum() / (f + a).sum()
+            row.update(gp=len(f), share=round(float(s), 4), xgf=round(float(f.mean()), 2), xga=round(float(a.mean()), 2),
+                       se=round(float((f - s * (f + a)).std(ddof=1) * len(f) ** 0.5 / (f + a).sum()), 4))
+        row["history"] = history[t]
+        row["seasons"] = {y: line(v) for y, v in by_season[t].items()}
+        teams.append(row)
+    # forecast test: after the first season, against the home-win rate known at the time
+    first = min(y for y, _, _ in preds)
+    ll = lambda p, w: -math.log(p if w else 1 - p)
+    model, home_only = [], []
+    for y, p, w in preds:
+        if y == first:
+            continue
+        past = [x for yy, _, x in preds if yy < y]
+        model.append(ll(p, w))
+        home_only.append(ll((sum(past) + 1) / (len(past) + 2), w))
+    totals, log = box(games, current)
+    skaters, goalies = players(games, rows, "shooter", False), players(games, rows, "goalie", True)
+    shot_log = co.defaultdict(lambda: [0, 0.0])
+    for r in rows:
+        if r["year"] == current:
+            for pid in (r["shooter"], r["goalie"]):
+                shot_log[pid, r["game"]][0] += 1
+                shot_log[pid, r["game"]][1] += r["xg"]
+    for p in skaters + goalies:
+        p["box"] = {y: [t[0], t[1], t[2], round(t[3])] for y, t in totals[p["id"]].items()}
+        p["log"] = [x + [shot_log[p["id"], x[0]][0], round(shot_log[p["id"], x[0]][1], 2)] for x in log[p["id"]]]
+    through = max(g["game_date_iso"] for g in info)[:10]
+    details = {}
+    for d in games:
+        g = d["game_info"][0]
+        if YEAR[g["game_season_id"]] == current:
+            details[g["game_id"]] = game_detail(d, [r for r in rows if r["game"] == g["game_id"]])
+    strength = {t["code"]: t["elo"] for t in teams}
+    coming = upcoming(schedule, through, strength)
+    results = [{"home": g["home_team_abbr"], "away": g["away_team_abbr"], "home_goals": g["home_score"],
+                "away_goals": g["away_score"], "extra": extra[g["game_id"]]}
+               for g in info if YEAR[g["game_season_id"]] == current and g["game_season_id"] in REGULAR]
+    return {
+        "details": details,
+        "schedule": coming,
+        "odds": odds(coming, results, strength) if current == 2027 else None,
+        "through": max(g["game_date_iso"] for g in info)[:10], "current_season": current, "xg_season": last_full,
+        "teams": sorted(teams, key=lambda t: -t["elo"]),
+        "games": [{"id": g["game_id"], "date": g["game_date_iso"][:10], "home": g["home_team_abbr"], "away": g["away_team_abbr"],
+                   "home_chance": round(going_in[g["game_id"]], 4), "extra": extra[g["game_id"]],
+                   "regular": g["game_season_id"] in REGULAR,
+                   "home_goals": g["home_score"], "away_goals": g["away_score"],
+                   "home_xg": round(xg_by[g["game_id"], g["home_team_id"]], 2),
+                   "away_xg": round(xg_by[g["game_id"], g["away_team_id"]], 2)}
+                  for g in reversed(info) if YEAR[g["game_season_id"]] == current],
+        "skaters": skaters,
+        "goalies": goalies,
+        "prior": {"skaters": prior(rows, "shooter", 1, MIN_SHOOTER), "goalies": prior(rows, "goalie", -1, MIN_GOALIE)},
+        "xg_test": xg_test,
+        "elo_test": {"games": len(model), "elo": float(np.mean(model)), "home_only": float(np.mean(home_only)),
+                     "coin": math.log(2)},
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--raw", required=True)
+    ap.add_argument("--out", default="output/pwhl/site.json")
+    ap.add_argument("--schedule", default="data/pwhl/schedule.csv", help="date,away,home CSV or calendar export (.ics)")
+    args = ap.parse_args()
+    data = build(args.raw, args.schedule)
+    out = Path(args.out)
+    (out.parent / "games").mkdir(parents=True, exist_ok=True)
+    for gid, detail in data.pop("details").items():
+        (out.parent / "games" / f"{gid}.json").write_text(json.dumps(detail, ensure_ascii=False), encoding="utf-8")
+    out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    print(f"{out}: through {data['through']}, {len(data['skaters'])} skaters, {len(data['goalies'])} goalies; "
+          f"xG {data['xg_test']['log_loss']:.4f}, ELO {data['elo_test']['elo']:.4f}")
+
+
+if __name__ == "__main__":
+    main()

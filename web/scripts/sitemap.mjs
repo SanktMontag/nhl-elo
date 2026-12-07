@@ -1,6 +1,6 @@
 // Writes dist/sitemap.xml after `vite build`: the main pages, every team and every player with games this season.
 // Search engines find the rest through links. Usage: node scripts/sitemap.mjs [outDir]
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -17,7 +17,17 @@ const teams = col("elo_ratings.csv", "Abbrev").map((c) => `/teams/${c}`);
 const players = [...new Set([...col(`skaters_${meta.current_season}.csv`, "player_id"), ...col(`goalies_${meta.current_season}.csv`, "player_id")])]
   .map((id) => `/player/${id}`);
 const day = String(meta.last_game ?? "").slice(0, 10);
-const urls = [...pages, ...teams, ...players]
-  .map((p) => `  <url><loc>${SITE}${p}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`).join("\n");
+const url = (p, date) => `  <url><loc>${SITE}${p}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
+// The PWHL pages, only when that side is part of this build (its data file is there).
+let women = [], womenDay = "";
+if (existsSync(join(DATA, "pwhl.json"))) {
+  const d = JSON.parse(readFileSync(join(DATA, "pwhl.json"), "utf8"));
+  womenDay = d.through;
+  const main = ["", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/credits"];
+  const season = d.current_season;
+  const active = [...d.skaters, ...d.goalies].filter((p) => p.box?.[season]).map((p) => p.id);
+  women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`)].map((p) => `/pwhl${p}`);
+}
+const urls = [...[...pages, ...teams, ...players].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay))].join("\n");
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-console.log(`sitemap: ${pages.length + teams.length + players.length} pages`);
+console.log(`sitemap: ${pages.length + teams.length + players.length + women.length} pages (${women.length} PWHL)`);

@@ -234,7 +234,7 @@ export interface Filters {
   pos?: "all" | PosGroup;
   team?: string | null;     // tricode: anyone who played for the team this season
   minToi?: number;          // minutes, all situations
-  q?: string;               // name or team search
+  q?: string;               // player name search
 }
 
 /** Who counts toward percentiles: same position group, over the minimum ice time. Team and search don't change it. */
@@ -246,7 +246,7 @@ export function filterSkaters(rows: Skater[], f: Filters): Skater[] {
     (!f.pos || f.pos === "all" || posGroup(r.pos) === f.pos) &&
     (!f.team || r.team === f.team) &&   // a traded player is listed under his current team only
     qualifies(r, f.minToi) &&
-    (!q || r.name?.toLowerCase().includes(q) || String(r.team ?? "").toLowerCase().includes(q)));
+    (!q || r.name?.toLowerCase().includes(q)));
 }
 
 /** Minimum-ice-time choices, in minutes. */
