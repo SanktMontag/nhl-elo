@@ -7,7 +7,7 @@ import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 import { highDanger, type Breakdown } from "./breakdown.ts";
-import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, pct, runs, signed, svg, text, width } from "./svg.ts";
+import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, pct, runs, signed, svg, text, width, bandKey } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const last = (name: string) => name.split(" ").slice(1).join(" ") || name;
@@ -310,12 +310,13 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     const G = goalieRow(R), panelY = 1146, gTop = 1134 - p.goalies.length * G.h;
     const gHead = p.goalies.length ? gTop - 14 : panelY + 12;
     const sTop = gHead - 34 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
-    const sHead = sTop - 14;
+    const sHead = sTop - (p.skaters.length ? 48 : 14);
     body += hero(d, pad, 128, full, { chip: 70, num: 124, pill: 24 })
       + (replay ? replayBar(d, pad, 350, full, { head: 28, value: 36, bar: 30 }) : "")
       + title(pad, replay ? 462 : 372, full, "How the chances added up", 28, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 476 : 420, full, sHead - 42 - (replay ? 476 : 420), { line: 5, label: 20, end: 30, axis: 18 })
       + title(pad, sHead, full, outsideTitle, 28, ["5v5 on-ice xG ±", p.count].filter(Boolean).join(" · "))
+      + (p.skaters.length ? bandKey(pad, sTop - 12, 17, "an ordinary night for him (tick: typical)", { mark: "typical" }) : "")
       + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, p.ext, R)).join("")
         : text(pad, sTop + 22, p.none, { size: 22, fill: C.text2 }))
       + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · band = luck alone")
@@ -326,7 +327,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   } else {
     const lw = 600, rx = 688, rw = W - pad - rx;
     const R: RowSize = { h: 46, name: 20, sub: 13, value: 20, nameW: 214, valueW: 62, bar: 26, pill: 10 };
-    const sTop = 128, gHead = sTop + Math.max(1, p.skaters.length) * R.h + 34, gTop = gHead + 10;
+    const sTop = p.skaters.length ? 150 : 128, gHead = sTop + Math.max(1, p.skaters.length) * R.h + 34, gTop = gHead + 10;
     const G = goalieRow(R), panelY = p.goalies.length ? gTop + p.goalies.length * G.h + 14 : gHead;
     const panelLines = [season.odds, season.going].filter(Boolean);
     body += hero(d, pad, 98, lw, { chip: 44, num: 76, pill: 17 })
@@ -334,6 +335,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + title(pad, replay ? 308 : 250, lw, "How the chances added up", 20, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 316 : 276, lw, 594 - (replay ? 316 : 276), { line: 3.5, label: 14, end: 20, axis: 13 })
       + title(rx, 116, rw, outsideTitle, 20, p.count || "5v5 on-ice xG ±")
+      + (p.skaters.length ? bandKey(rx, 140, 13, "an ordinary night for him (tick: typical)", { mark: "typical", max: rw }) : "")
       + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, rx, sTop + R.h / 2 + i * R.h, rw, p.ext, R)).join("")
         : text(rx, sTop + 20, p.none, { size: 16, fill: C.text2, max: rw }))
       + (p.goalies.length ? title(rx, gHead, rw, "In net", 20, "saved above expected")

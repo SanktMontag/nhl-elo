@@ -13,7 +13,7 @@ import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
 import { usualRange } from "./breakdown.ts";
 import { signed as signed2, type Deployment } from "../context.ts";
-import { band, chipWidth, coded, C, day, footer, HEAD, header, signed, svg as svgOf, text } from "./svg.ts";
+import { band, chipWidth, coded, C, day, footer, HEAD, header, signed, svg as svgOf, text, bandKey } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Offence Impact", ev_def: "Defence Impact", pp: "Power-play Impact", pk: "Penalty-kill Impact", fin: "Finishing" };
@@ -225,8 +225,8 @@ export function playerCard(d: PlayerCardData): Post {
     + text(W - pad, 270, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)}`, { size: 24, fill: C.grey, anchor: "end" })
     + text(pad, 330, head, { size: 34, family: HEAD, weight: 700, max: full })
     + text(pad, 386, "Ratings", { size: 28, family: HEAD, weight: 600 })
-    + text(W - pad, 368, "Impact is adjusted for linemates and opponents", { size: 18, fill: C.grey, anchor: "end" })
-    + text(W - pad, 392, "right is better · grey band = can't tell from average", { size: 18, fill: C.grey, anchor: "end" });
+    + text(W - pad, 358, "Impact is adjusted for linemates and opponents · right is better", { size: 18, fill: C.grey, anchor: "end" })
+    + bandKey(W - pad, 392, 17, "too close to average to call", { anchor: "end" });
   let y = 398;
   for (const r of d.rows) { body += ratingRow(r, pad, y, full, 62); y += 62; }
 

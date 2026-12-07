@@ -1,7 +1,7 @@
 // The recap, movers and Real or grey cards as SVG (the spotlight is in spotlight.ts), plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text } from "./svg.ts";
+import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, bandKey } from "./svg.ts";
 import { DESERVED_GAP, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
@@ -160,9 +160,10 @@ export function xgBarColours(a: number | null, b: number | null): [string, strin
 // ------------------------------------------------------------------------------------------------ weekly movers
 
 const SIMS = 10_000;
-/** Is a change in playoff chance bigger than what re-running 10,000 simulations alone would give (90%)? */
-export const clearMove = (m: Mover) =>
-  Math.abs(m.change) > 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
+/** The change that re-running 10,000 simulations alone could give (90%), as a share. */
+const simMargin = (m: Mover) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
+/** Is a change in playoff chance bigger than the simulations' own noise? */
+export const clearMove = (m: Mover) => Math.abs(m.change) > simMargin(m);
 
 export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape"): Post {
   const tall = format === "portrait";
@@ -170,57 +171,51 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
   const all = [...up, ...down].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const lead = all[0];
   const pts = (m: Mover) => Math.abs(Math.round(m.change * 100));
-  const headline = lead ? `${lead.name} ${lead.change > 0 ? "jumped" : "fell"} ${pts(lead)} points in a week.` : "A quiet week in the playoff race.";
-  const subText = "Biggest changes in playoff chances, from 10,000 simulated seasons rerun every night.";
-  // landscape: Up and Down side by side; portrait: Up above Down, full width
-  const colW = tall ? W - 2 * pad : (W - 2 * pad - 56) / 2;
-  const rowH = tall ? 74 : 56;
-  let intro: string, y0s: [number, number], xs: [number, number];
-  if (tall) {
-    const h = para(pad, 166, headline, { size: 56, lh: 64, family: HEAD, weight: 700, max: W - 2 * pad, lines: 2 });
-    const sb = para(pad, h.end + 48, subText, { size: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
-    intro = h.svg + sb.svg;
-    const first = sb.end + 80;
-    y0s = [first, first + 10 + Math.max(up.length, 1) * rowH + 70];
-    xs = [pad, pad];
-  } else {
-    intro = text(pad, 140, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad })
-      + text(pad, 174, subText, { size: 19, fill: C.text2 });
-    y0s = [230, 230];
-    xs = [pad, pad + colW + 56];
+  const headline = lead ? `${lead.code} playoff odds ${lead.change > 0 ? "jumped" : "fell"} ${pts(lead)} points.` : "A quiet week in the playoff race.";
+  const subText = "The biggest changes this week, from 10,000 simulated seasons.";
+  // the same layout as Real or grey: team chip, a bar from a centre line over the grey margin, then the figures
+  const z = tall ? { head: 52, hy: 150, sub: 19, sy: 188, key: 22, ky: 236, axis: 288, label: 18, labelH: 40, code: 28, change: 30, odds: 21, bar: 18, band: 36 }
+    : { head: 40, hy: 132, sub: 17, sy: 162, key: 16, ky: 192, axis: 222, label: 15, labelH: 23, code: 18, change: 20, odds: 15, bar: 10, band: 22 };
+  const groups = [{ label: "Up", rows: up, col: C.blue }, { label: "Down", rows: down, col: C.red }].filter((g) => g.rows.length);
+  const n = up.length + down.length;
+  const bottom = H - pad - (tall ? 56 : 30);
+  const rh = Math.min(tall ? 86 : 36, (bottom - z.axis - groups.length * z.labelH) / Math.max(n, 1));
+  const oddsW = tall ? 190 : 150, changeW = tall ? 90 : 70;
+  const bx = pad + (tall ? 90 : 70), bw = W - pad - oddsW - changeW - 24 - bx, mid = bx + bw / 2;
+  const scale = Math.max(0.1, ...all.map((m) => Math.abs(m.change)));
+  const X = (v: number) => mid + (v / scale) * (bw / 2);
+  const cx = W - pad - oddsW;
+  let body = header(W, pad, `Weekly · ${day(since)} – ${day(asOf)}`)
+    + text(pad, z.hy, headline, { size: z.head, family: HEAD, weight: 700, max: W - 2 * pad })
+    + text(pad, z.sy, subText, { size: z.sub, fill: C.text2 });
+  if (n) body += bandKey(pad, z.ky, z.key, "a change this small could just be chance in the simulations", { max: W - 2 * pad });
+  if (n) body += [-scale, 0, scale].map((v) => text(X(v), z.axis - 4, v === 0 ? "No change" : `${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}`,
+    { size: 13, fill: v === 0 ? C.ink : C.grey, weight: v === 0 ? 600 : 400, anchor: "middle" })).join("")
+    + text(cx, z.axis - 4, "Points", { size: 13, fill: C.grey, anchor: "end" })
+    + text(W - pad, z.axis - 4, "Playoff odds", { size: 13, fill: C.grey, anchor: "end" });
+  let y = z.axis;
+  for (const g of groups) {
+    body += text(pad, y + z.labelH - 8, g.label.toUpperCase(), { size: z.label, weight: 700, fill: g.rows.every(clearMove) ? g.col : C.grey });
+    y += z.labelH;
+    const start = y;
+    for (const m of g.rows) {
+      const cy = y + rh / 2, clear = clearMove(m), col = clear ? g.col : C.greyMark, half = Math.max(2, X(simMargin(m)) - mid);
+      body += coded(pad, cy + z.code * 0.34, m.code, { size: z.code })
+        + `<rect x="${mid - half}" y="${cy - z.band / 2}" width="${2 * half}" height="${z.band}" rx="4" fill="${C.zone}" opacity="0.55"/>`
+        + `<rect x="${Math.min(mid, X(m.change))}" y="${cy - z.bar / 2}" width="${Math.abs(X(m.change) - mid)}" height="${z.bar}" rx="3" fill="${col}"/>`
+        + text(cx, cy + z.change * 0.34, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: z.change, family: HEAD, weight: 700, fill: clear ? col : C.grey, anchor: "end" })
+        + text(W - pad, cy + z.odds * 0.34, `${pct(m.before)} to ${pct(m.after)}`, { size: z.odds, fill: C.text2, anchor: "end" });
+      y += rh;
+    }
+    body += `<line x1="${mid}" x2="${mid}" y1="${start}" y2="${y}" stroke="${C.mid}" stroke-width="2"/>`;
   }
-  const fs = tall ? { title: 26, code: 26, range: 21, change: 26, r1: 8, r2: 9 } : { title: 20, code: 20, range: 17, change: 19, r1: 6, r2: 7 };
-  let cols = "";
-  ([["Up", up], ["Down", down]] as const).forEach(([title, rows], c) => {
-    const x = xs[c], y0 = y0s[c];
-    cols += text(x, y0, title, { size: fs.title, family: HEAD, weight: 600 })
-      + `<line x1="${x}" x2="${x + colW}" y1="${y0 + 10}" y2="${y0 + 10}" stroke="${C.ink}" stroke-width="2"/>`;
-    rows.forEach((m, i) => {
-      const y = y0 + 10 + i * rowH, cy = y + rowH / 2 + 2;
-      // Blue up / red down, but only when the move is bigger than the simulations' own noise at 90%
-      const col = clearMove(m) ? (m.change > 0 ? C.blue : C.red) : C.mid;
-      const ink = col === C.mid ? C.ink : col;
-      const tx = x + (tall ? 84 : 66), tw = colW - (tall ? 84 : 66) - (tall ? 220 : 170);
-      const X = (p: number) => tx + p * tw;
-      cols += coded(x, cy + fs.code * 0.35, m.code, { size: fs.code })
-        + `<line x1="${tx}" x2="${tx + tw}" y1="${cy}" y2="${cy}" stroke="${C.line}" stroke-width="2"/>`
-        + `<line x1="${X(0.5)}" x2="${X(0.5)}" y1="${cy - 7}" y2="${cy + 7}" stroke="${C.mid}"/>`
-        + `<line x1="${X(m.before)}" x2="${X(m.after)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${tall ? 6 : 4}" stroke-linecap="round"/>`
-        + `<circle cx="${X(m.before)}" cy="${cy}" r="${fs.r1}" fill="${C.ice}" stroke="${C.mid}" stroke-width="2"/>`
-        + `<circle cx="${X(m.after)}" cy="${cy}" r="${fs.r2}" fill="${ink}" stroke="${C.ice}" stroke-width="2"/>`
-        + text(x + colW - (tall ? 80 : 62), cy + fs.range * 0.35, `${pct(m.before)} to ${pct(m.after)}`, { size: fs.range, fill: C.text2, anchor: "end" })
-        + text(x + colW, cy + fs.change * 0.35, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: fs.change, family: HEAD, weight: 700, fill: ink, anchor: "end" })
-        + `<line x1="${x}" x2="${x + colW}" y1="${y + rowH}" y2="${y + rowH}" stroke="${C.line}"/>`;
-    });
-  });
-  const body = header(W, pad, `The playoff race · ${day(since)} – ${day(asOf)}`) + intro + cols
-    + footer(W, H, pad, `Hollow dot: ${day(since)}. Solid dot: ${day(asOf)}. Scale 0–100%, line at 50%. Changes in percentage points; blue / red when bigger than the simulations' own noise (90%). Not affiliated with the NHL.`, tall);
+  body += footer(W, H, pad, `Blue or red: the bar goes past the grey band, what re-running the simulations alone could change (90%). Not affiliated with the NHL.`, tall);
   const parts: CaptionParts = {
     lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
     must: 2, link: `${SITE}/outlook`,
     team: (up[0] ?? down[0])?.code,
   };
-  const alt = `${up.length + down.length} teams, each with its playoff chance a week ago and now.`;
+  const alt = `${n} teams in two groups, up and down. Each has a bar from no change showing how far its playoff chance moved in a week, with the chance before and after.`;
   return { kind: "movers", title: "Weekly playoff movers", due, why: "Mondays", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
@@ -238,11 +233,12 @@ export function realOrGrey(asOf: string, teams: RecordVsPlay[], grey: number, le
     { v: "even", label: "Grey area: can't tell yet", col: C.grey },
     { v: "bad", label: "Clearly worse", col: C.red },
   ].map((g) => ({ ...g, rows: rows.filter((r) => r.verdict === g.v) })).filter((g) => g.rows.length);
-  const rh = 26.4;
-  let y = 238;
+  const rh = 25.6;
+  let y = 264;
   let body = header(W, pad, `Weekly · through ${day(asOf)}`)
     + text(pad, 150, "Real or grey?", { size: 52, family: HEAD, weight: 700 })
     + runs(pad, 188, [{ s: "Every team's share of 5v5 expected goals. ", fill: C.text2 }, { s: `${grey} of ${rows.length}`, weight: 700 }, { s: " are still in the grey area.", fill: C.text2 }], 19)
+    + bandKey(pad, 222, 18, "too close to 50% to call")
     + [0.4, 0.5, 0.6].map((v) => text(X(v), y - 10, pct(v), { size: 13, fill: v === 0.5 ? C.ink : C.grey, weight: v === 0.5 ? 600 : 400, anchor: "middle" })).join("")
     + text(W - pad - 104 - 14, y - 10, "xG share", { size: 13, fill: C.grey, anchor: "end" })
     + text(W - pad, y - 10, "Record", { size: 13, fill: C.grey, anchor: "end" });
