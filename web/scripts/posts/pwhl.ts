@@ -1,5 +1,5 @@
 // PWHL cards, drawn locally for review: node scripts/posts/pwhl.ts <outDir>. Deliberately not part of the nightly
-// build or publish step, so nothing goes out while permission to use the data is unsettled. Run `npm run data` first.
+// build or publish step yet: posting them (with team tags) is still to be built. Run `npm run data` first.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import resvg from "@resvg/resvg-js";

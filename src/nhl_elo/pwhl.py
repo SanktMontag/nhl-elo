@@ -3,12 +3,13 @@
     python -m nhl_elo.pwhl --raw <checkout of sportsdataverse/fastRhockey-pwhl-raw>/pwhl/json/final
 
 The source is a copy of an undocumented feed, so it can change or contain errors. output/pwhl/ is git-ignored:
-the data is not to be published without permission (see the league's terms).
+the deploy workflow rebuilds it each time, so only the schedule (data/pwhl/) is committed.
 """
 from __future__ import annotations
 
 import argparse
 import collections as co
+import csv
 import glob
 import json
 import math
@@ -253,12 +254,20 @@ def read_ics(text: str) -> list[dict]:
     return sorted(out, key=lambda g: g["date"])
 
 
+def read_schedule(path) -> list[dict]:
+    """The season schedule: the committed date,away,home CSV, or a calendar export (.ics) to rebuild it from."""
+    text = Path(path).read_text(encoding="utf-8")
+    if str(path).endswith(".ics"):
+        return read_ics(text)
+    return list(csv.DictReader(text.splitlines()))
+
+
 def upcoming(path, through, elo_by_code, home=30):
     """Games still to play from an optional hand-supplied calendar (the data source has no future games)."""
     if not path or not Path(path).exists():
         return []
     out = []
-    for g in read_ics(Path(path).read_text(encoding="utf-8")):
+    for g in read_schedule(path):
         if g["date"] <= through:
             continue
         p = 1 / (1 + 10 ** (-(elo_by_code.get(g["home"], 1500) - elo_by_code.get(g["away"], 1500) + home) / 400))
@@ -427,7 +436,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw", required=True)
     ap.add_argument("--out", default="output/pwhl/site.json")
-    ap.add_argument("--schedule", default="output/pwhl/schedule.ics", help="optional calendar export (.ics)")
+    ap.add_argument("--schedule", default="data/pwhl/schedule.csv", help="date,away,home CSV or calendar export (.ics)")
     args = ap.parse_args()
     data = build(args.raw, args.schedule)
     out = Path(args.out)
