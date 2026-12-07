@@ -137,7 +137,7 @@ export default function Skaters() {
         <Select aria-label="Minimum ice time" w={190} allowDeselect={false} value={String(minToi)}
           data={TOI_STEPS.map((s) => ({ value: String(s), label: s === 0 ? "Any ice time" : `${s}+ min · ~${gamesWord(s, perGame).replace("about ", "")}` }))}
           onChange={(v) => set({ min: Number(v) === autoMin ? null : v })} />
-        <TextInput placeholder="Player or team" aria-label="Search players or teams" leftSection={<IconSearch size={16} />}
+        <TextInput placeholder="Player" aria-label="Search players" leftSection={<IconSearch size={16} />}
           value={q} onChange={(e) => set({ q: e.currentTarget.value })} w={{ base: "100%", xs: 200 }} />
       </Group>
 
