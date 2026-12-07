@@ -1,0 +1,37 @@
+name: Feed timing
+
+# Logs how soon after each final the shot and shift feeds are complete (src/nhl_elo/feed_timing.py).
+# Start it by hand before the first game of interest ends: scheduled runs start hours late.
+# Writes nothing to the repo and posts nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Game date YYYY-MM-DD (blank = today, Pacific)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install -e .
+      - name: Poll the feeds
+        env:
+          GAME_DATE: ${{ inputs.date }}
+        run: python -m nhl_elo.feed_timing --date "$GAME_DATE" --hours 5.5 --out timing
+      - name: Summary
+        if: always()
+        run: cat timing/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feed-timing-${{ github.run_id }}
+          path: timing
