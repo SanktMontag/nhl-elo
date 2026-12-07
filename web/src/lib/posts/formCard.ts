@@ -8,7 +8,7 @@ import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { usualRange, usualStretch, type SkaterLine } from "./breakdown.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, BODY, chipWidth, coded, C, day, footer, HEAD, header, pct, signed, svg, text, width } from "./svg.ts";
+import { band, BODY, chipWidth, coded, C, day, footer, HEAD, header, pct, signed, svg, text, width, bandKey } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 export const FORM_GAMES = 10;
@@ -128,7 +128,9 @@ export function formCard(d: TeamForm): Post {
     + text(P + chipWidth(46) + 20, 159, `Last ${FORM_GAMES} games: who's really hot, who's not`, { size: 36, family: HEAD, weight: 700, max: FULL - chipWidth(46) - 20 })
     + text(P, 204, [record, d.share == null ? "" : `5v5 xG share ${pct(d.share, 1)}`, count].filter(Boolean).join(" · "), { size: 22, fill: C.text2, max: FULL });
 
-  let y = 236;
+  if (rated.length) body += bandKey(P, 242, 18, `an ordinary ${FORM_GAMES}-game total for him (tick: typical)`, { mark: "typical", max: FULL });
+
+  let y = rated.length ? 262 : 236;
   for (const [title, list] of [["Furthest above their usual", hot], ["Furthest below their usual", cold]] as const) {
     if (!list.length) continue;
     body += text(P, y + 24, title, { size: 28, family: HEAD, weight: 600 });

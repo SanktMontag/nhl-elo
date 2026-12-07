@@ -139,3 +139,19 @@ export function coded(x: number, y: number, code: string, o: { size: number; hom
   return `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${C.white}"/><rect x="${x}" y="${top}" width="${edge}" height="${h}" fill="${c[0]}"/>`
     + under + frame + label(x + (w + edge) / 2, C.ink);
 }
+
+/**
+ * The picture key for the grey band, the same on every card that draws one: the band as it appears in a chart
+ * (centre line, or the tick for a player's typical night), then what falling inside it means. `y` is the baseline.
+ */
+export function bandKey(x: number, y: number, size: number, means: string, o: { mark?: "centre" | "typical"; anchor?: "start" | "end"; max?: number } = {}) {
+  const typical = o.mark === "typical", sw = size * 2.8, gap = size * 0.6;
+  const room = (o.max ?? Infinity) - sw - gap;
+  const z = Math.min(size, fit(`Grey band: ${means}`, room, size));
+  const label = width(`Grey band: ${means}`, z);
+  const left = o.anchor === "end" ? x - sw - gap - label * 1.02 : x;
+  const lx = left + sw * (typical ? 0.62 : 0.5);
+  return `<rect x="${left}" y="${y - size * 1.02}" width="${sw}" height="${size * 1.36}" rx="4" fill="${C.zone}" opacity="0.55"/>`
+    + `<line x1="${lx}" x2="${lx}" y1="${y - size * 1.02}" y2="${y + size * 0.34}" stroke="${typical ? C.ink : C.mid}" stroke-width="2"/>`
+    + runs(left + sw + gap, y, [{ s: "Grey band: ", weight: 700 }, { s: means, fill: C.text2 }], z);
+}

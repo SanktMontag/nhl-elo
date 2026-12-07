@@ -10,7 +10,7 @@ import { skaterPelo } from "../pelo.ts";
 import { avgOf, formatValue, gap, metric, percentiles, posGroup, verdictOf, type Metric, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, BODY, C, footer, HEAD, header, para, svg as svgOf, text, width } from "./svg.ts";
+import { band, BODY, C, footer, HEAD, header, para, svg as svgOf, text, width, bandKey } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 export const COMPARE_KEYS = ["pelo", "ev_net", "ev_off", "ev_def", "pp", "pk", "fin"];
@@ -133,7 +133,8 @@ export function compareCard(c: Comparison): Post {
   // clear gaps first (widest first), then the rest in their usual order, the ones that can't be compared last
   const rank = (r: Row) => (r.better ? 0 : r.judged ? 1 : 2);
   const rows = [...c.rows].sort((x, y) => rank(x) - rank(y) || (x.better ? Math.abs(y.u ?? 3) - Math.abs(x.u ?? 3) : 0));
-  let y = top + 104;
+  body += bandKey(pad, top + 128, 18, "too close to average to call");
+  let y = top + 142;
   const rh = Math.floor((H - pad - 50 - y) / rows.length);
   for (const r of rows) {
     const ext = extent(r);

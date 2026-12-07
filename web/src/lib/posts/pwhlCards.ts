@@ -3,7 +3,7 @@ import type { PwhlPlayer } from "../pwhl.ts";
 import { call } from "../pwhlRate.ts";
 import { z } from "../confidence.ts";
 import { fullCaption, type Post } from "./cards.ts";
-import { C, HEAD, coded, day, footer, header, para, signed, svg, text } from "./svg.ts";
+import { C, HEAD, coded, day, footer, header, para, signed, svg, text, bandKey } from "./svg.ts";
 
 /** A ratings card is worth posting once enough players have a real sample this season (shots, and how many players). */
 const READY = { skaters: [40, 12], goalies: [100, 6] };
@@ -21,9 +21,9 @@ export function ratingsCard(asOf: string, kind: "skaters" | "goalies", rows: Pwh
     { size: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
   const span = goalie ? 2.5 : 5, bx = 560, bw = 340;
   const X = (v: number) => bx + bw / 2 + (Math.max(-span, Math.min(span, v)) / span) * (bw / 2);
-  const rh = (H - pad - 90 - (sub.end + 50)) / top.length;
+  const rh = (H - pad - 90 - (sub.end + 86)) / top.length;
   const body = top.map((r, i) => {
-    const y = sub.end + 50 + i * rh, cy = y + rh / 2, v = call(r.rating, r.se), m = z() * r.se;
+    const y = sub.end + 86 + i * rh, cy = y + rh / 2, v = call(r.rating, r.se), m = z() * r.se;
     const col = v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark;
     return coded(pad, cy + 9, r.team, { size: 26, home: true })
       + text(pad + 76, cy + 9, r.name, { size: 27, weight: 600, max: bx - pad - 96 })
@@ -34,7 +34,7 @@ export function ratingsCard(asOf: string, kind: "skaters" | "goalies", rows: Pwh
       + `<line x1="${pad}" x2="${W - pad}" y1="${y + rh}" y2="${y + rh}" stroke="${C.line}"/>`;
   }).join("");
   const card = header(W, pad, `Real or grey? · through ${day(asOf)}`)
-    + text(pad, 166, headline, { size: 52, family: HEAD, weight: 700, max: W - 2 * pad }) + sub.svg + body
+    + text(pad, 166, headline, { size: 52, family: HEAD, weight: 700, max: W - 2 * pad }) + sub.svg + bandKey(pad, sub.end + 52, 20, "too close to average to call") + body
     + footer(W, H, pad, `Grey band: the ${level}% margin around average. Ratings pulled toward average until there's evidence. Not affiliated with the NHL.`, true);
   const parts = { lines: [`PWHL, real or grey? ${headline}`, `Early days: a short history and unstable data.`], must: 2, link: `greyareahockey.com/pwhl/${kind}`,
     team: pool.find((r) => call(r.rating, r.se) === "good")?.team };   // tag the best of the clear ones, if any
