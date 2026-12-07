@@ -97,6 +97,23 @@ jobs:
         timeout-minutes: 5
         run: nhl lineup
 
+      # A dated record of the PWHL predictions (data/pwhl/*.csv), so they can be scored later. The site's PWHL data
+      # itself is built by the deploy workflow. Never blocks the NHL update.
+      - name: Record PWHL predictions
+        id: pwhl
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          pip install -e .[xg]
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/sportsdataverse/fastRhockey-pwhl-raw.git "$RUNNER_TEMP/pwhl"
+          git -C "$RUNNER_TEMP/pwhl" sparse-checkout set pwhl/json/final
+          python -m nhl_elo.pwhl --raw "$RUNNER_TEMP/pwhl/pwhl/json/final" --out "$RUNNER_TEMP/pwhl-site/site.json"
+          python -m nhl_elo.pwhl_log --site "$RUNNER_TEMP/pwhl-site/site.json"
+
+      - name: Flag a missed PWHL record
+        if: steps.pwhl.outcome == 'failure'
+        run: echo "::warning::PWHL predictions were not recorded this run."
+
       - name: Commit and push results
         run: |
           git config user.name "github-actions[bot]"
