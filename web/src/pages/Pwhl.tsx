@@ -195,7 +195,7 @@ export function PwhlOverview() {
 }
 
 const MINS = { skaters: [0, 20, 40, 60, 100, 150, 200], goalies: [0, 50, 100, 200, 400, 800] };
-const DEFAULT_MIN = { skaters: { all: 100, one: 40 }, goalies: { all: 200, one: 100 } };
+const DEFAULT_MIN = { skaters: { all: 0, one: 0 }, goalies: { all: 0, one: 0 } };   // everyone listed for now
 
 function Players({ kind }: { kind: "skaters" | "goalies" }) {
   const [sort, setSort] = useState<DataTableSortStatus<PwhlPlayer>>({ columnAccessor: "rating", direction: "desc" });
@@ -219,7 +219,7 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
     const needle = q.trim().toLowerCase();
     const k = sort.columnAccessor as keyof PwhlPlayer, dir = sort.direction === "asc" ? 1 : -1;
     const rows = all.filter((r) => r.shots >= min && (pos === "all" || r.pos === pos) && (!team || r.team === team)
-      && (!rookies || !canRookie || r.first === debut) && (!needle || `${r.name} ${r.former ?? ""} ${r.team}`.toLowerCase().includes(needle)))
+      && (!rookies || !canRookie || r.first === debut) && (!needle || `${r.name} ${r.former ?? ""}`.toLowerCase().includes(needle)))
       .sort((a, b) => (a[k]! < b[k]! ? -1 : a[k]! > b[k]! ? 1 : 0) * dir);
     const clear = rows.filter((r) => call(r.rating, r.se) !== "even").length;
     const unit = goalie ? "shots faced" : "shots on goal";
@@ -254,7 +254,7 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
           <Select aria-label={`Minimum ${unit}`} w={190} allowDeselect={false} value={String(min)}
             data={MINS[kind].map((m) => ({ value: String(m), label: m === 0 ? "Any shots" : `${m}+ ${goalie ? "faced" : "shots"}` }))}
             onChange={(v) => set({ min: Number(v) === auto ? null : v })} />
-          <TextInput placeholder="Player or team" aria-label="Search players or teams" leftSection={<IconSearch size={16} />}
+          <TextInput placeholder="Player" aria-label="Search players" leftSection={<IconSearch size={16} />}
             value={q} onChange={(e) => set({ q: e.currentTarget.value || null })} w={{ base: "100%", xs: 200 }} />
         </Group>
         <Group gap="md" wrap="wrap" justify="space-between">
