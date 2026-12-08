@@ -29,13 +29,14 @@ const MAX_TEAMS = SLOTS.length;
 /** Shade a probability cell in ink, darker = more likely (chances aren't better or worse, so no blue or red). */
 const shade = (p: number | null | undefined) => (p == null ? {} : {
   background: `color-mix(in srgb, var(--mantine-color-text) ${Math.round(p * 80)}%, transparent)`,
-  color: p > 0.55 ? "var(--mantine-color-body)" : undefined,
+  color: p > 0.7 ? "var(--mantine-color-body)" : undefined,
 });
 const WEEK_BIG = 5;   // percentage points
 
 /** Change in playoff odds over the week; big moves are filled in. */
 function WeekMark({ v }: { v: number | null }) {
-  if (!v) return <Text span size="sm" c="dimmed">–</Text>;
+  if (v == null) return null;
+  if (v === 0) return <Text span size="sm" c="dimmed" aria-label="no change">–</Text>;
   const big = Math.abs(v) >= WEEK_BIG;
   return (
     <span className="num" aria-label={`${v > 0 ? "up" : "down"} ${Math.abs(v)} percentage points`} style={big
@@ -117,7 +118,7 @@ export default function Outlook() {
 
   const shared: Term[] = [
         { term: "Now, 80% range, Proj.", def: "Standings points now, the range 8 in 10 simulations ended in, and the average final points across them." },
-        { term: "Week", def: `Change in playoff chance, in percentage points, since ${weekFrom ? niceDate(weekFrom) : "a week ago"}. Moves of ${WEEK_BIG} or more are filled in.` },
+        { term: "Week", def: `Change in playoff chance, in percentage points, since ${weekFrom ? niceDate(weekFrom) : "a week ago"}. Moves of ${WEEK_BIG} or more are filled in; a dash is no change.` },
         { term: "Shading", def: "Darker means more likely." },
       ];
   const guide: Term[] = [...shared, ...(mode === "rounds" ? [
