@@ -82,13 +82,24 @@ Over 16,399 games, 2010-11 to 2022-23:
 
 Most of the value is in plain ELO. Each addition helps a little. That is normal for hockey, where luck covers up a lot.
 
+### Why we built an xG model
+
+We wanted two things. First, a better team rating: one that could tell a lucky win from a good one. Second, a way to look past the team to the people on the ice. The same shot values let us:
+
+- rate skaters on the chances their team creates and allows while they play, adjusted for who they play with and against;
+- separate finishing (scoring more than the chances suggest) from getting chances in the first place;
+- judge goalies on the shots they actually faced, not just save percentage;
+- explain a single game: who had the better chances, and whether the score matched.
+
+The ELO model was the starting point. Expected goals is what let everything else grow from it.
+
 ### Was adding xG worth it?
 
 **Expected goals (xG)** gives each shot a chance of scoring based on where and how it was taken. A team that loses 3-2 but had the much better chances has probably played better than the score says.
 
 Adding it moved log loss from 0.6730 to 0.6713. That is a small gain, about the same size as the one from margin and overtime, but it held up: it showed in later seasons too, and repeated resampling of the games did not make it disappear.
 
-We kept it for two reasons: it improves the forecast a little, and the same shot values power our player and goalie ratings. It is not because our xG model is special. For predicting games, simple shot counts did about as well.
+For the team forecast alone, the gain is modest, and our xG model isn't the reason: simple shot counts predicted games about as well. We keep our own model because it does both jobs above.
 
 ### Why 60% shots and 40% result?
 
@@ -126,7 +137,7 @@ Close to the chosen value, little changes. Far from it, the model gets clearly w
 ## What it can't do
 
 - **Pick most upsets.** Getting 58 or 59 games in 100 right is close to what the sport allows with this kind of information.
-- **Know about tonight.** The team rating on its own can't see an injury or a backup goalie. The lineup step helps explain games after the fact, but for forecasts made before the game its gain has been small.
+- **Know tonight for sure.** The team rating on its own can't see an injury or a backup goalie, so before a game we estimate them: we project each lineup, take out players listed as injured, and weigh each goalie by his chance of starting. These are projections, not confirmed lineups, and in testing they have improved forecasts only a little.
 - **Claim a fancy xG model is why.** In our tests, plain shot-attempt counts predicted games about as well as our expected-goals model. Shot data helps; the sophistication of it, not much.
 
 The settings were chosen using many of the same seasons they are scored on, which flatters the numbers somewhat. As one check, on 10,515 games from 2018-19 to 2025-26 (without lineups), adding shot quality still helped: 0.6696 to 0.6672.
