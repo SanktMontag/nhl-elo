@@ -77,7 +77,7 @@ declare const __BUILD_ID__: string | undefined;
 /** Added to every data URL: the files change every night, and without it a browser (or edge) may keep serving yesterday's CSV. */
 const VERSION = typeof __BUILD_ID__ === "string" ? `?v=${__BUILD_ID__}` : "";
 
-function fetchText(file: string): Promise<string> {
+export function fetchText(file: string): Promise<string> {
   return fetch(`/data/${file}${VERSION}`).then((r) => {
     if (!r.ok) throw new Error(`Couldn't load ${file} (HTTP ${r.status}).`);
     return r.text();

@@ -28,6 +28,9 @@ if (existsSync(join(DATA, "pwhl.json"))) {
   const active = [...d.skaters, ...d.goalies].filter((p) => p.box?.[season]).map((p) => p.id);
   women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`)].map((p) => `/pwhl${p}`);
 }
-const urls = [...[...pages, ...teams, ...players].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay))].join("\n");
+// Published blog posts only.
+const posts = JSON.parse(readFileSync(join(DATA, "blog.json"), "utf8")).filter((p) => !p.draft);
+const blog = posts.length ? [url("/blog"), ...posts.map((p) => url(`/blog/${p.slug}`, p.date))] : [];
+const urls = [...[...pages, ...teams, ...players].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay)), ...blog].join("\n");
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 console.log(`sitemap: ${pages.length + teams.length + players.length + women.length} pages (${women.length} PWHL)`);

@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, SegmentedControl, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconPencil, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
@@ -9,6 +9,7 @@ import { niceDate, useConfidence } from "./format";
 import { Loading } from "./components/States";
 import { useRouteTitle } from "./lib/usePageTitle";
 import { usePwhl } from "./lib/pwhl";
+import { useBlog } from "./lib/blog";
 
 const Overview = lazy(() => import("./pages/Overview"));
 const Skaters = lazy(() => import("./pages/Skaters"));
@@ -56,6 +57,8 @@ const Model = lazy(() => import("./pages/Model"));
 const CompareModels = lazy(() => import("./pages/CompareModels"));
 const Credits = lazy(() => import("./pages/Credits"));
 const Posts = lazy(() => import("./pages/Posts"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/Blog").then((m) => ({ default: m.BlogPost })));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const NAV = [
@@ -71,6 +74,7 @@ const NAV = [
   { to: "/model", label: "How the model works", icon: IconBook },
   { to: "/compare-models", label: "How we compare", icon: IconScale },
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
+  { to: "/blog", label: "Blog", icon: IconPencil },
 ];
 
 const MAIN = 7;   // items above the divider, the same on both sides
@@ -100,6 +104,7 @@ function pageName(pathname: string): string | undefined {
   const women = /^\/pwhl\/(player|game|teams)\/[^/]+$/.exec(path);
   if (women) return `PWHL ${{ player: "Player", game: "Game", teams: "Team" }[women[1] as "player" | "game" | "teams"]}`;
   if (isPwhl(path)) return `PWHL ${PWHL_NAV.find((n) => n.to === path)?.label ?? "Page not found"}`;
+  if (/^\/blog\/[^/]+$/.test(path)) return "Blog";
   const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
   if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
   if (path === "/posts") return "Posts";
@@ -141,7 +146,8 @@ export default function App() {
   const meta = useMeta();
   const women = usePwhl();   // no data file, no switch: the PWHL side stays out of sight
   const pwhl = isPwhl(pathname);
-  const nav = pwhl ? PWHL_NAV : NAV;
+  const blog = useBlog();   // no posts, no menu item
+  const nav = pwhl ? PWHL_NAV : NAV.filter((n) => n.to !== "/blog" || !!blog.data?.length);
   const through = pwhl ? women.data?.through : meta.data?.last_game;
   const disclaimer = pwhl ? "Unofficial. Not affiliated with or endorsed by the PWHL or its teams." : "Not affiliated with or endorsed by the NHL or its teams.";
   useConfidence();   // re-render every page when the reader changes the confidence level
@@ -210,6 +216,8 @@ export default function App() {
           <Route path="/model" element={<Model />} />
           <Route path="/compare-models" element={<CompareModels />} />
           <Route path="/credits" element={<Credits />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
           <Route path="/posts" element={<Posts />} />
           <Route path="/pwhl" element={<PwhlOverview />} />
           <Route path="/pwhl/skaters" element={<PwhlSkaters />} />

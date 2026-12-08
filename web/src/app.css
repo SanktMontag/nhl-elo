@@ -241,3 +241,13 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .topbar .mantine-SegmentedControl-label { color: #f2f5f9; }
 .topbar .mantine-SegmentedControl-indicator { background: #f2f5f9; }
 .topbar .mantine-SegmentedControl-label[data-active] { color: #13202f; }
+
+/* Blog posts: Markdown turned into HTML, so styled by tag. */
+.blog { max-width: 68ch; line-height: 1.6; overflow-wrap: break-word; }
+.blog h2 { font-size: 1.25rem; margin: 1.6em 0 0.4em; }
+.blog h3 { font-size: 1.05rem; margin: 1.3em 0 0.4em; }
+.blog p, .blog ul, .blog ol { margin: 0 0 0.9em; }
+.blog img { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 0 1.1em; border: 1px solid var(--mantine-color-default-border); border-radius: 6px; }
+.blog-table { overflow-x: auto; margin: 0 0 1.1em; }
+.blog table { border-collapse: collapse; font-size: 0.875rem; }
+.blog th, .blog td { border: 1px solid var(--mantine-color-default-border); padding: 4px 8px; text-align: left; }
