@@ -109,6 +109,9 @@ def main():
         print("v1 k", k, f"{run('v1', {'k': k})[0]['logloss']:.4f}")
     for h in (0, 15, 30, 50, 70):
         print("v1 home_ice", h, f"{run('v1', {'home_ice': h})[0]['logloss']:.4f}")
+    for span in ((20102011, 20172018), late):
+        print("xG share", span, [(w, round(run("v2", {"xg.weight": w, "lineup.weight": 0}, span)[0]["logloss"], 4))
+                                  for w in (0, .2, .4, .5, .6, .7, .8, 1)])
     curve_chart()
     layers_chart(rows)
     for row in calibration_chart(v2sc):
