@@ -12,6 +12,7 @@ import { TeamOverview } from "../components/TeamOverview";
 import { FoldSections } from "../components/FoldSections";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
+import { TeamOdds } from "../components/TeamOdds";
 import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { goaliePelo } from "../lib/pelo";
@@ -124,6 +125,7 @@ export default function Team() {
 
       <FoldSections key={code} initial={initial} items={[
         { id: "elo", title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
+        { id: "odds", title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
         { id: "recent", title: "Last 10 games", hint: "Results and what moved the rating", body: <TeamOverview code={code} season={season!} part="recent" /> },
         { id: "skaters", title: "Skaters", hint: "Roster stats and ratings", body: (<>
       <Text size="xs" c="dimmed" className="prose">
