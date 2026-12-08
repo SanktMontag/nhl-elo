@@ -6,7 +6,6 @@ import { DataTable, type DataTableColumn, type DataTableSortStatus } from "manti
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { TeamCell } from "../components/TeamStripe";
-import { PointsRange } from "../components/VerdictBar";
 import { loadCsv, loadJson, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
 import { ColumnGuide, type Term } from "../components/Guide";
@@ -16,7 +15,7 @@ import { LoadError, Loading } from "../components/States";
 import { StatTile } from "../components/StatTile";
 import type { SimTeam } from "../lib/teams";
 
-type Sim = SimTeam & { franchise: number; Conference: string; Division: string; "Div 2nd"?: number; "Div 3rd"?: number; WC1?: number; WC2?: number };
+type Sim = SimTeam & { Week?: number | null; franchise: number; Conference: string; Division: string; "Div 2nd"?: number; "Div 3rd"?: number; WC1?: number; WC2?: number };
 interface SimHist { Abbrev: string; Team: string; Date: string; Playoffs: number; "Div Title": number; "Conf Final": number; "Stanley Cup": number; "Proj PTS": number; ELO: number }
 interface SimPts { franchise: number; PTS: number; share: number }
 interface SimMeta { through: string; sims: number; remaining_games: number; playoff_cut?: Record<string, number> }
@@ -27,15 +26,24 @@ const odds = (p: number | null | undefined) => (p == null ? "–" : p >= 0.995 ?
 const SLOTS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)"];
 const MAX_TEAMS = SLOTS.length;
 
-/** A probability with a thin meter under it (0–100%), for the two headline odds columns. */
-function Meter({ p }: { p: number }) {
+/** Shade a probability cell in ink, darker = more likely (chances aren't better or worse, so no blue or red). */
+const shade = (p: number | null | undefined) => (p == null ? {} : {
+  background: `color-mix(in srgb, var(--mantine-color-text) ${Math.round(p * 80)}%, transparent)`,
+  color: p > 0.7 ? "var(--mantine-color-body)" : undefined,
+});
+const WEEK_BIG = 5;   // percentage points
+
+/** Change in playoff odds over the week; big moves are filled in. */
+function WeekMark({ v }: { v: number | null }) {
+  if (v == null) return null;
+  if (v === 0) return <Text span size="sm" c="dimmed" aria-label="no change">–</Text>;
+  const big = Math.abs(v) >= WEEK_BIG;
   return (
-    <div style={{ minWidth: 64 }}>
-      <span className="num">{odds(p)}</span>
-      <div className="pbar-track" style={{ height: 4, marginTop: 2 }} aria-hidden>
-        <div className="pbar-fill even" style={{ width: `${Math.max(p * 100, p > 0 ? 1.5 : 0)}%` }} />
-      </div>
-    </div>
+    <span className="num" aria-label={`${v > 0 ? "up" : "down"} ${Math.abs(v)} percentage points`} style={big
+      ? { background: "var(--mantine-color-text)", color: "var(--mantine-color-body)", borderRadius: 4, padding: "1px 6px", fontWeight: 600, whiteSpace: "nowrap" }
+      : { color: "var(--mantine-color-dimmed)", whiteSpace: "nowrap" }}>
+      {v > 0 ? "▲" : "▼"} {Math.abs(v)}
+    </span>
   );
 }
 
@@ -59,7 +67,18 @@ export default function Outlook() {
     setParams(next, { replace: true });
   };
 
-  const sim = data.data?.sim ?? [];
+  // change in playoff odds against the latest run at least a week before this one (none early in a season)
+  const { sim, weekFrom } = useMemo(() => {
+    const rows = data.data?.sim ?? [], hist = data.data?.hist ?? [];
+    const through = data.data?.sm.through;
+    const cutoff = through ? new Date(Date.parse(through) - 7 * 864e5).toISOString().slice(0, 10) : "";
+    const from = hist.reduce((d, h) => (h.Date <= cutoff && h.Date > d ? h.Date : d), "");
+    const then = new Map(hist.filter((h) => h.Date === from).map((h) => [h.Abbrev, h.Playoffs]));
+    return { weekFrom: from, sim: rows.map((r) => {
+      const was = then.get(r.Abbrev);
+      return { ...r, Week: was == null ? null : Math.round(r.Playoffs * 100) - Math.round(was * 100) };
+    }) };
+  }, [data.data]);
   const groups = useMemo(() => ["NHL", ...[...new Set(sim.map((r) => r.Conference))].sort(), ...[...new Set(sim.map((r) => r.Division))].sort()], [sim]);
   const shown = useMemo(() => {
     const f = sim.filter((r) => group === "NHL" || r.Conference === group || r.Division === group);
@@ -78,31 +97,31 @@ export default function Outlook() {
   const hasPath = sim.some((r) => r.WC1 != null);
 
   const team: DataTableColumn<Sim> = { accessor: "Team", title: "Team", sortable: true, render: (r) => <TeamCell code={r.Abbrev} name={r.Team} /> };
-  // one points scale for every team, whichever group is shown
-  const ptsMin = Math.min(...sim.map((r) => r["PTS p10"])), ptsMax = Math.max(...sim.map((r) => r["PTS p90"]));
+  const pctCol = (k: keyof Sim, title: string): DataTableColumn<Sim> => ({ accessor: k as string, title, sortable: true, textAlign: "center",
+    cellsStyle: (r) => shade(r[k] as number | undefined), render: (r) => <span className="num">{odds(r[k] as number | undefined)}</span> });
   const common: DataTableColumn<Sim>[] = [
     team,
-    { accessor: "range", title: "Likely points",
-      render: (r) => <PointsRange lo={r["PTS p10"]} hi={r["PTS p90"]} mean={r["Proj PTS"]} min={ptsMin} max={ptsMax} /> },
-    { accessor: "Proj PTS", title: "Projected", sortable: true, textAlign: "right", render: (r) => <span className="num">{Math.round(r["Proj PTS"])}</span> },
-    { accessor: "Playoffs", title: "Playoffs", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.Playoffs)}</span> },
-    { accessor: "PTS p10", title: "80% range", textAlign: "right", render: (r) => <span className="num">{r["PTS p10"]}–{r["PTS p90"]}</span> },
-    { accessor: "PTS", title: "Points now", sortable: true, textAlign: "right" },
+    { accessor: "PTS", title: "Now", sortable: true, textAlign: "right" },
+    { accessor: "PTS p10", title: "80% range", textAlign: "right", render: (r) => <span className="num" style={{ whiteSpace: "nowrap" }}>{r["PTS p10"]}–{r["PTS p90"]}</span> },
+    { accessor: "Proj PTS", title: "Proj.", sortable: true, textAlign: "right", render: (r) => <span className="num" style={{ fontWeight: 700 }}>{Math.round(r["Proj PTS"])}</span> },
+    pctCol("Playoffs", "Playoffs"),
+    ...(weekFrom ? [{ accessor: "Week", title: "Week", sortable: true, textAlign: "right" as const, render: (r: Sim) => <WeekMark v={r.Week ?? null} /> }] : []),
   ];
-  const pctCol = (k: keyof Sim, title: string): DataTableColumn<Sim> => ({ accessor: k as string, title, sortable: true, textAlign: "right",
-    render: (r) => <span className="num">{odds(r[k] as number | undefined)}</span> });
   const columns: DataTableColumn<Sim>[] = mode === "rounds" ? [
     ...common, pctCol("Round 2", "Round 2"), pctCol("Conf Final", "Conf. final"), pctCol("Cup Final", "Cup final"),
-    { accessor: "Stanley Cup", title: "Wins Cup", sortable: true, render: (r) => <Meter p={r["Stanley Cup"]} /> },
-    pctCol("Div Title", "Division"), pctCol("Presidents", "Presidents'"),
+    pctCol("Stanley Cup", "Wins Cup"), pctCol("Div Title", "Division"), pctCol("Presidents", "Presidents'"),
   ] : [
     ...common, pctCol("Div Title", "1st in div."), pctCol("Div 2nd", "2nd in div."), pctCol("Div 3rd", "3rd in div."),
     pctCol("WC1", "Wild card 1"), pctCol("WC2", "Wild card 2"),
     { accessor: "R1 Opp", title: "Likely 1st-round opponent", render: (r) => r["R1 Opp"] ? <span className="num">{r["R1 Opp"]} ({odds(r["R1 Opp %"])})</span> : "–" },
   ];
 
-  const guide: Term[] = mode === "rounds" ? [
-        { term: "Likely points, Projected, 80% range", def: "Average final points across the simulations (the line in the picture), and the range 8 in 10 of them ended in (the grey band). Every team is drawn on the same scale, more points to the right." },
+  const shared: Term[] = [
+        { term: "Now, 80% range, Proj.", def: "Standings points now, the range 8 in 10 simulations ended in, and the average final points across them." },
+        { term: "Week", def: `Change in playoff chance, in percentage points, since ${weekFrom ? niceDate(weekFrom) : "a week ago"}. Moves of ${WEEK_BIG} or more are filled in; a dash is no change.` },
+        { term: "Shading", def: "Darker means more likely." },
+      ];
+  const guide: Term[] = [...shared, ...(mode === "rounds" ? [
         { term: "Playoffs", def: "Makes the playoffs: top three in the division or one of the conference's two wild cards." },
         { term: "Round 2, Conf. final, Cup final, Wins Cup", def: "Gets at least that far (each column includes the ones after it)." },
         { term: "Division, Presidents'", def: "Regular season: finishes first in the division / with the most points in the league." },
@@ -110,7 +129,7 @@ export default function Outlook() {
       ] : [
         { term: "1st–3rd in div., wild cards", def: "How the team gets in. The top three in each division qualify; the next two best teams in the conference, from either division, are the wild cards. The five columns add up to the playoff chance." },
         { term: "Likely 1st-round opponent", def: "The most common opponent in simulations where the team makes it, and how often." },
-      ];
+      ])];
   return (
     <Stack gap="md">
       <div className="prose">
@@ -129,7 +148,7 @@ export default function Outlook() {
           data={[{ value: "rounds", label: "Playoff rounds" }, { value: "path", label: "Path to the playoffs" }]} />}
       </Group>
       <DataTable<Sim>
-        withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
+        withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} horizontalSpacing={6} fz="sm"
         idAccessor="Abbrev" records={shown} columns={withTips(columns, tipsFrom(guide))} sortStatus={sort}
         onSortStatusChange={(s) => set({ sort: s.columnAccessor === "Stanley Cup" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })} />
       <ColumnGuide terms={guide} />
