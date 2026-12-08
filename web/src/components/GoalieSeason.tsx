@@ -8,6 +8,7 @@ import { getLevel, strength, z } from "../lib/confidence";
 import { HOME_UNKNOWN, useGames, useHomeSides } from "./GameStats";
 import { TeamChip } from "./TeamStripe";
 import { StatTile } from "./StatTile";
+import { ShotHeat } from "./ShotHeat";
 import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
@@ -230,6 +231,10 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
           <div>
             <Title order={2} mb={6}>Shots he faced</Title>
             <GoalieShots id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
+          </div>
+          <div>
+            <Title order={2} mb={6}>Shot heat map</Title>
+            <ShotHeat goalie id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
           </div>
           <div>
             <Title order={2} mb={6}>Last 10 games</Title>
