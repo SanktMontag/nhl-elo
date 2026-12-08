@@ -23,7 +23,7 @@ export function TeamOdds({ code }: { code: string }) {
   const { ref, width } = useElementSize();
   if (data.error) return <LoadError message={data.error} />;
   if (!data.data) return <Loading />;
-  const rows = data.data.filter((r) => r.Abbrev === code).sort((a, b) => a.Date.localeCompare(b.Date));
+  const rows = data.data.filter((r) => r.Abbrev === code && r.Date !== "preseason").sort((a, b) => a.Date.localeCompare(b.Date));
   if (rows.length < 2) return <Text size="sm" c="dimmed">There isn't enough odds history yet.</Text>;
 
   const at = hover == null || hover >= rows.length ? rows.length - 1 : hover;
