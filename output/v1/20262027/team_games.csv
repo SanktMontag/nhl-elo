@@ -963,3 +963,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-06,REG,Buffalo Sabres,1526,Seattle Kraken,1460,Away,55.2518,3,5,L,-4.1,1522,,,2026020481,19,39
 2026-12-07,REG,New York Islanders,1484,Colorado Avalanche,1594,Home,38.7442,1,2,SOL,-0.8,1484,,,2026020482,22,27
 2026-12-07,REG,Colorado Avalanche,1594,New York Islanders,1484,Away,61.2558,2,1,SOW,0.8,1595,,,2026020482,27,22
+2026-12-07,REG,Tampa Bay Lightning,1548,Columbus Blue Jackets,1480,Home,63.6521,2,3,SOL,-2.3,1545,,,2026020483,31,36
+2026-12-07,REG,Columbus Blue Jackets,1480,Tampa Bay Lightning,1548,Away,36.3479,3,2,SOW,2.3,1483,,,2026020483,36,31
+2026-12-07,REG,New York Rangers,1492,New Jersey Devils,1534,Home,48.2948,2,9,L,-6.5,1485,,,2026020484,10,23
+2026-12-07,REG,New Jersey Devils,1534,New York Rangers,1492,Away,51.7052,9,2,W,6.5,1540,,,2026020484,23,10

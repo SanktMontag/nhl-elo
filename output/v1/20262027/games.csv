@@ -481,3 +481,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020480,2026-12-06,REG,Winnipeg Jets,Anaheim Ducks,3,4,REG,False,1491,1472,51.5268,2.9,,,1488,1474,35,32
 2026020481,2026-12-06,REG,Buffalo Sabres,Seattle Kraken,3,5,REG,False,1526,1460,44.7482,4.1,,,1522,1464,19,39
 2026020482,2026-12-07,REG,Colorado Avalanche,New York Islanders,2,1,SO,False,1594,1484,38.7442,-0.8,,,1595,1484,27,22
+2026020483,2026-12-07,REG,Columbus Blue Jackets,Tampa Bay Lightning,3,2,SO,False,1480,1548,63.6521,-2.3,,,1483,1545,36,31
+2026020484,2026-12-07,REG,New Jersey Devils,New York Rangers,9,2,REG,False,1534,1492,48.2948,-6.5,,,1540,1485,23,10
