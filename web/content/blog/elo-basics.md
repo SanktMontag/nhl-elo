@@ -50,7 +50,24 @@ The exact formulas and a worked game are on [How the model works](/model#elo).
 
 ## How we tested it
 
-We replay history one game at a time. Each prediction uses only games that came before it. The score is **log loss**: it rewards honest percentages and punishes confident misses. Lower is better. A coin flip scores 0.693.
+We replay history one game at a time. Each prediction uses only games that came before it. Then we score the predictions.
+
+### What is log loss?
+
+Counting right picks treats a 51% favourite and a 90% favourite the same. **Log loss** doesn't. For each game it looks at the chance the model gave to what actually happened. The higher that chance, the smaller the penalty. (The penalty is minus the natural log of that chance.) The score is the average over all games, and lower is better.
+
+| The model said | The favourite wins | The favourite loses |
+|---|---|---|
+| 50% (coin flip) | 0.693 | 0.693 |
+| 60% | 0.511 | 0.916 |
+| 75% | 0.288 | 1.386 |
+| 90% | 0.105 | 2.303 |
+
+Being sure and wrong costs far more than being sure and right earns. The best long-run score comes from saying what you really believe.
+
+In hockey the useful range is narrow. A coin flip is 0.693, home ice alone is about 0.690, and our model is about 0.671. A change in the third decimal is small but can be real over thousands of games.
+
+### What each step adds
 
 Over 16,399 games, 2010-11 to 2022-23:
 
@@ -64,6 +81,27 @@ Over 16,399 games, 2010-11 to 2022-23:
 ![Gain from each step over home ice only](/blog/elo-basics/layers.svg)
 
 Most of the value is in plain ELO. Each addition helps a little. That is normal for hockey, where luck covers up a lot.
+
+### Was adding xG worth it?
+
+**Expected goals (xG)** gives each shot a chance of scoring based on where and how it was taken. A team that loses 3-2 but had the much better chances has probably played better than the score says.
+
+Adding it moved log loss from 0.6730 to 0.6713. That is a small gain, about the same size as the one from margin and overtime, but it held up: it showed in later seasons too, and repeated resampling of the games did not make it disappear.
+
+We kept it for two reasons: it improves the forecast a little, and the same shot values power our player and goalie ratings. It is not because our xG model is special. For predicting games, simple shot counts did about as well.
+
+### Why 60% shots and 40% result?
+
+Each rating update is a blend. We tried the whole range, from result only (0% shots) to shots only (100%):
+
+| Share from xG | 0% | 20% | 40% | 50% | **60%** | 70% | 80% | 100% |
+|---|---|---|---|---|---|---|---|---|
+| 2010-11 to 2017-18 | .6776 | .6760 | .6751 | .6749 | **.6750** | .6752 | .6757 | .6774 |
+| 2018-19 to 2025-26 | .6707 | .6690 | .6678 | .6674 | **.6672** | .6672 | .6675 | .6685 |
+
+Two things stand out. A blend beats either one alone: goals decide games, and chances say more about what comes next. And anywhere from 50% to 70% is about equally good, so 60/40 is a sensible middle, not a magic number. The older seasons alone would have picked 50%, and the difference is 0.0001.
+
+(These runs use the full model's margin formula and speed, without lineups, so the 0% column differs slightly from the table above.)
 
 ### Do the percentages hold up?
 
