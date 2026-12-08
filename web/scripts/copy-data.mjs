@@ -106,6 +106,9 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
   console.log(`elo_franchise_<id>.csv: ${by.size} franchises, ${[...by.values()].reduce((n, r) => n + r.length, 0)} team games`);
 }
 
+// Blog posts (web/content/blog/*.md) -> data/blog.json.
+await import("./blog.mjs");
+
 // PWHL (built by `python -m nhl_elo.pwhl`, git-ignored). Without the file the site shows no league switch.
 {
   const src = join(root, "output", "pwhl", "site.json");

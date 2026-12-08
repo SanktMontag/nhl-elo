@@ -119,6 +119,9 @@ jobs:
       # into web/public/data, so each deploy ships the data that's on the checked-out commit.
       - name: Build site
         working-directory: web
+        env:
+          # PR previews show draft blog posts; the live build leaves them out
+          BLOG_DRAFTS: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: |
           npm ci --no-audit --no-fund
           npm run build
@@ -146,6 +149,22 @@ jobs:
           name: posts
           path: ${{ env.SITE_DIR }}/posts
           retention-days: 3
+
+      # Draft blog posts, as they will look: the same site with drafts included, at https://drafts.nhl-elo.pages.dev.
+      # Runs after the live deploy and the post cards, and never fails the job.
+      - name: Deploy the draft preview
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BLOG_DRAFTS: "1"
+        run: |
+          cd web
+          npm run data && npx vite build --outDir dist-drafts
+          printf 'User-agent: *\nDisallow: /\n' > dist-drafts/robots.txt
+          printf '/*\n  X-Robots-Tag: noindex\n' >> dist-drafts/_headers
+          npx --yes wrangler@4 pages deploy dist-drafts --project-name="$PROJECT" --branch=drafts --commit-dirty=true
 
       # One comment per PR with the preview links, updated on each push (so the link reaches GitHub notifications).
       - name: Post preview link on the PR

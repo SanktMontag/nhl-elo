@@ -1,0 +1,32 @@
+# Settings for the Pages CMS editor (https://pagescms.org). Optional: posts are plain Markdown files.
+media:
+  input: web/public/blog
+  output: /blog
+
+content:
+  - name: posts
+    label: Blog posts
+    type: collection
+    path: web/content/blog
+    filename: "{primary}.md"
+    exclude: [README.md]
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: summary
+        label: One-line summary
+        type: string
+      - name: date
+        label: Date
+        type: date
+      - name: draft
+        label: Draft (not on the live site)
+        type: boolean
+        default: true
+      - name: body
+        label: Post
+        type: code
+        options:
+          format: markdown

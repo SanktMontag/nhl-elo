@@ -8,3 +8,4 @@ data/cache/
 
 # PWHL site data: rebuilt by the deploy workflow, not committed
 output/pwhl/
+web/dist-drafts/
