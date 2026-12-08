@@ -15,7 +15,7 @@ import { GameLog, TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
 import { ShotHeat } from "../components/ShotHeat";
-import { GoalieSeason } from "../components/GoalieSeason";
+import { GoalieLast10, GoalieSeason, GoalieShotMaps, GoalieTrend } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker, HowToRead } from "../components/Guide";
@@ -131,8 +131,19 @@ export default function Player() {
         </Text>
     </>
   );
-  // Skaters: everything under the ratings folds open. Goalies keep the long page for now.
-  const folds: Fold[] = goalie ? [] : [
+  // Everything under the headline numbers folds open.
+  const gkNow = goalie ? rows.find((x) => x.season === cur)?.gk : undefined;
+  const gkWho = gkNow ? { id, name, teams: gkNow.teams, season: cur } : null;
+  const seasonsFold: Fold = { id: "seasons", title: "By season", hint: "Season-by-season results", body: bySeason };
+  const folds: Fold[] = goalie ? [
+    ...(gkWho ? [
+      { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
+      { id: "shots", title: "Shot maps", hint: "Shots he faced and where he saves or allows more", body: <GoalieShotMaps {...gkWho} /> },
+      { id: "games", title: "Last 10 games", hint: "Game-by-game results", body: <GoalieLast10 {...gkWho} /> },
+    ] : []),
+    ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : []),
+    seasonsFold,
+  ] : [
     ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
       <>
         <Text size="sm" c="dimmed" className="prose">
@@ -173,7 +184,7 @@ export default function Player() {
         </>
       ) },
     ] : []),
-    { id: "seasons", title: "By season", hint: "Season-by-season results", body: bySeason },
+    seasonsFold,
   ];
 
   return (
@@ -229,11 +240,6 @@ export default function Player() {
       {rating && goalie && (
         <Stack gap="xs">
           <Title order={2}>Talent and pELO</Title>
-          <Text size="sm" c="dimmed" className="prose">
-            Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
-            evidence is strong. This season's goals saved above expected (further down) is what actually happened, luck
-            included, so the two can point different ways. The by-season table at the bottom shows where his talent comes from.
-          </Text>
           {(() => {
             const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
             const p = cur ? goaliePelo(cur, rating) : null;
@@ -246,29 +252,24 @@ export default function Player() {
           })()}
         </Stack>
       )}
-      {goalie && (() => {
-        const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
-        return cur ? (
-          <Stack gap="xs">
-            <Title order={2}>This season, {seasonLabel(meta.data.current_season)}</Title>
-            <GoalieSeason id={id} name={name} teams={cur.teams} season={String(meta.data.current_season)} row={cur} />
-            <ColourKey raw />
-          </Stack>
-        ) : null;
-      })()}
+      {goalie && gkNow && (
+        <Stack gap="xs">
+          <Title order={2}>This season, {seasonLabel(meta.data.current_season)}</Title>
+          <GoalieSeason row={gkNow} />
+        </Stack>
+      )}
+      {goalie && (rating || gkNow) && (
+        <HowToRead>
+          <Text size="xs" c="dimmed" className="prose">
+            Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
+            evidence is strong. This season's goals saved above expected (under Season trend and runs) is what actually happened, luck
+            included, so the two can point different ways. The By season table shows where his talent comes from.
+          </Text>
+          <ColourKey raw picker={false} />
+        </HowToRead>
+      )}
 
-      {goalie ? (
-        <>
-          {rating && (
-            <Stack gap="xs">
-              <Title order={2}>Rating over time</Title>
-              <RatingHistory playerId={id} goalie />
-            </Stack>
-          )}
-          <Title order={2}>By season</Title>
-          {bySeason}
-        </>
-      ) : <FoldSections key={id} items={folds} />}
+      <FoldSections key={id} items={folds} />
     </Stack>
   );
 }

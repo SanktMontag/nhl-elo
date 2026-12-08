@@ -1,6 +1,6 @@
-import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, SimpleGrid, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { GameRow, GoalieRow } from "../data";
 import { fmt, mmss, niceDate, pct } from "../format";
@@ -167,38 +167,51 @@ function Runs({ games }: { games: GameRow[] }) {
   );
 }
 
-export function GoalieSeason({ id, name, teams, season, row }: { id: number; name: string; teams: string; season: string; row: GoalieRow }) {
-  const games = useGames(season, [{ id, name, teams }]);
-  const { home, failed } = useHomeSides(season);
+/** This season's four headline numbers. */
+export function GoalieSeason({ row }: { row: GoalieRow }) {
   const level = getLevel();
   const margin = z() * Math.sqrt(Math.max(row.xga_faced, 0));
   const cls = gsaxClass(row.gsax, row.xga_faced);
-  const mine = (games.data?.get(id) ?? []).filter((g) => g.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
-  const byTeam = [...new Set(mine.map((g) => g.team))].map((t) => {
-    const g = mine.filter((x) => x.team === t);
-    const xga = g.reduce((s, x) => s + n(x.xga_faced), 0), ga = g.reduce((s, x) => s + n(x.ga), 0), sa = g.reduce((s, x) => s + n(x.sa_unblocked), 0);
-    return { t, gp: g.length, xga, ga, sa, gsax: xga - ga, first: g[0].date, last: g[g.length - 1].date };
-  });
-
   return (
-    <Stack gap="md">
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-        <StatTile label="Goals saved above expected" value={signed(row.gsax)} cls={cls}
-          sub={cls === "even" ? `Within what luck alone produces (±${margin.toFixed(1)} at ${level}%)` : `${strength()} ${cls === "good" ? "better" : "worse"} than average`}
-          note={`This season, ${row.gp} GP`}
-          help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA). This season only, luck included: his talent rating above pools every season since 2021-22, so the two can point different ways." />
-        <StatTile label="Save % (unblocked)" value={pct(row.sv_pct_unblocked)} sub={`Expected ${pct(row.xsv_pct_unblocked)}`}
-          help="Saves per unblocked shot (shots on goal plus misses), and what an average goalie would have stopped on the same shots." />
-        <StatTile label="Goals vs expected" value={`${row.ga} / ${fmt(row.xga_faced, 1)}`} sub={`GSAx per 100 xGA: ${row.gsax_per100 == null ? "–" : signed(row.gsax_per100)}`}
-          help="Goals allowed and the expected goals of the shots he faced. Per 100 xGA puts goalies with different workloads on one scale." />
-        <StatTile label="Workload" value={`${row.sa_unblocked}`} sub={`unblocked shots, ${mmss(row.toi / Math.max(row.gp, 1))} a game`}
-          help="Unblocked shots faced this season and average time in net per game." />
-      </SimpleGrid>
+    <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+      <StatTile label="Goals saved above expected" value={signed(row.gsax)} cls={cls}
+        sub={cls === "even" ? `Within what luck alone produces (±${margin.toFixed(1)} at ${level}%)` : `${strength()} ${cls === "good" ? "better" : "worse"} than average`}
+        note={`This season, ${row.gp} GP`}
+        help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA). This season only, luck included: his talent rating above pools every season since 2021-22, so the two can point different ways." />
+      <StatTile label="Save % (unblocked)" value={pct(row.sv_pct_unblocked)} sub={`Expected ${pct(row.xsv_pct_unblocked)}`}
+        help="Saves per unblocked shot (shots on goal plus misses), and what an average goalie would have stopped on the same shots." />
+      <StatTile label="Goals vs expected" value={`${row.ga} / ${fmt(row.xga_faced, 1)}`} sub={`GSAx per 100 xGA: ${row.gsax_per100 == null ? "–" : signed(row.gsax_per100)}`}
+        help="Goals allowed and the expected goals of the shots he faced. Per 100 xGA puts goalies with different workloads on one scale." />
+      <StatTile label="Workload" value={`${row.sa_unblocked}`} sub={`unblocked shots, ${mmss(row.toi / Math.max(row.gp, 1))} a game`}
+        help="Unblocked shots faced this season and average time in net per game." />
+    </SimpleGrid>
+  );
+}
 
-      {!games.data ? (games.error ? <Text size="sm" c="dimmed">Game-by-game numbers aren't published yet.</Text> : <Loading />) : mine.length > 0 && (
+type Who = { id: number; name: string; teams: string; season: string };
+
+/** His games in net this season, oldest first; renders `children` once they're loaded. */
+function Starts({ id, name, teams, season, children }: Who & { children: (mine: GameRow[]) => ReactNode }) {
+  const games = useGames(season, [{ id, name, teams }]);
+  if (!games.data) return games.error ? <Text size="sm" c="dimmed">Game-by-game numbers aren't published yet.</Text> : <Loading />;
+  const mine = (games.data.get(id) ?? []).filter((g) => g.toi > 0).sort((a, b) => a.date.localeCompare(b.date) || a.game_id - b.game_id);
+  return mine.length ? <>{children(mine)}</> : <Text size="sm" c="dimmed">No games in net yet.</Text>;
+}
+
+/** Season GSAx line, 10-game runs and (after a trade) the split by team. */
+export function GoalieTrend(who: Who) {
+  const level = getLevel();
+  return (
+    <Starts {...who}>{(mine) => {
+      const byTeam = [...new Set(mine.map((g) => g.team))].map((t) => {
+        const g = mine.filter((x) => x.team === t);
+        const xga = g.reduce((s, x) => s + n(x.xga_faced), 0), ga = g.reduce((s, x) => s + n(x.ga), 0), sa = g.reduce((s, x) => s + n(x.sa_unblocked), 0);
+        return { t, gp: g.length, xga, ga, sa, gsax: xga - ga, first: g[0].date, last: g[g.length - 1].date };
+      });
+      return (
         <>
           <div>
-            <Title order={2} mb={6}>Goals saved above expected, through the season</Title>
+            <Title order={3} mb={6}>Goals saved above expected, through the season</Title>
             <GsaxChart games={mine} />
             <Text size="xs" c="dimmed" mt={4} className="prose">
               The line adds up each game's GSAx. The shaded band is how far luck alone usually moves an average goalie over the same
@@ -206,12 +219,12 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
             </Text>
           </div>
           <div>
-            <Title order={2} mb={6}>Hot and cold runs ({RUN} games)</Title>
+            <Title order={3} mb={6}>Hot and cold runs ({RUN} games)</Title>
             <Runs games={mine} />
           </div>
           {byTeam.length > 1 && (
             <div>
-              <Title order={2} mb={6}>This season, by team</Title>
+              <Title order={3} mb={6}>This season, by team</Title>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
                 <Table.Thead><Table.Tr><Table.Th>Team</Table.Th><Table.Th>Dates</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">xGA</Th><Th ta="right">GSAx</Th></Table.Tr></Table.Thead>
                 <Table.Tbody>
@@ -228,16 +241,36 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
               </Table>
             </div>
           )}
+        </>
+      );
+    }}</Starts>
+  );
+}
+
+/** Where the shots came from: dot map and heat map. */
+export function GoalieShotMaps(who: Who) {
+  const { id, season } = who;
+  return (
+    <Starts {...who}>{(mine) => (
+      <>
           <div>
-            <Title order={2} mb={6}>Shots he faced</Title>
+            <Title order={3} mb={6}>Shots he faced</Title>
             <GoalieShots id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
           </div>
           <div>
-            <Title order={2} mb={6}>Shot heat map</Title>
+            <Title order={3} mb={6}>Shot heat map</Title>
             <ShotHeat goalie id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
           </div>
+      </>
+    )}</Starts>
+  );
+}
+
+export function GoalieLast10(who: Who) {
+  const { home, failed } = useHomeSides(who.season);
+  return (
+    <Starts {...who}>{(mine) => (
           <div>
-            <Title order={2} mb={6}>Last 10 games</Title>
             {failed && <Text size="xs" c="dimmed">{HOME_UNKNOWN}</Text>}
             <Table.ScrollContainer minWidth={520}>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>
@@ -263,8 +296,6 @@ export function GoalieSeason({ id, name, teams, season, row }: { id: number; nam
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed" mt={4}>Shots faced: unblocked shot attempts (on goal or missed). A single game is mostly luck, so these aren't coloured.</Text>
           </div>
-        </>
-      )}
-    </Stack>
+    )}</Starts>
   );
 }
