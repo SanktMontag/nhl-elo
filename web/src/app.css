@@ -205,9 +205,6 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 /* The verdict column that leads the Skaters, Goalies and Teams tables, and the points picture on Season outlook */
 .table-bar { width: 84px; flex: none; margin: 0; }
 .table-bar-value { min-width: 3.2em; text-align: right; font-weight: 600; white-space: nowrap; }
-.pts-range { position: relative; width: 90px; height: 14px; }
-.pts-band { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: var(--zone); }
-.pts-mid { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }
 
 /* Post-game ELO change: bars from a centre line (EloParts.tsx). Ink = result and total, grey = chances. */
 .ebar { position: relative; height: 16px; flex: 1; min-width: 80px; }
