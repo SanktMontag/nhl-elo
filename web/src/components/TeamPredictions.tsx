@@ -1,6 +1,7 @@
-import { Anchor, Group, Table, Text, Title } from "@mantine/core";
+import { ShowAll, RECENT } from "./ShowAll";
+import { Anchor, Group, Table, Text } from "@mantine/core";
 import { IconCheck, IconX } from "@tabler/icons-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { loadCsv, seasonLabel, useLoad } from "../data";
 import type { EloTeam } from "../lib/teams";
@@ -52,6 +53,7 @@ export function TeamPredictions({ code }: { code: string }) {
     return { cp, r };
   });
   const { hash } = useLocation();
+  const [all, setAll] = useState(false);
   useEffect(() => {   // arriving from Model accuracy's team picker: jump here once the table exists
     if (hash === "#predictions" && d.data) document.getElementById("predictions")?.scrollIntoView();
   }, [hash, d.data]);
@@ -68,11 +70,8 @@ export function TeamPredictions({ code }: { code: string }) {
   };
   const open = rightAt("Opening night"), dead = rightAt("Trade deadline");
   const made = finished.filter((s) => at(s, "Opening night")?.made_playoffs === 1).length;
-  const name = mine.find((x) => x.Abbrev === code)?.Team ?? code;
-
   return (
     <div id="predictions" style={{ scrollMarginTop: 64 }}>
-      <Title order={2} mb={4}>How the model called {name}, season by season</Title>
       <Text size="sm" c="dimmed" className="prose" mb={6}>
         Each season since 2013-14 (2019-20 and 2020-21 left out) re-simulated at five points with only the games played
         before that day, as the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> would have shown it.
@@ -89,7 +88,7 @@ export function TeamPredictions({ code }: { code: string }) {
             <Th ta="right" tips={tips}>Points</Th><Th tips={tips}>Result</Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
-            {seasons.map((s) => {
+            {seasons.slice(0, all ? undefined : RECENT).map((s) => {
               const o = at(s, "Opening night"), any = mine.find((x) => x.season === s)!;
               const done = any.made_playoffs != null;
               return (
@@ -104,6 +103,7 @@ export function TeamPredictions({ code }: { code: string }) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      <ShowAll all={all} set={setAll} total={seasons.length} />
       <Text size="xs" c="dimmed" mt={4}>Bar: playoff chance from 0 to 100%, tick at 50%. ✓ the in/out call was right, ✗ it was wrong. Points: projected on opening night → final.</Text>
     </div>
   );
