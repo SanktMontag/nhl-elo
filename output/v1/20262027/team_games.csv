@@ -967,3 +967,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-07,REG,Columbus Blue Jackets,1480,Tampa Bay Lightning,1548,Away,36.3479,3,2,SOW,2.3,1483,,,2026020483,36,31
 2026-12-07,REG,New York Rangers,1492,New Jersey Devils,1534,Home,48.2948,2,9,L,-6.5,1485,,,2026020484,10,23
 2026-12-07,REG,New Jersey Devils,1534,New York Rangers,1492,Away,51.7052,9,2,W,6.5,1540,,,2026020484,23,10
+2026-12-07,REG,Vancouver Canucks,1369,Washington Capitals,1515,Home,33.8775,2,4,L,-2.5,1367,,,2026020485,20,24
+2026-12-07,REG,Washington Capitals,1515,Vancouver Canucks,1369,Away,66.1225,4,2,W,2.5,1518,,,2026020485,24,20
