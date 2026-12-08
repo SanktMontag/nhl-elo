@@ -162,7 +162,7 @@ jobs:
         run: |
           cd web
           npm run data && npx vite build --outDir dist-drafts
-          printf 'User-agent: *\nDisallow: /\n' > dist-drafts/robots.txt
+          # noindex by header only: a robots.txt block would stop crawlers from ever reading it
           printf '/*\n  X-Robots-Tag: noindex\n' >> dist-drafts/_headers
           npx --yes wrangler@4 pages deploy dist-drafts --project-name="$PROJECT" --branch=drafts --commit-dirty=true
 

@@ -10,6 +10,9 @@ content:
     path: web/content/blog
     filename: "{primary}.md"
     exclude: [README.md]
+    view:
+      primary: title
+      fields: [title, date, draft]
     fields:
       - name: title
         label: Title
