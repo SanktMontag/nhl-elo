@@ -18,7 +18,8 @@ import { ShotHeat } from "../components/ShotHeat";
 import { GoalieSeason } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
-import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
+import { ColourKey, ColumnGuide, ConfidencePicker, HowToRead } from "../components/Guide";
+import { FoldSections, type Fold } from "../components/FoldSections";
 import { defaultMinToi, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { PeloPanel } from "../components/PeloPanel";
@@ -87,6 +88,94 @@ export default function Player() {
   const ranks = me ? percentiles(league, minToi, undefined, new Set([id])) : new Map();
   const under = me ? !qualifies(me, minToi) : false;
 
+  const cur = String(meta.data.current_season);
+  const who = me ? { id, name: me.name, teams: me.teams } : null;
+  const bySeason = (
+    <>
+        <Table.ScrollContainer minWidth={560}>
+          <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+            <Table.Thead>
+              {goalie ? (
+                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">Sv%</Th><Th ta="right">GSAx</Th><Th ta="right">xGA</Th></Table.Tr>
+              ) : (
+                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
+              )}
+            </Table.Thead>
+            <Table.Tbody>
+              {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
+                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
+              ) : sk ? (
+                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
+              ) : null)}
+              {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
+                // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
+                // earlier seasons are shown combined: talent's totals minus the seasons listed.
+                const listed = rows.filter((x) => x.gk && Number(x.season) >= 20212022);
+                const xga = rating.gk_xga! - listed.reduce((t, x) => t + (x.gk!.xga_faced ?? 0), 0);
+                const ga = rating.gk_ga! - listed.reduce((t, x) => t + (x.gk!.ga ?? 0), 0);
+                const first = Math.min(...rows.map((x) => Number(x.season)));
+                if (!(xga > 1) || first <= 20212022) return null;
+                const label = `${seasonLabel(20212022)} to ${seasonLabel(first - 10001)}`;
+                return (
+                  <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td /><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td><Table.Td />
+                    <Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td></Table.Tr>
+                );
+              })()}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+        <Text size="xs" c="dimmed" className="prose">
+          {goalie
+            ? "Season lines are raw results, luck included. His talent rating pools every season since 2021-22 (the earlier ones combined in one row, as the site keeps season tables only from 2024-25), then pulls the total toward average."
+            : "Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is that minus the team's share with him off, in percentage points."}
+        </Text>
+    </>
+  );
+  // Skaters: everything under the ratings folds open. Goalies keep the long page for now.
+  const folds: Fold[] = goalie ? [] : [
+    ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
+      <>
+        <Text size="sm" c="dimmed" className="prose">
+          Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season ({gamesAtMin}): 90th = ahead of 90% of
+          them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
+          better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
+          and shot counts, which have no margin, are always grey. For xGA/60, fewer chances against
+          ranks higher.
+          {under && ` He has ${Math.round(me.toi)} minutes in ${me.gp} games, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
+        </Text>
+        <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
+        <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
+          const m = metric(k)!;
+          return { term: m.label, def: m.def };
+        })} />
+      </>
+    ) }] : []),
+    ...(rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
+      body: <RatingHistory playerId={id} goalie={false} /> }] : []),
+    ...(me && who ? [
+      { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
+        <>
+          <Title order={3}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
+          <TeamSplits season={cur} who={[who]} />
+          <Title order={3}>What's behind his on-ice numbers</Title>
+          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} />
+          <SkaterUsage {...who} pos={me.pos} season={cur} />
+        </>
+      ) },
+      { id: "shots", title: "Shot heat map", hint: "Where he shoots from: volume or vs expected", body: <SkaterShots {...who} season={cur} /> },
+      { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", body: (
+        <>
+          <SkaterForm {...who} season={cur} />
+          <Title order={3}>Game by game</Title>
+          <GameByGame key={id} season={cur} who={[who]} />
+          <Title order={3}>Last 10 games</Title>
+          <GameLog season={cur} who={who} />
+        </>
+      ) },
+    ] : []),
+    { id: "seasons", title: "By season", hint: "Season-by-season results", body: bySeason },
+  ];
+
   return (
     <Stack gap="lg">
       <Anchor component={Link} to={goalie ? "/goalies" : "/skaters"} size="sm">
@@ -127,12 +216,14 @@ export default function Player() {
               help="Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = he scores 20% more than an average shooter would from the same chances."
               note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
           </SimpleGrid>
-          <Text size="xs" c="dimmed" className="prose">
-            Each tile shows the number, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
-            we're about {getLevel()}% sure his true value is inside. When the range crosses average (the thin vertical line), the data
-            can't yet separate him from an average player. Tap ⓘ for what each one measures.
-          </Text>
-          <ColourKey />
+          <HowToRead>
+            <Text size="xs" c="dimmed" className="prose">
+              Each tile shows the number, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
+              we're about {getLevel()}% sure his true value is inside. When the range crosses average (the thin vertical line), the data
+              can't yet separate him from an average player. Tap ⓘ for what each one measures.
+            </Text>
+            <ColourKey picker={false} />
+          </HowToRead>
         </>
       )}
       {rating && goalie && (
@@ -166,109 +257,56 @@ export default function Player() {
         ) : null;
       })()}
 
-      {me && (
-        <Stack gap="sm">
-          <div>
-            <Title order={2}>Percentiles, {seasonLabel(meta.data.current_season)}</Title>
-            <Text size="sm" c="dimmed" className="prose">
-              Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season ({gamesAtMin}): 90th = ahead of 90% of
-              them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
-              better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
-              and shot counts, which have no margin, are always grey. For xGA/60, fewer chances against
-              ranks higher.
-              {under && ` He has ${Math.round(me.toi)} minutes in ${me.gp} games, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
-            </Text>
-          </div>
-          <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
-          <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
-            const m = metric(k)!;
-            return { term: m.label, def: m.def };
-          })} />
-        </Stack>
-      )}
-
-      {(rating || me) && (
-        <Stack gap="xs">
-          <Title order={2}>Rating over time</Title>
-          <RatingHistory playerId={id} goalie={goalie} />
-        </Stack>
-      )}
-
-      {me && (
-        <Stack gap="xs">
-          <Title order={2}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
-          <TeamSplits season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
-          <Title order={2}>What's behind his on-ice numbers</Title>
-          <ContextPanel id={id} name={me.name} teams={me.teams} season={String(meta.data.current_season)} evPerGame={evPerGame} />
-          <SkaterFormUsage id={id} name={me.name} teams={me.teams} pos={me.pos} season={String(meta.data.current_season)} />
-          <Title order={2}>Game by game</Title>
-          <GameByGame key={id} season={String(meta.data.current_season)} who={[{ id, name: me.name, teams: me.teams }]} />
-          <Title order={2}>Last 10 games</Title>
-          <GameLog season={String(meta.data.current_season)} who={{ id, name: me.name, teams: me.teams }} />
-        </Stack>
-      )}
-
-      <Title order={2}>By season</Title>
-      <Table.ScrollContainer minWidth={560}>
-        <Table striped fz="sm" verticalSpacing={4} withTableBorder>
-          <Table.Thead>
-            {goalie ? (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">Sv%</Th><Th ta="right">GSAx</Th><Th ta="right">xGA</Th></Table.Tr>
-            ) : (
-              <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
-            )}
-          </Table.Thead>
-          <Table.Tbody>
-            {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
-              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
-            ) : sk ? (
-              <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
-            ) : null)}
-            {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
-              // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
-              // earlier seasons are shown combined: talent's totals minus the seasons listed.
-              const listed = rows.filter((x) => x.gk && Number(x.season) >= 20212022);
-              const xga = rating.gk_xga! - listed.reduce((t, x) => t + (x.gk!.xga_faced ?? 0), 0);
-              const ga = rating.gk_ga! - listed.reduce((t, x) => t + (x.gk!.ga ?? 0), 0);
-              const first = Math.min(...rows.map((x) => Number(x.season)));
-              if (!(xga > 1) || first <= 20212022) return null;
-              const label = `${seasonLabel(20212022)} to ${seasonLabel(first - 10001)}`;
-              return (
-                <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td /><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td><Table.Td />
-                  <Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td></Table.Tr>
-              );
-            })()}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
-      <Text size="xs" c="dimmed" className="prose">
-        {goalie
-          ? "Season lines are raw results, luck included. His talent rating pools every season since 2021-22 (the earlier ones combined in one row, as the site keeps season tables only from 2024-25), then pulls the total toward average."
-          : "Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is that minus the team's share with him off, in percentage points."}
-      </Text>
+      {goalie ? (
+        <>
+          {rating && (
+            <Stack gap="xs">
+              <Title order={2}>Rating over time</Title>
+              <RatingHistory playerId={id} goalie />
+            </Stack>
+          )}
+          <Title order={2}>By season</Title>
+          {bySeason}
+        </>
+      ) : <FoldSections key={id} items={folds} />}
     </Stack>
   );
 }
 
 
-/** Usage (ice time by situation, team ranks) and rolling form, from the per-game files. */
-function SkaterFormUsage({ id, name, teams, pos, season }: { id: number; name: string; teams: string; pos: string; season: string }) {
+type Mine = { id: number; name: string; teams: string; season: string };
+
+/** His rows from the per-game files. */
+function useMine({ id, name, teams, season }: Mine) {
   const games = useGames(season, [{ id, name, teams }]);
-  const team = useTeamGames(season, teams);
-  const mine = games.data?.get(id) ?? [];
-  if (!mine.length) return null;
+  return games.data?.get(id) ?? [];
+}
+
+/** Ice time by situation and team ranks. */
+function SkaterUsage({ pos, ...who }: Mine & { pos: string }) {
+  const mine = useMine(who);
+  const team = useTeamGames(who.season, who.teams);
+  if (!team.data || !mine.some((g) => g.toi_pp != null)) return null;
   return (
     <>
-      {team.data && mine.some((g) => g.toi_pp != null) && (
-        <>
-          <Title order={2}>Usage</Title>
-          <UsagePanel games={mine} teamRows={team.data} id={id} pos={pos} />
-        </>
-      )}
-      <Title order={2}>Shot heat map</Title>
-      <ShotHeat key={id} id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
-      <Title order={2}>Form</Title>
-      <FormChart games={mine} />
+      <Title order={3}>Usage</Title>
+      <UsagePanel games={mine} teamRows={team.data} id={who.id} pos={pos} />
     </>
   );
+}
+
+function SkaterShots(who: Mine) {
+  const mine = useMine(who);
+  return mine.length ? <ShotHeat key={who.id} id={who.id} season={who.season} gameIds={mine.map((g) => g.game_id)} /> : null;
+}
+
+/** Rolling form. */
+function SkaterForm(who: Mine) {
+  const mine = useMine(who);
+  return mine.length ? (
+    <>
+      <Title order={3}>Form</Title>
+      <FormChart games={mine} />
+    </>
+  ) : null;
 }

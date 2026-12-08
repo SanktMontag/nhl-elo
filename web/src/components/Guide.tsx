@@ -1,4 +1,5 @@
-import { Accordion, Group, SegmentedControl, Text } from "@mantine/core";
+import { Accordion, Group, SegmentedControl, Stack, Text } from "@mantine/core";
+import type { ReactNode } from "react";
 import { useConfidence } from "../format";
 import { LEVELS, setLevel, strength, type Level } from "../lib/confidence";
 
@@ -34,13 +35,14 @@ export function ConfidencePicker() {
   );
 }
 
-/** The colour key, shown wherever coloured numbers appear, with the confidence picker beside it. */
-export function ColourKey({ raw = false }: { raw?: boolean }) {
+/** The colour key, shown wherever coloured numbers appear, with the confidence picker beside it (unless the page
+ *  already has one above). */
+export function ColourKey({ raw = false, picker = true }: { raw?: boolean; picker?: boolean }) {
   const level = useConfidence();
   const s = strength(level).toLowerCase();
   return (
     <Group gap="lg" wrap="wrap" align="center">
-      <ConfidencePicker />
+      {picker && <ConfidencePicker />}
       <Text size="xs"><span className="good">Blue</span>: {s} better than average</Text>
       <Text size="xs"><span className="bad">Red</span>: {s} worse</Text>
       <Text size="xs"><span className="even">Grey</span>: within the margin of uncertainty
@@ -50,5 +52,17 @@ export function ColourKey({ raw = false }: { raw?: boolean }) {
         but cry wolf more often: a truly average player shows blue or red by chance about {100 - level}% of the time.
       </Text>
     </Group>
+  );
+}
+
+/** "How to read this": longer explanation folded away under the numbers it explains. */
+export function HowToRead({ children }: { children: ReactNode }) {
+  return (
+    <Accordion variant="contained" radius="sm">
+      <Accordion.Item value="how">
+        <Accordion.Control><Text size="sm" fw={500}>How to read this</Text></Accordion.Control>
+        <Accordion.Panel><Stack gap="xs">{children}</Stack></Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
   );
 }
