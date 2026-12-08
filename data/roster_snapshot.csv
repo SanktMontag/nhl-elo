@@ -37,7 +37,6 @@ NYI,8481711,Matias Maccelli,L
 NYI,8476419,Jean-Gabriel Pageau,C
 NYI,8476292,Ondrej Palat,L
 NYI,8475151,Kyle Palmieri,C
-NYI,8484221,Calum Ritchie,C
 NYI,8475170,Brayden Schenn,C
 NYI,8477950,Tony DeAngelo,D
 NYI,8477018,Ben Hutton,D
@@ -51,9 +50,11 @@ NYI,8479378,Logan Stanley,D
 NYI,8478009,Ilya Sorokin,G
 NYI,8473575,Semyon Varlamov,G
 NYR,8477416,Oliver Bjorkstrand,R
+NYR,8477320,Anton Blidh,L
 NYR,8482877,Jaroslav Chmelar,R
 NYR,8482157,Will Cuylle,L
 NYR,8481604,Pavel Dorofeyev,R
+NYR,8475413,Justin Dowling,C
 NYR,8478446,Glenn Gawdin,C
 NYR,8481789,Tye Kartye,L
 NYR,8483690,Noah Laba,C
@@ -65,10 +66,9 @@ NYR,8482460,Matt Rempe,C
 NYR,8484136,Max Sasson,C
 NYR,8483669,Adam Sykora,L
 NYR,8475765,Vladimir Tarasenko,R
+NYR,8484236,Carey Terrance,C
 NYR,8480009,Eeli Tolvanen,R
 NYR,8480813,Joseph Veleno,C
-NYR,8476459,Mika Zibanejad,C
-NYR,8481743,Marc Del Gaizo,D
 NYR,8480434,Sean Durzi,D
 NYR,8479323,Adam Fox,D
 NYR,8478882,Vladislav Gavrikov,D
@@ -234,6 +234,7 @@ OTT,8476999,Linus Ullmark,G
 TOR,8476927,Teddy Blueger,C
 TOR,8484158,Easton Cowan,R
 TOR,8479520,Brandon Duhaime,L
+TOR,8485467,Luke Haymes,C
 TOR,8478057,Dakota Joshua,C
 TOR,8479772,Zack MacEwen,R
 TOR,8480893,Kirill Marchenko,R
@@ -246,6 +247,7 @@ TOR,8476925,Colton Sissons,C
 TOR,8475166,John Tavares,C
 TOR,8477425,Miles Wood,L
 TOR,8483565,Nick Blankenburg,D
+TOR,8484464,Noah Chadwick,D
 TOR,8475171,Oliver Ekman-Larsson,D
 TOR,8476931,Jake McCabe,D
 TOR,8484287,Cole McWard,D
@@ -290,7 +292,6 @@ FLA,8482113,Anton Lundell,C
 FLA,8480185,Eetu Luostarinen,C
 FLA,8473419,Brad Marchand,L
 FLA,8477933,Sam Reinhart,C
-FLA,8481655,Cole Schwindt,R
 FLA,8480801,Brady Tkachuk,L
 FLA,8479314,Matthew Tkachuk,L
 FLA,8477409,Carter Verhaeghe,C
@@ -304,7 +305,6 @@ FLA,8475179,Dmitry Kulikov,D
 FLA,8478859,Niko Mikkola,D
 FLA,8474593,Jacob Markstrom,G
 FLA,8481033,Akira Schmid,G
-TBL,8484310,Tristan Allard,L
 TBL,8478519,Anthony Cirelli,C
 TBL,8483447,Conor Geekie,C
 TBL,8476878,Zemgus Girgensons,C
@@ -767,7 +767,6 @@ SEA,8477955,Jared McCann,L
 SEA,8482259,Bobby McMann,C
 SEA,8482874,Jacob Melanson,R
 SEA,8483570,Ben Meyers,C
-SEA,8483497,Jani Nyman,R
 SEA,8482713,Mackie Samoskevich,R
 SEA,8476905,Chandler Stephenson,C
 SEA,8482751,Ryan Winterton,C
