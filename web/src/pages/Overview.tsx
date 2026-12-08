@@ -19,7 +19,8 @@ import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
 import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
-import { AllTeams, RangeBar } from "../components/RealOrGrey";
+import { RangeBar } from "../components/RealOrGrey";
+import { FoldSections } from "../components/FoldSections";
 import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
 
@@ -412,14 +413,13 @@ export default function Overview() {
           <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
           <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>
         </Group>
-        <Text size="xs" c="dimmed" mt={-8}>Their bar is still inside the grey band: not yet clearly better or worse than average at 5v5.</Text>
-        <AllTeams rows={rog.teams} only="even" />
       </Stack>
 
-      <Stack gap="sm">
-        <SectionHead title="The playoff race" to="/outlook" more="Season outlook">
-          From 10,000 simulated seasons, rerun every night.
-        </SectionHead>
+      <FoldSections items={[
+        { id: "race", title: "The playoff race", hint: "Biggest movers and bubble teams", body: (<>
+          <Text size="sm" c="dimmed" className="prose">
+            From 10,000 simulated seasons, rerun every night.
+          </Text>
         <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
           {race.since && (
             <div className="panel">
@@ -451,21 +451,21 @@ export default function Overview() {
             </div>
           ))}
         </SimpleGrid>
-      </Stack>
-
-      {sc.cur && (
-        <Stack gap="sm">
-          <SectionHead title="How the model is doing" to="/accuracy" more="Model accuracy">
+      
+          <Anchor component={Link} to="/outlook" size="sm">Season outlook →</Anchor>
+        </>) },
+        ...(sc.cur ? [{ id: "model", title: "How the model is doing", hint: `Favourites have won ${(sc.cur.pick_pct * 100).toFixed(1)}% this season`, body: (<>
+          <Text size="sm" c="dimmed" className="prose">
             Before every game the model gives each side a win chance. Here's how those calls have held up.
-          </SectionHead>
+          </Text>
           <Scorecard sc={sc} />
-        </Stack>
-      )}
-
-      <Stack gap="sm">
-        <SectionHead title="Player leaders">
-          Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
-        </SectionHead>
+        
+          <Anchor component={Link} to="/accuracy" size="sm">Model accuracy →</Anchor>
+        </>) }] : []),
+        { id: "leaders", title: "Player leaders", hint: "pELO, Impact, running hot and cold", body: (<>
+          <Text size="sm" c="dimmed" className="prose">
+            Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
+          </Text>
         <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
           <Leaders title="pELO, skaters" to="/skaters?sort=pelo" note="ELO points he adds to his team per game (team ratings are centred at 1500)."
             value={(v, m) => withRange(v, m, 0)}
@@ -494,13 +494,14 @@ export default function Overview() {
               value={(x) => <span className="num" title={`last ${RUN} games: ${x.v >= 0 ? "+" : "−"}${Math.abs(x.v).toFixed(1)} on ${x.xga!.toFixed(1)} expected goals against`}>{signed1(x.v)}<Text span size="xs" c="dimmed"> on {x.xga!.toFixed(1)} xGA</Text></span>} />
           )}
         </SimpleGrid>
-      </Stack>
-
-      <ColourKey />
+      
+      <ColourKey picker={false} />
       <Text size="xs" c="dimmed" className="prose">
         Leaders need {MIN_5V5}+ 5v5 minutes this season ({MIN_IXG}+ expected goals for running hot or cold).
         <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
       </Text>
+        </>) },
+      ]} />
     </Stack>
   );
 }
