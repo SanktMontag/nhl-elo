@@ -14,6 +14,7 @@ import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
+import { ShotHeat } from "../components/ShotHeat";
 import { GoalieSeason } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
@@ -264,6 +265,8 @@ function SkaterFormUsage({ id, name, teams, pos, season }: { id: number; name: s
           <UsagePanel games={mine} teamRows={team.data} id={id} pos={pos} />
         </>
       )}
+      <Title order={2}>Shot heat map</Title>
+      <ShotHeat key={id} id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
       <Title order={2}>Form</Title>
       <FormChart games={mine} />
     </>
