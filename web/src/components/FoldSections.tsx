@@ -3,11 +3,11 @@ import { useState, type ReactNode } from "react";
 
 export interface Fold { id: string; title: string; hint: string; body: ReactNode }
 
-/** Page sections as fold-open rows, closed to start; any number can be open. A body is built when its row is first
+/** Page sections as fold-open rows, closed unless named in `initial`; any number can be open. A body is built when its row is first
  *  opened (charts need a visible width, and closed rows then load no files), and kept after that. */
-export function FoldSections({ items }: { items: Fold[] }) {
-  const [open, setOpen] = useState<string[]>([]);
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+export function FoldSections({ items, initial = [] }: { items: Fold[]; initial?: string[] }) {
+  const [open, setOpen] = useState<string[]>(initial);   // rows a link points straight at
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set(initial));
   return (
     <Accordion multiple variant="contained" radius="sm" order={2} value={open}
       onChange={(v) => { setOpen(v); setSeen((s) => new Set([...s, ...v])); }}

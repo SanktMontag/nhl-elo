@@ -31,7 +31,8 @@ export function useTeamElo(season: number | undefined) {
   });
 }
 
-export function TeamOverview({ code, season }: { code: string; season: number }) {
+/** One part of the team's ELO overview: the headline tiles and next games, the season chart, or the last 10 games. */
+export function TeamOverview({ code, season, part }: { code: string; season: number; part: "top" | "elo" | "recent" }) {
   const d = useTeamElo(season);
   if (d.error) return <LoadError message={d.error} />;
   if (!d.data) return <Loading />;
@@ -51,6 +52,37 @@ export function TeamOverview({ code, season }: { code: string; season: number })
   const confRank = ratings.filter((r) => r.Conference === t.Conference).sort((a, b) => b.ELO - a.ELO).findIndex((r) => r.Abbrev === code) + 1;
   const level = getLevel();
 
+  if (part === "elo") return <EloChart games={mine} />;
+  if (part === "recent") return (
+    <div>
+      <EloKey />
+      <ul className="panel egames">
+        {recent.map((g) => {
+          const x = xgByGame.get(g.game_id);
+          const split = hasParts(g["+/- Result"], g["+/- xG"]);
+          return (
+            <li key={g.game_id}>
+              <Link className="egame" to={`/game/${g.game_id}`}
+                aria-label={`${niceDate(g.Date, false)} ${g.Side === "Home" ? "vs" : "at"} ${code_(g.Opponent)}: ${resultWord(g.Result)} ${g.GF}–${g.GA}. ELO ${signed(g["+/- ELO"], 1)}${split ? `: result ${signed(g["+/- Result"]!, 1)}, chances ${signed(g["+/- xG"]!, 1)}` : ""}`}>
+                <div className="egame-text">
+                  <Text fz={13} fw={600}>{niceDate(g.Date, false)} {g.Side === "Home" ? "vs" : "at"} {code_(g.Opponent)}</Text>
+                  <Text fz={12} c="dimmed" className="num">{resultWord(g.Result)} {g.GF}–{g.GA}{x ? ` · xG ${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : ""}</Text>
+                </div>
+                <div className="egame-bars">
+                  {split ? <>
+                    <EloBar v={g["+/- Result"]!} part="result" thin />
+                    <EloBar v={g["+/- xG"]!} part="chances" thin />
+                  </> : <Text fz={12} c="dimmed" ta="center">no split</Text>}
+                </div>
+                <div className="erow-value num">{signed(g["+/- ELO"], 1)}</div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <Text size="xs" c="dimmed" mt={4}>Number: the ELO change. Bars: its two parts, gains to the right and losses to the left. xG: expected goals for–against. Tap a game for more.</Text>
+    </div>
+  );
   return (
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
@@ -76,64 +108,28 @@ export function TeamOverview({ code, season }: { code: string; season: number })
       </SimpleGrid>
 
       <div>
-        <Title order={2} mb={6}>ELO this season</Title>
-        <EloChart games={mine} />
+        <Title order={2} mb={6}>Next games</Title>
+        {next.length ? (
+          <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+            <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Opponent</Table.Th><Th ta="right">Win chance</Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              {next.map((p) => {
+                const home = p.Home === t.Team;
+                const opp = home ? p.Away : p.Home;
+                const w = home ? p["Home Win %"] : p["Away Win %"];
+                return (
+                  <Table.Tr key={p.game_id}>
+                    <Table.Td className="num">{niceDate(p.Date, false)}</Table.Td>
+                    <Table.Td>{home ? "vs" : "at"} <Anchor component={Link} to={`/teams/${code_(opp)}`} size="sm">{code_(opp)}</Anchor></Table.Td>
+                    <Table.Td ta="right" className="num">{Math.round(w)}%</Table.Td>
+                  </Table.Tr>
+                );
+              })}
+            </Table.Tbody>
+          </Table>
+        ) : <Text size="sm" c="dimmed">No games scheduled.</Text>}
+        <Text size="xs" c="dimmed" mt={4}>Win chance from the two teams' current ELO and home ice, before lineups are known.</Text>
       </div>
-
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-        <div>
-          <Title order={2} mb={6}>Next games</Title>
-          {next.length ? (
-            <Table striped fz="sm" verticalSpacing={4} withTableBorder>
-              <Table.Thead><Table.Tr><Table.Th>Date</Table.Th><Table.Th>Opponent</Table.Th><Th ta="right">Win chance</Th></Table.Tr></Table.Thead>
-              <Table.Tbody>
-                {next.map((p) => {
-                  const home = p.Home === t.Team;
-                  const opp = home ? p.Away : p.Home;
-                  const w = home ? p["Home Win %"] : p["Away Win %"];
-                  return (
-                    <Table.Tr key={p.game_id}>
-                      <Table.Td className="num">{niceDate(p.Date, false)}</Table.Td>
-                      <Table.Td>{home ? "vs" : "at"} <Anchor component={Link} to={`/teams/${code_(opp)}`} size="sm">{code_(opp)}</Anchor></Table.Td>
-                      <Table.Td ta="right" className="num">{Math.round(w)}%</Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          ) : <Text size="sm" c="dimmed">No games scheduled.</Text>}
-          <Text size="xs" c="dimmed" mt={4}>Win chance from the two teams' current ELO and home ice, before lineups are known.</Text>
-        </div>
-        <div>
-          <Title order={2} mb={6}>Last 10 games</Title>
-          <EloKey />
-          <ul className="panel egames">
-            {recent.map((g) => {
-              const x = xgByGame.get(g.game_id);
-              const split = hasParts(g["+/- Result"], g["+/- xG"]);
-              return (
-                <li key={g.game_id}>
-                  <Link className="egame" to={`/game/${g.game_id}`}
-                    aria-label={`${niceDate(g.Date, false)} ${g.Side === "Home" ? "vs" : "at"} ${code_(g.Opponent)}: ${resultWord(g.Result)} ${g.GF}–${g.GA}. ELO ${signed(g["+/- ELO"], 1)}${split ? `: result ${signed(g["+/- Result"]!, 1)}, chances ${signed(g["+/- xG"]!, 1)}` : ""}`}>
-                    <div className="egame-text">
-                      <Text fz={13} fw={600}>{niceDate(g.Date, false)} {g.Side === "Home" ? "vs" : "at"} {code_(g.Opponent)}</Text>
-                      <Text fz={12} c="dimmed" className="num">{resultWord(g.Result)} {g.GF}–{g.GA}{x ? ` · xG ${fmt(x.xgf, 1)}–${fmt(x.xga, 1)}` : ""}</Text>
-                    </div>
-                    <div className="egame-bars">
-                      {split ? <>
-                        <EloBar v={g["+/- Result"]!} part="result" thin />
-                        <EloBar v={g["+/- xG"]!} part="chances" thin />
-                      </> : <Text fz={12} c="dimmed" ta="center">no split</Text>}
-                    </div>
-                    <div className="erow-value num">{signed(g["+/- ELO"], 1)}</div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <Text size="xs" c="dimmed" mt={4}>Number: the ELO change. Bars: its two parts, gains to the right and losses to the left. xG: expected goals for–against. Tap a game for more.</Text>
-        </div>
-      </SimpleGrid>
     </Stack>
   );
 }

@@ -1,4 +1,6 @@
-import { SimpleGrid, Table, Text, Title } from "@mantine/core";
+import { ShowAll, RECENT } from "./ShowAll";
+import { useState } from "react";
+import { SimpleGrid, Table, Text } from "@mantine/core";
 import { loadCsv, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
 import { extreme, seasonName, seasonKey, type FGame } from "../lib/franchiseElo";
@@ -20,6 +22,7 @@ export function FranchiseHistory({ code }: { code: string }) {
     return { h, r };
   });
   const meta = useMeta();
+  const [all, setAll] = useState(false);
   const fr0 = d.data?.r.find((t) => t.Abbrev === code)?.franchise;
   // every game since 2005-06 for the chart (optional: the section still shows the season table without it)
   const g = useLoad(`franchise-games-${fr0}`, () => (fr0 == null ? Promise.resolve([] as FGame[]) : loadCsv<FGame>(`elo_franchise_${fr0}.csv`)));
@@ -37,7 +40,6 @@ export function FranchiseHistory({ code }: { code: string }) {
 
   return (
     <div>
-      <Title order={2} mb={6}>Franchise history</Title>
       <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs" mb="xs">
         <StatTile label="All-time peak ELO" value={top?.post ?? peak["Peak ELO"]} sub={top ? `${niceDate(top.date)} · ${seasonName(seasonKey(top.game_id))}` : peak.Season}
           help="The franchise's highest rating after any game since 2005-06." />
@@ -60,7 +62,7 @@ export function FranchiseHistory({ code }: { code: string }) {
             <Th ta="right">PTS</Th><Table.Th ta="right">Playoffs W–L</Table.Th>
           </Table.Tr></Table.Thead>
           <Table.Tbody>
-            {[...rows].reverse().map((r) => (
+            {[...rows].reverse().slice(0, all ? undefined : RECENT).map((r) => (
               <Table.Tr key={r.season}>
                 <Table.Td>{r.Season}</Table.Td><Table.Td>{r.Team}</Table.Td>
                 <Table.Td ta="right" className="num">#{r.Rank}</Table.Td><Table.Td ta="right" className="num">{r["Start ELO"]}</Table.Td>
@@ -72,6 +74,7 @@ export function FranchiseHistory({ code }: { code: string }) {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      <ShowAll all={all} set={setAll} total={rows.length} />
     </div>
   );
 }

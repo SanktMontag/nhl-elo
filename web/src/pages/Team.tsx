@@ -3,12 +3,13 @@ import { Anchor, Group, SegmentedControl, Select, Stack, Switch, Text, Title } f
 import { IconArrowLeft } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, niceDate, pct, Signed, z } from "../format";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
+import { FoldSections } from "../components/FoldSections";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamBand } from "../components/TeamStripe";
@@ -55,6 +56,9 @@ export default function Team() {
   const skKey = String(skSort.columnAccessor);
   const sortKey = ["name", "age", "pos", "gp"].includes(skKey) || metrics.some((x) => x.key === skKey) ? skKey : "toi_gp";
   const showPct = params.get("pctl") === "1";
+  // open what a link points at: Model accuracy's team picker (#predictions), or a shared skater-table view
+  const { hash } = useLocation();
+  const initial = hash === "#predictions" ? ["predictions"] : ["view", "pos", "min", "pctl"].some((k) => params.has(k)) ? ["skaters"] : [];
   const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
 
   const data = useLoad(`team-${code}-${season}`, async () => {
@@ -116,10 +120,13 @@ export default function Team() {
         </Text>
       </div>
       <ConfidencePicker />
-      <TeamOverview code={code} season={season!} />
+      <TeamOverview code={code} season={season!} part="top" />
 
-      <Title order={2}>Skaters</Title>
-      <Text size="xs" c="dimmed" className="prose" mt={-8}>
+      <FoldSections key={code} initial={initial} items={[
+        { id: "elo", title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
+        { id: "recent", title: "Last 10 games", hint: "Results and what moved the rating", body: <TeamOverview code={code} season={season!} part="recent" /> },
+        { id: "skaters", title: "Skaters", hint: "Roster stats and ratings", body: (<>
+      <Text size="xs" c="dimmed" className="prose">
         Players whose latest game this season was for {code}. Their numbers cover the whole season, including time with
         other teams.{minToi > 0 && ` Showing ${minToi}+ minutes (${gamesWord(minToi, perGame)} for a regular player). Minutes, not games, because a 6-minute game and a 22-minute game aren't the same sample.`}
       </Text>
@@ -142,8 +149,10 @@ export default function Team() {
         noRecordsText={minToi || pos !== "all" ? "No skaters match these filters" : "No skaters this season"}
         columns={withTips(skaterColumns({ metrics, pct: ranks, showPct, withTeam: false }), tipsFrom(guide))}
       />
-
-      <Title order={2}>Goalies</Title>
+      <ColourKey picker={false} />
+      <ColumnGuide terms={guide} />
+        </>) },
+        { id: "goalies", title: "Goalies", hint: "Results, talent and pELO", body: (<>
       <DataTable<Gk>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={goalies} sortStatus={gkSort} onSortStatusChange={setGkSort}
@@ -161,10 +170,12 @@ export default function Team() {
         ], tipsFrom(guide))}
       />
 
-      <ColourKey />
+      <ColourKey picker={false} />
       <ColumnGuide terms={guide} />
-      <TeamPredictions code={code} />
-      <FranchiseHistory code={code} />
+        </>) },
+        { id: "predictions", title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
+        { id: "franchise", title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
+      ]} />
     </Stack>
   );
 }
