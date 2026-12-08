@@ -260,11 +260,13 @@ export default function Player() {
       )}
       {goalie && (rating || gkNow) && (
         <HowToRead>
-          <Text size="xs" c="dimmed" className="prose">
-            Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
-            evidence is strong. This season's goals saved above expected (under Season trend and runs) is what actually happened, luck
-            included, so the two can point different ways. The By season table shows where his talent comes from.
-          </Text>
+          {rating && gkNow && (
+            <Text size="xs" c="dimmed" className="prose">
+              Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
+              evidence is strong. This season's goals saved above expected (under Season trend and runs) is what actually happened, luck
+              included, so the two can point different ways. The By season table shows where his talent comes from.
+            </Text>
+          )}
           <ColourKey raw picker={false} />
         </HowToRead>
       )}
