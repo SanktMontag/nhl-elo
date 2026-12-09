@@ -484,3 +484,13 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020483,2026-12-07,REG,Columbus Blue Jackets,Tampa Bay Lightning,3,2,SO,False,1480,1548,63.6521,-2.3,,,1483,1545,36,31
 2026020484,2026-12-07,REG,New Jersey Devils,New York Rangers,9,2,REG,False,1534,1492,48.2948,-6.5,,,1540,1485,23,10
 2026020485,2026-12-07,REG,Washington Capitals,Vancouver Canucks,4,2,REG,False,1515,1369,33.8775,-2.5,,,1518,1367,24,20
+2026020486,2026-12-08,REG,Vegas Golden Knights,Montréal Canadiens,5,3,REG,False,1542,1518,50.9044,-3.8,,,1546,1515,38,1
+2026020487,2026-12-08,REG,Anaheim Ducks,Ottawa Senators,1,6,REG,False,1474,1544,63.9651,4.3,,,1470,1549,32,30
+2026020488,2026-12-08,REG,Boston Bruins,Florida Panthers,3,7,REG,False,1518,1520,54.6947,5.1,,,1512,1525,6,33
+2026020490,2026-12-08,REG,New York Rangers,Carolina Hurricanes,0,6,REG,False,1485,1615,71.4798,3.6,,,1482,1618,10,26
+2026020492,2026-12-08,REG,Philadelphia Flyers,Winnipeg Jets,3,4,REG,False,1467,1488,57.3461,2.6,,,1464,1491,16,35
+2026020489,2026-12-08,REG,Chicago Blackhawks,Pittsburgh Penguins,3,5,REG,False,1419,1469,61.3146,2.9,,,1416,1472,11,17
+2026020491,2026-12-08,REG,Colorado Avalanche,St. Louis Blues,2,5,REG,False,1595,1513,42.6549,6.0,,,1589,1519,27,18
+2026020493,2026-12-08,REG,Nashville Predators,Calgary Flames,5,6,REG,False,1500,1447,46.6339,3.2,,,1497,1450,34,21
+2026020494,2026-12-08,REG,Edmonton Oilers,Minnesota Wild,5,1,REG,False,1540,1571,58.6587,-6.6,,,1547,1564,25,37
+2026020495,2026-12-08,REG,Seattle Kraken,San Jose Sharks,4,5,OT,False,1464,1423,48.4601,1.6,,,1462,1425,39,29
