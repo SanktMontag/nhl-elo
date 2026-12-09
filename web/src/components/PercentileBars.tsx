@@ -40,12 +40,12 @@ function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles;
   );
 }
 
-export function PercentileBars({ r, pct, groupWord, isCurrent }: { r: Skater; pct: Percentiles; groupWord: string; isCurrent: boolean }) {
+export function PercentileBars({ r, pct, groupWord, isCurrent, only }: { r: Skater; pct: Percentiles; groupWord: string; isCurrent: boolean; only?: string }) {
   return (
     <>
-      {BAR_GROUPS.filter((g) => isCurrent || !g.currentOnly).map((g) => (
+      {BAR_GROUPS.filter((g) => only ? g.title === only : isCurrent || !g.currentOnly).map((g) => (
         <div key={g.title}>
-          <Text size="sm" fw={600} ff="heading" mb={4}>{g.title}</Text>
+          {!only && <Text size="sm" fw={600} ff="heading" mb={4}>{g.title}</Text>}
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs" verticalSpacing={8}>
             {g.keys.map((k) => <Bar key={k} k={k} r={r} pct={pct} groupWord={groupWord} />)}
           </SimpleGrid>

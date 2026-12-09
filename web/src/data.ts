@@ -17,7 +17,7 @@ export interface Meta {
 
 export interface SkaterRow {
   player_id: number; name: string; pos: string; team: string; teams: string;
-  gp: number; gp_shifts: number; toi: number; toi_5v5: Num; a?: Num;
+  gp: number; gp_shifts: number; toi: number; toi_5v5: Num; a?: Num; a1?: Num; a2?: Num;
   iff: number; isog: number; g: number; ixg: number; g_minus_ixg: number; ixg_per60: Num;
   g_5v5: number; ixg_5v5: number;
   oi_xgf: Num; oi_xga: Num; oi_gf: Num; oi_ga: Num;
