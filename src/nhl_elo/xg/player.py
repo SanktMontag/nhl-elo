@@ -210,7 +210,8 @@ def assist_split(pbp: dict) -> pd.DataFrame:
             pid = p.get("details", {}).get(key)
             if pid:
                 n.setdefault(int(pid), [0, 0])[i] += 1
-    return pd.DataFrame([(k, *v) for k, v in n.items()], columns=["player_id", "a1", "a2"])
+    out = pd.DataFrame([(k, *v) for k, v in n.items()], columns=["player_id", "a1", "a2"])
+    return out.astype("int64")   # also when empty, so the merge keys match
 
 
 # ---------------------------------------------------------------- one game
@@ -369,7 +370,9 @@ def season_players(pg: pd.DataFrame) -> pd.DataFrame:
     keys = ["player_id", "name", "pos", "team_abbrev"]
     agg = pg.groupby(keys, dropna=False).agg(
         gp=("game_id", "nunique"), gp_shifts=("has_shifts", "sum"), toi_shift_games=("toi_shift_games", "sum"),
-        **{c: (c, lambda x: x.sum(min_count=1)) for c in SUM}).reset_index()
+        **{c: (c, lambda x: x.sum(min_count=1)) for c in SUM if c not in ("a1", "a2")},
+        # a game without the split leaves the season split blank rather than short
+        **{c: (c, lambda x: x.sum(skipna=False)) for c in ("a1", "a2")}).reset_index()
     return add_rates(agg)
 
 

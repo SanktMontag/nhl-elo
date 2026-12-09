@@ -43,7 +43,7 @@ import pandas as pd
 from ..config import OUTPUT_DIR
 from . import player as P
 from .io import write_csv, write_json, write_parquet
-from .pbp import final_games, load_pbp
+from .pbp import final_games, load_pbp, pbp_path
 from .pipeline import (FIRST_STINT_SEASON, STATE_PATH, XG_CACHE, _fingerprint, _fresh, _marked, _mark, _seasons)
 from .players import fetch_players, load_players
 
@@ -102,7 +102,8 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
         raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
-          + "|shots:" + str(_marked(shots_path)) + "|cols:c")   # a column added to the rows rebuilds finished seasons
+          + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
+          + "|cols:c")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
