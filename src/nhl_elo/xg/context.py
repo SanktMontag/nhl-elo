@@ -13,7 +13,7 @@ splits exactly into
     opponents   the ratings of the five skaters he faced
     zone        offensive / defensive-zone faceoff starts
     score_home  home ice and score state
-    luck        what the model doesn't explain (shot luck, goalies, everything else)
+    luck        what the model doesn't explain (chance-to-chance swings, anything unmeasured; it's all xG, so not goalies)
 
 That answers "is his raw number his doing or his deployment?". It also gives plain descriptions:
 quality of teammates / competition (average net rating, weighted by shared time; qot_f for the forwards he
