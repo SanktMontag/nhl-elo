@@ -27,7 +27,7 @@ export const PARTS: { key: keyof ContextRow; label: string; def: string }[] = [
   { key: "opponents", label: "Opponents faced", def: "The ratings of the five skaters he faced. Positive = weaker opponents than average (they helped his numbers)." },
   { key: "zone", label: "Zone starts", def: "Shifts that started with an offensive-zone faceoff add expected goals for, defensive-zone starts add against." },
   { key: "score_home", label: "Score and home ice", def: "Teams that trail push and generate more; home teams do slightly better. This is how much his share of those situations moved his numbers." },
-  { key: "luck", label: "Not explained", def: "What the model doesn't explain: the run of the shots, goalies, and everything else. Over a few hundred minutes this is often the biggest part." },
+  { key: "luck", label: "Not explained", def: "What the model doesn't explain: swings in the chances and anything it doesn't measure. It's all expected goals, so goaltending isn't part of it. Over a few hundred minutes this is often the biggest part." },
 ];
 
 /** Files written before the forward/defence split have one "His linemates" part instead of two. */
