@@ -20,11 +20,12 @@ import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColourKey, ColumnGuide, ConfidencePicker, HowToRead } from "../components/Guide";
 import { FoldSections, type Fold } from "../components/FoldSections";
-import { defaultMinToi, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
+import { defaultMinToi, formatValue, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { PeloPanel } from "../components/PeloPanel";
 import { goaliePelo, skaterPelo, TALENT_HELP } from "../lib/pelo";
 import { Th } from "../components/HeadTip";
+import { StatTile } from "../components/StatTile";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -135,6 +136,43 @@ export default function Player() {
   const gkNow = goalie ? rows.find((x) => x.season === cur)?.gk : undefined;
   const gkWho = gkNow ? { id, name, teams: gkNow.teams, season: cur } : null;
   const seasonsFold: Fold = { id: "seasons", title: "By season", hint: "Season-by-season results", body: bySeason };
+  // Shooting and on-ice 5v5 get their own rows, with a one-line summary on the closed row.
+  const sk = rows.find((x) => x.season === cur)?.sk;
+  const onIce = (k: string) => formatValue(metric(k)!, metric(k)!.get(me!));
+  const bars = (group: string) => (
+    <>
+      <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} />
+      <Text size="xs" c="dimmed">Ranks among {groupWord} with {minToi}+ minutes this season. Blue or red only when clearly better or worse than average.</Text>
+      <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === group)!.keys.map((k) => {
+        const m = metric(k)!;
+        return { term: m.label, def: m.def };
+      })} />
+    </>
+  );
+  const shootingFold: Fold | null = me && sk && who ? {
+    id: "shooting", title: "Shooting and scoring",
+    hint: `${sk.g} goals on ${me.ixg.toFixed(1)} expected${sk.a == null ? "" : ` · ${sk.g + sk.a} points`}`,
+    body: (
+      <>
+        <SimpleGrid cols={4} spacing="xs">
+          <StatTile label="Goals" help="Goals this season, all situations." value={sk.g} />
+          {sk.a1 != null && sk.a2 != null ? (
+            <>
+              <StatTile label="A1" help="Primary assists: the last teammate to touch the puck before the scorer." value={sk.a1} />
+              <StatTile label="A2" help="Secondary assists: the teammate before that." value={sk.a2} />
+            </>
+          ) : <StatTile label="Assists" help="Assists this season, all situations." value={sk.a ?? "–"} />}
+          <StatTile label="Points" help="Goals plus assists." value={sk.a == null ? "–" : sk.g + sk.a} />
+        </SimpleGrid>
+        {bars("Shooting")}
+        <Title order={3}>Shot heat map</Title>
+        <SkaterShots {...who} season={cur} />
+      </>
+    ),
+  } : null;
+  const onIceFold: Fold | null = me ? {
+    id: "onice", title: "On-ice 5v5", hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: bars("On-ice 5v5"),
+  } : null;
   const folds: Fold[] = goalie ? [
     ...(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
@@ -144,6 +182,8 @@ export default function Player() {
     ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : []),
     seasonsFold,
   ] : [
+    ...(shootingFold ? [shootingFold] : []),
+    ...(onIceFold ? [onIceFold] : []),
     ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
       <>
         <Text size="sm" c="dimmed" className="prose">
@@ -173,7 +213,6 @@ export default function Player() {
           <SkaterUsage {...who} pos={me.pos} season={cur} />
         </>
       ) },
-      { id: "shots", title: "Shot heat map", hint: "Where he shoots from: volume or vs expected", body: <SkaterShots {...who} season={cur} /> },
       { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", body: (
         <>
           <SkaterForm {...who} season={cur} />

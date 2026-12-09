@@ -200,6 +200,20 @@ def box_players(box: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def assist_split(pbp: dict) -> pd.DataFrame:
+    """Primary (a1) and secondary (a2) assists per player from one game's play-by-play."""
+    n: dict[int, list[int]] = {}
+    for p in pbp.get("plays", []):
+        if p.get("typeDescKey") != "goal" or p.get("periodDescriptor", {}).get("periodType") == "SO":
+            continue
+        for i, key in enumerate(("assist1PlayerId", "assist2PlayerId")):
+            pid = p.get("details", {}).get(key)
+            if pid:
+                n.setdefault(int(pid), [0, 0])[i] += 1
+    out = pd.DataFrame([(k, *v) for k, v in n.items()], columns=["player_id", "a1", "a2"])
+    return out.astype("int64")   # also when empty, so the merge keys match
+
+
 # ---------------------------------------------------------------- one game
 
 def _on_ice_counts(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int):
@@ -337,7 +351,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
 # ---------------------------------------------------------------- season
 
-SUM = ["toi", "toi_5v5", "iff", "isog", "a", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
+SUM = ["toi", "toi_5v5", "iff", "isog", "a", "a1", "a2", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
        "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
        "sa_unblocked", "ga", "xga_faced", "gsax"]
 
@@ -347,13 +361,18 @@ def season_players(pg: pd.DataFrame) -> pd.DataFrame:
     pg = pg.loc[pg["toi"] > 0].copy()          # dressed but didn't play (backup goalies, scratches)
     if "a" not in pg:        # rows built before assists were read from the box score
         pg["a"] = np.nan
+    for c in ("a1", "a2"):   # rows without play-by-play assists
+        if c not in pg:
+            pg[c] = np.nan
     on = [c for c in SUM if c.startswith("oi_") or c in ("toi_5v5", "team_xgf_5v5", "team_xga_5v5")]
     pg.loc[~pg["has_shifts"], on] = np.nan
     pg["toi_shift_games"] = pg["toi"].where(pg["has_shifts"])
     keys = ["player_id", "name", "pos", "team_abbrev"]
     agg = pg.groupby(keys, dropna=False).agg(
         gp=("game_id", "nunique"), gp_shifts=("has_shifts", "sum"), toi_shift_games=("toi_shift_games", "sum"),
-        **{c: (c, lambda x: x.sum(min_count=1)) for c in SUM}).reset_index()
+        **{c: (c, lambda x: x.sum(min_count=1)) for c in SUM if c not in ("a1", "a2")},
+        # a game without the split leaves the season split blank rather than short
+        **{c: (c, lambda x: x.sum(skipna=False)) for c in ("a1", "a2")}).reset_index()
     return add_rates(agg)
 
 

@@ -43,7 +43,7 @@ import pandas as pd
 from ..config import OUTPUT_DIR
 from . import player as P
 from .io import write_csv, write_json, write_parquet
-from .pbp import final_games
+from .pbp import final_games, load_pbp, pbp_path
 from .pipeline import (FIRST_STINT_SEASON, STATE_PATH, XG_CACHE, _fingerprint, _fresh, _marked, _mark, _seasons)
 from .players import fetch_players, load_players
 
@@ -79,6 +79,16 @@ def _shifts_or_empty(gid: int) -> pd.DataFrame:
     return pd.DataFrame(columns=["player_id", "team", "period", "start", "end"])
 
 
+def _with_assists(rows: pd.DataFrame, gid: int, season: int) -> pd.DataFrame:
+    """Add a1 / a2 from the cached play-by-play; left empty if it isn't there."""
+    try:
+        split = P.assist_split(load_pbp(gid, season))
+    except FileNotFoundError:
+        return rows.assign(a1=np.nan, a2=np.nan)
+    out = rows.merge(split, on="player_id", how="left")
+    return out.fillna({"a1": 0, "a2": 0})
+
+
 def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFrame:
     """game_players rows for every final regular-season game of `season` that has a box score."""
     path = XG_CACHE / f"players_{season}.parquet"
@@ -92,13 +102,15 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
         raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
-          + "|shots:" + str(_marked(shots_path)) + "|cols:b")   # a column added to the rows rebuilds finished seasons
+          + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
+          + "|cols:c")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
     by_game = dict(tuple(shots.groupby("game_id")))
     empty = shots.iloc[0:0]
-    rows = [P.game_players(gid, by_game.get(gid, empty), shifts=_shifts_or_empty(gid)) for gid in ids]
+    rows = [_with_assists(P.game_players(gid, by_game.get(gid, empty), shifts=_shifts_or_empty(gid)), gid, season)
+            for gid in ids]
     out = pd.concat(rows, ignore_index=True)
     out["season"] = season
     write_parquet(out, path)
@@ -109,7 +121,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
 # ---------------------------------------------------------------- season tables
 
 SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "toi", "toi_5v5",
-               "iff", "isog", "g", "a", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
+               "iff", "isog", "g", "a", "a1", "a2", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
                "oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
                "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5",
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
