@@ -1,7 +1,7 @@
 import { SimpleGrid, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import { RatingTile } from "./Rating";
-import { PELO_HELP, type Pelo } from "../lib/pelo";
+import { ELO_PER_GOAL, PELO_HELP, type Pelo } from "../lib/pelo";
 
 const sgn = (v: number, d = 0) => {
   const s = Math.abs(v).toFixed(d);
@@ -20,7 +20,7 @@ export function PeloPanel({ p, goalie = false, lead }: { p: Pelo; goalie?: boole
       <RatingTile label="pELO" value={p.pelo} sd={p.se} span={15} format={(v) => sgn(v)} help={PELO_HELP}
         note={`≈ ${sgn(p.goals, 1)} goals above average this season${p.goalsSe != null ? ` (±${p.goalsSe.toFixed(1)} SE)` : ""}`} />
       <div className="panel tile">
-        <Text size="xs" c="dimmed">Where it comes from, goals this season</Text>
+        <Text size="xs" c="dimmed">How pELO is built: goals this season</Text>
         {parts.map(([label, v]) => {
           const x = v as number, w = (Math.abs(x) / span) * 50;
           return (
@@ -34,6 +34,16 @@ export function PeloPanel({ p, goalie = false, lead }: { p: Pelo; goalie?: boole
             </div>
           );
         })}
+        <div style={{ borderTop: "1px solid var(--mantine-color-default-border)", marginTop: 6, paddingTop: 6, marginBottom: 6 }}>
+          {[
+            ["Total goals above average", sgn(p.goals, 1), false],
+            [`÷ ${p.games} games`, `${sgn(p.pelo / ELO_PER_GOAL, 2)} a game`, false],
+            [`× ${ELO_PER_GOAL.toFixed(0)} ELO per goal`, `${sgn(p.pelo)} pELO`, true],
+          ].map(([l, v, b]) => (
+            <div key={l as string} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+              <Text size="sm" fw={b ? 700 : 400}>{l}</Text><Text size="sm" fw={b ? 700 : 400} className="num">{v}</Text>
+            </div>))}
+        </div>
         <Text fz={11} c="dimmed" lh={1.25}>
           {goalie
             ? "His talent (every season since 2021-22) × the expected goals he has faced this season. It follows his talent, not this season's GSAx."
