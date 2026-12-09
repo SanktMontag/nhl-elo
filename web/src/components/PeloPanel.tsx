@@ -37,7 +37,7 @@ export function PeloPanel({ p, goalie = false, lead }: { p: Pelo; goalie?: boole
         <div style={{ borderTop: "1px solid var(--mantine-color-default-border)", marginTop: 6, paddingTop: 6, marginBottom: 6 }}>
           {[
             ["Total goals above average", sgn(p.goals, 1), false],
-            [`÷ ${p.games} games`, `${sgn(p.pelo / ELO_PER_GOAL, 2)} a game`, false],
+            [`÷ ${Number.isInteger(Math.round(p.games * 10) / 10) ? Math.round(p.games) : (Math.round(p.games * 10) / 10).toFixed(1)} games`, `${sgn(p.pelo / ELO_PER_GOAL, 2)} a game`, false],
             [`× ${ELO_PER_GOAL.toFixed(0)} ELO per goal`, `${sgn(p.pelo)} pELO`, true],
           ].map(([l, v, b]) => (
             <div key={l as string} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>

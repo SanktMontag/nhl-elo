@@ -25,7 +25,7 @@ export interface Pelo {
   pelo: number; se: number | null;
   /** Goals above average this season, and its standard error. */
   goals: number; goalsSe: number | null;
-  /** Games the per-game figure is divided by (skaters: games with a shift chart when there is one). */
+  /** Games that goals are divided by to give the per-game figure (skaters: a blend when some games lack a shift chart). */
   games: number;
   /** Goals this season from each part. */
   parts: { ev: number; pp: number; pk: number; fin: number; gk: number };
@@ -51,7 +51,9 @@ export function skaterPelo(s: SkaterSeason, r: RatingRow | null | undefined): Pe
   const sePg = Number.isNaN(varPg) ? null : Math.sqrt(varPg);
   return {
     pelo: perGame * ELO_PER_GOAL, se: sePg == null ? null : sePg * ELO_PER_GOAL,
-    goals: ev + pp + pk + fin, goalsSe: sePg == null ? null : sePg * s.gp, games: s.gp,
+    goals: ev + pp + pk + fin, goalsSe: sePg == null ? null : sePg * s.gp,
+    // on-ice parts divide by games with a shift chart, finishing by all games: show the divisor that makes the sum exact
+    games: perGame ? (ev + pp + pk + fin) / perGame : s.gp,
     parts: { ev, pp, pk, fin, gk: 0 },
   };
 }
