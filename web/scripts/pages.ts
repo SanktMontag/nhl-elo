@@ -27,6 +27,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const day = (iso: string) => { const [, m, d] = String(iso).slice(0, 10).split("-").map(Number); return `${MONTHS[m - 1]} ${d}`; };
 export const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);   // blank CSV cells parse as ""
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
 const pos = (p: string) => (p === "L" ? "LW" : p === "R" ? "RW" : p);
 const last = (name: string) => name.split(" ").slice(-1)[0];
@@ -89,13 +90,13 @@ function main() {
     const now = sn === season, lab = label(sn);
     for (const s of csv<SkaterRow>(`skaters_${sn}.csv`)) {
       if (!s.gp) continue;
-      const xgf = !now && s.oi_xgf_pct_5v5 != null ? ` 5v5 expected-goals share ${(s.oi_xgf_pct_5v5 * 100).toFixed(1)}%.` : "";
+      const xgf = !now && num(s.oi_xgf_pct_5v5) ? ` 5v5 expected-goals share ${(s.oi_xgf_pct_5v5 * 100).toFixed(1)}%.` : "";
       pages.push([`/player/${s.player_id}`, s.name,
         `${s.name}, ${s.team} ${pos(s.pos)}: ${s.g} G, ${s.a} A in ${s.gp} games in ${lab}.${now ? range(skaterPelo(s, ratings.get(s.player_id))) : xgf} Expected goals, on-ice results and deployment.`]);
     }
     for (const g of csv<GoalieRow>(`goalies_${sn}.csv`)) {
       if (!g.gp) continue;
-      const gsax = g.gsax == null ? "" : ` ${signed(g.gsax)} goals saved above expected.`;
+      const gsax = !num(g.gsax) ? "" : ` ${signed(g.gsax)} goals saved above expected.`;
       pages.push([`/player/${g.player_id}`, g.name,
         `${g.name}, ${g.team} G: ${g.gp} games in ${lab}.${gsax}${now ? range(goaliePelo(g, ratings.get(g.player_id))) : ""} Shot maps and save results against shot quality.`]);
     }
