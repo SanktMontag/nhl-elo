@@ -17,7 +17,7 @@ export function raceData(history: RaceRow[], code: string): Race | null {
   const me = history.find((r) => r.Abbrev === code);
   if (!me) return null;
   const rows = history.filter((r) => r.Division === me.Division);
-  const dates = [...new Set(rows.map((r) => String(r.Date)))].sort();
+  const dates = [...new Set(rows.map((r) => String(r.Date)))].filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort();   // not a "preseason" row
   if (dates.length < 2) return null;
   const at = new Map(rows.map((r) => [`${r.Abbrev}|${r.Date}`, r.Playoffs]));
   const codes = [...new Set(rows.map((r) => r.Abbrev))];
@@ -81,5 +81,5 @@ export function raceCaption(d: Race): { parts: CaptionParts; alt: string } {
   const order = [...d.lines].filter((l) => l.v[last] != null).sort((a, b) => b.v[last]! - a.v[last]!);
   const alt = `Animated line chart of each ${d.division} Division team's chance to make the playoffs, day by day from ${md(d.dates[0])} to ${md(d.dates[last])}, `
     + `with the ${d.team} highlighted. As of ${md(d.dates[last])}: ${order.map((l) => `${l.code} ${chance(l.v[last]!)}`).join(", ")}.`;
-  return { parts: { lines, must: 2, link: `greyareahockey.com/teams/${d.code}` } as CaptionParts, alt };
+  return { parts: { lines, must: 2, link: `greyareahockey.com/teams/${d.code}`, team: d.code }, alt };
 }

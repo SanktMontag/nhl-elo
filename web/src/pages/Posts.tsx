@@ -1,6 +1,6 @@
 import { posLabel } from "../lib/position";
 import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, Title } from "@mantine/core";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { IconShare } from "@tabler/icons-react";
 import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
@@ -279,7 +279,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {kind === "race" ? <RaceMaker history={base.data.history as unknown as RaceRow[]} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
+      {kind === "race" ? <RaceMaker history={base.data.history} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
         : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
         : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
@@ -299,7 +299,9 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
   const [video, setVideo] = useState<{ url: string; file: File } | null>(null);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const run = useRef(0);   // bumped when the team changes, so a video still being made for the old one is dropped
   useEffect(() => {
+    run.current++;
     setVideo(null); setProgress(null); setMsg(null); setStill(null);
     if (!race) return;
     let live = true, url: string | null = null;
@@ -307,7 +309,7 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
       if (!live) return;
       url = URL.createObjectURL(new Blob([r.render(raceFrame(race, race.dates.length - 1)) as BlobPart], { type: "image/png" }));
       setStill(url);
-    }, (e: Error) => live && setMsg(`Couldn't draw the image: ${e.message}`));
+    }).catch((e: Error) => live && setMsg(`Couldn't draw the image: ${e.message}`));
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [race]);
   useEffect(() => () => { if (video) URL.revokeObjectURL(video.url); }, [video]);
@@ -316,11 +318,13 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
   const caption = formatCaption(parts, platform), info = platformInfo(platform), n = captionLength(caption, platform);
   const frames = raceFrames(race), name = `greyarea-playoff-race-${code}.mp4`;
   const make = () => {
+    const mine = ++run.current, current = () => run.current === mine;
     setMsg(null); setProgress([0, frames.length]);
-    makeVideo({ count: frames.length, svg: (i) => raceFrame(race, frames[i]) }, RACE_W, RACE_H, RACE_FPS, (d, t) => setProgress([d, t])).then((blob) => {
+    makeVideo({ count: frames.length, svg: (i) => raceFrame(race, frames[i]) }, RACE_W, RACE_H, RACE_FPS, (d, t) => { if (current()) setProgress([d, t]); }).then((blob) => {
+      if (!current()) return;
       setVideo({ url: URL.createObjectURL(blob), file: new File([blob], name, { type: "video/mp4" }) });
       setProgress(null);
-    }, (e: Error) => { setProgress(null); setMsg(`Couldn't make the video: ${e.message}`); });
+    }, (e: Error) => { if (current()) { setProgress(null); setMsg(`Couldn't make the video: ${e.message}`); } });
   };
   const canShare = !!video && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [video.file] });
   const share = () => {

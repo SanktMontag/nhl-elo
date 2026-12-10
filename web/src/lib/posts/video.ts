@@ -24,6 +24,7 @@ export async function makeVideo(frames: { count: number; svg: (i: number) => str
   const muxer = new Muxer({ target, video: { codec: "avc", width: w, height: h, frameRate: fps }, fastStart: "in-memory" });
   let failure: Error | null = null;
   const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failure = e as Error; } });
+  try {
   enc.configure(config);
   const us = 1_000_000 / fps;
   for (let i = 0; i < frames.count; i++) {
@@ -38,7 +39,9 @@ export async function makeVideo(frames: { count: number; svg: (i: number) => str
   }
   await enc.flush();
   if (failure) throw failure;
-  enc.close();
+  } finally {
+    if (enc.state !== "closed") enc.close();   // also on failure, so a retry starts clean
+  }
   muxer.finalize();
   onProgress?.(frames.count, frames.count);
   return new Blob([target.buffer], { type: "video/mp4" });
