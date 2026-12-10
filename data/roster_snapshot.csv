@@ -10,12 +10,15 @@ NJD,8480002,Nico Hischier,C
 NJD,8481559,Jack Hughes,C
 NJD,8483695,Amadeus Lombardi,C
 NJD,8477511,Anthony Mantha,R
+NJD,8483397,Marc McLaughlin,C
 NJD,8478414,Timo Meier,R
 NJD,8476474,Stefan Noesen,R
 NJD,8478542,Evan Rodrigues,C
+NJD,8484834,Ben Steeves,L
 NJD,8479362,Riley Tufte,L
 NJD,8480990,Declan Chisholm,D
 NJD,8475455,Brenden Dillon,D
+NJD,8482194,Ethan Edwards,D
 NJD,8476462,Dougie Hamilton,D
 NJD,8482684,Luke Hughes,D
 NJD,8480192,Johnathan Kovacevic,D
@@ -30,6 +33,7 @@ NYI,8475231,Casey Cizikas,C
 NYI,8477407,Anthony Duclair,L
 NYI,8485388,Victor Eklund,R
 NYI,8478115,Pierre Engvall,L
+NYI,8483441,Quinn Finley,L
 NYI,8482476,Emil Heineman,L
 NYI,8481601,Simon Holmstrom,R
 NYI,8477500,Bo Horvat,C
@@ -66,9 +70,9 @@ NYR,8482460,Matt Rempe,C
 NYR,8484136,Max Sasson,C
 NYR,8483669,Adam Sykora,L
 NYR,8475765,Vladimir Tarasenko,R
-NYR,8484236,Carey Terrance,C
 NYR,8480009,Eeli Tolvanen,R
 NYR,8480813,Joseph Veleno,C
+NYR,8476459,Mika Zibanejad,C
 NYR,8480434,Sean Durzi,D
 NYR,8479323,Adam Fox,D
 NYR,8478882,Vladislav Gavrikov,D
@@ -110,7 +114,6 @@ PIT,8483833,Atley Calvert,C
 PIT,8482475,Egor Chinakhov,R
 PIT,8471675,Sidney Crosby,C
 PIT,8480980,Connor Dewar,C
-PIT,8482993,Avery Hayes,R
 PIT,8485414,Ben Kindel,C
 PIT,8482758,Ville Koivunen,R
 PIT,8482148,Hendrix Lapierre,C
@@ -144,6 +147,7 @@ BOS,8479999,Casey Mittelstadt,C
 BOS,8477956,David Pastrnak,R
 BOS,8482175,JJ Peterka,R
 BOS,8483505,Matthew Poitras,C
+BOS,8482634,Alex Steeves,C
 BOS,8478401,Pavel Zacha,C
 BOS,8481219,Jonathan Aspirot,D
 BOS,8478840,Will Borgen,D
@@ -482,7 +486,6 @@ CGY,8484768,Zayne Parekh,D
 CGY,8480727,Zach Whitecloud,D
 CGY,8482445,Devin Cooley,G
 CGY,8481692,Dustin Wolf,G
-COL,8481550,Adam Beckman,L
 COL,8486171,T.J. Hughes,R
 COL,8475172,Nazem Kadri,C
 COL,8480448,Parker Kelly,C
@@ -490,7 +493,6 @@ COL,8482742,Zachary L'Heureux,L
 COL,8476455,Gabriel Landeskog,L
 COL,8477476,Artturi Lehkonen,L
 COL,8477492,Nathan MacKinnon,C
-COL,8482953,Taylor Makar,L
 COL,8480039,Martin Necas,C
 COL,8475754,Brock Nelson,C
 COL,8481186,Logan O'Connor,R
@@ -514,7 +516,6 @@ EDM,8477934,Leon Draisaitl,C
 EDM,8480029,Alex Formenton,L
 EDM,8479365,Trent Frederic,C
 EDM,8480842,Filip Hallander,C
-EDM,8483455,Isaac Howard,L
 EDM,8475786,Zach Hyman,L
 EDM,8477406,Mattias Janmark,C
 EDM,8479368,Max Jones,L
@@ -578,6 +579,7 @@ ANA,8480068,Ryan Poehling,C
 ANA,8484762,Beckett Sennecke,R
 ANA,8478873,Troy Terry,R
 ANA,8478366,Frank Vatrano,R
+ANA,8484238,Anton Wahlberg,C
 ANA,8485512,Tim Washe,C
 ANA,8481563,Drew Helleson,D
 ANA,8482731,Tyson Hinds,D
@@ -695,7 +697,6 @@ MIN,8479580,Dylan Gambrell,C
 MIN,8477451,Ryan Hartman,R
 MIN,8478864,Kirill Kaprizov,L
 MIN,8477446,Michael McCarron,C
-MIN,8475752,Tyler Pitlick,C
 MIN,8485702,Maxim Shabanov,R
 MIN,8481477,Nico Sturm,C
 MIN,8478508,Yakov Trenin,C
