@@ -496,3 +496,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020495,2026-12-08,REG,Seattle Kraken,San Jose Sharks,4,5,OT,False,1464,1423,48.4601,1.6,,,1462,1425,39,29
 2026020496,2026-12-09,REG,Detroit Red Wings,New Jersey Devils,1,7,REG,False,1460,1540,65.3578,4.4,,,1455,1545,12,23
 2026020497,2026-12-09,REG,Toronto Maple Leafs,Dallas Stars,0,3,REG,False,1456,1539,65.7185,3.6,,,1453,1543,5,15
+2026020498,2026-12-09,REG,San Jose Sharks,Los Angeles Kings,3,6,REG,False,1425,1479,61.8429,4.0,,,1421,1483,29,14

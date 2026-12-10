@@ -993,3 +993,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-09,REG,Detroit Red Wings,1460,New Jersey Devils,1540,Away,34.6422,1,7,L,-4.4,1455,,,2026020496,12,23
 2026-12-09,REG,Dallas Stars,1539,Toronto Maple Leafs,1456,Home,65.7185,3,0,W,3.6,1543,,,2026020497,15,5
 2026-12-09,REG,Toronto Maple Leafs,1456,Dallas Stars,1539,Away,34.2815,0,3,L,-3.6,1453,,,2026020497,5,15
+2026-12-09,REG,Los Angeles Kings,1479,San Jose Sharks,1425,Home,61.8429,6,3,W,4.0,1483,,,2026020498,14,29
+2026-12-09,REG,San Jose Sharks,1425,Los Angeles Kings,1479,Away,38.1571,3,6,L,-4.0,1421,,,2026020498,29,14
