@@ -12,7 +12,7 @@ export interface EloGame {
 }
 
 /** elo_simulation_history.csv: a season simulation snapshot per team per date. Odds are 0–1. */
-export interface SimSnapshot { Abbrev: string; Team: string; Conference: string; ELO: number; "Proj PTS": number; Playoffs: number; Date: string }
+export interface SimSnapshot { Abbrev: string; Team: string; Conference: string; Division: string; ELO: number; "Proj PTS": number; Playoffs: number; Date: string }
 
 // ---------------------------------------------------------------- last night
 
