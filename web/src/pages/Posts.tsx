@@ -20,6 +20,8 @@ import { playerCard, playerCardData, type FormMetric } from "../lib/posts/player
 import { deploymentFor, type ContextRow } from "../lib/context";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
+import { RACE_FPS, RACE_H, RACE_W, raceCaption, raceData, raceFrame, raceFrames, type RaceRow } from "../lib/posts/race";
+import { canMakeVideo, makeVideo } from "../lib/posts/video";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -119,7 +121,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     return { season, teams, games, xg, history, ratings, preds, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "compare" | "player">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "compare" | "player" | "race">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -248,10 +250,10 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. Drawn by the same renderer as the nightly cards.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards.</Text>
       </div>
-      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "form" | "preview" | "compare" | "player")} w="fit-content"
-        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }]} aria-label="Card" />
+      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "form" | "preview" | "compare" | "player" | "race")} w="fit-content"
+        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }]} aria-label="Card" />
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
@@ -268,7 +270,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
-        {kind === "form" ? null : kind === "preview"
+        {kind === "form" || kind === "race" ? null : kind === "preview"
           ? <Select label="Upcoming game" w={300} searchable allowDeselect={false} value={pid != null ? String(pid) : null}
               data={upcoming.map((g) => ({ value: String(g.game_id), label: `${niceDate(g.Date, false)} ${g.Home === teamName ? "vs" : "at"} ${codeName.get(g.Home === teamName ? g.Away : g.Home) ?? ""}` }))}
               onChange={setPreviewId} nothingFoundMessage="No upcoming games" />
@@ -277,7 +279,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
+      {kind === "race" ? <RaceMaker history={base.data.history as unknown as RaceRow[]} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
         : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
         : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
@@ -287,6 +289,77 @@ function PostMaker({ platform }: { platform: Platform }) {
         </div>
       ) : <Loading />}
     </Stack>
+  );
+}
+
+/** The playoff-race video for one team's division: a still of the last frame first, the video once asked for. */
+function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: string; platform: Platform }) {
+  const race = useMemo(() => raceData(history, code), [history, code]);
+  const [still, setStill] = useState<string | null>(null);
+  const [video, setVideo] = useState<{ url: string; file: File } | null>(null);
+  const [progress, setProgress] = useState<[number, number] | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    setVideo(null); setProgress(null); setMsg(null); setStill(null);
+    if (!race) return;
+    let live = true, url: string | null = null;
+    getRenderer().then((r) => {
+      if (!live) return;
+      url = URL.createObjectURL(new Blob([r.render(raceFrame(race, race.dates.length - 1)) as BlobPart], { type: "image/png" }));
+      setStill(url);
+    }, (e: Error) => live && setMsg(`Couldn't draw the image: ${e.message}`));
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [race]);
+  useEffect(() => () => { if (video) URL.revokeObjectURL(video.url); }, [video]);
+  if (!race) return <Text size="sm" c="dimmed">No playoff-chance history for this team yet.</Text>;
+  const { parts, alt } = raceCaption(race);
+  const caption = formatCaption(parts, platform), info = platformInfo(platform), n = captionLength(caption, platform);
+  const frames = raceFrames(race), name = `greyarea-playoff-race-${code}.mp4`;
+  const make = () => {
+    setMsg(null); setProgress([0, frames.length]);
+    makeVideo({ count: frames.length, svg: (i) => raceFrame(race, frames[i]) }, RACE_W, RACE_H, RACE_FPS, (d, t) => setProgress([d, t])).then((blob) => {
+      setVideo({ url: URL.createObjectURL(blob), file: new File([blob], name, { type: "video/mp4" }) });
+      setProgress(null);
+    }, (e: Error) => { setProgress(null); setMsg(`Couldn't make the video: ${e.message}`); });
+  };
+  const canShare = !!video && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [video.file] });
+  const share = () => {
+    if (!video) return;
+    navigator.clipboard?.writeText(caption).catch(() => {});
+    navigator.share({ files: [video.file], text: caption, title: `${race.division} playoff race` }).then(
+      () => setMsg("Shared. The caption is also on your clipboard if the app left it out."),
+      (e: Error) => { if (e.name !== "AbortError") setMsg(`Couldn't share: ${e.message}`); });
+  };
+  const secs = Math.round(frames.length / RACE_FPS);
+  return (
+    <div className="panel" style={{ padding: 12, maxWidth: 760 }}>
+      <Group justify="space-between" mb={8} wrap="nowrap">
+        <Text fw={600} ff="heading" size="lg">{race.division} playoff race</Text>
+        <Badge color="gray" variant="light">On demand · video</Badge>
+      </Group>
+      {video ? <video src={video.url} controls playsInline muted loop autoPlay
+          style={{ width: "100%", height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
+        : still ? <img src={still} alt={alt} width={RACE_W} height={RACE_H} style={{ width: "100%", height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
+        : <div style={{ aspectRatio: `${RACE_W} / ${RACE_H}` }}><Loading /></div>}
+      <Text size="xs" c="dimmed" mt={4}>{RACE_W} × {RACE_H} · portrait · MP4, {secs} seconds{video ? "" : " · the still is the last frame"}</Text>
+      <Textarea label={`Caption for ${info.label}`} value={caption} readOnly autosize minRows={3} mt="sm"
+        description={<span style={{ color: n > info.limit ? "var(--mantine-color-red-7)" : undefined }}>{n} / {info.limit}{platform === "x" ? " (X's count)" : ""} · {info.note}</span>} />
+      <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
+      <Group gap="xs" mt="sm">
+        {!video && <Button size="xs" onClick={make} loading={!!progress} disabled={!canMakeVideo()}>Make video</Button>}
+        {canShare && <Button size="xs" leftSection={<IconShare size={14} />} onClick={share}>Share to {info.label}…</Button>}
+        {video && <Button component="a" href={video.url} download={name} size="xs" variant={canShare ? "light" : "filled"}>Download video</Button>}
+        <CopyButton value={caption}>
+          {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Caption copied" : "Copy caption"}</Button>}
+        </CopyButton>
+        <CopyButton value={alt}>
+          {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Alt text copied" : "Copy alt text"}</Button>}
+        </CopyButton>
+      </Group>
+      {progress && <Text size="xs" c="dimmed" mt={6}>Drawing frame {progress[0]} of {progress[1]}…</Text>}
+      {!canMakeVideo() && <Text size="xs" c="dimmed" mt={6}>This browser can't make videos. Recent Chrome, Edge or Safari (iPhone included) can.</Text>}
+      {msg && <Text size="xs" c="dimmed" mt={6}>{msg}</Text>}
+    </div>
   );
 }
 
