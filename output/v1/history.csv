@@ -649,9 +649,9 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,4,1525,1549,1549,33,21,9,3,45,0,0
 20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,5,1509,1547,1549,33,22,7,4,48,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1530,1546,1548,32,19,7,6,44,0,0
-20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,7,1543,1545,1564,29,17,9,3,37,0,0
-20262027,2026-27,23,New Jersey Devils,New Jersey Devils,8,1483,1540,1540,31,23,8,0,46,0,0
-20262027,2026-27,15,Dallas Stars,Dallas Stars,9,1535,1539,1543,29,18,9,2,38,0,0
+20262027,2026-27,23,New Jersey Devils,New Jersey Devils,7,1483,1545,1545,32,24,8,0,48,0,0
+20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,8,1543,1545,1564,29,17,9,3,37,0,0
+20262027,2026-27,15,Dallas Stars,Dallas Stars,9,1535,1543,1543,30,19,9,2,40,0,0
 20262027,2026-27,33,Florida Panthers,Florida Panthers,10,1503,1525,1525,31,18,10,3,39,0,0
 20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,11,1541,1522,1539,30,13,12,5,31,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,12,1505,1519,1519,31,17,11,3,37,0,0
@@ -669,8 +669,8 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,24,1477,1470,1487,32,14,16,2,30,0,0
 20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,25,1497,1464,1489,33,10,17,6,26,0,0
 20262027,2026-27,39,Seattle Kraken,Seattle Kraken,26,1462,1462,1479,29,14,12,3,31,0,0
-20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,27,1488,1460,1485,29,10,16,3,23,0,0
-20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,28,1470,1456,1486,31,11,15,5,27,0,0
+20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,27,1488,1455,1485,30,10,17,3,23,0,0
+20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,28,1470,1453,1486,32,11,16,5,27,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,29,1472,1450,1466,32,13,17,2,28,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,30,1450,1425,1453,34,14,17,3,31,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,31,1434,1416,1431,32,12,18,2,26,0,0

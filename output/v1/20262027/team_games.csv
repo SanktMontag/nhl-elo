@@ -989,3 +989,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-08,REG,Edmonton Oilers,1540,Minnesota Wild,1571,Away,41.3413,5,1,W,6.6,1547,,,2026020494,25,37
 2026-12-08,REG,San Jose Sharks,1423,Seattle Kraken,1464,Home,48.4601,5,4,OTW,1.6,1425,,,2026020495,29,39
 2026-12-08,REG,Seattle Kraken,1464,San Jose Sharks,1423,Away,51.5399,4,5,OTL,-1.6,1462,,,2026020495,39,29
+2026-12-09,REG,New Jersey Devils,1540,Detroit Red Wings,1460,Home,65.3578,7,1,W,4.4,1545,,,2026020496,23,12
+2026-12-09,REG,Detroit Red Wings,1460,New Jersey Devils,1540,Away,34.6422,1,7,L,-4.4,1455,,,2026020496,12,23
+2026-12-09,REG,Dallas Stars,1539,Toronto Maple Leafs,1456,Home,65.7185,3,0,W,3.6,1543,,,2026020497,15,5
+2026-12-09,REG,Toronto Maple Leafs,1456,Dallas Stars,1539,Away,34.2815,0,3,L,-3.6,1453,,,2026020497,5,15
