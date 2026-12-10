@@ -36,9 +36,11 @@ Every session after that: `.venv\Scripts\Activate.ps1`, and `nhl` is available (
 
 ### Automatic (nightly)
 A GitHub Action (`.github/workflows/nightly.yml`) runs `nhl update --method v1`, then the v2 step (`nhl xg lineups`,
-`nhl run`/`nhl simulate --method v2`, see [section 9](#lineup-aware-elo-v2-from-2025-26)) every day at 11:23 UTC (3:23am Pacific in
-winter, 4:23am in summer), with a backup run at 14:53 UTC (6:53am / 7:53am) because GitHub sometimes skips
-scheduled runs. It commits the new results to `main`, and Streamlit Cloud then redeploys the site.
+`nhl run`/`nhl simulate --method v2`, see [section 9](#lineup-aware-elo-v2-from-2025-26)) every day at 09:53 and 11:23 UTC (1:53am and 3:23am Pacific in
+winter, an hour later in summer), with a backup run at 14:53 UTC (6:53am / 7:53am) because GitHub sometimes skips
+scheduled runs. A fourth run at 22:37 UTC (2:37pm / 3:37pm) picks up the day's recalls, IR moves and send-downs
+(NHL rosters, ESPN injuries) and re-runs the upcoming predictions before most games start; it usually commits and
+redeploys the site the same afternoon, but doesn't start social posts (those come from the morning runs). It commits the new results to `main`, and Streamlit Cloud then redeploys the site.
 Nights with no new games make no commit. To run it immediately, use **Actions → Nightly update → Run
 workflow** on GitHub, or run `gh workflow run nightly.yml`. GitHub emails you if a run fails.
 
