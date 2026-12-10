@@ -10,6 +10,9 @@ on:
     - cron: "53 9 * * *"    # early: 1:53am PST, 2:53am PDT, after the late West Coast games; results show hours sooner
     - cron: "23 11 * * *"   # 3:23am Pacific in winter (PST), 4:23am in summer (PDT)
     - cron: "53 14 * * *"   # backup: 6:53am PST, 7:53am PDT
+    # afternoon: picks up the day's recalls, IR moves and send-downs (NHL rosters, ESPN) before most games start, and
+    # re-runs the model on them. Usually no new games, so only lineup news and upcoming predictions change.
+    - cron: "37 22 * * *"   # 2:37pm PST, 3:37pm PDT
   workflow_dispatch:      # "Run workflow" button on the Actions tab
     inputs:
       backfill_odds:
