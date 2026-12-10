@@ -2,10 +2,10 @@
 // description and link-preview tags. Link previews (X, Bluesky, Reddit, iMessage…) and search engines read these
 // without running the app; the app then loads as usual. Cloudflare Pages serves dist/player/123.html at /player/123,
 // and any path without a file still falls back to index.html.
-// Pages: the main pages, every team, every player with games this season, and every game of this season (played or
-// not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
+// Pages: the main pages, every team, every player with games in any season we have player tables for (described by his
+// latest season), and every game of this season (played or not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import Papa from "papaparse";
 import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
@@ -27,6 +27,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const day = (iso: string) => { const [, m, d] = String(iso).slice(0, 10).split("-").map(Number); return `${MONTHS[m - 1]} ${d}`; };
 export const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);   // blank CSV cells parse as ""
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
 const pos = (p: string) => (p === "L" ? "LW" : p === "R" ? "RW" : p);
 const last = (name: string) => name.split(" ").slice(-1)[0];
@@ -82,16 +83,23 @@ function main() {
   const ratings = new Map(csv<RatingRow>("ratings.csv").filter((r) => r.season === season).map((r) => [r.player_id, r]));
   const range = (p: { pelo: number; se: number | null } | null) =>
     p ? ` pELO ${signed(p.pelo)} ELO points per game${p.se != null ? ` (90% range ±${(Z90 * p.se).toFixed(1)})` : ""}.` : "";
-  for (const s of csv<SkaterRow>(`skaters_${season}.csv`)) {
-    if (!s.gp) continue;
-    pages.push([`/player/${s.player_id}`, s.name,
-      `${s.name}, ${s.team} ${pos(s.pos)}: ${s.g} G, ${s.a} A in ${s.gp} games in ${seasonLabel}.${range(skaterPelo(s, ratings.get(s.player_id)))} Expected goals, on-ice results and deployment.`]);
-  }
-  for (const g of csv<GoalieRow>(`goalies_${season}.csv`)) {
-    if (!g.gp) continue;
-    const gsax = g.gsax == null ? "" : ` ${signed(g.gsax)} goals saved above expected.`;
-    pages.push([`/player/${g.player_id}`, g.name,
-      `${g.name}, ${g.team} G: ${g.gp} games in ${seasonLabel}.${gsax}${range(goaliePelo(g, ratings.get(g.player_id)))} Shot maps and save results against shot quality.`]);
+  // newest season first, so a player is described by his latest season; pELO only for this season (ratings.csv)
+  const seasons = readdirSync(DATA).map((f) => /^skaters_(\d{8})\.csv$/.exec(f)?.[1]).filter((x): x is string => !!x).map(Number).sort((a, b) => b - a);
+  const label = (sn: number) => `${String(sn).slice(0, 4)}-${String(sn).slice(6)}`;
+  for (const sn of seasons) {
+    const now = sn === season, lab = label(sn);
+    for (const s of csv<SkaterRow>(`skaters_${sn}.csv`)) {
+      if (!s.gp) continue;
+      const xgf = !now && num(s.oi_xgf_pct_5v5) ? ` 5v5 expected-goals share ${(s.oi_xgf_pct_5v5 * 100).toFixed(1)}%.` : "";
+      pages.push([`/player/${s.player_id}`, s.name,
+        `${s.name}, ${s.team} ${pos(s.pos)}: ${s.g} G, ${s.a} A in ${s.gp} games in ${lab}.${now ? range(skaterPelo(s, ratings.get(s.player_id))) : xgf} Expected goals, on-ice results and deployment.`]);
+    }
+    for (const g of csv<GoalieRow>(`goalies_${sn}.csv`)) {
+      if (!g.gp) continue;
+      const gsax = !num(g.gsax) ? "" : ` ${signed(g.gsax)} goals saved above expected.`;
+      pages.push([`/player/${g.player_id}`, g.name,
+        `${g.name}, ${g.team} G: ${g.gp} games in ${lab}.${gsax}${now ? range(goaliePelo(g, ratings.get(g.player_id))) : ""} Shot maps and save results against shot quality.`]);
+    }
   }
 
   // games this season: played, then upcoming
@@ -116,7 +124,7 @@ function main() {
 
   const seen = new Set<string>();
   for (const [path, title, desc] of pages) {
-    if (seen.has(path)) continue;   // a player traded mid-season appears once
+    if (seen.has(path)) continue;   // the first (latest) entry wins
     seen.add(path);
     const file = join(OUT, `${path.slice(1)}.html`);
     mkdirSync(dirname(file), { recursive: true });

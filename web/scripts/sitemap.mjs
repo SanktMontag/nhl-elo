@@ -1,7 +1,7 @@
-// Writes dist/sitemap.xml after `vite build`: the main pages, every team, every player with games this season and every
+// Writes dist/sitemap.xml after `vite build`: the main pages, every team, every player with games in a season we have tables for, and every
 // game of this season, played or upcoming (the pages scripts/pages.ts gives their own titles).
 // Search engines find the rest through links. Usage: node scripts/sitemap.mjs [outDir]
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -15,7 +15,8 @@ const col = (file, name) => {
 };
 const pages = ["/", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/compare-models", "/credits"];
 const teams = col("elo_ratings.csv", "Abbrev").map((c) => `/teams/${c}`);
-const players = [...new Set([...col(`skaters_${meta.current_season}.csv`, "player_id"), ...col(`goalies_${meta.current_season}.csv`, "player_id")])]
+const tables = readdirSync(DATA).filter((f) => /^(skaters|goalies)_\d{8}\.csv$/.test(f));
+const players = [...new Set(tables.flatMap((f) => col(f, "player_id")))]
   .map((id) => `/player/${id}`);
 const year = String(meta.current_season).slice(0, 4);
 const games = [...new Set([...col("elo_games.csv", "game_id"), ...col("elo_predictions.csv", "game_id")])]
