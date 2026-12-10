@@ -71,5 +71,6 @@ def archive_scratches(today: str, scratches: pd.DataFrame) -> int:
 
 
 def archive_all(today: str | None, notes: pd.DataFrame, scratches: pd.DataFrame) -> dict:
+    """The lineup news. Predictions are archived separately (`nhl archive-predictions`), after the model has run on that news."""
     today = today or date.today().isoformat()
-    return {"predictions": archive_predictions(today), "notes": archive_notes(today, notes), "scratches": archive_scratches(today, scratches)}
+    return {"notes": archive_notes(today, notes), "scratches": archive_scratches(today, scratches)}

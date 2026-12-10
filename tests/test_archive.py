@@ -54,3 +54,14 @@ def test_adjust_candidates_drops_injured_and_adds_roster_goalie():
     r = pregame.adjust_candidates(cn, {10}, roster)
     assert sorted(r["cand"].astype(int)) == [11, 12] and r.loc[r["cand"] == 12, "share_10"].iloc[0] == 0
     assert len(pregame.adjust_candidates(cn, {10, 11}, None)) == 2   # nobody left -> keep originals
+
+
+def test_sent_down_players_are_removed():
+    from nhl_elo import pregame
+
+    roster = pd.DataFrame([("SEA", 1, "A", "C"), ("SEA", 3, "G3", "G")], columns=["team", "player_id", "name", "pos"])
+    on = pregame.rosters(roster)
+    assert pregame.available((1, 2, 4), "SEA", {4}, on) == (1,)       # 2 left the roster, 4 is injured
+    assert pregame.available((1, 2), "ANA", set(), on) == (1, 2)      # no roster for the team: keep everyone
+    cn = pd.DataFrame([{"game_id": 1, "team": "SEA", "cand": c, "y": 0, **{f: 0 for f in pregame.FEATS}} for c in (2, 3)])
+    assert list(pregame.adjust_candidates(cn, set(), roster)["cand"].astype(int)) == [3]

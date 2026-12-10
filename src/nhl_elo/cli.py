@@ -255,12 +255,23 @@ def build_parser() -> argparse.ArgumentParser:
 
     lu = sub.add_parser("lineup", help="update data/lineup_notes.csv: injuries (ESPN, unofficial) and roster additions (NHL rosters)")
     lu.set_defaults(func=cmd_lineup)
+
+    ap = sub.add_parser("archive-predictions", help="append tonight's pregame predictions to data/archive/ (after the model has run)")
+    ap.set_defaults(func=cmd_archive_predictions)
     return p
 
 
 def cmd_lineup(a) -> int:
     from . import lineup_status
     print(lineup_status.update())
+    return 0
+
+
+def cmd_archive_predictions(a) -> int:
+    from datetime import date
+
+    from .archive import archive_predictions
+    print({"predictions": archive_predictions(date.today().isoformat())})
     return 0
 
 
