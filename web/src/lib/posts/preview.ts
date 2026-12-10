@@ -136,17 +136,18 @@ export interface GamePreview {
 
 /**
  * How much the expected lineup differs from what the model assumes. The model's pre-game chance already uses each team's last
- * lineup minus the players ESPN lists as injured (and weights goalies by start probability), so only what it can't see counts:
+ * lineup minus the players ESPN lists as injured or who have left the NHL roster (`modelOut`) (and weights goalies by start probability), so only what it can't see counts:
  *   effect = Σ pELO × (1 if in tonight's lineup − 1 if in the model's lineup)   (skaters only)
  * Tonight's lineup = who dressed in the last game, minus those out (ESPN list plus game-sheet/roster inference), plus call-ups
+ * who weren't in that game (one who was is already in the model's lineup)
  * (a rated call-up counts at his own rating; one with no rating yet counts at replacement level). Range from the pELO
  * ranges of the players who changed (null if one has none).
  */
-export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<number>, fresh: { id: number; pos: string; gp: number }[], lastGame: Set<number>,
+export function lineupEffect(rows: GameRow[], out: Set<number>, modelOut: Set<number>, fresh: { id: number; pos: string; gp: number }[], lastGame: Set<number>,
   pelo: Map<number, { pelo: number; se: number | null; name: string }>, repl: Replacement): LineupEffect {
   const goalies = new Set(rows.filter((r) => r.pos === "G").map((r) => r.player_id));
   const skaters = [...lastGame].filter((id) => !goalies.has(id));
-  const model = new Set(skaters.filter((id) => !espnOut.has(id)));
+  const model = new Set(skaters.filter((id) => !modelOut.has(id)));
   const tonight = new Set(skaters.filter((id) => !out.has(id)));
   let elo = 0, variance = 0, seOk = true;
   const moves: { name: string; d: number }[] = [];
@@ -154,13 +155,13 @@ export function lineupEffect(rows: GameRow[], out: Set<number>, espnOut: Set<num
   // valued at replacement level, the bottom-decile mean for his position (tested: slightly better than counting him as average)
   for (const f of fresh) {
     if (f.pos === "G") continue;   // goalies come from the model's start probabilities
+    if (lastGame.has(f.id)) continue;   // already in the model's lineup
     const pe = pelo.get(f.id), r = repl[f.pos === "D" ? "D" : "F"];
     const v = pe ? pe.pelo : r.pelo;
     elo += v;
     if (pe) { if (pe.se == null) seOk = false; else variance += pe.se ** 2; }
     else variance += r.sd ** 2;
     moves.push({ name: pe ? pe.name : "call-up (no rating yet, replacement level)", d: v });
-    model.delete(f.id); tonight.delete(f.id);
   }
   for (const id of new Set([...model, ...tonight])) {
     const w = (tonight.has(id) ? 1 : 0) - (model.has(id) ? 1 : 0), pe = pelo.get(id);
@@ -203,11 +204,18 @@ export function gamePreview(o: {
       else ch.missing.unshift({ id: n.player_id, name: n.name, pos: n.pos, missed: 0, dressed: 0, toiPerGame: 99, status: n.status as OutStatus, note: n.note });
     }
     for (const n of mine.filter((x) => x.status === "recalled")) if (!ch.fresh.some((f) => f.id === n.player_id)) ch.fresh.unshift({ id: n.player_id, name: n.name, pos: n.pos, gp: gpTotal.get(n.player_id) ?? 0, games: 0, note: n.note });
-    const out = new Set(ch.missing.filter((m) => m.status !== "day-to-day").map((m) => m.id));
-    const espnOut = new Set(mine.filter((x) => x.status === "injured").map((x) => x.player_id));   // what the model already removes
     // who dressed in the team's most recent game (the best guide to tonight) and isn't on the missing list
     const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b);
     const lastGame = new Set(rows.filter((r) => r.game_id === games[games.length - 1]).map((r) => r.player_id));
+    // sent down, waived or traded since that game (only when we have the team's roster)
+    const gone = (id: number) => !!lv && lv.rosterIds.size > 0 && !lv.rosterIds.has(id);
+    const left = [...lastGame].filter(gone);
+    const out = new Set([...ch.missing.filter((m) => m.status !== "day-to-day").map((m) => m.id), ...left]);
+    const modelOut = new Set([...mine.filter((x) => x.status === "injured").map((x) => x.player_id), ...left]);   // what the model already removes
+    // a newcomer is expected tonight if he dressed last game, or was just added and wasn't a healthy scratch in it.
+    // Goalie rows only exist for the one who played, so goalies need only still be on the roster.
+    const recalled = new Set(mine.filter((x) => x.status === "recalled").map((x) => x.player_id));
+    const fresh = ch.fresh.filter((f) => !gone(f.id) && (f.pos === "G" || lastGame.has(f.id) || (recalled.has(f.id) && !lv?.scratched.has(f.id))));
     const ranked = o.skaters.filter((s) => s.team === t.Abbrev && lastGame.has(s.player_id) && !out.has(s.player_id))
       .map((s) => ({ s, pe: skaterPelo(s, rating.get(s.player_id)) })).filter((x) => x.pe)
       .sort((a, b) => b.pe!.pelo - a.pe!.pelo);
@@ -220,10 +228,10 @@ export function gamePreview(o: {
     const absences: MissingValue[] = ch.missing.filter((m) => m.status !== "scratch")
       .map((m) => ({ name: m.name, pos: m.pos, status: m.status, pelo: peloOf.get(m.id)?.pelo ?? null, se: peloOf.get(m.id)?.se ?? null }))
       .sort((a, b) => (b.pelo ?? -Infinity) - (a.pelo ?? -Infinity));
-    const effect = lineupEffect(rows, out, espnOut, ch.fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl);
+    const effect = lineupEffect(rows, out, modelOut, fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl);
     // range for the total: the pELO ranges of tonight's skaters, plus the likely goalies' weighted by their start chances
     const goalieIds = new Set(rows.filter((r) => r.pos === "G").map((r) => r.player_id));
-    const dressing = new Set([...lastGame, ...ch.fresh.map((f) => f.id)].filter((id) => !out.has(id) && !goalieIds.has(id)));
+    const dressing = new Set([...lastGame, ...fresh.map((f) => f.id)].filter((id) => !out.has(id) && !goalieIds.has(id)));
     let variance = 0;
     for (const id of dressing) variance += (peloOf.get(id)?.se ?? 0) ** 2;
     for (const x of (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev)) variance += (x.p * (peloOf.get(x.player_id)?.se ?? 0)) ** 2;
@@ -232,7 +240,7 @@ export function gamePreview(o: {
       total, matchup: matchupStats(o.teamGames, t.Abbrev), absences,
       likely, code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
-      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: ch.fresh.slice(0, 3), pieces,
+      missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: fresh.slice(0, 3), pieces,
       goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
       effect,
     };

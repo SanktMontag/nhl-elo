@@ -64,6 +64,14 @@ jobs:
       - name: Fetch, rate and simulate (v1)
         run: nhl update --method v1 --top 5
 
+      # Injuries (ESPN's unofficial feed) and roster adds/leaves (NHL rosters). Runs before v2, so upcoming games drop injured
+      # and sent-down players the same night. Never blocks the update:
+      # if ESPN can't be reached, last night's injury rows stay.
+      - name: Lineup status (injuries, call-ups)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: nhl lineup
+
       # v2, the site's model: player ratings from play-by-play + shift charts, then ratings and odds.
       # Finished seasons are cached in data/cache, so a normal night takes a few minutes; the first run downloads
       # ~10,000 play-by-play files and ~3,000 shift charts and may hit the step timeout — the cache saved at the
@@ -90,12 +98,12 @@ jobs:
         timeout-minutes: 25
         run: nhl xg export
 
-      # Injuries (ESPN's unofficial feed) and roster adds/leaves (NHL rosters) for the game previews. Never blocks the update:
-      # if ESPN can't be reached, last night's injury rows stay.
-      - name: Lineup status (injuries, call-ups)
+      # A dated copy of the pregame predictions, for scoring later. Only when the model finished on tonight's news.
+      - name: Archive predictions
+        if: steps.lineup.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 5
-        run: nhl lineup
+        timeout-minutes: 3
+        run: nhl archive-predictions
 
       # A dated record of the PWHL predictions (data/pwhl/*.csv), so they can be scored later. The site's PWHL data
       # itself is built by the deploy workflow. Never blocks the NHL update.

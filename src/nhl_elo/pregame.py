@@ -1,4 +1,5 @@
-"""Pregame lineup strength for upcoming games: last known lineup minus injured players (ESPN notes), with the goalie
+"""Pregame lineup strength for upcoming games: last known lineup minus injured players (ESPN notes) and players no longer
+on the team's NHL roster (sent down, waived, traded), with the goalie
 as a probability-weighted mix from the start model (back-to-back rule etc.). Forward-looking only: scoring of played games
 keeps using each game's actual lineup. Research behind it: claude/injury-backtest-results.md (lineup_backtest, goalie_backtest).
 
@@ -28,15 +29,29 @@ def injured_ids(notes: pd.DataFrame) -> set[int]:
     return set(notes.loc[m, "player_id"].dropna().astype(int))
 
 
+def rosters(roster: pd.DataFrame | None) -> dict[str, set[int]]:
+    """{team: player ids on its NHL roster}. A team with no rows is absent, so nobody is removed for it."""
+    if roster is None or roster.empty:
+        return {}
+    return {t: set(g["player_id"].astype(int)) for t, g in roster.groupby("team")}
+
+
+def available(skaters, team: str, out_ids: set[int], on: dict[str, set[int]]) -> tuple:
+    """The skaters from a team's last lineup who aren't injured and are still on its roster."""
+    return tuple(p for p in skaters if int(p) not in out_ids and (team not in on or int(p) in on[team]))
+
+
 def adjust_candidates(cn: pd.DataFrame, out_ids: set[int], roster: pd.DataFrame | None) -> pd.DataFrame:
-    """Candidate goalies for each team's next game: drop those ESPN lists as injured; add healthy goalies on the team's NHL
+    """Candidate goalies for each team's next game: drop those ESPN lists as injured or no longer on the team's roster; add healthy goalies on the team's NHL
     roster who have no recent start (a recalled or newly signed goalie) with zero start history, so the model gives them
     their small share. If that would leave a team with nobody, keep its original candidates."""
     if cn.empty:
         return cn
-    out = []
+    out, on = [], rosters(roster)
     for team, g in cn.groupby("team", sort=False):
         keep = g[~g["cand"].astype(int).isin(out_ids)]
+        if team in on:
+            keep = keep[keep["cand"].astype(int).isin(on[team])]
         if roster is not None and not roster.empty:
             have = set(g["cand"].astype(int))
             for pid in roster.loc[(roster["team"] == team) & (roster["pos"] == "G"), "player_id"].astype(int):
@@ -95,7 +110,9 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
     first_ids = {(x["game_id"], x["team"]) for x in nxt}
     cn = C[[(g, t) in first_ids for g, t in zip(C["game_id"], C["team"])]]
     roster_file = DATA_DIR / "roster_snapshot.csv"
-    cn = adjust_candidates(cn, out_ids, pd.read_csv(roster_file) if roster_file.exists() else None)
+    roster = pd.read_csv(roster_file) if roster_file.exists() else None
+    on = rosters(roster)
+    cn = adjust_candidates(cn, out_ids, roster)
     P = start_probs(cn, model) if len(cn) else cn
     last = T.sort_values(["date", "game_id"]).groupby("team").tail(1).set_index("team")
     res: dict[tuple[int, str], float] = {}
@@ -104,7 +121,7 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
         for team in (r.home, r.away):
             if team not in last.index:
                 continue
-            sk = tuple(p for p in last.at[team, "skaters"] if int(p) not in out_ids)
+            sk = available(last.at[team, "skaters"], team, out_ids, on)
             base = st.total(sk, None, r.date)
             if team not in chain:            # the team's next game: the start model on real history
                 pr, basis = P[P["team"] == team].copy(), "model"
