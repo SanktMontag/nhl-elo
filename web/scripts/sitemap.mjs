@@ -1,4 +1,5 @@
-// Writes dist/sitemap.xml after `vite build`: the main pages, every team and every player with games this season.
+// Writes dist/sitemap.xml after `vite build`: the main pages, every team, every player with games this season and every
+// game of this season, played or upcoming (the pages scripts/pages.ts gives their own titles).
 // Search engines find the rest through links. Usage: node scripts/sitemap.mjs [outDir]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,9 @@ const pages = ["/", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/co
 const teams = col("elo_ratings.csv", "Abbrev").map((c) => `/teams/${c}`);
 const players = [...new Set([...col(`skaters_${meta.current_season}.csv`, "player_id"), ...col(`goalies_${meta.current_season}.csv`, "player_id")])]
   .map((id) => `/player/${id}`);
+const year = String(meta.current_season).slice(0, 4);
+const games = [...new Set([...col("elo_games.csv", "game_id"), ...col("elo_predictions.csv", "game_id")])]
+  .filter((id) => id.startsWith(year)).map((id) => `/game/${id}`);
 const day = String(meta.last_game ?? "").slice(0, 10);
 const url = (p, date) => `  <url><loc>${SITE}${p}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
 // The PWHL pages, only when that side is part of this build (its data file is there).
@@ -28,6 +32,6 @@ if (existsSync(join(DATA, "pwhl.json"))) {
   const active = [...d.skaters, ...d.goalies].filter((p) => p.box?.[season]).map((p) => p.id);
   women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`)].map((p) => `/pwhl${p}`);
 }
-const urls = [...[...pages, ...teams, ...players].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay))].join("\n");
+const urls = [...[...pages, ...teams, ...players, ...games].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay))].join("\n");
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-console.log(`sitemap: ${pages.length + teams.length + players.length + women.length} pages (${women.length} PWHL)`);
+console.log(`sitemap: ${pages.length + teams.length + players.length + games.length + women.length} pages (${women.length} PWHL)`);
