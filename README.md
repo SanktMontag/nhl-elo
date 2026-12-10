@@ -471,7 +471,7 @@ neutral zone: two blue lines with the grey zone between and a thin red centre li
 until a designer refines them, and all live in two places: `web/src/theme.ts` (Mantine colours, fonts) and the top of
 `web/src/app.css` (ink, zone grey, blue = clearly better, red = clearly worse, chart series). Light mode is ice
 (`#f5f8fb`); dark mode is graphite, not navy. No "NHL" in the name, no team logos, and the menu footer carries a
-non-affiliation line on every page. Domain: greyareahockey.com (grayareahockey.com redirects). Social: @greyareahockey on X, Instagram, Threads and Reddit; @greyareahockey.com on Bluesky (a `_atproto` TXT record in Cloudflare DNS). Contact: hello@greyareahockey.com (Cloudflare Email Routing). `/posts` is behind Cloudflare Access (Zero Trust app on `greyareahockey.com/posts*`, one allowed email). Link previews use `web/public/og.png`; `web/scripts/sitemap.mjs` writes `dist/sitemap.xml` at build.
+non-affiliation line on every page. Domain: greyareahockey.com (grayareahockey.com redirects). Social: @greyareahockey on X, Instagram, Threads and Reddit; @greyareahockey.com on Bluesky (a `_atproto` TXT record in Cloudflare DNS). Contact: hello@greyareahockey.com (Cloudflare Email Routing). `/posts` is behind Cloudflare Access (Zero Trust app on `greyareahockey.com/posts*`, one allowed email). `web/scripts/sitemap.mjs` writes `dist/sitemap.xml` at build, and `web/scripts/pages.ts` writes one HTML file per team, player, game and main page (`dist/player/123.html`, served at `/player/123`) with its own title, description and link-preview tags; the preview image is `web/public/og.png` everywhere for now.
 
 ```powershell
 cd web

@@ -1,0 +1,128 @@
+// Writes one HTML file per shareable page after `vite build`: a copy of dist/index.html with that page's own title,
+// description and link-preview tags. Link previews (X, Bluesky, Reddit, iMessage…) and search engines read these
+// without running the app; the app then loads as usual. Cloudflare Pages serves dist/player/123.html at /player/123,
+// and any path without a file still falls back to index.html.
+// Pages: the main pages, every team, every player with games this season, and every game of this season (played or
+// not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
+
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import Papa from "papaparse";
+import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
+import type { GoalieRow, RatingRow, SkaterRow } from "../src/data.ts";
+
+const here = new URL(".", import.meta.url).pathname;
+const DATA = join(here, "../public/data"), OUT = process.argv[2] ?? join(here, "../dist");
+const SITE = "https://greyareahockey.com";
+const Z90 = 1.645;
+
+const csv = <T,>(file: string): T[] =>
+  Papa.parse<T>(readFileSync(join(DATA, file), "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
+const meta = JSON.parse(readFileSync(join(DATA, "meta.json"), "utf8"));
+const season: number = meta.current_season;
+const seasonLabel = `${String(season).slice(0, 4)}-${String(season).slice(6)}`;
+
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const day = (iso: string) => { const [, m, d] = String(iso).slice(0, 10).split("-").map(Number); return `${MONTHS[m - 1]} ${d}`; };
+export const pct = (p: number) => (p >= 0.995 ? "over 99%" : p < 0.005 ? "under 1%" : `${Math.round(p * 100)}%`);
+const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+const pos = (p: string) => (p === "L" ? "LW" : p === "R" ? "RW" : p);
+const last = (name: string) => name.split(" ").slice(-1)[0];
+
+/** index.html with one page's title, description, canonical URL and Open Graph / X tags. */
+export function page(html: string, path: string, title: string, description: string): string {
+  const full = `${title} · Grey Area`, url = `${SITE}${path}`;
+  const set = (re: RegExp, value: string) => {
+    if (!re.test(html)) throw new Error(`pages: tag not found in index.html: ${re}`);
+    html = html.replace(re, (_m, a: string, b: string) => `${a}${esc(value)}${b}`);
+  };
+  set(/(<title>)[^<]*(<\/title>)/, full);
+  set(/(<meta name="description" content=")[^"]*(")/, description);
+  set(/(<link rel="canonical" href=")[^"]*(")/, url);
+  set(/(<meta property="og:title" content=")[^"]*(")/, full);
+  set(/(<meta property="og:description" content=")[^"]*(")/, description);
+  set(/(<meta property="og:url" content=")[^"]*(")/, url);
+  return html;
+}
+
+function main() {
+  const html = readFileSync(join(OUT, "index.html"), "utf8");
+  const pages: [string, string, string][] = [];   // path, title, description
+
+  const fixed: Record<string, [string, string]> = {
+    "/skaters": ["Skaters", `Every NHL skater in ${seasonLabel}: goals, expected goals, on-ice 5v5 results and player ratings (pELO), each with its range.`],
+    "/goalies": ["Goalies", `Every NHL goalie in ${seasonLabel}: saves above expected, save percentage against shot quality, and ratings with their ranges.`],
+    "/teams": ["Teams", `All 32 NHL teams by ELO rating, with records, 5v5 expected goals and whether results match the chances created.`],
+    "/outlook": ["Season outlook", `Playoff, division and Stanley Cup chances for every NHL team, from 10,000 simulations of the rest of ${seasonLabel}.`],
+    "/games": ["Games", `NHL games with win chances before puck drop, and afterwards expected goals: did the better team win?`],
+    "/compare": ["Compare players", `Compare two NHL players side by side: ratings, expected goals and usage, with ranges.`],
+    "/accuracy": ["Model accuracy", `How well Grey Area's NHL win chances have predicted results, scored game by game against other public models.`],
+    "/about": ["About", `Grey Area: hockey numbers, honestly. Blue or red when it's clear. Grey when it isn't.`],
+    "/model": ["The model", `How Grey Area works: expected goals, player ratings, team ELO, lineups and season simulations.`],
+    "/compare-models": ["Compare models", `Grey Area's NHL predictions next to other public models.`],
+    "/credits": ["Credits", `Data sources, contact and credits for Grey Area.`],
+  };
+  for (const [p, [t, d]] of Object.entries(fixed)) pages.push([p, t, d]);
+
+  // teams
+  type Team = { Rank: number; Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number };
+  const teams = csv<Team>("elo_ratings.csv");
+  const sim = new Map(csv<{ Abbrev: string; Playoffs: number; "Stanley Cup": number }>("elo_simulation.csv").map((s) => [s.Abbrev, s]));
+  const nameOf = new Map(teams.map((t) => [t.Team, t]));
+  for (const t of teams) {
+    const s = sim.get(t.Abbrev);
+    const odds = s ? ` Playoff chance ${pct(s.Playoffs)}, Stanley Cup ${pct(s["Stanley Cup"])}.` : "";
+    pages.push([`/teams/${t.Abbrev}`, t.Team,
+      `${t.Team}, ${seasonLabel}: ${t.W}–${t.L}–${t.OTL}, ELO ${t.ELO} (${ord(t.Rank)} in the NHL).${odds} Player ratings, expected goals and lineup, updated nightly.`]);
+  }
+
+  // players with games this season
+  const ratings = new Map(csv<RatingRow>("ratings.csv").filter((r) => r.season === season).map((r) => [r.player_id, r]));
+  const range = (p: { pelo: number; se: number | null } | null) =>
+    p ? ` pELO ${signed(p.pelo)} ELO points per game${p.se != null ? ` (90% range ±${(Z90 * p.se).toFixed(1)})` : ""}.` : "";
+  for (const s of csv<SkaterRow>(`skaters_${season}.csv`)) {
+    if (!s.gp) continue;
+    pages.push([`/player/${s.player_id}`, s.name,
+      `${s.name}, ${s.team} ${pos(s.pos)}: ${s.g} G, ${s.a} A in ${s.gp} games in ${seasonLabel}.${range(skaterPelo(s, ratings.get(s.player_id)))} Expected goals, on-ice results and deployment.`]);
+  }
+  for (const g of csv<GoalieRow>(`goalies_${season}.csv`)) {
+    if (!g.gp) continue;
+    const gsax = g.gsax == null ? "" : ` ${signed(g.gsax)} goals saved above expected.`;
+    pages.push([`/player/${g.player_id}`, g.name,
+      `${g.name}, ${g.team} G: ${g.gp} games in ${seasonLabel}.${gsax}${range(goaliePelo(g, ratings.get(g.player_id)))} Shot maps and save results against shot quality.`]);
+  }
+
+  // games this season: played, then upcoming
+  const code = (n: string) => nameOf.get(n)?.Abbrev ?? n;
+  type Game = { game_id: number; Date: string; Away: string; Home: string; "Away Score": number; "Home Score": number; Outcome: string; "Home Win %": number; "Home Delta": number };
+  const played = csv<Game>("elo_games.csv").filter((g) => Math.floor(g.game_id / 1e6) === Number(String(season).slice(0, 4)));
+  const done = new Set<number>();
+  for (const g of played) {
+    done.add(g.game_id);
+    const ot = g.Outcome && g.Outcome !== "REG" ? ` (${g.Outcome})` : "";
+    const hp = g["Home Win %"] / 100, A = code(g.Away), H = code(g.Home);
+    pages.push([`/game/${g.game_id}`, `${A} ${g["Away Score"]}–${g["Home Score"]} ${H}, ${day(g.Date)}`,
+      `${g.Away} ${g["Away Score"]}, ${g.Home} ${g["Home Score"]}${ot}, ${day(g.Date)}. Before the game: ${last(g.Home)} ${pct(hp)} to win. Expected goals and shot map: did the better team win?`]);
+  }
+  type Pred = { game_id: number; Date: string; Away: string; Home: string; "Away Win %": number; "Home Win %": number };
+  for (const p of csv<Pred>("elo_predictions.csv")) {
+    if (done.has(p.game_id)) continue;
+    const A = code(p.Away), H = code(p.Home);
+    pages.push([`/game/${p.game_id}`, `${A} at ${H}, ${day(p.Date)}`,
+      `${p.Away} at ${p.Home}, ${day(p.Date)}. Win chances: ${last(p.Away)} ${pct(p["Away Win %"] / 100)}, ${last(p.Home)} ${pct(p["Home Win %"] / 100)}. Who's out, likely goalies and recent form.`]);
+  }
+
+  const seen = new Set<string>();
+  for (const [path, title, desc] of pages) {
+    if (seen.has(path)) continue;   // a player traded mid-season appears once
+    seen.add(path);
+    const file = join(OUT, `${path.slice(1)}.html`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, page(html, path, title, desc));
+  }
+  console.log(`pages: ${seen.size} pages with their own titles and link previews`);
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()!)) main();
