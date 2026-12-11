@@ -11,7 +11,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 10,19,Buffalo Sabres,BUF,Eastern,Atlantic,1506,31,13,13,5,31,97,105,0,0,1521,1522,-15
 11,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1506,33,10,17,6,26,84,111,0,0,1517,1512,-11
 12,34,Nashville Predators,NSH,Western,Central,1504,32,16,9,7,39,105,95,0,0,1493,1505,11
-13,40,Utah Mammoth,UTA,Western,Central,1504,33,17,13,3,37,108,116,0,0,1497,1509,6
+13,40,Utah Mammoth,UTA,Western,Central,1504,33,17,13,3,37,108,116,0,0,1497,1510,6
 14,1,Montréal Canadiens,MTL,Eastern,Atlantic,1503,33,15,12,6,36,92,101,0,0,1512,1515,-9
 15,24,Washington Capitals,WSH,Eastern,Metropolitan,1501,29,16,13,0,32,110,102,0,0,1502,1505,-1
 16,15,Dallas Stars,DAL,Western,Central,1498,30,19,9,2,40,91,76,0,0,1502,1506,-4
