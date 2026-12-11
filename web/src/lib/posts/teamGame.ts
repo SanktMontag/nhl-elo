@@ -322,14 +322,14 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     // built from the bottom up; the chart takes whatever height is left
     const G = goalieRow(R), panelY = 1146, gTop = 1134 - p.goalies.length * G.h;
     const gHead = p.goalies.length ? gTop - 14 : panelY + 12;
-    const sTop = gHead - 34 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
-    const sHead = sTop - (p.skaters.length ? 82 : 14);   // room for the title, then the key line, then the rows
+    const sTop = gHead - 48 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
+    const sHead = sTop - (p.skaters.length ? 96 : 14);   // room for the title, then the key line, then the rows
     body += hero(d, pad, 128, full, { chip: 70, num: 124, pill: 24 })
       + (replay ? replayBar(d, pad, 350, full, { head: 28, value: 36, bar: 30 }) : "")
       + title(pad, replay ? 462 : 372, full, "How the chances added up", 28, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 476 : 420, full, sHead - 42 - (replay ? 476 : 420), { line: 5, label: 20, end: 30, axis: 18 })
       + title(pad, sHead, full, outsideTitle, 28, ["5v5 on-ice xG ± · same scale on every card", p.count].filter(Boolean).join(" · "))
-      + (p.skaters.length ? rowKey(pad, sTop - 26, 17, true) : "")
+      + (p.skaters.length ? rowKey(pad, sTop - 38, 17, true) : "")
       + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, SKATER_EXT, SKATER_MAX, SKATER_TICKS, R)).join("")
         : text(pad, sTop + 22, p.none, { size: 22, fill: C.text2 }))
       + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · a different scale (goals) · band = luck alone")
