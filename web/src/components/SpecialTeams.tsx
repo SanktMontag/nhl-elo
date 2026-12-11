@@ -65,10 +65,13 @@ function TeamPanel({ team, home, pp, pk }: { team: string; home?: boolean; pp: S
 }
 
 export function SpecialTeams({ season, gameId, A, H, shots, level }: { season: string; gameId: number; A: string; H: string; shots: Shot[]; level: number }) {
-  const st = useLoad(`special-teams-${season}`, () => loadCsv<StRow>(`special_teams_${season}.csv`).catch(() => [] as StRow[]));
+  const st = useLoad(`special-teams-${season}`, () => loadCsv<StRow>(`special_teams_${season}.csv`)
+    // a file not published yet (404, or the site's index page) is expected until the next nightly; anything else is an error
+    .catch((e: Error) => { if (/isn't published yet|HTTP 404/.test(e.message)) return [] as StRow[]; throw e; }));
   if (!shots.length) return null;
   const zz = z();
-  const la = ledger(shots, A), lh = ledger(shots, H);
+  const row = (t: string) => st.data?.find((r) => r.game_id === gameId && r.team === t) ?? null;
+  const la = ledger(shots, A, row(A)), lh = ledger(shots, H, row(H));
   const cell = (x: { g: number; xg: number; n: number }, xgToo = true) =>
     !x.n ? <Text span c="dimmed">–</Text> : <><b className="num">{x.g}</b>{xgToo && <Text span c="dimmed" className="num"> ({x.xg.toFixed(2)})</Text>}</>;
   const rows: [string, keyof typeof la, boolean][] = [["Even strength", "EV", true], ["Power play", "PP", true], ["Short-handed", "SH", true], ["Empty net", "EN", false]];
@@ -86,7 +89,7 @@ export function SpecialTeams({ season, gameId, A, H, shots, level }: { season: s
         </Table.Tbody>
       </Table>
       <Text size="xs" c="dimmed" mb="md">
-        Even strength includes 4-on-4 and 3-on-3. Empty-net goals are shown without expected goals, which overrate those shots. Shootout goals aren't counted.
+        Even strength includes 4-on-4, 3-on-3 overtime and 6-on-5 with a goalie pulled. Empty-net goals are shown without expected goals, which overrate those shots. Shootout goals aren't counted.
       </Text>
       <Text fw={700} ff="heading" size="xl" mb={4}>Power play and penalty kill</Text>
       <Group gap="md" mb={4} style={{ rowGap: 4 }}>
@@ -102,6 +105,7 @@ export function SpecialTeams({ season, gameId, A, H, shots, level }: { season: s
           on the power play, fewer allowed on the kill (drawn leftwards).
         </Text>
       </Group>
+      {st.error && <Text size="sm" c="dimmed">Couldn't load the special-teams numbers: {String(st.error)}</Text>}
       {st.data && st.data.length === 0 && <Text size="sm" c="dimmed">Special-teams numbers arrive with the nightly update.</Text>}
       {st.data && st.data.length > 0 && (
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
@@ -110,7 +114,7 @@ export function SpecialTeams({ season, gameId, A, H, shots, level }: { season: s
         </SimpleGrid>
       )}
       <Text size="xs" c="dimmed" mt={4}>
-        Power-play time comes from the skaters' ice time. Usual: the team's own rate in its other games this season, for tonight's minutes; the band's width
+        Power-play time comes from the skaters' ice time. Usual: the team's own rate in its earlier games this season, for tonight's minutes; the band's width
         blends how much it swings with how much teams usually do. Tested on this season, about 1 in 10 power plays and kills land outside the 90% band, as they should.
       </Text>
     </div>

@@ -285,31 +285,47 @@ def write_game_shots(current: int, log=print) -> int:
 
 # ---------------------------------------------------------------- special teams
 
-ST_COLS = ["game_id", "team", "pp_min", "pp_xg", "pp_g", "pp_sh_xga", "pp_sh_ga", "pk_min", "pk_xga", "pk_ga", "pk_sh_xg", "pk_sh_g"]
+ST_COLS = ["game_id", "date", "team", "pp_min", "pp_xg", "pp_g", "pp_sh_xga", "pp_sh_ga", "pk_min", "pk_xga", "pk_ga", "pk_sh_xg", "pk_sh_g"]
 
 
-def special_teams(season: int, log_rows: pd.DataFrame) -> pd.DataFrame:
+def _st_shots(season: int) -> pd.DataFrame:
+    """The season's unblocked regular-season shots with team tricodes, from the xG cache (as write_game_shots)."""
+    from ..config import DATA_DIR
+
+    s = pd.read_parquet(XG_CACHE / f"shots_xg_{season}.parquet")
+    s = s.loc[(s["season"] == season) & (s["game_type"] == 2) & s["event"].isin(list(RESULT))].copy()
+    t = pd.read_csv(DATA_DIR / "teams.csv")
+    s["team"] = s["team"].map(dict(zip(t["team_id"], t["tricode"])))
+    s["result"] = s["event"].map(RESULT)
+    return s
+
+
+def special_teams(season: int, log_rows: pd.DataFrame, shots: pd.DataFrame | None = None) -> pd.DataFrame:
     """Per team per game: power-play minutes, xG and goals for (and short-handed shots against while on it), and
     penalty-kill minutes, xG and goals against (and short-handed shots for). Minutes come from the skaters' ice
-    time (PP / 5 skaters, PK / 4), shots from the published game files (state PP = the shooting team on a power
-    play, SH = short-handed). Flurry-adjusted xG, as in the game page totals."""
+    time (PP / 5 skaters, PK / 4); a game without it is left out rather than shown as zero. Shots come from the xG
+    cache: a power-play shot has more skaters than the other side with its own goalie in, so 3-on-3 overtime and
+    6-on-5 with a goalie pulled don't count (neither is in the PP / PK minutes). Flurry-adjusted xG, as in the game
+    page totals."""
+    s = _st_shots(season) if shots is None else shots
     sk = log_rows.loc[log_rows["pos"] != "G"]
-    mins = sk.groupby(["game_id", "team"])[["toi_pp", "toi_pk"]].sum()
+    mins = sk.groupby(["game_id", "date", "team"])[["toi_pp", "toi_pk"]].sum(min_count=1).dropna()
+    pp_state = (s["state"] == "PP") & (s["own_sk"] > s["opp_sk"]) & ~s["own_net_empty"].astype(bool)
+    sh_state = s["state"] == "SH"
+    by_game = {int(g): x for g, x in s.assign(pp=pp_state, sh=sh_state).groupby("game_id")}
     rows = []
-    d = GAMES_OUT / str(season)
-    for (gid, team), m in mins.iterrows():
-        path = d / f"{int(gid)}.csv"
-        if not path.exists():
+    for (gid, date, team), m in mins.iterrows():
+        g = by_game.get(int(gid))
+        if g is None:
             continue
-        s = pd.read_csv(path)
-        mine, theirs = s["team"] == team, s["team"] != team
-        pp, pk = s[mine & (s["state"] == "PP")], s[theirs & (s["state"] == "PP")]
-        shf, sha = s[mine & (s["state"] == "SH")], s[theirs & (s["state"] == "SH")]
-        rows.append({"game_id": int(gid), "team": team, "pp_min": m["toi_pp"] / 5, "pp_xg": pp["xg_flurry"].sum(),
+        mine, theirs = g["team"] == team, g["team"] != team
+        pp, pk = g[mine & g["pp"]], g[theirs & g["pp"]]
+        shf, sha = g[mine & g["sh"]], g[theirs & g["sh"]]
+        rows.append({"game_id": int(gid), "date": date, "team": team, "pp_min": m["toi_pp"] / 5, "pp_xg": pp["xg_flurry"].sum(),
                      "pp_g": int((pp["result"] == "G").sum()), "pp_sh_xga": sha["xg_flurry"].sum(), "pp_sh_ga": int((sha["result"] == "G").sum()),
                      "pk_min": m["toi_pk"] / 4, "pk_xga": pk["xg_flurry"].sum(), "pk_ga": int((pk["result"] == "G").sum()),
                      "pk_sh_xg": shf["xg_flurry"].sum(), "pk_sh_g": int((shf["result"] == "G").sum())})
-    return pd.DataFrame(rows, columns=ST_COLS).sort_values(["game_id", "team"]).reset_index(drop=True)
+    return pd.DataFrame(rows, columns=ST_COLS).sort_values(["date", "game_id", "team"]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- deployment context
@@ -480,11 +496,13 @@ def export_players(workers: int = 3, log=print) -> dict:
         write_game_shots(current, log)
     except Exception as e:  # noqa: BLE001
         log(f"warning: skipped the game shot files ({type(e).__name__}: {e})")
-    try:     # optional: reads the game shot files just written
+    st_path = OUT / f"special_teams_{current}.csv"
+    try:     # optional: reads the xG cache directly, so it doesn't depend on the game shot files above
         st = special_teams(current, current_log)
-        write_csv(_round(st, 3), OUT / f"special_teams_{current}.csv")
+        write_csv(_round(st, 3), st_path)
         log(f"special teams: {len(st)} team-games")
     except Exception as e:  # noqa: BLE001
+        st_path.unlink(missing_ok=True)   # no stale table: the page then says the numbers aren't in yet
         log(f"warning: skipped the special-teams table ({type(e).__name__}: {e})")
     try:     # optional: a failure here must not stop the rest of the player export
         ctx, lm = player_context_tables(state, current)
