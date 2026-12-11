@@ -1,83 +1,181 @@
-import { SegmentedControl, Text } from "@mantine/core";
+import { Group, SegmentedControl, Text } from "@mantine/core";
+import { contours } from "d3-contour";
 import { useId, useMemo, useState } from "react";
 import { loadCsv, useLoad } from "../data";
 import { fmt } from "../format";
+import { getLevel, z as zLevel } from "../lib/confidence";
 import { useZoomPan2D } from "../lib/useZoomPan2D";
 import { Loading } from "./States";
 import { ZoomBar } from "./ZoomControls";
 
+// A skater's or goalie's shot map as nested bands, each holding a stated share of the shots (25, 50, 75, 90%), drawn
+// in ink and greys with the page's background between them: density is neither good nor bad, so it is never blue or
+// red. "vs Expected" colours only the areas where goals differ from expected goals by more than luck at the reader's
+// level, over a pale outline of where the shots came from. Rink lines are neutral grey.
+
 interface Shot { shooter: number; goalie: number | null; result: "G" | "S" | "M"; x: number; y: number; state: string; xg: number }
 
-const CELL = 2, SIGMA = 5;   // feet: grid size and smoothing radius
-const pad = 2, X = (x: number) => pad + (x - 25), Y = (y: number) => pad + 42.5 - y, H = 85;
-const OUTLINE = `M${X(25)},${pad} H${X(72)} A28,28 0 0 1 ${X(100)},${pad + 28} V${pad + H - 28} A28,28 0 0 1 ${X(72)},${pad + H} H${X(25)}`;
+const pad = 2, NX = 76, NY = 86;               // 1-foot grid: x 25..100 (blue line to end boards), y 42.5..-42.5
+const X = (x: number) => pad + (x - 25), Y = (y: number) => pad + 42.5 - y;
+const OUTLINE = `M${X(25)},${pad} H${X(72)} A28,28 0 0 1 ${X(100)},${pad + 28} V${pad + 85 - 28} A28,28 0 0 1 ${X(72)},${pad + 85} H${X(25)}`;
+export const SHARES = [0.25, 0.5, 0.75, 0.9];
+const SHADE = [0.85, 0.58, 0.34, 0.15];        // ink opacity per band, darkest = the quarter of shots in the tightest area
+const SIGMA_Z = 5;                              // feet: smoothing for goals vs expected (as before)
 
-/** Smoothed shot count per cell, and how far goals sit from xG there in units of ordinary luck (z). */
-function grid(shots: Shot[]) {
-  const cells: { x: number; y: number; n: number; z: number }[] = [];
-  for (let x = 25; x < 100; x += CELL) for (let y = -43; y < 43; y += CELL) {
-    let n = 0, diff = 0, variance = 0;
-    for (const s of shots) {
-      const d2 = (Math.max(25, s.x) - x - CELL / 2) ** 2 + (s.y - y - CELL / 2) ** 2;
-      if (d2 > 9 * SIGMA * SIGMA) continue;
-      const w = Math.exp(-d2 / (2 * SIGMA * SIGMA));
-      n += w;
-      diff += w * ((s.result === "G" ? 1 : 0) - s.xg);
-      variance += w * w * s.xg * (1 - s.xg);
-    }
-    // the added 0.25 keeps a lone shot in an empty area from lighting up
-    if (n > 0.05) cells.push({ x, y, n, z: diff / Math.sqrt(variance + 0.25) });
+/** The grid as a d3-contour MultiPolygon → SVG path (grid cell centres sit at +0.5). */
+const pathOf = (rings: number[][][][]) => rings.map((poly) => poly.map((ring) =>
+  `M${ring.map(([i, j]) => `${(pad + i - 0.5).toFixed(2)},${(pad + j - 0.5).toFixed(2)}`).join("L")}Z`).join("")).join("");
+
+const at = (s: Shot) => ({ x: Math.max(25, s.x), y: s.y });   // long shots from beyond the blue line sit on it
+
+/** Smoothed shot density on the grid, and the density levels that hold each share of the shots. */
+function bands(shots: Shot[]) {
+  const sigma = shots.length >= 400 ? 5 : shots.length >= 150 ? 6 : 7;   // feet; fewer shots, more smoothing
+  const k = (dx: number, dy: number) => Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+  const pts = shots.map(at), v = new Float64Array(NX * NY);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const x = 25 + i, y = 42.5 - j;
+    let s = 0;
+    for (const p of pts) if (Math.abs(p.x - x) < 3 * sigma && Math.abs(p.y - y) < 3 * sigma) s += k(p.x - x, p.y - y);
+    v[j * NX + i] = s;
   }
-  return cells;
+  // the density at each shot; the level that p of the shots sit above is the band edge holding p of them
+  const atShot = pts.map((p) => pts.reduce((s, q) => s + k(q.x - p.x, q.y - p.y), 0)).sort((a, b) => a - b);
+  const level = (p: number) => atShot[Math.max(0, Math.floor((1 - p) * atShot.length))];
+  const gen = contours().size([NX, NY]);
+  // labels sit along the line out from the net through the slot (y = 0), at each band's outer edge there;
+  // bands whose edges are close get nudged up and down so the labels don't overlap
+  const row = Math.round(NY / 2);
+  let prev = Infinity, flip = 1;
+  return SHARES.map((p) => {
+    const t = level(p), c = gen.thresholds([t])(Array.from(v))[0];
+    let i = 64;                                          // from the goal line out to the band, then to its outer edge
+    while (i > 0 && v[row * NX + i] < t) i -= 1;
+    if (i === 0) return { p, d: pathOf(c.coordinates), lab: null };
+    while (i > 0 && v[row * NX + i - 1] >= t) i -= 1;
+    let j = row;
+    if (prev - i < 9) { j = row + flip * 4.5; flip = -flip; }
+    prev = i;
+    return { p, d: pathOf(c.coordinates), lab: { i: Math.max(i, 5), j } };
+  });
+}
+
+/** Areas where goals differ from expected by more than luck at the chosen level (z), from the shooter's side. */
+function beyondLuck(shots: Shot[], zc: number) {
+  const pts = shots.map((s) => ({ ...at(s), g: s.result === "G" ? 1 : 0, xg: s.xg }));
+  const zs = new Float64Array(NX * NY), r = 3 * SIGMA_Z;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const x = 25 + i, y = 42.5 - j;
+    let diff = 0, variance = 0;
+    for (const p of pts) {
+      if (Math.abs(p.x - x) > r || Math.abs(p.y - y) > r) continue;
+      const w = Math.exp(-((p.x - x) ** 2 + (p.y - y) ** 2) / (2 * SIGMA_Z * SIGMA_Z));
+      diff += w * (p.g - p.xg);
+      variance += w * w * p.xg * (1 - p.xg);
+    }
+    zs[j * NX + i] = diff / Math.sqrt(variance + 0.25);   // the added 0.25 keeps a lone shot in an empty area from lighting up
+  }
+  const gen = contours().size([NX, NY]);
+  const above = gen.thresholds([zc])(Array.from(zs))[0];
+  const below = gen.thresholds([zc])(Array.from(zs, (q) => -q))[0];
+  return { more: pathOf(above.coordinates), fewer: pathOf(below.coordinates) };
+}
+
+function Rink() {
+  const line = "var(--mantine-color-default-border)";
+  return (
+    <g fill="none" stroke={line} strokeWidth={0.5}>
+      <line x1={X(25)} x2={X(25)} y1={pad} y2={pad + 85} strokeWidth={1.2} />
+      <line x1={X(89)} x2={X(89)} y1={Y(37)} y2={Y(-37)} />
+      {[22, -22].map((y) => <circle key={y} cx={X(69)} cy={Y(y)} r={15} />)}
+      <path d={`M${X(89)},${Y(6)} A6,6 0 0 0 ${X(89)},${Y(-6)}`} />
+      <rect x={X(89)} y={Y(3)} width={3.3} height={6} stroke="var(--mantine-color-dimmed)" />
+      <path d={OUTLINE} stroke="var(--mantine-color-dimmed)" strokeWidth={0.7} />
+    </g>
+  );
 }
 
 /** Heat map of this season's unblocked shots a goalie faced or a skater took. */
 export function ShotHeat({ id, season, gameIds, goalie = false }: { id: number; season: string; gameIds: number[]; goalie?: boolean }) {
   const [mode, setMode] = useState("volume");
   const clip = useId();
-  const zp = useZoomPan2D({ W: 79, H: 89, resetKey: id });
+  const zp = useZoomPan2D({ W: 80, H: 89, resetKey: id });
   const data = useLoad(`shot-heat-${goalie ? "g" : "s"}-${id}-${gameIds.length}`, async () => {
     const parts = await Promise.all(gameIds.map((g) => loadCsv<Shot>(`games/${season}/${g}.csv`).catch(() => [] as Shot[])));
     // empty-net shots are left out: no goalie to beat
     return parts.flat().filter((s) => (goalie ? s.goalie === id : s.shooter === id && s.goalie != null));
   });
-  const cells = useMemo(() => grid(data.data ?? []), [data.data]);
+  const shots = useMemo(() => data.data ?? [], [data.data]);
+  const zc = zLevel(), level = getLevel();
+  const b = useMemo(() => (shots.length >= 20 ? bands(shots) : []), [shots]);
+  const luck = useMemo(() => (mode === "delta" && shots.length ? beyondLuck(shots, zc) : null), [shots, mode, zc]);
   if (data.error) return null;
   if (!data.data) return <Loading />;
-  const shots = data.data;
   if (!shots.length) return <Text size="sm" c="dimmed">No shot locations for his games yet.</Text>;
-  const goals = shots.filter((s) => s.result === "G").length, xg = shots.reduce((t, s) => t + s.xg, 0);
-  const max = Math.max(...cells.map((c) => c.n));
-  // blue is good for the player: a skater scoring above xG, a goalie allowing fewer than xG
-  const fill = (z: number) => ((goalie ? z < 0 : z > 0) ? "var(--good)" : "var(--bad)");
+  const goals = shots.filter((s) => s.result === "G"), xg = shots.reduce((t, s) => t + s.xg, 0);
+  const ink = "var(--chart-more)", bg = "var(--mantine-color-body)";
+  // blue is good for the player: a skater scoring more than expected there, a goalie allowing fewer
+  const moreFill = goalie ? "var(--bad)" : "var(--good)", fewerFill = goalie ? "var(--good)" : "var(--bad)";
+  const whose = goalie ? "the shots he faced" : "his shots";
   return (
     <div className="panel" style={{ padding: 8 }}>
-      <SegmentedControl size="xs" mb={6} value={mode} onChange={setMode}
-        data={[{ value: "volume", label: "Volume" }, { value: "delta", label: "vs Expected" }]} />
+      <SegmentedControl size="xs" mb={6} value={mode} onChange={setMode} color="dark"
+        data={[{ value: "volume", label: "Where" }, { value: "delta", label: "vs Expected" }]} />
+      <Text size="sm" mb={4}>
+        {shots.length} unblocked shots {goalie ? "faced" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected. Empty nets left out.
+      </Text>
       <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
         style={{ display: "block", maxWidth: 520, touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
-        aria-label={`Heat map of ${shots.length} unblocked shots, ${goals} goals on ${fmt(xg, 1)} expected`}>
+        aria-label={mode === "volume"
+          ? `Bands holding 25, 50, 75 and 90% of ${whose}: ${shots.length} unblocked shots, ${goals.length} goals on ${fmt(xg, 1)} expected`
+          : `Where goals ${goalie ? "allowed" : "scored"} differ from expected by more than luck`}>
         <clipPath id={clip}><path d={`${OUTLINE} Z`} /></clipPath>
         <g clipPath={`url(#${clip})`}>
-          {cells.map((c) => (
-            <rect key={`${c.x},${c.y}`} x={X(c.x)} y={Y(c.y + CELL)} width={CELL + 0.05} height={CELL + 0.05}
-              fill={mode === "volume" ? "var(--mantine-color-orange-6)" : fill(c.z)}
-              opacity={mode === "volume" ? 0.9 * Math.sqrt(c.n / max) : 0.9 * Math.min(1, Math.abs(c.z) / 2.5)} />
-          ))}
+          {mode === "volume" ? (
+            <>
+              {[...b].reverse().map((band, k) => (
+                <path key={band.p} d={band.d} fill={ink} fillOpacity={SHADE[b.length - 1 - k]} stroke={bg} strokeWidth={0.45} />
+              ))}
+            </>
+          ) : (
+            <>
+              {b[3] && <path d={b[3].d} fill={ink} fillOpacity={0.08} stroke={ink} strokeOpacity={0.25} strokeWidth={0.3} strokeDasharray="1 1" />}
+              {luck && <path d={luck.more} fill={moreFill} fillOpacity={0.85} stroke={bg} strokeWidth={0.45} />}
+              {luck && <path d={luck.fewer} fill={fewerFill} fillOpacity={0.85} stroke={bg} strokeWidth={0.45} />}
+            </>
+          )}
+          {goals.map((g, k) => {
+            const p = at(g);
+            return <circle key={k} cx={X(p.x)} cy={Y(p.y)} r={0.75} fill={bg} stroke={ink} strokeWidth={0.3} opacity={0.9} />;
+          })}
         </g>
-        <path d={OUTLINE} fill="none" stroke="var(--mantine-color-default-border)" strokeWidth={0.6} />
-        <line x1={X(25)} x2={X(25)} y1={pad} y2={pad + H} stroke="var(--good)" strokeWidth={0.8} opacity={0.4} />
-        <line x1={X(89)} x2={X(89)} y1={Y(40)} y2={Y(-40)} stroke="var(--bad)" strokeWidth={0.4} opacity={0.5} />
-        {[22, -22].map((y) => <circle key={y} cx={X(69)} cy={Y(y)} r={15} fill="none" stroke="var(--mantine-color-dimmed)" strokeWidth={0.3} opacity={0.6} />)}
-        <rect x={X(89)} y={Y(3)} width={2} height={6} fill="var(--mantine-color-dimmed)" />
+        <Rink />
+        {mode === "volume" && b.map((band) => band.lab && (
+          <g key={band.p} transform={`translate(${pad + band.lab.i - 0.5},${pad + band.lab.j - 0.5})`}>
+            <rect x={-4.3} y={-1.9} width={8.6} height={3.8} rx={1} fill={bg} opacity={0.92} />
+            <text x={0} y={1.2} fontSize={3} fontWeight={700} textAnchor="middle" fill={ink} fontFamily="var(--mantine-font-family-headings)">{Math.round(band.p * 100)}%</text>
+          </g>
+        ))}
       </svg>
       <ZoomBar zp={zp} />
-      <Text size="xs" c="dimmed" mt={4} className="prose">
-        {shots.length} unblocked shots {goalie ? "faced" : "taken"}, {goals} goals on {fmt(xg, 1)} xG; empty nets left out.{" "}
-        {mode === "volume"
-          ? "Darker: more shots from that area."
-          : `Blue: ${goalie ? "fewer goals allowed" : "more goals"} than expected; red: ${goalie ? "more" : "fewer"}. Faint areas are within ordinary luck. One season is a small sample for any single spot.`}
-      </Text>
+      {mode === "volume" ? (
+        <Group gap={6} mt={4} wrap="nowrap" align="flex-start">
+          <svg width={92} height={12} aria-hidden style={{ flex: "none", marginTop: 3 }}>
+            {SHADE.map((o, k) => <rect key={k} x={k * 23} y={0} width={22} height={12} fill={ink} fillOpacity={o} />)}
+          </svg>
+          <Text size="xs" c="dimmed" className="prose">
+            Share of {whose} inside each band: the darkest holds a quarter, the palest nine in ten. Rings are goals.
+            {b.length === 0 && " Too few shots yet to draw bands."}
+          </Text>
+        </Group>
+      ) : (
+        <Text size="xs" c="dimmed" mt={4} className="prose">
+          <span style={{ color: "var(--good)", fontWeight: 600 }}>Blue</span>: {goalie ? "fewer goals allowed" : "more goals"} than expected there;{" "}
+          <span style={{ color: "var(--bad)", fontWeight: 600 }}>red</span>: {goalie ? "more" : "fewer"}. Coloured only where the gap is bigger than
+          luck at {level}%; the dashed outline is where nine in ten of {whose} came from. Rings are goals. With many areas on one rink, a small patch can
+          still light up by chance.
+        </Text>
+      )}
     </div>
   );
 }
