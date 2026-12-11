@@ -297,3 +297,12 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .tr-share.even { color: var(--mantine-color-dimmed); }
 .race-row .team-chip { font-size: 15px; padding-top: 1px; padding-bottom: 1px; }
 .team-row .team-chip, .result-row .team-chip, .slate-row .team-chip { font-size: 15px; padding-top: 1px; padding-bottom: 1px; }
+.waffle { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 12px; }
+.waffle-tile { display: flex; align-items: center; justify-content: center; aspect-ratio: 1.35; border-radius: 4px; font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 13px; text-decoration: none !important; color: #fff !important; }
+.waffle-tile.bad { background: var(--bad); }
+.waffle-tile.good { background: var(--good); }
+.waffle-tile.even { background: var(--zone); color: var(--mantine-color-text) !important; }
+[data-mantine-color-scheme="dark"] .waffle-tile.bad, [data-mantine-color-scheme="dark"] .waffle-tile.good { color: #10151b !important; }
+@media (min-width: 768px) { .waffle { grid-template-columns: repeat(16, 1fr); } }
+.waffle-key { font-size: 13px; }
+.waffle-key .bad { color: var(--bad); } .waffle-key .good { color: var(--good); } .waffle-key .even { color: var(--mantine-color-dimmed); }

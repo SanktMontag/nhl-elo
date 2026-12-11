@@ -18,7 +18,7 @@ import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { useUpcomingPreviews } from "../components/UpcomingGames";
 import { FoldSections } from "../components/FoldSections";
-import { PlayCounts } from "../components/PlayCounts";
+import { TeamWaffle } from "../components/TeamWaffle";
 import { LoadError, Loading } from "../components/States";
 import { Answer, CLEAR_FAVOURITE, KeyLine, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
 
@@ -282,7 +282,6 @@ export default function Overview() {
   const withRange = (v: number, m?: number, digits = 2) => (
     <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
   );
-  const cov = meta.data.seasons[String(season)];
   // Running hot / cold: goals minus expected goals this season; the range is Poisson luck on his expected goals
   const shooters = sk.filter((x) => x.ixg >= MIN_IXG).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
   const hot = [...shooters].sort((a, b) => b.v - a.v).slice(0, 3), cold = [...shooters].sort((a, b) => a.v - b.v).slice(0, 3);
@@ -310,19 +309,16 @@ export default function Overview() {
     <Stack gap="xl">
       <div className="hero">
         <hr className="answer-rule" />
-        <Text className="kicker">{seasonLabel(season!)} · {cov.games} games through {niceDate(meta.data.last_game, false)}</Text>
+        <Text className="kicker">{seasonLabel(season!)} · through {niceDate(meta.data.last_game, false)}</Text>
         <Title order={1} className="hero-title">
           {rog.grey} of {rog.teams.length} teams are still in the grey area.
         </Title>
-        <Text size="md" mt={4} className="prose">
-          On 5v5 chances we can't yet tell whether they're better or worse than average. Blue or red when it's clear. Grey when it isn't.
-        </Text>
-        {rog.teams.length > 0 && <PlayCounts rows={rog.teams} />}
+        <Text size="md" mt={4} className="prose">Blue or red when it's clear. Grey when it isn't.</Text>
+        {rog.teams.length > 0 && <TeamWaffle rows={rog.teams} />}
         {!snap && (
-          <Group gap="sm" mt="md" wrap="wrap">
-            <Text size="sm" fw={500}>Follow your team:</Text>
+          <Group gap="sm" mt="sm" wrap="nowrap">
+            <Text size="sm" fw={500} style={{ whiteSpace: "nowrap" }}>Your team:</Text>
             <TeamPicker teams={teams} value={null} />
-            <Text size="xs" c="dimmed">Pins its card to the top of this page, on this device.</Text>
           </Group>
         )}
       </div>
