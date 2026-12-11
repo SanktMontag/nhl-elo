@@ -157,6 +157,57 @@ def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.Da
     return out
 
 
+RECENT_REFRESH_DAYS = 7   # NHL scoring changes (who scored, assists) usually come within a day or two of the game
+
+
+def _pbp_ok(d: dict) -> bool:
+    """A complete play-by-play for a finished game (an error object or a game not yet final is not)."""
+    return isinstance(d, dict) and isinstance(d.get("plays"), list) and bool(d["plays"]) and d.get("gameState") in ("FINAL", "OFF")
+
+
+def _box_ok(d: dict) -> bool:
+    """A box score with both teams' player stats."""
+    return isinstance(d, dict) and "homeTeam" in d and "awayTeam" in d and isinstance(d.get("playerByGameStats"), dict)
+
+
+def refresh_recent(days: int = RECENT_REFRESH_DAYS, workers: int = 3, today: str | None = None) -> dict:
+    """Download play-by-play and box scores again for this season's games final in the last `days` days, replacing the
+    cached copies, so official scoring changes reach the current season (rebuilt every run from these files).
+
+    Both files of a game are replaced together, and only when both responses look complete; otherwise the cached
+    pair is kept and the next run asks again. Finished seasons are never touched. Nightly runs don't overlap
+    (the workflow's concurrency group), so an older response can't land after a newer one."""
+    from ..api import WEB, Client
+    from . import player
+    from .io import write_json_gz
+
+    g = final_games(FIRST_SHOT_SEASON)
+    g = g[g["season"] == g["season"].max()]
+    end = pd.Timestamp(today) if today else pd.Timestamp.now(tz="America/Los_Angeles").tz_localize(None).normalize()
+    recent = g[pd.to_datetime(g["date"]) >= end - pd.Timedelta(days=days)]
+    local, failed = threading.local(), []
+
+    def one(gid: int, season: int) -> int:
+        if not hasattr(local, "c"):
+            local.c = Client()
+        try:
+            pbp = local.c._download(WEB + f"gamecenter/{gid}/play-by-play")
+            box = local.c._download(player.BOX_URL.format(gid=gid))
+        except Exception as e:   # keep the cached pair; the next run asks again
+            failed.append((gid, str(e)[:80]))
+            return 0
+        if not (_pbp_ok(pbp) and _box_ok(box)):
+            failed.append((gid, "incomplete response"))
+            return 0
+        write_json_gz(pbp, pbp_path(gid, season))
+        write_json_gz(box, player.BOX_DIR / f"{gid}.json.gz")
+        return 1
+
+    with ThreadPoolExecutor(workers) as ex:
+        done = sum(ex.map(lambda r: one(int(r.game_id), int(r.season)), recent.itertuples()))
+    return {"games": len(recent), "refreshed": done, "failed": failed}
+
+
 def build_lineups(workers: int = 3, log=print) -> dict:
     t0 = time.time()
     lap = lambda msg: log(f"{msg}  ({time.time() - t0:.0f}s)")
@@ -164,6 +215,9 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     current = int(games["season"].max())
     res = fetch_pbp(final_games(FIRST_SHOT_SEASON - 5 * 10001), workers=workers)
     lap(f"play-by-play: {res['downloaded']} new, {len(res['failed'])} failed")
+    rr = refresh_recent(workers=workers)
+    lap(f"scoring changes: refreshed {rr['refreshed']} of {rr['games']} games from the last {RECENT_REFRESH_DAYS} days"
+        + (f"; {len(rr['failed'])} kept their cached copy" if rr["failed"] else ""))
 
     seasons = _seasons(FIRST_SHOT_SEASON, current)
     shots = pd.concat([scored_shots(s, current) for s in seasons], ignore_index=True)
