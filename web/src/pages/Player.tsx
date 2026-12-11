@@ -170,6 +170,28 @@ export default function Player() {
       </>
     ),
   } : null;
+  // penalties drawn and taken: a real, repeatable skill (claude/penalty-value-test.md), shown apart from pELO and the model
+  const pen = sk && sk.pen_drawn != null && sk.pen_taken != null ? sk : null;
+  const penaltiesFold: Fold | null = pen ? {
+    id: "penalties", title: "Penalties drawn and taken",
+    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${pen.pen_fc_goals82 >= 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
+    body: (
+      <>
+        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
+          <StatTile label="Drawn" help="Minor and major penalties he drew this season (fighting majors left out: they come in offsetting pairs)." value={pen.pen_drawn ?? "–"} />
+          <StatTile label="Taken" help="Minor and major penalties he took this season (fighting majors left out)." value={pen.pen_taken ?? "–"} />
+          <RatingTile label="Net this season" value={pen.pen_net_rel ?? null} sd={pen.pen_net_rel_se ?? null} span={15} digits={1}
+            help="Penalties drawn minus taken, compared with an average forward or defenceman with his ice time. The range is how far chance alone moves a count this size." />
+          <RatingTile label="Goals a season" value={pen.pen_fc_goals82 ?? null} sd={pen.pen_fc_goals82_se ?? null} span={4} digits={1}
+            help="What his penalty record is worth over 82 games at his ice time: net penalties per hour from this season and up to two before, pulled toward average until there's enough time to trust it, × 0.18 goals per net penalty (power-play goals minus short-handed goals, per power play)." />
+        </SimpleGrid>
+        <Text size="xs" c="dimmed" className="prose" mt={6}>
+          Drawing more penalties than you take is a real skill: tested on 2015-16 to 2025-26, a player's net rate repeats from season to season and the best
+          and worst are worth about two goals a season either way. It isn't adjusted for role, zone or referees, and it isn't part of pELO.
+        </Text>
+      </>
+    ),
+  } : null;
   const onIceFold: Fold | null = me ? {
     id: "onice", title: "On-ice 5v5", hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: bars("On-ice 5v5"),
   } : null;
@@ -184,6 +206,7 @@ export default function Player() {
   ] : [
     ...(shootingFold ? [shootingFold] : []),
     ...(onIceFold ? [onIceFold] : []),
+    ...(penaltiesFold ? [penaltiesFold] : []),
     ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
       <>
         <Text size="sm" c="dimmed" className="prose">
@@ -284,7 +307,7 @@ export default function Player() {
             const p = cur ? goaliePelo(cur, rating) : null;
             const talent = (
               <RatingTile label="Talent (since 2021-22)" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
-              span={8} digits={1} help={TALENT_HELP}
+              span={15} digits={1} help={TALENT_HELP}
               note={rating.gk_xga ? `Goals saved per 100 xG · ${Math.round(rating.gk_ga ?? 0)} goals on ${Math.round(rating.gk_xga)} xG since 2021-22` : undefined} />
             );
             return p ? <PeloPanel p={p} goalie lead={talent} /> : talent;
