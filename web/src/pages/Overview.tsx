@@ -1,6 +1,6 @@
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
@@ -10,19 +10,20 @@ import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  bubble, CLEAR_WORDS, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
-  type CalibrationBin, type EloGame, type Mover, type NightGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
+  bubble, CLEAR_WORDS, isUpset, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
+  type CalibrationBin, type EloGame, type Mover, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
 import { TeamStripe } from "../components/TeamStripe";
-import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
+import { useUpcomingPreviews } from "../components/UpcomingGames";
 import { RangeBar } from "../components/RealOrGrey";
 import { FoldSections } from "../components/FoldSections";
 import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
+import { Answer, CLEAR_FAVOURITE, KeyLine, ResultList, SlateList } from "../components/Answer";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
@@ -30,17 +31,6 @@ const MIN_IXG = 4;     // expected goals on his own shots before a skater can ru
 const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
-function SectionHead({ title, to, more, children }: { title: string; to?: string; more?: string; children?: ReactNode }) {
-  return (
-    <div>
-      <Group justify="space-between" align="baseline" wrap="nowrap" gap="sm">
-        <Title order={2}>{title}</Title>
-        {to && <Anchor component={Link} to={to} size="sm" style={{ whiteSpace: "nowrap" }}>{more ?? "See all"} →</Anchor>}
-      </Group>
-      {children && <Text size="sm" c="dimmed" className="prose">{children}</Text>}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------- last night / tonight
 
@@ -51,17 +41,6 @@ function localDay(offset: number) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-const GameCard = ({ g }: { g: NightGame }) => <PlayedCard g={g} />;
-
-/** A small heading over one row of game cards (last night / tonight share it). */
-function NightHead({ title, to, more }: { title: string; to: string; more: string }) {
-  return (
-    <Group justify="space-between" align="baseline" wrap="nowrap" mb={6}>
-      <Text fw={600} ff="heading" size="lg">{title}</Text>
-      <Anchor component={Link} to={to} size="sm" style={{ whiteSpace: "nowrap" }}>{more} →</Anchor>
-    </Group>
-  );
-}
 
 /** The next slate as cards like last night's, with projected-lineup win chances and a Preview button on each. */
 function Tonight({ slate, preds, teams, xg, season, c }: {
@@ -69,30 +48,27 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
 }) {
   const upcoming = useMemo(() => preds.filter((p) => p.Date === slate.date), [preds, slate.date]);
   const { previews, chance, failed } = useUpcomingPreviews({ upcoming, preds, teams, xgRows: xg, season, c });
-  const [open, setOpen] = useState<number | null>(null);
   if (!slate.date || !upcoming.length) return null;
   const title = slate.date === localDay(0) ? "Tonight" : slate.date === localDay(1) ? "Tomorrow" : "Next up";
+  const rows = upcoming.map((p) => ({ id: p.game_id, away: c(p.Away), home: c(p.Home), awayChance: chance(p, false) / 100, projected: previews.has(p.game_id) }));
+  const closest = [...rows].sort((a, b) => Math.abs(a.awayChance - 0.5) - Math.abs(b.awayChance - 0.5))[0];
+  const clear = rows.filter((r) => Math.abs(r.awayChance - 0.5) * 100 >= CLEAR_FAVOURITE - 50).length;
   return (
-    <div>
-      <NightHead title={`${title} · ${niceDate(slate.date, false)}`} to="/games" more="Schedule" />
-      <div className="night-games">
-        {upcoming.map((p) => (
-          <UpcomingCard key={p.game_id} id={p.game_id} away={c(p.Away)} home={c(p.Home)} awayChance={chance(p, false)} homeChance={chance(p, true)}
-            awayElo={p["Away ELO"]} homeElo={p["Home ELO"]} projected={previews.has(p.game_id)} modelAway={p["Away Win %"]}
-            onPreview={previews.has(p.game_id) ? () => setOpen(p.game_id) : undefined} />
-        ))}
-      </div>
-      <Text size="xs" c="dimmed" mt={4}>A solid chip is the home team.</Text>
-      {failed && <Text size="xs" c="dimmed" mt={4}>Lineup news isn't available right now, so these are the model's own chances.</Text>}
-      <PreviewModal game={open != null ? previews.get(open) ?? null : null} onClose={() => setOpen(null)} />
-    </div>
+    <Stack gap={6}>
+      <Answer kicker={`${title} · ${niceDate(slate.date, false)} · ${rows.length} ${rows.length === 1 ? "game" : "games"}`} to="/games" more="Schedule"
+        title={clear === 0 ? "No clear favourite anywhere." : `${clear} of ${rows.length} ${rows.length === 1 ? "game has" : "games have"} a clear favourite.`}
+        sub={`Closest: ${closest.away} at ${closest.home}, ${Math.round(closest.awayChance * 100)}–${100 - Math.round(closest.awayChance * 100)}. Tap a game for who's in and out.`} />
+      <SlateList games={rows} />
+      <KeyLine items={[["Win chance", "from projected lineups."], ["Ink:", `a clear favourite, ${CLEAR_FAVOURITE}% or more. Even then they lose about 1 in 3.`]]} />
+      {failed && <Text size="xs" c="dimmed">Lineup news isn't available right now, so these are the model's own chances.</Text>}
+    </Stack>
   );
 }
 
 // ---------------------------------------------------------------- real or grey
 
 function verdictLine(r: RecordVsPlay) {
-  if (r.verdict === "even") return "still in the grey area: not yet clearly above or below 50%";
+  if (r.verdict === "even") return "grey";
   return r.verdict === "good" ? "clearly above 50%" : "clearly below 50%";
 }
 
@@ -107,7 +83,7 @@ function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
             <Text span className={`num ${r.verdict}`} fw={700} ff="heading">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>
           </Group>
           <RangeBar r={r} />
-          <Text size="xs" c="dimmed">{r.record} · {ordinal(r.ptsRank)} in points % · xG share {verdictLine(r)}</Text>
+          <Text size="xs" c="dimmed">{r.record} · {ordinal(r.ptsRank)} in points % · chances {verdictLine(r)}</Text>
         </div>
       ))}
     </Stack>
@@ -278,10 +254,6 @@ function Scorecard({ sc }: { sc: ReturnType<typeof scorecard> }) {
 type Sim = SimTeam & { Conference: string };
 
 /** The hero's opening line; the count jumps to the Real or grey section. */
-function Intro({ grey, n }: { grey: number; n: number }) {
-  return <><a href="#real-or-grey" className="num hero-count">{grey} of {n}</a> teams are still in the grey area: on 5v5
-    expected goals, we can't yet tell whether they're better or worse than an average team.</>;
-}
 
 export default function Overview() {
   const meta = useMeta();
@@ -353,15 +325,15 @@ export default function Overview() {
   return (
     <Stack gap="xl">
       <div className="hero">
-        <Title order={1} className="hero-title">Is your team actually good, or just in the grey area?</Title>
-        <Text size="lg" mt={6} className="prose">
-          <Intro grey={rog.grey} n={rog.teams.length} />{" "}
-          Blue or red when it's clear. Grey when it isn't.
+        <hr className="answer-rule" />
+        <Text className="kicker">{seasonLabel(season!)} · {cov.games} games through {niceDate(meta.data.last_game, false)}</Text>
+        <Title order={1} className="hero-title">
+          {rog.grey} of {rog.teams.length} teams are still in the grey area.
+        </Title>
+        <Text size="md" mt={4} className="prose">
+          On 5v5 chances we can't yet tell whether they're better or worse than average. Blue or red when it's clear. Grey when it isn't.
         </Text>
         {rog.teams.length > 0 && <PlayCounts rows={rog.teams} />}
-        <Text size="xs" c="dimmed" mt={6} className="prose">
-          {seasonLabel(season!)} regular season · {cov.games} games through {niceDate(meta.data.last_game)} · updated overnight
-        </Text>
         {!snap && (
           <Group gap="sm" mt="md" wrap="wrap">
             <Text size="sm" fw={500}>Follow your team:</Text>
@@ -375,28 +347,35 @@ export default function Overview() {
 
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="md">
-          <SectionHead title="Games">
-            Played games show the score, expected goals for each side, and whether the winner carried the play (won {CLEAR_WORDS} or
-            more replays of the same chances), won against the play (the loser did), or it was close. Upcoming games show win chances from projected lineups, with a
-            Preview for who's out and who's called up. One game is mostly luck, so no result here is coloured blue or red.
-          </SectionHead>
-          {night.games.length > 0 && night.date && (
-            <div>
-              <NightHead title={`${night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games"} · ${niceDate(night.date, false)}`} to="/games" more="All games" />
-              <div className="night-games">{night.games.map((g) => <GameCard key={g.id} g={g} />)}</div>
-              <Text size="xs" c="dimmed" mt={4}>A solid chip is the home team; the boxed score won.</Text>
-            </div>
-          )}
+          {night.games.length > 0 && night.date && (() => {
+            const n = night.games.length, carried = night.games.filter((g) => g.verdict === "earned").length;
+            const against = night.games.filter((g) => g.verdict === "stole").length, close = n - carried - against;
+            const upsets = night.games.filter((g) => isUpset(g.winnerChance)).length;
+            const when = night.date === localDay(0) ? "Earlier today" : night.date === localDay(-1) ? "Last night" : "Latest games";
+            return (
+              <Stack gap={6}>
+                <Answer kicker={`${when} · ${niceDate(night.date, false)} · ${n} ${n === 1 ? "game" : "games"}`} to="/games" more="All games"
+                  title={close === n ? "Every game was close on the chances." : `${carried} of ${n} winners carried the play.`}
+                  sub={[close && close < n ? `${close} ${close === 1 ? "was" : "were"} close` : "", against ? `${against} won against the play` : "",
+                    upsets ? `${upsets} ${upsets === 1 ? "upset" : "upsets"} by the odds` : "every favourite won"].filter(Boolean).join(" · ") + "."} />
+                <ResultList games={night.games} />
+                <KeyLine items={[["Carried play:", `the winner wins ${CLEAR_WORDS} or more replays of the same chances.`], ["Close:", "neither side does; most games are."]]} />
+              </Stack>
+            );
+          })()}
           <Tonight slate={slate} preds={preds} teams={teams} xg={xg} season={meta.data.current_season} c={(n) => code.get(n) ?? n} />
         </Stack>
       )}
 
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
-        <SectionHead title="Real or grey?" to="/teams" more="All teams">
-          Teams whose record and 5v5 play point opposite ways. The bar runs from 50% to the team's share of 5v5 expected
-          goals; the grey band is the {getLevel()}% margin around 50%. Blue or red only when the bar clears the band.
-        </SectionHead>
-        <ConfidencePicker />
+        {(() => {
+          const odd = rog.better.length + rog.flattered.length;
+          return (
+            <Answer kicker="Real or grey? · records vs 5v5 chances" to="/teams" more="All teams"
+              title={odd === 0 ? "Every record matches its play, so far." : `${odd} ${odd === 1 ? "team's record and play point" : "teams' records and play point"} opposite ways.`}
+              sub="A good record on losing chances tends to fade; a poor one on winning chances tends to turn." />
+          );
+        })()}
         <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
           <div className="panel" style={{ padding: "10px 12px" }}>
             <Text fw={600} ff="heading" mb={2}>Better than their record</Text>
@@ -409,6 +388,8 @@ export default function Overview() {
             <RecordRows rows={rog.flattered.slice(0, 3)} empty="No team's record is ahead of its play right now." />
           </div>
         </SimpleGrid>
+        <KeyLine items={[["Bar:", "the team's share of 5v5 expected goals, from 50%."], ["Grey band:", `the ${getLevel()}% margin around 50%; blue or red only past it.`]]} />
+        <ConfidencePicker />
         <Group justify="space-between" align="baseline" mt="xs" wrap="nowrap" gap="sm">
           <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
           <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>

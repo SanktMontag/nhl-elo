@@ -242,3 +242,28 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .topbar .mantine-SegmentedControl-label { color: #f2f5f9; }
 .topbar .mantine-SegmentedControl-indicator { background: #f2f5f9; }
 .topbar .mantine-SegmentedControl-label[data-active] { color: #13202f; }
+
+/* ---- restyle: answer-first sections, as on the cards ---- */
+.answer { display: flex; flex-direction: column; gap: 2px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mantine-color-dimmed); }
+.answer-title { margin: 0; font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: clamp(22px, 5.6vw, 30px); line-height: 1.12; }
+.answer-rule { height: 3px; background: var(--mantine-color-text); border: 0; margin: 0 0 10px; }
+.keyline { margin-top: 4px; }
+.rows { padding: 2px 0; }
+.row-link { display: grid; align-items: center; gap: 8px; padding: 8px 12px; color: inherit; text-decoration: none !important; border-top: 1px solid var(--mantine-color-default-border); }
+.row-link:first-child { border-top: 0; }
+.row-link:hover { background: color-mix(in srgb, var(--mantine-color-text) 4%, transparent); }
+.result-row { grid-template-columns: auto 1fr auto; }
+.rr-score { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: var(--mantine-font-family-headings); font-size: 18px; }
+.rr-score .lost { color: var(--mantine-color-dimmed); }
+.rr-score .dash { color: var(--mantine-color-dimmed); }
+.rr-score .extra { font-size: 12px; color: var(--mantine-color-dimmed); }
+.rr-xg { font-size: 12px; color: var(--mantine-color-dimmed); text-align: right; }
+.rr-verdict { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; min-width: 92px; }
+.rr-verdict.close { font-weight: 500; color: var(--mantine-color-dimmed); }
+.rr-verdict .upset { font-weight: 500; color: var(--mantine-color-dimmed); }
+.slate-row { grid-template-columns: auto 1fr auto; }
+.sr-side { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.sr-bar { display: flex; height: 8px; gap: 2px; }
+.sr-bar span { display: block; height: 100%; border-radius: 2px; }
+@media (max-width: 420px) { .rr-xg { display: none; } }
