@@ -98,7 +98,7 @@ const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 1
  */
 export function TeamRows({ groups, bare = false }: { groups: { label?: string; note?: string; rows: RecordVsPlay[]; empty: string }[]; bare?: boolean }) {
   return (
-    <div className={bare ? "rows" : "panel rows"}>
+    <div className={`${bare ? "rows" : "panel rows"} ${groups.length > 1 ? "group-cols" : ""}`}>
       {groups.map((g, gi) => (
         <div key={g.label ?? gi}>
           {g.label && <div className="rows-group"><b>{g.label}</b> <span>{g.note}</span></div>}

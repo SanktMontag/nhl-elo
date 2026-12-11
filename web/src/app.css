@@ -338,3 +338,25 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
   .rr-score { min-width: 0 !important; }
 }
 .sr-bar { max-width: 320px; justify-self: center; width: 100%; }
+/* wide screens: both conferences side by side (no switch); Real or grey groups as two columns */
+.race-pair { display: grid; gap: var(--mantine-spacing-lg); align-items: start; }
+.wide-only-block { display: none; }
+@media (max-width: 1399px) { .race-pair > .wide-only { display: none; } }
+@media (min-width: 1400px) {
+  .race-pair { grid-template-columns: 1fr 1fr; }
+  .race-pair .rows, .race-pair .answer { max-width: none; }
+  .narrow-only { display: none !important; }
+  .wide-only-block { display: block; }
+}
+.group-cols { display: block; }
+@container (min-width: 760px) {
+  .group-cols > div { display: inline-block; width: 50%; vertical-align: top; box-sizing: border-box; }
+  .group-cols > div:first-child { border-right: 1px solid var(--mantine-color-default-border); }
+  .group-cols > div + div .rows-group { border-top: 0; }
+}
+/* very wide screens: all 32 teams in one strip, worst to best */
+@media (min-width: 1400px) {
+  .waffle { grid-template-columns: repeat(32, 1fr); max-width: none; gap: 3px; }
+  .waffle-key { max-width: none; }
+  .waffle-tile { font-size: 12px; aspect-ratio: 1.1; }
+}
