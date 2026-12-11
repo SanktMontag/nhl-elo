@@ -8,7 +8,8 @@ import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { usualRange, usualStretch, type SkaterLine } from "./breakdown.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, BODY, chipWidth, coded, C, day, footer, HEAD, header, pct, signed, svg, text, width, bandKey } from "./svg.ts";
+import { band, BODY, chipWidth, coded, C, day, footer, HEAD, header, keyPic, pct, runs, signed, svg, text, width } from "./svg.ts";
+import { often, SKATER_EXT, SKATER_MAX } from "./breakdown.ts";
 
 const SITE = "greyareahockey.com";
 export const FORM_GAMES = 10;
@@ -85,23 +86,31 @@ const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, 
 const colOf = (c: Call) => (c === "above" ? C.blue : c === "below" ? C.red : C.greyMark);
 const outside = (c: Call) => c === "above" || c === "below";
 
+/** Fixed scales, the same on every card: a 10-game total in ±5 xG (gridlines every 2), one game in ±1.5 xG (as on the game page
+ *  and the other cards). Bars stop at the outer tick and end in an arrow past it. */
+const TOTAL_EXT = 5.3, TOTAL_MAX = 5, TOTAL_TICKS = [-4, -2, 0, 2, 4];
+const arrow = (x: number, cy: number, dir: number, size: number, fill: string) =>
+  `<path d="M${x + dir * 2} ${cy - size} l${dir * size * 1.1} ${size} l${-dir * size * 1.1} ${size} z" fill="${fill}"/>`;
+
 /** The site's player bar for the whole stretch: grey usual range, bar from zero, tick at his typical stretch. */
-function totalBar(p: FormPlayer, x: number, cy: number, w: number, ext: number, h: number) {
-  const mid = x + w / 2, X = (v: number) => mid + Math.max(-1, Math.min(1, v / ext)) * (w / 2);
-  return rect(mid - 0.5, cy - h * 0.72, 1, h * 1.44, C.zone)
+function totalBar(p: FormPlayer, x: number, cy: number, w: number, h: number) {
+  const mid = x + w / 2, X = (v: number) => mid + (Math.max(-TOTAL_MAX, Math.min(TOTAL_MAX, v)) / TOTAL_EXT) * (w / 2);
+  return TOTAL_TICKS.map((t) => rect(mid + (t / TOTAL_EXT) * (w / 2) - 0.5, cy - h * 0.72, 1, h * 1.44, t ? C.zone : C.mid, 0, t ? `opacity="0.7"` : "")).join("")
     + (p.lo == null || p.hi == null ? "" : rect(X(p.lo), cy - h / 2, X(p.hi) - X(p.lo), h, C.zone, 4, `opacity="0.6"`))
     + rect(Math.min(mid, X(p.net)), cy - h * 0.19, Math.max(2, Math.abs(X(p.net) - mid)), h * 0.38, colOf(p.call), 3)
+    + (Math.abs(p.net) > TOTAL_MAX ? arrow(X(p.net), cy, Math.sign(p.net), h * 0.3, colOf(p.call)) : "")
     + (p.typical == null ? "" : rect(X(p.typical) - 1.25, cy - h * 0.45, 2.5, h * 0.9, C.ink));
 }
 
 /** Each game, oldest first, as an upright version of the same bar; a dot where he didn't play. */
-function strip(p: FormPlayer, x: number, cy: number, w: number, h: number, ext: number) {
-  const step = w / p.slots.length, Y = (v: number) => cy - Math.max(-1, Math.min(1, v / ext)) * (h / 2);
+function strip(p: FormPlayer, x: number, cy: number, w: number, h: number) {
+  const step = w / p.slots.length, Y = (v: number) => cy - (Math.max(-SKATER_MAX, Math.min(SKATER_MAX, v)) / SKATER_EXT) * (h / 2);
   return `<line x1="${x}" x2="${x + w}" y1="${cy}" y2="${cy}" stroke="${C.zone}"/>` + p.slots.map((s, i) => {
     const bx = x + i * step + step * 0.12, bw = step * 0.76;
     if (!s) return `<circle cx="${bx + bw / 2}" cy="${cy}" r="2.5" fill="${C.mid}"/>`;
     return (s.lo == null || s.hi == null ? "" : rect(bx, Y(s.hi), bw, Y(s.lo) - Y(s.hi), C.zone, 2, `opacity="0.55"`))
-      + rect(bx + bw * 0.22, Math.min(cy, Y(s.net)), bw * 0.56, Math.max(2, Math.abs(Y(s.net) - cy)), colOf(s.call), 2);
+      + rect(bx + bw * 0.22, Math.min(cy, Y(s.net)), bw * 0.56, Math.max(2, Math.abs(Y(s.net) - cy)), colOf(s.call), 2)
+      + (Math.abs(s.net) > SKATER_MAX ? `<path d="M${bx + bw * 0.15} ${Y(s.net)} l${bw * 0.35} ${s.net > 0 ? -7 : 7} l${bw * 0.35} ${s.net > 0 ? 7 : -7} z" fill="${colOf(s.call)}"/>` : "");
   }).join("");
 }
 
@@ -120,17 +129,19 @@ export function formCard(d: TeamForm): Post {
   const count = rated.length
     ? `${above.length + below.length} of ${rated.length} skaters outside their usual over the stretch (chance alone: about ${chance})`
     : "too early to know anyone's usual";
-  const ext = Math.max(1, ...d.players.flatMap((p) => [Math.abs(p.net), Math.abs(p.lo ?? 0), Math.abs(p.hi ?? 0)])) * 1.05;
-  const sExt = Math.max(0.8, ...[...hot, ...cold].flatMap((p) => p.slots.flatMap((s) => (s ? [Math.abs(s.net), Math.abs(s.lo ?? 0), Math.abs(s.hi ?? 0)] : [])))) * 1.02;
 
   let body = header(W, P, `${d.team} form · through ${day(d.through)}`) + band(P, P + 40, FULL, d.team)
     + coded(P, 160, d.team, { size: 46, home: true })
     + text(P + chipWidth(46) + 20, 159, `Last ${FORM_GAMES} games: who's really hot, who's not`, { size: 36, family: HEAD, weight: 700, max: FULL - chipWidth(46) - 20 })
     + text(P, 204, [record, d.share == null ? "" : `5v5 xG share ${pct(d.share, 1)}`, count].filter(Boolean).join(" · "), { size: 22, fill: C.text2, max: FULL });
 
-  if (rated.length) body += bandKey(P, 242, 18, `an ordinary ${FORM_GAMES}-game total for him (tick: typical)`, { mark: "typical", max: FULL });
+  // picture key, as on the other cards, then what the band and tick mean
+  if (rated.length) body += [[0, "usual for him"], [1, "unusually good"], [-1, "unusually bad"]].map(([k, label], i) =>
+      keyPic(P + 12 + i * 250 + (k === -1 ? 12 : 0), 236, k as 0 | 1 | -1, 0.8) + text(P + 12 + i * 250 + 72, 242, label as string, { size: 17, fill: C.ink })).join("")
+    + keyPic(P + 12, 262, "tick", 0.8)
+    + runs(P + 84, 268, [{ s: "Grey band: ", weight: 700 }, { s: `${often(d.level)} of his ordinary ${FORM_GAMES}-game stretches. `, fill: C.text2 }, { s: "Tick: ", weight: 700 }, { s: "his usual. Same scales on every card.", fill: C.text2 }], 15);
 
-  let y = rated.length ? 262 : 236;
+  let y = rated.length ? 284 : 236;
   for (const [title, list] of [["Furthest above their usual", hot], ["Furthest below their usual", cold]] as const) {
     if (!list.length) continue;
     body += text(P, y + 24, title, { size: 28, family: HEAD, weight: 600 });
@@ -141,8 +152,8 @@ export function formCard(d: TeamForm): Post {
         + text(P + 20, y + 36, name, { size: Math.min(28, Math.floor(28 * (188 / Math.max(188, width(name, 28, HEAD, 700) * 1.1)))), family: HEAD, weight: 700 })
         + text(P + 20, y + 59, `${p.gp} GP · ${p.g} G, ${p.ixg.toFixed(1)} ixG`, { size: 15, fill: C.grey, max: 190 })
         + (out ? pill(P + 20, y + 76, p.call) : text(P + 20, y + 80, "within his usual", { size: 14, family: BODY, fill: C.grey }))
-        + strip(p, P + 220, y + 48, 360, 72, sExt)
-        + totalBar(p, P + 600, y + 48, 260, ext, 34)
+        + strip(p, P + 220, y + 48, 360, 72)
+        + totalBar(p, P + 600, y + 48, 260, 34)
         + text(W - P - 20, y + 59, signed(p.net, 1), { size: 34, family: HEAD, weight: 700, anchor: "end", fill: out ? colOf(p.call) : C.ink });
       y += 106;
     }
@@ -155,12 +166,12 @@ export function formCard(d: TeamForm): Post {
     rest.forEach((p, i) => {
       const x = P + Math.floor(i / per) * (cw + 40), cy = y + (i % per) * rowH + rowH / 2, out = outside(p.call);
       body += text(x, cy + 7, shortName(p.name), { size: 20, family: HEAD, weight: out ? 700 : 600, fill: out ? colOf(p.call) : C.ink, max: 160 })
-        + totalBar(p, x + 168, cy, cw - 236, ext, Math.min(22, rowH - 8))
+        + totalBar(p, x + 168, cy, cw - 236, Math.min(22, rowH - 8))
         + text(x + cw, cy + 7, signed(p.net, 1), { size: 20, family: HEAD, weight: 700, anchor: "end", fill: out ? colOf(p.call) : C.text2 });
     });
   }
   const unrated = d.players.some((p) => p.typical == null);
-  body += footer(W, H, P, `${unrated ? "No grey band: under 10 earlier games. " : ""}Raw 5v5 on-ice xG for − against; strips run oldest first, dot = didn't play. Total vs his earlier games: grey = usual range (${d.level}%), tick = typical.`, true);
+  body += footer(W, H, P, `${unrated ? "No grey band: under 10 earlier games. " : ""}Raw 5v5 on-ice xG for − against; strips run oldest first, dot = didn't play. Totals on a ±5 xG scale, games on ±1.5; an arrow means past the edge.`, true);
 
   const names = (list: FormPlayer[]) => list.map((p) => `${lastName(p.name)} ${signed(p.net, 1)}`).join(", ");
   const head = `${d.team}'s last ${FORM_GAMES}: ${record}${d.share == null ? "" : `, ${pct(d.share, 1)} of 5v5 expected goals`}.`;
@@ -173,6 +184,6 @@ export function formCard(d: TeamForm): Post {
     lines: [head, ...calls, rated.length ? `${above.length + below.length} of ${rated.length} outside their range; chance alone would give about ${chance}.` : ""],
     must: 2, link: `${SITE}/teams/${d.team}`, team: d.team,
   };
-  const alt = `${head} Each skater's 5v5 on-ice expected-goal difference over the stretch against his own usual range; the furthest above and below also game by game. ${calls.filter(Boolean).join(" ")}`;
+  const alt = `${head} Each skater's 5v5 on-ice expected-goal difference over the stretch against his own usual range; the furthest above and below also game by game. Fixed scales: stretch totals from −5 to +5 xG, single games from −1.5 to +1.5; an arrow marks a value past the edge. ${calls.filter(Boolean).join(" ")}`;
   return { kind: `form-${d.team}-${d.through}`, title: `${d.team} form`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
