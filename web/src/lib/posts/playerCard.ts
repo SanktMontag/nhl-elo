@@ -7,7 +7,7 @@ import { posLabel } from "../position.ts";
 import type { GameRow, PlayerInfo } from "../../data.ts";
 import { strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
-import { avgOf, formatValue, metric, ordinal, percentiles, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
+import { avgOf, formatValue, metric, ordinal, percentiles, settledRank, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
@@ -143,7 +143,7 @@ const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, 
 function ratingRow(r: PlayerRow, x: number, y: number, w: number, h: number) {
   const cy = y + h / 2, out = r.verdict === "good" || r.verdict === "bad";
   const bx = x + 320, bw = w - 320 - 130, mid = bx + bw / 2, X = (u: number) => mid + Math.max(-1, Math.min(1, u / 3)) * (bw / 2);
-  const note = r.tooFew ? "too few minutes to rate" : [r.pct == null ? "" : `${ordinal(r.pct)} percentile${r.pctLo != null && r.pctHi != null ? ` (range ${ordinal(r.pctLo)}–${ordinal(r.pctHi)})` : ""}`, r.units == null ? "no margin yet" : ""].filter(Boolean).join(" · ");
+  const note = r.tooFew ? "too few minutes to rate" : [r.pct == null ? "" : `${ordinal(r.pct)} percentile${r.pctLo == null || r.pctHi == null ? "" : settledRank(r.pctLo, r.pctHi) ? ` (range ${ordinal(r.pctLo)}–${ordinal(r.pctHi)})` : " · rank not settled"}`, r.units == null ? "no margin yet" : ""].filter(Boolean).join(" · ");
   return text(x, cy - 1, r.label, { size: 26, family: HEAD, weight: out ? 700 : 600, max: 300 })
     + text(x, cy + 20, note, { size: 16, fill: C.grey })
     + rect(mid - 0.5, cy - 20, 1, 40, C.zone)

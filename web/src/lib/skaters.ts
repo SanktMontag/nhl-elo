@@ -316,9 +316,9 @@ export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = 
         rec[m.key] = Math.round(p);
         const mg = m.margin?.(byId.get(id)!);
         if (mg != null && Number.isFinite(mg) && mg > 0) {
-          // 1st to 99th: a range end past everyone reads as "1st" / "99th", never "0th" / "100th"
-          rec[`${m.key}_lo`] = Math.min(99, Math.max(1, Math.round(rankOf(v - mg, v))));
-          rec[`${m.key}_hi`] = Math.min(99, Math.max(1, Math.round(rankOf(v + mg, v))));
+          // never "0th", and the range always holds his own rank (the best player is "100th", so his range reaches it)
+          rec[`${m.key}_lo`] = Math.min(rec[m.key], Math.max(1, Math.round(rankOf(v - mg, v))));
+          rec[`${m.key}_hi`] = Math.max(rec[m.key], Math.min(99, Math.round(rankOf(v + mg, v))));
         }
         out.set(id, rec);
       }
@@ -329,6 +329,10 @@ export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = 
 
 function lowerBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < v) lo = mid + 1; else hi = mid; } return lo; }
 function upperBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] <= v) lo = mid + 1; else hi = mid; } return lo; }
+
+/** A percentile range this narrow (in percentile points) counts as a settled rank: drawn as a box, named on cards. */
+export const SETTLED_RANK = 30;
+export const settledRank = (lo: number | null | undefined, hi: number | null | undefined) => lo != null && hi != null && hi - lo < SETTLED_RANK;
 
 /** "1st", "2nd", "87th". */
 export function ordinal(n: number): string {

@@ -1,5 +1,5 @@
 import { SimpleGrid, Text } from "@mantine/core";
-import { formatValue, metric, ordinal, verdictOf, type Percentiles, type Skater } from "../lib/skaters";
+import { formatValue, metric, ordinal, settledRank, verdictOf, type Percentiles, type Skater } from "../lib/skaters";
 
 /** The groups of bars on a skater's card, in reading order. Keys are metrics in lib/skaters.ts. */
 export const BAR_GROUPS: { title: string; keys: string[]; currentOnly?: boolean }[] = [
@@ -32,7 +32,7 @@ function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles;
       </div>
       <div className="pbar-track" aria-hidden>
         <div className="pbar-mid" />
-        {range && <div className="pbar-range" style={{ left: `${lo}%`, width: `${Math.max(hi! - lo!, 1)}%` }} />}
+        {range && settledRank(lo, hi) && <div className="pbar-range" style={{ left: `${lo}%`, width: `${Math.max(hi! - lo!, 1)}%` }} />}
         {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
       </div>
       <Text fz={11} c="dimmed" lh={1.2} className="num">
