@@ -15,12 +15,11 @@ import {
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
-import { StatTile } from "../components/StatTile";
 import { useUpcomingPreviews } from "../components/UpcomingGames";
 import { FoldSections } from "../components/FoldSections";
 import { TeamWaffle } from "../components/TeamWaffle";
 import { LoadError, Loading } from "../components/States";
-import { Answer, CLEAR_FAVOURITE, KeyLine, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
+import { Answer, CLEAR_FAVOURITE, KeyLine, PlayerRows, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
@@ -215,25 +214,6 @@ function YourTeam({ snap, teams, sim, hist, games, xg, code }: {
   );
 }
 
-// ---------------------------------------------------------------- model scorecard
-
-function Scorecard({ sc }: { sc: ReturnType<typeof scorecard> }) {
-  if (!sc.cur) return null;
-  const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
-  return (
-    <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-      <StatTile label="Favourite won, this season" value={pc(sc.cur.pick_pct)}
-        sub={`±${(sc.margin! * 100).toFixed(1)} · ${sc.cur.games} games`}
-        help={`Share of games won by the team the model favoured before the game. ± is the range at ${getLevel()}% confidence: a few hundred games is still a small sample.`} />
-      {sc.longRun != null && <StatTile label="Favourite won, long run" value={pc(sc.longRun)}
-        sub={`${sc.seasons} seasons, ${sc.games.toLocaleString()} games`}
-        help="The same share over every finished season since 2005-06. Hockey is close to a coin flip: even the best model gets about 4 in 10 wrong." />}
-      {sc.typical && <StatTile label="Are its odds honest?" value={pc(sc.typical.actual)}
-        sub={`won when it said ${pc(sc.typical.predicted)}`} note={`Every band with 1,000+ games within ${(sc.worst * 100).toFixed(1)} points`}
-        help="Calibration: games grouped by the favourite's pre-game chance. Teams given about 62% won about that often, so the percentages mean what they say." />}
-    </SimpleGrid>
-  );
-}
 
 // ---------------------------------------------------------------- page
 
@@ -364,33 +344,41 @@ export default function Overview() {
           { label: "Record flatters them", note: "above-average points, losing the chances", rows: rog.flattered, empty: "No team's record is ahead of its play right now." },
         ]} />
         <KeyLine items={[["Bar:", "the team's share of 5v5 expected goals, from 50%."], ["Grey band:", `the ${getLevel()}% margin around 50%; blue or red only past it.`]]} />
-        <ConfidencePicker />
-        <Group justify="space-between" align="baseline" mt="xs" wrap="nowrap" gap="sm">
-          <Text fw={600} ff="heading">Still in the grey area ({rog.grey} of {rog.teams.length})</Text>
-          <Anchor component={Link} to="/teams#real-or-grey" size="sm" style={{ whiteSpace: "nowrap" }}>All 32 teams →</Anchor>
-        </Group>
+
       </Stack>
 
+      {(() => {
+        const top = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5)
+          .map((x) => ({ x, p: skaterPelo(x, byId.get(x.player_id)) })).filter((o) => o.p)
+          .map(({ x, p }) => ({ id: x.player_id, name: x.name, team: x.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
+          .sort((a, b) => b.v - a.v);
+        const clear = top.filter((r) => r.v - r.m > 0).length;
+        if (!top.length) return null;
+        return (
+          <Stack gap={6}>
+            <Answer kicker={`Player leaders · pELO · ${getLevel()}% ranges`} to="/skaters?sort=pelo" more="All skaters"
+              title={`${clear} ${clear === 1 ? "skater clearly adds" : "skaters clearly add"} to their team.`}
+              sub={`pELO: the ELO points a skater adds per game. ${top[0].name} leads at ${top[0].v >= 0 ? "+" : "−"}${Math.abs(top[0].v).toFixed(0)}.`} />
+            <PlayerRows rows={top.slice(0, 5)} />
+            <KeyLine items={[["Band:", `his ${getLevel()}% range; blue only when it's all above 0.`]]} />
+          </Stack>
+        );
+      })()}
+
+      {sc.cur && (
+        <Answer kicker={`The model · ${seasonLabel(season!)}`} to="/accuracy" more="Accuracy"
+          title={`Favourites have won ${(sc.cur.pick_pct * 100).toFixed(1)}% of games.`}
+          sub={[sc.margin != null ? `±${(sc.margin * 100).toFixed(1)} over ${sc.cur.games} games` : "",
+            sc.longRun != null ? `${(sc.longRun * 100).toFixed(1)}% over ${sc.seasons} past seasons` : "",
+            sc.typical ? `teams it gave about ${Math.round(sc.typical.predicted * 100)}% won ${Math.round(sc.typical.actual * 100)}%` : ""].filter(Boolean).join(" · ") + ". Hockey is close to a coin flip; the odds are honest."} />
+      )}
+
       <FoldSections items={[
-        ...(sc.cur ? [{ id: "model", title: "How the model is doing", hint: `Favourites have won ${(sc.cur.pick_pct * 100).toFixed(1)}% this season`, body: (<>
-          <Text size="sm" c="dimmed" className="prose">
-            Before every game the model gives each side a win chance. Here's how those calls have held up.
-          </Text>
-          <Scorecard sc={sc} />
-        
-          <Anchor component={Link} to="/accuracy" size="sm">Model accuracy →</Anchor>
-        </>) }] : []),
-        { id: "leaders", title: "Player leaders", hint: "pELO, Impact, running hot and cold", body: (<>
+        { id: "leaders", title: "More leaders", hint: "5v5 Impact, running hot and cold, pELO movers, goalies", body: (<>
           <Text size="sm" c="dimmed" className="prose">
             Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
           </Text>
         <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
-          <Leaders title="pELO, skaters" to="/skaters?sort=pelo" note="ELO points he adds to his team per game (team ratings are centred at 1500)."
-            value={(v, m) => withRange(v, m, 0)}
-            rows={sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5)
-              .map((x) => ({ x, p: skaterPelo(x, byId.get(x.player_id)) })).filter((o) => o.p)
-              .sort((a, b) => b.p!.pelo - a.p!.pelo).slice(0, 3)
-              .map(({ x, p }) => ({ id: x.player_id, name: x.name, team: x.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))} />
           <Leaders title="5v5 Impact, forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=impact&pos=F"
             note="Net expected goals per 60 at 5-on-5, vs average." />
           <Leaders title="5v5 Impact, defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=impact&pos=D"
@@ -420,6 +408,11 @@ export default function Overview() {
       </Text>
         </>) },
       ]} />
+
+      <Group gap="sm" wrap="wrap" className="range-setting">
+        <Text size="sm" c="dimmed">Ranges and colours across the site:</Text>
+        <ConfidencePicker />
+      </Group>
     </Stack>
   );
 }

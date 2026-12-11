@@ -306,3 +306,10 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 @media (min-width: 768px) { .waffle { grid-template-columns: repeat(16, 1fr); } }
 .waffle-key { font-size: 13px; }
 .waffle-key .bad { color: var(--bad); } .waffle-key .good { color: var(--good); } .waffle-key .even { color: var(--mantine-color-dimmed); }
+.player-row { grid-template-columns: minmax(0, 1.2fr) 1fr 44px; }
+.pr-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
+.pr-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mantine-font-family-headings); }
+.pr-dot { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--chart-less); }
+.pr-dot.good { background: var(--good); } .pr-dot.bad { background: var(--bad); }
+.tr-share.good { color: var(--good); } .tr-share.bad { color: var(--bad); }
+.player-row .team-chip { font-size: 12px; padding-top: 0; padding-bottom: 0; }

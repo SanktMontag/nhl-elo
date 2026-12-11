@@ -162,3 +162,32 @@ export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; onl
     </div>
   );
 }
+
+/**
+ * Players as compact rows: name, team chip, then the value with its range drawn from 0 (blue or red only when the
+ * whole range is past 0), and the number. Each row opens the player page.
+ */
+export function PlayerRows({ rows, digits = 0 }: { rows: { id: number; name: string; team: string; v: number; m: number }[]; digits?: number }) {
+  const span = Math.max(...rows.map((r) => Math.abs(r.v) + (Number.isFinite(r.m) ? r.m : 0)), 1e-9);
+  const at = (x: number) => `${50 + (x / span) * 50}%`;
+  const fmt = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`;
+  return (
+    <div className="panel rows">
+      {rows.map((r) => {
+        const cls = Number.isFinite(r.m) && r.v - r.m > 0 ? "good" : Number.isFinite(r.m) && r.v + r.m < 0 ? "bad" : "even";
+        return (
+          <Link key={r.id} to={`/player/${r.id}`} className="row-link player-row" aria-label={`${r.name}, ${r.team}: ${fmt(r.v)}${Number.isFinite(r.m) ? `, range ${fmt(r.v - r.m)} to ${fmt(r.v + r.m)}` : ""}`}>
+            <span className="pr-name"><b>{r.name}</b> <TeamChip code={r.team.split("/").pop() ?? r.team} home /></span>
+            <span className="race-bar" aria-hidden>
+              <span className="rb-track" />
+              <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
+              {Number.isFinite(r.m) && <span className="rb-band" style={{ left: at(r.v - r.m), width: `calc(${at(r.v + r.m)} - ${at(r.v - r.m)})` }} />}
+              <span className={`pr-dot ${cls}`} style={{ left: at(r.v) }} />
+            </span>
+            <b className={`tr-share num ${cls}`}>{fmt(r.v)}</b>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
