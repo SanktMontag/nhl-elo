@@ -294,7 +294,36 @@ def penalty_columns(tables: dict[int, pd.DataFrame], pens: dict[int, pd.DataFram
 
 # ---------------------------------------------------------------- team xG per game
 
-TEAM_XG_COLS = ["game_id", "team", "opp", "home", "gf", "ga", "xgf", "xga", "gf_5v5", "ga_5v5", "xgf_5v5", "xga_5v5"]
+TEAM_XG_COLS = ["game_id", "team", "opp", "home", "gf", "ga", "xgf", "xga", "gf_5v5", "ga_5v5", "xgf_5v5", "xga_5v5", "replay"]
+
+
+def replay_share(us: np.ndarray, them: np.ndarray) -> float:
+    """The share of replays `us` wins when every shot scores at its xG (ties split): the "same shots, played again"
+    number on the game card, computed the same way as replayShare in web/src/lib/posts/teamGame.ts."""
+    def dist(x: np.ndarray) -> np.ndarray:
+        d = np.array([1.0])
+        for q in x:
+            d = np.append(d * (1 - q), 0) + np.append(0, d * q)
+        return d
+    a, b = dist(us), dist(them)
+    cb = np.concatenate([[0.0], np.cumsum(b)])            # cb[i] = P(them < i)
+    bi = np.append(b, np.zeros(max(0, len(a) - len(b))))
+    return float(sum(p * (cb[min(i, len(b))] + 0.5 * bi[i]) for i, p in enumerate(a)))
+
+
+def replay_shares(season: int) -> pd.DataFrame:
+    """game_id, team, replay: each side's share of replays from the game's unblocked shots (flurry xG), the same
+    shots as the published game files."""
+    s = _st_shots(season)
+    rows = []
+    for gid, g in s.groupby("game_id"):
+        teams = g["team"].dropna().unique()
+        if len(teams) != 2:
+            continue
+        a, b = (g.loc[g["team"] == t, "xg_flurry"].fillna(0).to_numpy() for t in teams)
+        r = replay_share(a, b)
+        rows += [(int(gid), teams[0], r), (int(gid), teams[1], 1 - r)]
+    return pd.DataFrame(rows, columns=["game_id", "team", "replay"])
 
 
 def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -309,7 +338,7 @@ def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFram
     out = pd.DataFrame({
         "game_id": g["game_id"], "team": g["team"].map(code), "opp": g["opp"].map(code),
         "home": g["is_home"].astype(bool).astype(int), "gf": g["gf"], "ga": g["ga"], "xgf": g["fxgf"], "xga": g["fxga"],
-        "gf_5v5": g["gf_5v5"], "ga_5v5": g["ga_5v5"], "xgf_5v5": g["fxgf_5v5"], "xga_5v5": g["fxga_5v5"],
+        "gf_5v5": g["gf_5v5"], "ga_5v5": g["ga_5v5"], "xgf_5v5": g["fxgf_5v5"], "xga_5v5": g["fxga_5v5"], "replay": np.nan,
     })
     return out[TEAM_XG_COLS].sort_values(["game_id", "team"]).reset_index(drop=True)
 
@@ -573,7 +602,12 @@ def export_players(workers: int = 3, log=print) -> dict:
         log(f"{season}: {len(sk)} skaters, {len(gk)} goalies from {out['seasons'][str(season)]['games']} games")
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
-    write_csv(_round(team_xg(current), 3), OUT / f"team_xg_{current}.csv")
+    tx = team_xg(current)
+    try:     # optional: without it the site falls back to replaying the two xG totals
+        tx = tx.drop(columns="replay").merge(replay_shares(current), on=["game_id", "team"], how="left")[TEAM_XG_COLS]
+    except Exception as e:  # noqa: BLE001
+        log(f"warning: team xG without replay shares ({type(e).__name__}: {e})")
+    write_csv(_round(tx, 3), OUT / f"team_xg_{current}.csv")
     try:     # optional, like the context tables below
         write_game_shots(current, log)
     except Exception as e:  # noqa: BLE001

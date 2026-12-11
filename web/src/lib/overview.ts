@@ -16,26 +16,47 @@ export interface SimSnapshot { Abbrev: string; Team: string; Conference: string;
 
 // ---------------------------------------------------------------- last night
 
-/** One game's xG gap at which the winner "earned it" or "stole one"; in between it was a coin flip. */
-export const DESERVED_GAP = 0.75;
+/** A side "carried the play" when it wins at least this share of replays of the night's chances; otherwise it was
+ *  close. At 75% the other side still wins 1 replay in 4, so "carried" is never claimed on less. */
+export const CLEAR_SHARE = 0.75;
+/** CLEAR_SHARE in words, for rules and keys. */
+export const CLEAR_WORDS = "3 in 4";
 
 export type GameVerdict = "earned" | "stole" | "coin flip";
 /** An upset: the winner's pre-game chance, as shown (rounded to a whole percent), was under 50%. */
 export const isUpset = (winnerChance: number) => Math.round(winnerChance * 100) < 50;
 
-export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Earned it", stole: "Stole one", "coin flip": "Coin flip" };
+/** Card and tag words. The type keeps its old internal names; only these words are shown. */
+export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Carried play", stole: "Against the play", "coin flip": "Close" };
+
+const pois = (k: number, m: number) => { let p = Math.exp(-m); for (let i = 1; i <= k; i++) p *= m / i; return p; };
+/**
+ * The share of replays side A wins (ties split) when each side's goals are Poisson with its xG. Used where only the
+ * two totals are known; with the shot list, replayShare in posts/teamGame.ts plays each shot.
+ */
+export function replayShareXg(a: number, b: number): number {
+  let w = 0;
+  for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) w += pois(i, a) * pois(j, b) * (i > j ? 1 : i === j ? 0.5 : 0);
+  return w;
+}
+
+/** The verdict from the winner's share of replays. */
+export const verdictFromShare = (winnerShare: number): GameVerdict =>
+  winnerShare >= CLEAR_SHARE - 1e-9 ? "earned" : winnerShare <= 1 - CLEAR_SHARE + 1e-9 ? "stole" : "coin flip";
 
 /**
- * Did the winner earn it? Compares the winner's all-situations xG with the loser's, each rounded to one decimal as
- * the site shows them, so the verdict always agrees with the numbers beside it.
+ * Did the winner carry the play? From the winner's replay share when the export has it (team_xg's `replay`: every
+ * shot played again, the same number the game card shows), else from the two all-situations xG totals rounded to one
+ * decimal as shown (PWHL, older files).
  */
-export function gameVerdict(winnerXg: number, loserXg: number): GameVerdict {
-  const edge = Math.round(winnerXg * 10) / 10 - Math.round(loserXg * 10) / 10 + 1e-9;
-  return edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip";
-}
+export const gameVerdict = (winnerXg: number, loserXg: number, winnerReplay?: number | null): GameVerdict =>
+  verdictFromShare(winnerReplay != null && !Number.isNaN(winnerReplay) ? winnerReplay
+    : replayShareXg(Math.round(winnerXg * 10) / 10, Math.round(loserXg * 10) / 10));
 
 /** All-situations xG per team per game, keyed "game_id:TEAM". */
 export const xgByGame = (xg: TeamXgGame[]) => new Map<string, number>(xg.map((r) => [`${r.game_id}:${r.team}`, r.xgf]));
+/** Each side's replay share per game, keyed "game_id:TEAM" (absent in files before Dec 11, 2026). */
+export const replayByGame = (xg: TeamXgGame[]) => new Map<string, number>(xg.filter((r) => r.replay != null).map((r) => [`${r.game_id}:${r.team}`, r.replay!]));
 
 export interface NightGame {
   id: number; date: string; away: string; home: string; awayName: string; homeName: string;
@@ -49,20 +70,20 @@ export interface NightGame {
 
 /**
  * The games on the latest date played. A single game is never coloured (one game is mostly luck); the verdict
- * compares the winner's all-situations xG with the loser's: ahead by DESERVED_GAP or more = earned it, behind by
- * that much = stole one.
+ * replays the two sides' all-situations xG: the winner wins CLEAR_SHARE of replays or more = carried the play,
+ * the loser does = won against the play.
  */
 export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, string>): { date: string | null; games: NightGame[] } {
   const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);
   if (!played.length) return { date: null, games: [] };
   const date = played.reduce((d, g) => (g.Date > d ? g.Date : d), "");
-  const byGame = xgByGame(xg);
+  const byGame = xgByGame(xg), rep = replayByGame(xg);
   const out = played.filter((g) => g.Date === date).map((g): NightGame => {
     const away = code.get(g.Away) ?? g.Away, home = code.get(g.Home) ?? g.Home;
     const ax = byGame.get(`${g.game_id}:${away}`) ?? null, hx = byGame.get(`${g.game_id}:${home}`) ?? null;
     const homeWon = g["Home Score"] > g["Away Score"];
     const pHome = g["Home Win %"] / 100;
-    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx) : null;
+    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx, rep.get(`${g.game_id}:${homeWon ? home : away}`)) : null;
     const extra = g.Outcome === "OT" ? "OT" : g.Outcome === "SO" ? "SO" : "";
     return {
       id: g.game_id, date, away, home, awayName: g.Away, homeName: g.Home,

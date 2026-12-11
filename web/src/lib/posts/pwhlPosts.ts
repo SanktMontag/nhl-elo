@@ -1,6 +1,6 @@
 // The day's PWHL cards. The recap and game spotlight are the NHL cards with PWHL colours and wording.
 import { getLevel } from "../confidence.ts";
-import { DESERVED_GAP, type NightGame } from "../overview.ts";
+import { gameVerdict, type NightGame } from "../overview.ts";
 import type { Pwhl, PwhlDetail, PwhlGame } from "../pwhl.ts";
 import { rate } from "../pwhlRate.ts";
 import { fullCaption, recap, type Post } from "./cards.ts";
@@ -11,11 +11,10 @@ import { setPwhlCards } from "./svg.ts";
 const night = (d: Pwhl, g: PwhlGame): NightGame => {
   const name = (c: string) => d.teams.find((t) => t.code === c)?.name ?? c;
   const homeWon = g.home_goals > g.away_goals;
-  const edge = homeWon ? g.home_xg - g.away_xg : g.away_xg - g.home_xg;
   return {
     id: g.id, away: g.away, home: g.home, awayName: name(g.away), homeName: name(g.home), awayGoals: g.away_goals, homeGoals: g.home_goals,
     awayXg: g.away_xg, homeXg: g.home_xg, extra: g.extra ?? "", winner: homeWon ? g.home : g.away, loser: homeWon ? g.away : g.home,
-    winnerChance: homeWon ? g.home_chance : 1 - g.home_chance, verdict: edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip",
+    winnerChance: homeWon ? g.home_chance : 1 - g.home_chance, verdict: homeWon ? gameVerdict(g.home_xg, g.away_xg) : gameVerdict(g.away_xg, g.home_xg),
   } as NightGame;
 };
 

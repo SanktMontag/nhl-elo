@@ -10,7 +10,7 @@ import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  bubble, DESERVED_GAP, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
+  bubble, CLEAR_WORDS, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
   type CalibrationBin, type EloGame, type Mover, type NightGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
@@ -376,8 +376,8 @@ export default function Overview() {
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="md">
           <SectionHead title="Games">
-            Played games show the score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or
-            more), stole one (behind by that much) or won a coin flip. Upcoming games show win chances from projected lineups, with a
+            Played games show the score, expected goals for each side, and whether the winner carried the play (won {CLEAR_WORDS} or
+            more replays of the same chances), won against the play (the loser did), or it was close. Upcoming games show win chances from projected lineups, with a
             Preview for who's out and who's called up. One game is mostly luck, so no result here is coloured blue or red.
           </SectionHead>
           {night.games.length > 0 && night.date && (

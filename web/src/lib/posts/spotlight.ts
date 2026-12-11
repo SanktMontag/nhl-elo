@@ -3,7 +3,7 @@
 // played again and the winner's season. The winner's goals sit in a filled dark box, as on the Overview's small game cards;
 // the side that won the chances is dark too (an outlined box, its line on the chart). One game is never blue or red.
 
-import { DESERVED_GAP, type NightGame, type RecordVsPlay } from "../overview.ts";
+import { CLEAR_WORDS, type NightGame, type RecordVsPlay } from "../overview.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 import { replayShare, type GameShot } from "./teamGame.ts";
@@ -182,7 +182,7 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
     if (away != null) body += replayTile(sides, edge, away, pad, 438, both ? tw : lw, 148, small);
     if (season) body += seasonTile(season, both ? pad + tw + 12 : pad, 438, both ? tw : lw, 148, small);
   }
-  body += footer(W, H, pad, `Outlined and dark: won the chances (all situations) by ${DESERVED_GAP}+ xG.${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
+  body += footer(W, H, pad, `Outlined and dark: carried the play (wins ${CLEAR_WORDS} replays of the same chances, all situations).${shots.length ? " Replays: same shots, ties split." : ""} Not affiliated with the NHL.`, tall);
 
   const scoreText = `${A.code} ${A.goals}–${Hm.goals} ${Hm.code}${g.extra ? ` (${g.extra})` : ""}`;
   const winShare = away == null ? null : g.winner === A.code ? away : 1 - away;
@@ -201,5 +201,5 @@ export function spotlight(date: string, g: NightGame, play: RecordVsPlay | null,
     + (shots.length ? " A chart shows the chances adding up shot by shot, with goals marked." : "")
     + (winShare == null ? "" : ` Replaying the same shots, ${g.winner} wins ${odds(winShare)}.`)
     + (seasonLine ? ` ${seasonLine}` : "");
-  return { kind: "spotlight", title: "Game spotlight", due: true, why: `A winner was outchanced by ${DESERVED_GAP}+ xG`, svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
+  return { kind: "spotlight", title: "Game spotlight", due: true, why: "A winner won against the play", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
