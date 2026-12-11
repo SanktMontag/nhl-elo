@@ -267,3 +267,13 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .sr-bar { display: flex; height: 8px; gap: 2px; }
 .sr-bar span { display: block; height: 100%; border-radius: 2px; }
 @media (max-width: 420px) { .rr-xg { display: none; } }
+.rows-group { padding: 8px 12px 2px; font-size: 13px; border-top: 1px solid var(--mantine-color-default-border); }
+.rows > div:first-child .rows-group { border-top: 0; }
+.rows-group span { color: var(--mantine-color-dimmed); font-size: 12px; }
+.rows-empty { padding: 4px 12px 8px; font-size: 13px; color: var(--mantine-color-dimmed); }
+.team-row { grid-template-columns: minmax(118px, auto) 1fr 54px; }
+.tr-team { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.tr-sub { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); white-space: nowrap; }
+.tr-share { text-align: right; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.team-row .rbar { margin: 0; width: 100%; max-width: none; }
+.team-row .rbar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--mantine-color-default-border); }

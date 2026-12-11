@@ -23,7 +23,7 @@ import { RangeBar } from "../components/RealOrGrey";
 import { FoldSections } from "../components/FoldSections";
 import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
-import { Answer, CLEAR_FAVOURITE, KeyLine, ResultList, SlateList } from "../components/Answer";
+import { Answer, CLEAR_FAVOURITE, KeyLine, ResultList, SlateList, TeamRows } from "../components/Answer";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
@@ -68,26 +68,8 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
 // ---------------------------------------------------------------- real or grey
 
 function verdictLine(r: RecordVsPlay) {
-  if (r.verdict === "even") return "grey";
+  if (r.verdict === "even") return "still in the grey area: not yet clearly above or below 50%";
   return r.verdict === "good" ? "clearly above 50%" : "clearly below 50%";
-}
-
-function RecordRows({ rows, empty }: { rows: RecordVsPlay[]; empty: string }) {
-  if (!rows.length) return <Text size="sm" c="dimmed">{empty}</Text>;
-  return (
-    <Stack gap={10}>
-      {rows.map((r) => (
-        <div key={r.code} className="rog-row">
-          <Group justify="space-between" align="baseline" wrap="nowrap" gap="xs">
-            <span><TeamStripe code={r.code} /><Anchor component={Link} to={`/teams/${r.code}`} size="sm" fw={600}>{r.name}</Anchor></span>
-            <Text span className={`num ${r.verdict}`} fw={700} ff="heading">{((r.xg.share ?? 0) * 100).toFixed(1)}%</Text>
-          </Group>
-          <RangeBar r={r} />
-          <Text size="xs" c="dimmed">{r.record} · {ordinal(r.ptsRank)} in points % · chances {verdictLine(r)}</Text>
-        </div>
-      ))}
-    </Stack>
-  );
 }
 
 // ---------------------------------------------------------------- the race
@@ -370,24 +352,17 @@ export default function Overview() {
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         {(() => {
           const odd = rog.better.length + rog.flattered.length;
+          const clear = [...rog.better, ...rog.flattered].filter((r) => r.verdict !== "even").length;
           return (
             <Answer kicker="Real or grey? · records vs 5v5 chances" to="/teams" more="All teams"
               title={odd === 0 ? "Every record matches its play, so far." : `${odd} ${odd === 1 ? "team's record and play point" : "teams' records and play point"} opposite ways.`}
-              sub="A good record on losing chances tends to fade; a poor one on winning chances tends to turn." />
+              sub={`${clear === 0 ? "None clearly yet: every one of their chance shares is still inside the grey band." : `${clear} of them clearly.`} A good record on losing chances tends to fade; a poor one on winning chances tends to turn.`} />
           );
         })()}
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-          <div className="panel" style={{ padding: "10px 12px" }}>
-            <Text fw={600} ff="heading" mb={2}>Better than their record</Text>
-            <Text size="xs" c="dimmed" mb="sm">Below-average points %, but winning the 5v5 chances.</Text>
-            <RecordRows rows={rog.better.slice(0, 3)} empty="No team's record is short of its play right now." />
-          </div>
-          <div className="panel" style={{ padding: "10px 12px" }}>
-            <Text fw={600} ff="heading" mb={2}>Record flatters them</Text>
-            <Text size="xs" c="dimmed" mb="sm">Above-average points %, but losing the 5v5 chances.</Text>
-            <RecordRows rows={rog.flattered.slice(0, 3)} empty="No team's record is ahead of its play right now." />
-          </div>
-        </SimpleGrid>
+        <TeamRows groups={[
+          { label: "Better than their record", note: "below-average points, winning the chances", rows: rog.better, empty: "No team's record is short of its play right now." },
+          { label: "Record flatters them", note: "above-average points, losing the chances", rows: rog.flattered, empty: "No team's record is ahead of its play right now." },
+        ]} />
         <KeyLine items={[["Bar:", "the team's share of 5v5 expected goals, from 50%."], ["Grey band:", `the ${getLevel()}% margin around 50%; blue or red only past it.`]]} />
         <ConfidencePicker />
         <Group justify="space-between" align="baseline" mt="xs" wrap="nowrap" gap="sm">

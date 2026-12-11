@@ -1,7 +1,8 @@
 import { Anchor, Group, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { VERDICT_WORDS, isUpset, type NightGame } from "../lib/overview";
+import { VERDICT_WORDS, isUpset, type NightGame, type RecordVsPlay } from "../lib/overview";
+import { RangeBar } from "./RealOrGrey";
 import { TeamChip } from "./TeamStripe";
 
 // The cards' way of opening a section, for site pages: a small kicker (what and when), a headline that answers the
@@ -80,6 +81,32 @@ export function SlateList({ games }: { games: { id: number; away: string; home: 
           </Link>
         );
       })}
+    </div>
+  );
+}
+
+const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+
+/**
+ * Teams as one compact list in groups, like the game lists: chip, record and points rank, the 5v5 xG share bar
+ * with its grey band, and the share itself (coloured only when clear). Each row opens the team page.
+ */
+export function TeamRows({ groups }: { groups: { label: string; note: string; rows: RecordVsPlay[]; empty: string }[] }) {
+  return (
+    <div className="panel rows">
+      {groups.map((g) => (
+        <div key={g.label}>
+          <div className="rows-group"><b>{g.label}</b> <span>{g.note}</span></div>
+          {g.rows.length === 0 && <div className="rows-empty">{g.empty}</div>}
+          {g.rows.map((r) => (
+            <Link key={r.code} to={`/teams/${r.code}`} className="row-link team-row" aria-label={`${r.name}: ${r.record}, 5v5 xG share ${((r.xg.share ?? 0) * 100).toFixed(1)}%`}>
+              <span className="tr-team"><TeamChip code={r.code} /><span className="tr-sub num">{r.record} · {ord(r.ptsRank)} in pts</span></span>
+              <RangeBar r={r} />
+              <b className={`tr-share num ${r.verdict}`}>{((r.xg.share ?? 0) * 100).toFixed(1)}%</b>
+            </Link>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
