@@ -278,7 +278,8 @@ export function sortSkaters(rows: Skater[], key: string, dir: "asc" | "desc"): S
   });
 }
 
-/** player_id → metric key → percentile (0–100, higher = better). */
+/** player_id → metric key → percentile (0–100, higher = better). For metrics with a margin, `<key>_lo` / `<key>_hi`
+ *  give the range: where the low and high ends of his own range would rank among the others' values. */
 export type Percentiles = Map<number, Record<string, number>>;
 
 /**
@@ -301,11 +302,24 @@ export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = 
       const n = vals.length;
       if (!n) continue;
       const sorted = vals.map((x) => x.v).sort((a, b) => a - b);
+      const byId = new Map(g.map((r) => [r.player_id, r]));
+      // the share of the others below x (ties split), for the range ends: he isn't compared with himself
+      const rankOf = (x: number, own: number) => {
+        let below = lowerBound(sorted, x), ties = upperBound(sorted, x) - below;
+        if (own < x) below -= 1; else if (own === x) ties -= 1;
+        return n === 1 ? 50 : ((below + ties / 2) / (n - 1)) * 100;
+      };
       for (const { id, v } of vals) {
         const below = lowerBound(sorted, v), upTo = upperBound(sorted, v);
         const p = n === 1 ? 50 : ((below + (upTo - below - 1) / 2) / (n - 1)) * 100;
         const rec = out.get(id) ?? {};
         rec[m.key] = Math.round(p);
+        const mg = m.margin?.(byId.get(id)!);
+        if (mg != null && Number.isFinite(mg) && mg > 0) {
+          // never "0th", and the range always holds his own rank (the best player is "100th", so his range reaches it)
+          rec[`${m.key}_lo`] = Math.min(rec[m.key], Math.max(1, Math.round(rankOf(v - mg, v))));
+          rec[`${m.key}_hi`] = Math.max(rec[m.key], Math.min(99, Math.round(rankOf(v + mg, v))));
+        }
         out.set(id, rec);
       }
     }
@@ -315,6 +329,10 @@ export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = 
 
 function lowerBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < v) lo = mid + 1; else hi = mid; } return lo; }
 function upperBound(a: number[], v: number) { let lo = 0, hi = a.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] <= v) lo = mid + 1; else hi = mid; } return lo; }
+
+/** A percentile range this narrow (in percentile points) counts as a settled rank: drawn as a box, named on cards. */
+export const SETTLED_RANK = 30;
+export const settledRank = (lo: number | null | undefined, hi: number | null | undefined) => lo != null && hi != null && hi - lo < SETTLED_RANK;
 
 /** "1st", "2nd", "87th". */
 export function ordinal(n: number): string {

@@ -213,7 +213,9 @@ export default function Player() {
           Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season ({gamesAtMin}): 90th = ahead of 90% of
           them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
           better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
-          and shot counts, which have no margin, are always grey. For xGA/60, fewer chances against
+          and shot counts, which have no margin, are always grey. "Range" is where his number would rank
+          anywhere inside its own {getLevel()}% range; an outlined box marks a settled rank, a range under 30 points wide. Most
+          players near the middle never get one: the league is bunched there, so a small doubt covers many ranks. For xGA/60, fewer chances against
           ranks higher.
           {under && ` He has ${Math.round(me.toi)} minutes in ${me.gp} games, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
         </Text>

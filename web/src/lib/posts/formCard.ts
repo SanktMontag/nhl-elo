@@ -132,7 +132,7 @@ export function formCard(d: TeamForm): Post {
 
   let body = header(W, P, `${d.team} form · through ${day(d.through)}`) + band(P, P + 40, FULL, d.team)
     + coded(P, 160, d.team, { size: 46, home: true })
-    + text(P + chipWidth(46) + 20, 159, `Last ${FORM_GAMES} games: who's really hot, who's not`, { size: 36, family: HEAD, weight: 700, max: FULL - chipWidth(46) - 20 })
+    + text(P + chipWidth(46) + 20, 159, `Last ${FORM_GAMES} games: real form, or noise?`, { size: 36, family: HEAD, weight: 700, max: FULL - chipWidth(46) - 20 })
     + text(P, 204, [record, d.share == null ? "" : `5v5 xG share ${pct(d.share, 1)}`, count].filter(Boolean).join(" · "), { size: 22, fill: C.text2, max: FULL });
 
   // picture key, as on the other cards, then what the band and tick mean
