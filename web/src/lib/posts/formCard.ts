@@ -184,6 +184,6 @@ export function formCard(d: TeamForm): Post {
     lines: [head, ...calls, rated.length ? `${above.length + below.length} of ${rated.length} outside their range; chance alone would give about ${chance}.` : ""],
     must: 2, link: `${SITE}/teams/${d.team}`, team: d.team,
   };
-  const alt = `${head} Each skater's 5v5 on-ice expected-goal difference over the stretch against his own usual range; the furthest above and below also game by game. ${calls.filter(Boolean).join(" ")}`;
+  const alt = `${head} Each skater's 5v5 on-ice expected-goal difference over the stretch against his own usual range; the furthest above and below also game by game. Fixed scales: stretch totals from −5 to +5 xG, single games from −1.5 to +1.5; an arrow marks a value past the edge. ${calls.filter(Boolean).join(" ")}`;
   return { kind: `form-${d.team}-${d.through}`, title: `${d.team} form`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
