@@ -205,6 +205,13 @@ export default function Model() {
         <List.Item><b>Stretches.</b> The 10-game form card judges a run of games against his earlier ones (at least 10),
           with the same blend, and also allows for the uncertainty in his earlier rate. In the same seasons, 10 to 13% of 10-game stretches fell
           outside the 90% range.</List.Item>
+        <List.Item><b>How it's drawn.</b> The same way everywhere: a grey band for his usual range and a bar for what happened,
+          blue or red only when it falls outside the band. Where there is room (the game page and the breakdown and form cards'
+          rows), a tick marks his typical night; the game-by-game strips leave it out. Scales are fixed, so bars can be compared
+          between games, teams and cards: ±1.5 xG for one game, ±5 for a 10-game stretch. A bar past the edge ends in an arrow.
+          Goalies sit in a box of their own on ±3 goals saved above expected: there the band is what an average goalie's luck
+          gives on the same shots, and the tick is what his talent rating expects. Post cards always use 90% ranges ("9 in 10 of
+          his ordinary nights"); the site follows the confidence you pick.</List.Item>
       </List>
 
       {/* ------------------------------------------------------------------ ELO */}
