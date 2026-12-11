@@ -187,7 +187,8 @@ export default function App() {
           ))}
         </Group>
         <Text size="xs" c="dimmed" px="sm" pb="xs">
-          Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/credits" size="xs">Details</Anchor>
+          Blue or red when it's clear. Grey when it isn't. <Anchor component={Link} to="/about" size="xs">How we show numbers</Anchor>
+          <br />Built with AI assistance from the author's original ELO model. <Anchor component={Link} to="/credits" size="xs">Details</Anchor>
           <br />{disclaimer}
         </Text>
       </AppShell.Navbar>

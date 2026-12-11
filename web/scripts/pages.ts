@@ -32,8 +32,11 @@ const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`
 const pos = (p: string) => (p === "L" ? "LW" : p === "R" ? "RW" : p);
 const last = (name: string) => name.split(" ").slice(-1)[0];
 
+/** A page's own link-preview picture (1200 × 630, in public/), in place of the site's og.png. */
+export interface OgImage { src: string; alt: string }
+
 /** index.html with one page's title, description, canonical URL and Open Graph / X tags. */
-export function page(html: string, path: string, title: string, description: string): string {
+export function page(html: string, path: string, title: string, description: string, image?: OgImage): string {
   const full = `${title} · Grey Area`, url = `${SITE}${path}`;
   const set = (re: RegExp, value: string) => {
     if (!re.test(html)) throw new Error(`pages: tag not found in index.html: ${re}`);
@@ -45,12 +48,19 @@ export function page(html: string, path: string, title: string, description: str
   set(/(<meta property="og:title" content=")[^"]*(")/, full);
   set(/(<meta property="og:description" content=")[^"]*(")/, description);
   set(/(<meta property="og:url" content=")[^"]*(")/, url);
+  if (image) {
+    set(/(<meta property="og:image" content=")[^"]*(")/, `${SITE}${image.src}`);
+    set(/(<meta property="og:image:alt" content=")[^"]*(")/, image.alt);
+  }
   return html;
 }
 
 function main() {
   const html = readFileSync(join(OUT, "index.html"), "utf8");
   const pages: [string, string, string][] = [];   // path, title, description
+  const images: Record<string, OgImage> = {
+    "/about": { src: "/og-about.png", alt: "A Grey Area game card with numbered notes: the verdict, the replay bar and the chances chart." },
+  };
 
   const fixed: Record<string, [string, string]> = {
     "/skaters": ["Skaters", `Every NHL skater in ${seasonLabel}: goals, expected goals, on-ice 5v5 results and player ratings (pELO), each with its range.`],
@@ -60,7 +70,7 @@ function main() {
     "/games": ["Games", `NHL games with win chances before puck drop, and afterwards expected goals: did the better team win?`],
     "/compare": ["Compare players", `Compare two NHL players side by side: ratings, expected goals and usage, with ranges.`],
     "/accuracy": ["Model accuracy", `How well Grey Area's NHL win chances have predicted results, scored game by game against other public models.`],
-    "/about": ["About", `Grey Area: hockey numbers, honestly. Blue or red when it's clear. Grey when it isn't.`],
+    "/about": ["How we show numbers", `Hockey numbers, honestly: the six rules behind every page, and how to read our game, player and breakdown cards.`],
     "/model": ["The model", `How Grey Area works: expected goals, player ratings, team ELO, lineups and season simulations.`],
     "/compare-models": ["Compare models", `Grey Area's NHL predictions next to other public models.`],
     "/credits": ["Credits", `Data sources, contact and credits for Grey Area.`],
@@ -128,7 +138,7 @@ function main() {
     seen.add(path);
     const file = join(OUT, `${path.slice(1)}.html`);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, page(html, path, title, desc));
+    writeFileSync(file, page(html, path, title, desc, images[path]));
   }
   console.log(`pages: ${seen.size} pages with their own titles and link previews`);
 }
