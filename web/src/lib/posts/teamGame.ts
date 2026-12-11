@@ -72,7 +72,8 @@ export function teamGame(o: {
   const won = gf > ga;
   const mine = o.xg.find((r) => r.game_id === g.game_id && r.team === o.code);
   const xgf = mine?.xgf ?? null, xga = mine?.xga ?? null;
-  const verdict = xgf != null && xga != null ? gameVerdict(won ? xgf : xga, won ? xga : xgf) : null;
+  const rep = mine?.replay ?? null;
+  const verdict = xgf != null && xga != null ? gameVerdict(won ? xgf : xga, won ? xga : xgf, rep == null ? null : won ? rep : 1 - rep) : null;
   const rows = o.rows.filter((r) => r.game_id === g.game_id && r.team === o.code);
   const skaters = rows.filter((r) => r.pos !== "G");
   const scorers = skaters.filter((r) => (r.g ?? 0) > 0).flatMap((r) => Array(r.g ?? 0).fill(last(r.name)) as string[]);

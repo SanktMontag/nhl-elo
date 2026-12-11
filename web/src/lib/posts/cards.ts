@@ -2,7 +2,7 @@
 // site uses), so a post never says something the site doesn't.
 
 import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, bandKey } from "./svg.ts";
-import { DESERVED_GAP, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
+import { CLEAR_WORDS, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
 export type { Format };
@@ -89,7 +89,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       + text(x + w, sy, v, { size: (tall ? 30 : 26) * sc, family: HEAD, weight: g.verdict === "coin flip" ? 500 : 700, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 64 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
     const by = sy + (tall ? 30 : 24) * sc;
-    const cols = xgBarColours(g.awayXg, g.homeXg), gmax = Math.max(g.awayXg ?? 0, g.homeXg ?? 0, 0.1);
+    const cols = verdictBarColours(g), gmax = Math.max(g.awayXg ?? 0, g.homeXg ?? 0, 0.1);
     ([[g.away, g.awayXg, !homeWon], [g.home, g.homeXg, homeWon]] as const).forEach(([code, xg], j) => {
       const yy = by + j * gap;
       out += coded(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, home: code === g.home })
@@ -120,17 +120,17 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   if (tall && bottom - used >= (rich ? 290 : 250)) {
     const ky = used + 56;
     const key: [string, string][] = [
-      ["Carried play", `the winner had ${DESERVED_GAP}+ more expected goals`],
-      ["Against the play", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
-      ["Close", `the two sides were within ${DESERVED_GAP} expected goals`],
-      ...(rich ? [["Dark bar", `the side that won the chances by ${DESERVED_GAP}+`] as [string, string]] : []),
+      ["Carried play", `replaying the same chances, the winner wins ${CLEAR_WORDS} or more`],
+      ["Against the play", `replaying them, the loser wins ${CLEAR_WORDS} or more`],
+      ["Close", `neither side wins ${CLEAR_WORDS} replays`],
+      ...(rich ? [["Dark bar", `the side that carried the play`] as [string, string]] : []),
     ];
     rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="${190 + (rich ? 38 : 0)}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
       + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
   const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
-    + footer(W, H, pad, rich ? `Dark bar: won the chances by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: winner ahead / behind by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, rich ? `Dark bar: carried the play (wins ${CLEAR_WORDS} replays or more of the same chances). Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: the winner / loser wins ${CLEAR_WORDS} replays or more of the same chances. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
     lines: [
@@ -147,14 +147,13 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
 
 // ------------------------------------------------------------------------------------------------ game spotlight
 
-/**
- * Neutral single-game xG bars (recap panels), seen from neither side. One game is never blue or red: the side that won
- * the chances by DESERVED_GAP+ (rounded figures) gets the dark bar, the other a light one; a coin flip is mid grey for both. Bars are scaled to this game's higher figure.
- */
-export function xgBarColours(a: number | null, b: number | null): [string, string] {
-  if (a == null || b == null) return [C.greyMark, C.greyMark];
-  const edge = Math.round(a * 10) / 10 - Math.round(b * 10) / 10;
-  return edge >= DESERVED_GAP - 1e-9 ? [C.ink, C.zone] : edge <= -DESERVED_GAP + 1e-9 ? [C.zone, C.ink] : [C.greyMark, C.greyMark];
+/** Neutral single-game xG bars (recap panels), seen from neither side. One game is never blue or red: the side that
+ *  carried the play gets the dark bar, the other a light one; close is mid grey for both. From the game's verdict, so
+ *  the dark bar always matches the word beside it. */
+function verdictBarColours(g: NightGame): [string, string] {
+  if (!g.verdict || g.verdict === "coin flip") return [C.greyMark, C.greyMark];
+  const carrier = g.verdict === "earned" ? g.winner : g.loser;
+  return carrier === g.away ? [C.ink, C.zone] : [C.zone, C.ink];
 }
 
 // ------------------------------------------------------------------------------------------------ weekly movers

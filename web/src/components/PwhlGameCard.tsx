@@ -2,7 +2,7 @@
 import { Button, Group, Text } from "@mantine/core";
 import { Link } from "react-router";
 import { niceDate } from "../format";
-import { DESERVED_GAP, isUpset, VERDICT_WORDS, type GameVerdict } from "../lib/overview";
+import { gameVerdict, isUpset, VERDICT_WORDS, type GameVerdict } from "../lib/overview";
 import type { PwhlGame } from "../lib/pwhl";
 import { Goals, TeamChip } from "./TeamStripe";
 
@@ -10,8 +10,7 @@ export function PwhlGameCard({ g, details = true }: { g: PwhlGame; details?: boo
   const homeWon = g.home_goals > g.away_goals;
   const winner = homeWon ? g.home : g.away;
   const chance = homeWon ? g.home_chance : 1 - g.home_chance;
-  const edge = homeWon ? g.home_xg - g.away_xg : g.away_xg - g.home_xg;
-  const verdict: GameVerdict = edge >= DESERVED_GAP ? "earned" : edge <= -DESERVED_GAP ? "stole" : "coin flip";
+  const verdict: GameVerdict = homeWon ? gameVerdict(g.home_xg, g.away_xg) : gameVerdict(g.away_xg, g.home_xg);
   const side = (code: string, goals: number, xg: number) => (
     <div className="gc-row">
       <Text fw={code === winner ? 700 : 500} ff="heading" size="lg" style={{ whiteSpace: "nowrap" }}>

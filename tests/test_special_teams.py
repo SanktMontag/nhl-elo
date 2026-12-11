@@ -33,3 +33,12 @@ def test_missing_minutes_left_out():
                         "toi_pp": [None, 2.0], "toi_pk": [None, 3.0]})
     st = export.special_teams(20262027, log, _shots())
     assert list(st["team"]) == ["BBB"]                         # no shift chart: no row, not zero minutes
+
+
+def test_replay_share():
+    import numpy as np
+    assert abs(export.replay_share(np.array([0.5]), np.array([0.5])) - 0.5) < 1e-12        # symmetric: half
+    # one 0.5 shot vs nothing: wins half the replays, ties the other half (split) -> 0.75
+    assert abs(export.replay_share(np.array([0.5]), np.array([])) - 0.75) < 1e-12
+    a, b = np.array([0.3, 0.1, 0.05, 0.6]), np.array([0.2, 0.2])
+    assert abs(export.replay_share(a, b) + export.replay_share(b, a) - 1) < 1e-12

@@ -34,6 +34,7 @@ export interface EloPrediction {
 export interface TeamXgGame {
   game_id: number; team: string; opp: string; home: number; gf: number; ga: number; xgf: number; xga: number;
   gf_5v5: number; ga_5v5: number; xgf_5v5: number; xga_5v5: number;
+  replay?: number | null;   // this side's share of replays of the game's shots
 }
 
 export interface XgShare { share: number | null; se: number | null; games: number; xgf: number; xga: number }

@@ -5,7 +5,7 @@ import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { DESERVED_GAP, gameVerdict, isUpset, xgByGame } from "../lib/overview";
+import { CLEAR_WORDS, gameVerdict, isUpset, replayByGame, xgByGame } from "../lib/overview";
 import { PlayedCard, PreviewModal, UpcomingCard, useUpcomingPreviews } from "../components/UpcomingGames";
 
 /** elo_games.csv: one row per game played this season. */
@@ -62,11 +62,11 @@ export default function Games() {
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
       loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]),
     ]);
-    return { season, ratings, games, preds, xg: xgByGame(xg), xgRows: xg };
+    return { season, ratings, games, preds, xg: xgByGame(xg), rep: replayByGame(xg), xgRows: xg };
   });
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { season, ratings, games, preds, xg, xgRows } = data.data;
+  const { season, ratings, games, preds, xg, rep, xgRows } = data.data;
   const code = codeByName(ratings);
   const c = (n: string) => code.get(n) ?? n;
   const set = (k: string, v: string | null) => {
@@ -86,7 +86,7 @@ export default function Games() {
     const homeWon = g["Home Score"] > g["Away Score"];
     const chance = homeWon ? g["Home Win %"] : 100 - g["Home Win %"];
     const ax = xg.get(`${g.game_id}:${c(g.Away)}`), hx = xg.get(`${g.game_id}:${c(g.Home)}`);
-    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx) : null;
+    const verdict = ax != null && hx != null ? gameVerdict(homeWon ? hx : ax, homeWon ? ax : hx, rep.get(`${g.game_id}:${homeWon ? c(g.Home) : c(g.Away)}`)) : null;
     return { g, homeWon, chance, upset: isUpset(chance / 100), swing: Math.abs(g["Home Delta"]), ax, hx, verdict };
   });
   const upsets = rows.filter((r) => r.upset).length;
@@ -135,7 +135,7 @@ export default function Games() {
             </div>
             <Text size="xs" c="dimmed" mt={4}>
               A solid chip is the home team; the boxed score won. Details opens the game's xG flow and shot map. xG on each card: expected goals, all situations. Verdict: the winner
-              carried the play (ahead on xG by {DESERVED_GAP} or more), won against the play (behind by that much), or it was close; one game is
+              carried the play (won {CLEAR_WORDS} or more replays of the same chances), won against the play (the loser did), or it was close; one game is
               mostly luck, so no result is coloured blue or red. The line under it is the model's pre-game win chance for the team that won, and
               the ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
               the margin is big; overtime and shootout wins count for less.

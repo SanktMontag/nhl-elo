@@ -15,7 +15,7 @@ import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, useConfidence, z } from "../format";
 import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
-import { DESERVED_GAP } from "../lib/overview";
+import { CLEAR_WORDS } from "../lib/overview";
 import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
 
 export const UNSTABLE = "We build on an undocumented API and data that can change or contain errors. The ranges don't show that extra uncertainty.";
@@ -101,7 +101,7 @@ function FullSchedule({ games }: { games: Pwhl["schedule"] }) {
   );
 }
 export const CardKey = () => <Text size="xs" c="dimmed">A solid chip is the home team; the boxed score won.</Text>;
-const gamesRule = `Played games show the score, expected goals for each side, and whether the winner carried the play (ahead by ${DESERVED_GAP} xG or more), won against the play (behind by that much), or it was close. One game is mostly luck, so no result here is coloured blue or red. Empty-net shots are left out of xG.`;
+const gamesRule = `Played games show the score, expected goals for each side, and whether the winner carried the play (won ${CLEAR_WORDS} replays of the same chances or more), won against the play (the loser did), or it was close. One game is mostly luck, so no result here is coloured blue or red. Empty-net shots are left out of xG.`;
 export const nights = (games: PwhlGame[]) => [...new Set(games.map((g) => g.date))].map((date) => ({ date, games: games.filter((g) => g.date === date) }));
 
 function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: string | null; size?: "xs" | "sm" }) {
