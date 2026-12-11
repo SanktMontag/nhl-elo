@@ -359,7 +359,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + panelLines.map((s, i) => text(rx + 16, panelY + 80 + i * 24, s, { size: 16, fill: C.text2, max: rw - 32 })).join("");
   }
   const note = tall
-    ? `${d.shots.length ? "Replays: each unblocked shot scores at its xG, ties split. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual night. Goalies: band = an average goalie's luck, tick = his talent. Same scales on every card; an arrow means past the edge. Not affiliated with the NHL.`
+    ? `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
     : `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band ${often(level)} ordinary nights, tick his usual. Goalies: band luck, tick talent. Not affiliated with the NHL.`;
   body += footer(W, H, pad, note, tall);
 
