@@ -306,7 +306,7 @@ export default function Overview() {
       {snap && <YourTeam snap={snap} teams={teams} sim={sim} hist={hist} games={games} xg={xg} code={code} />}
 
       {(night.games.length > 0 || slate.games.length > 0) && (
-        <Stack gap="md">
+        <div className="home-pair">
           {night.games.length > 0 && night.date && (() => {
             const n = night.games.length, carried = night.games.filter((g) => g.verdict === "earned").length;
             const against = night.games.filter((g) => g.verdict === "stole").length, close = n - carried - against;
@@ -324,7 +324,7 @@ export default function Overview() {
             );
           })()}
           <Tonight slate={slate} preds={preds} teams={teams} xg={xg} season={meta.data.current_season} c={(n) => code.get(n) ?? n} />
-        </Stack>
+        </div>
       )}
 
       <Race sim={sim} hist={hist} initial={myTeam ? sim.find((t) => t.Abbrev === myTeam)?.Conference ?? "Eastern" : "Eastern"} />
