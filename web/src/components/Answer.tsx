@@ -9,11 +9,11 @@ import { TeamChip } from "./TeamStripe";
 // question in plain words, one line of context, then the picture. The detail sits below or behind a link.
 
 /** Kicker + answer headline + one line of context, with an optional "more" link. */
-export function Answer({ kicker, title, sub, to, more, children }: {
-  kicker?: string; title: ReactNode; sub?: ReactNode; to?: string; more?: string; children?: ReactNode;
+export function Answer({ kicker, title, sub, to, more, children, small = false }: {
+  kicker?: string; title: ReactNode; sub?: ReactNode; to?: string; more?: string; children?: ReactNode; small?: boolean;
 }) {
   return (
-    <div className="answer">
+    <div className={small ? "answer small" : "answer"}>
       {kicker && <Text className="kicker">{kicker}</Text>}
       <Group justify="space-between" align="baseline" wrap="nowrap" gap="sm">
         <h2 className="answer-title">{title}</h2>
@@ -167,17 +167,23 @@ export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; onl
  * Players as compact rows: name, team chip, then the value with its range drawn from 0 (blue or red only when the
  * whole range is past 0), and the number. Each row opens the player page.
  */
-export function PlayerRows({ rows, digits = 0 }: { rows: { id: number; name: string; team: string; v: number; m: number }[]; digits?: number }) {
-  const span = Math.max(...rows.map((r) => Math.abs(r.v) + (Number.isFinite(r.m) ? r.m : 0)), 1e-9);
+type PRow = { id: number; name: string; team: string; v: number; m: number; note?: string };
+export function PlayerRows({ rows = [], groups, digits = 0, better = "higher" }: {
+  rows?: PRow[]; groups?: { label: string; rows: PRow[] }[]; digits?: number; better?: "higher" | "lower";
+}) {
+  const gs = groups ?? [{ label: "", rows }];
+  const all = gs.flatMap((g) => g.rows);
+  const span = Math.max(...all.map((r) => Math.abs(r.v) + (Number.isFinite(r.m) ? r.m : 0)), 1e-9);
   const at = (x: number) => `${50 + (x / span) * 50}%`;
   const fmt = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`;
   return (
     <div className="panel rows">
-      {rows.map((r) => {
-        const cls = Number.isFinite(r.m) && r.v - r.m > 0 ? "good" : Number.isFinite(r.m) && r.v + r.m < 0 ? "bad" : "even";
+      {gs.map((g) => [g.label ? <div key={`g-${g.label}`} className="rows-group"><b>{g.label}</b></div> : null, ...g.rows.map((r) => {
+        const up = Number.isFinite(r.m) && r.v - r.m > 0, down = Number.isFinite(r.m) && r.v + r.m < 0;
+        const cls = (better === "higher" ? up : down) ? "good" : (better === "higher" ? down : up) ? "bad" : "even";
         return (
           <Link key={r.id} to={`/player/${r.id}`} className="row-link player-row" aria-label={`${r.name}, ${r.team}: ${fmt(r.v)}${Number.isFinite(r.m) ? `, range ${fmt(r.v - r.m)} to ${fmt(r.v + r.m)}` : ""}`}>
-            <span className="pr-name"><b>{r.name}</b> <TeamChip code={r.team.split("/").pop() ?? r.team} home /></span>
+            <span className="pr-name"><b>{r.name}</b> <TeamChip code={r.team.split("/").pop() ?? r.team} home />{r.note && <span className="pr-note">{r.note}</span>}</span>
             <span className="race-bar" aria-hidden>
               <span className="rb-track" />
               <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
@@ -187,7 +193,7 @@ export function PlayerRows({ rows, digits = 0 }: { rows: { id: number; name: str
             <b className={`tr-share num ${cls}`}>{fmt(r.v)}</b>
           </Link>
         );
-      })}
+      })])}
     </div>
   );
 }

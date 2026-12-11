@@ -1,11 +1,9 @@
-import { ActionIcon, Anchor, Group, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
-import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
-import { niceDate, Signed, z } from "../format";
-import { ColourKey } from "../components/Guide";
+import { niceDate, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
@@ -91,65 +89,15 @@ function Race({ sim, hist, initial }: { sim: Sim[]; hist: SimSnapshot[]; initial
 
 type Leader = { id: number; name: string; team: string; v: number; m?: number };
 
-function Leaders({ title, note, rows, value, to }: { title: string; note: string; rows: Leader[]; value: (v: number, m?: number) => ReactNode; to: string }) {
-  return (
-    <div className="panel">
-      <Group justify="space-between" px="sm" pt="xs" wrap="nowrap">
-        <Text fw={600} ff="heading">{title}</Text>
-        <Anchor component={Link} to={to} size="xs" style={{ whiteSpace: "nowrap" }}>See all →</Anchor>
-      </Group>
-      <Text size="xs" c="dimmed" px="sm">{note}</Text>
-      <Table verticalSpacing={4} fz="sm">
-        <Table.Tbody>
-          {rows.map((r, i) => (
-            <Table.Tr key={r.id}>
-              <Table.Td w={28} c="dimmed" className="num">{i + 1}</Table.Td>
-              <Table.Td><Anchor component={Link} to={`/player/${r.id}`} size="sm">{r.name}</Anchor></Table.Td>
-              <Table.Td c="dimmed">{r.team}</Table.Td>
-              <Table.Td ta="right">{value(r.v, r.m)}</Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </div>
-  );
-}
 
 
-type Mv = Leader & { g?: number; ixg?: number; from?: number; to?: number; xga?: number };
 type GoalieGame = { game_id: number; date: string; player_id: number; name: string; team: string; ga: number; xga_faced: number };
 const RUN = 10;   // games in a goalie's run, as on the goalie pages
 /** "ordinary" when luck does it 1 time in 5 or more, else "about 1 in N" */
 const rarity = (p: number) => (p >= 0.2 ? "ordinary" : `a 1-in-${p < 0.01 ? "100+" : Math.round(1 / p)} run`);
 const signed1 = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
-const fmtP = (v: number) => { const r = Math.round(v); return r === 0 ? "0" : `${r > 0 ? "+" : "−"}${Math.abs(r)}`; };
 
 /** A leader box with two short lists (up and down). */
-function UpDown({ title, note, groups, value, to }: { title: string; note: string; groups: [string, Mv[]][]; value: (x: Mv) => ReactNode; to: string }) {
-  return (
-    <div className="panel">
-      <Group justify="space-between" px="sm" pt="xs" wrap="nowrap">
-        <Text fw={600} ff="heading">{title}</Text>
-        <Anchor component={Link} to={to} size="xs" style={{ whiteSpace: "nowrap" }}>See all →</Anchor>
-      </Group>
-      <Text size="xs" c="dimmed" px="sm">{note}</Text>
-      <Table verticalSpacing={3} fz="sm">
-        <Table.Tbody>
-          {groups.flatMap(([label, rows]) => [
-            <Table.Tr key={label}><Table.Td colSpan={3} pt={6} pb={0}><Text size="xs" fw={600} c="dimmed" tt="uppercase">{label}</Text></Table.Td></Table.Tr>,
-            ...rows.map((x) => (
-              <Table.Tr key={`${label}-${x.id}`}>
-                <Table.Td><Anchor component={Link} to={`/player/${x.id}`} size="sm">{x.name}</Anchor></Table.Td>
-                <Table.Td c="dimmed">{x.team}</Table.Td>
-                <Table.Td ta="right">{value(x)}</Table.Td>
-              </Table.Tr>
-            )),
-          ])}
-        </Table.Tbody>
-      </Table>
-    </div>
-  );
-}
 
 
 // ---------------------------------------------------------------- your team
@@ -259,9 +207,6 @@ export default function Overview() {
       .map((x) => ({ id: x.player_id, name: info.get(x.player_id)!.name, team: info.get(x.player_id)!.team, v: pick(x)!, m: margin(x) }));
   const ev = (pos: (p: string) => boolean) => top((x) => x.ev_net, (x) => z() * (x.ev_net_se ?? Infinity),
     (x) => (x.ev_toi ?? 0) >= MIN_5V5 && pos(info.get(x.player_id)?.pos ?? ""));
-  const withRange = (v: number, m?: number, digits = 2) => (
-    <span><Signed v={v} digits={digits} margin={m} />{m != null && Number.isFinite(m) && <Text span size="xs" c="dimmed"> ±{m.toFixed(digits)}</Text>}</span>
-  );
   // Running hot / cold: goals minus expected goals this season; the range is Poisson luck on his expected goals
   const shooters = sk.filter((x) => x.ixg >= MIN_IXG).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
   const hot = [...shooters].sort((a, b) => b.v - a.v).slice(0, 3), cold = [...shooters].sort((a, b) => a.v - b.v).slice(0, 3);
@@ -306,7 +251,7 @@ export default function Overview() {
       {snap && <YourTeam snap={snap} teams={teams} sim={sim} hist={hist} games={games} xg={xg} code={code} />}
 
       {(night.games.length > 0 || slate.games.length > 0) && (
-        <Stack gap="md">
+        <div className="home-pair">
           {night.games.length > 0 && night.date && (() => {
             const n = night.games.length, carried = night.games.filter((g) => g.verdict === "earned").length;
             const against = night.games.filter((g) => g.verdict === "stole").length, close = n - carried - against;
@@ -324,7 +269,7 @@ export default function Overview() {
             );
           })()}
           <Tonight slate={slate} preds={preds} teams={teams} xg={xg} season={meta.data.current_season} c={(n) => code.get(n) ?? n} />
-        </Stack>
+        </div>
       )}
 
       <Race sim={sim} hist={hist} initial={myTeam ? sim.find((t) => t.Abbrev === myTeam)?.Conference ?? "Eastern" : "Eastern"} />
@@ -374,39 +319,49 @@ export default function Overview() {
       )}
 
       <FoldSections items={[
-        { id: "leaders", title: "More leaders", hint: "5v5 Impact, running hot and cold, pELO movers, goalies", body: (<>
-          <Text size="sm" c="dimmed" className="prose">
-            Adjusted for teammates, opponents, score and zone starts. ± is the range at {getLevel()}% confidence.
-          </Text>
-        <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
-          <Leaders title="5v5 Impact, forwards" rows={ev((p) => FORWARD.has(p))} value={withRange} to="/skaters?view=impact&pos=F"
-            note="Net expected goals per 60 at 5-on-5, vs average." />
-          <Leaders title="5v5 Impact, defence" rows={ev((p) => p === "D")} value={withRange} to="/skaters?view=impact&pos=D"
-            note="Net expected goals per 60 at 5-on-5, vs average." />
-          <UpDown title="Running hot, running cold" to="/skaters"
-            note="Goals minus expected goals on his own shots this season. ± is what luck alone gives on that many chances."
-            groups={[["Hot", hot], ["Cold", cold]]}
-            value={(x) => <span title={`${x.g} goals on ${x.ixg!.toFixed(1)} expected`}>{withRange(x.v, x.m, 1)}</span>} />
-          {thenDate && (
-            <UpDown title="pELO risers and fallers" to="/skaters?sort=pelo"
-              note={`Change in pELO since ${niceDate(thenDate, false)} as his ratings moved, at this season's ice time. Not coloured: no range for a two-week move.`}
-              groups={[["Rising", risers], ["Falling", fallers]]}
-              value={(x) => <span className="num" title={`${Math.round(x.from!)} to ${Math.round(x.to!)}`}>{fmtP(x.v)}<Text span size="xs" c="dimmed"> {fmtP(x.from!)} → {fmtP(x.to!)}</Text></span>} />
-          )}
-          {league && (
-            <UpDown title="Hot goalie, or just luck?" to="/goalies"
-              note={`Goals saved above expected, last ${RUN} games. With ${runs.length} goalies, luck alone would typically make the best ${signed1(league.typicalBest)} and the worst ${signed1(league.typicalWorst)}: so today's best (${signed1(hotG[0].v)}) is ${rarity(league.pBest)} and the worst (${signed1(coldG[0].v)}) ${rarity(league.pWorst)}.`}
-              groups={[["Hottest", hotG], ["Coldest", coldG]]}
-              value={(x) => <span className="num" title={`last ${RUN} games: ${x.v >= 0 ? "+" : "−"}${Math.abs(x.v).toFixed(1)} on ${x.xga!.toFixed(1)} expected goals against`}>{signed1(x.v)}<Text span size="xs" c="dimmed"> on {x.xga!.toFixed(1)} xGA</Text></span>} />
-          )}
-        </SimpleGrid>
-      
-      <ColourKey picker={false} />
-      <Text size="xs" c="dimmed" className="prose">
-        Leaders need {MIN_5V5}+ 5v5 minutes this season ({MIN_IXG}+ expected goals for running hot or cold).
-        <Anchor component={Link} to="/about" size="xs"> How the numbers work</Anchor>.
-      </Text>
-        </>) },
+        { id: "leaders", title: "More leaders", hint: "5v5 Impact, hot and cold shooters, pELO movers, goalies", body: (() => {
+          const fw = ev((p) => FORWARD.has(p)), df = ev((p) => p === "D");
+          const last = (n: string) => n.split(" ").slice(-1)[0];
+          const clearHot = hot.filter((x) => x.v - (x.m ?? Infinity) > 0).length, clearCold = cold.filter((x) => x.v + (x.m ?? Infinity) < 0).length;
+          return (
+            <div className="leader-grid">
+              {fw.length > 0 && (
+                <Stack gap={6}>
+                  <Answer small kicker="5v5 Impact · net xG per 60 vs average" to="/skaters?view=impact" more="All"
+                    title={`${last(fw[0].name)} leads the forwards, ${last(df[0]?.name ?? "")} the defence.`}
+                    sub="Adjusted for linemates, opponents, score and zone starts." />
+                  <PlayerRows digits={2} groups={[{ label: "Forwards", rows: fw.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Defence", rows: df.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
+                </Stack>
+              )}
+              {hot.length > 0 && (
+                <Stack gap={6}>
+                  <Answer small kicker="Finishing · goals minus expected, own shots" to="/skaters" more="All"
+                    title={clearHot + clearCold === 0 ? "Nobody's hot or cold beyond luck yet." : `${clearHot} hot and ${clearCold} cold beyond luck.`}
+                    sub={`Band: what luck alone gives on that many chances. ${MIN_IXG}+ expected goals to qualify.`} />
+                  <PlayerRows digits={1} groups={[{ label: "Above expected", rows: hot.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Below expected", rows: cold.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
+                </Stack>
+              )}
+              {thenDate && risers.length > 0 && (
+                <Stack gap={6}>
+                  <Answer small kicker={`pELO movers · since ${niceDate(thenDate, false)}`} to="/skaters?sort=pelo" more="All"
+                    title={`${last(risers[0].name)} up ${Math.round(risers[0].v)}, ${last(fallers[0].name)} down ${Math.round(-fallers[0].v)}.`}
+                    sub="How far his ratings moved over two weeks, at this season's ice time. No range, so never coloured." />
+                  <PlayerRows groups={[{ label: "Rising", rows: risers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) },
+                    { label: "Falling", rows: fallers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) }]} />
+                </Stack>
+              )}
+              {league && hotG.length > 0 && (
+                <Stack gap={6}>
+                  <Answer small kicker={`Goalies · saved above expected, last ${RUN} games`} to="/goalies" more="All"
+                    title={`The best run is ${rarity(league.pBest)}; the worst is ${rarity(league.pWorst)}.`}
+                    sub={`With ${runs.length} goalies, luck alone typically makes the best ${signed1(league.typicalBest)} and the worst ${signed1(league.typicalWorst)}.`} />
+                  <PlayerRows digits={1} groups={[{ label: "Best", rows: hotG.map((x) => ({ ...x, m: Infinity, note: `on ${x.xga!.toFixed(1)} xGA` })) },
+                    { label: "Worst", rows: coldG.map((x) => ({ ...x, m: Infinity, note: `on ${x.xga!.toFixed(1)} xGA` })) }]} />
+                </Stack>
+              )}
+            </div>
+          );
+        })() },
       ]} />
 
     </Stack>
