@@ -11,7 +11,7 @@ import { avgOf, formatValue, metric, ordinal, percentiles, posGroup, verdictOf, 
 import { fullCaption, type Post } from "./cards.ts";
 import { COMPARE_KEYS } from "./compare.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { usualRange } from "./breakdown.ts";
+import { SKATER_EXT, SKATER_MAX, usualRange } from "./breakdown.ts";
 import { signed as signed2, type Deployment } from "../context.ts";
 import { band, chipWidth, coded, C, day, footer, HEAD, header, signed, svg as svgOf, text, bandKey } from "./svg.ts";
 
@@ -171,8 +171,9 @@ function key(x: number, y: number) {
 
 /** Every game as an upright version of the same bar: grey = usual range that night, bar = what happened. */
 function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number): string {
-  const ext = Math.max(0.8, ...log.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.05;
-  const x0 = x + 40, step = Math.min(48, (w - 40) / log.length), mid = y + h / 2, Y = (v: number) => mid - (v / ext) * (h / 2);
+  // the same scale for every player (as on the game page and the other cards); bars stop at ±1.5 and end in an arrow past it
+  const ext = SKATER_EXT, clipV = (v: number) => Math.max(-SKATER_MAX, Math.min(SKATER_MAX, v));
+  const x0 = x + 40, step = Math.min(48, (w - 40) / log.length), mid = y + h / 2, Y = (v: number) => mid - (clipV(v) / ext) * (h / 2);
   let out = "";
   for (let v = -Math.floor(ext); v <= Math.floor(ext); v += 1) {
     out += `<line x1="${x0}" x2="${x + w}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? C.line : C.mid}"/>` + text(x0 - 8, Y(v) + 6, signed(v, 0), { size: 16, fill: C.grey, anchor: "end" });
@@ -180,8 +181,9 @@ function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number):
   log.forEach((l, i) => {
     const bx = x0 + i * step + step * 0.12, bw = step * 0.76;
     if (l.lo != null && l.hi != null) out += rect(bx, Y(l.hi), bw, Y(l.lo) - Y(l.hi), C.zone, Math.min(3, bw / 3), `opacity="0.55"`);
-    out += rect(bx + bw * 0.25, Math.min(Y(0), Y(l.net)), bw * 0.5, Math.max(2, Math.abs(Y(l.net) - Y(0))),
-      l.call === "above" ? C.blue : l.call === "below" ? C.red : C.greyMark, Math.min(2, bw / 5));
+    const col = l.call === "above" ? C.blue : l.call === "below" ? C.red : C.greyMark;
+    out += rect(bx + bw * 0.25, Math.min(Y(0), Y(l.net)), bw * 0.5, Math.max(2, Math.abs(Y(l.net) - Y(0))), col, Math.min(2, bw / 5));
+    if (Math.abs(l.net) > SKATER_MAX) out += `<path d="M${bx + bw * 0.15} ${Y(l.net)} l${bw * 0.35} ${l.net > 0 ? -9 : 9} l${bw * 0.35} ${l.net > 0 ? 9 : -9} z" fill="${col}"/>`;
   });
   // a traded player's usual range is per team, so mark where the team changes
   log.forEach((l, i) => {
