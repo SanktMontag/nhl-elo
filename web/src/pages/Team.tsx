@@ -14,8 +14,9 @@ import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
+import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
-import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { ColourKey, ColumnGuide, type Term } from "../components/Guide";
 import { goaliePelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
@@ -121,13 +122,12 @@ export default function Team() {
           {team ? `${team.division} Division · ` : ""}{seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}
         </Text>
       </div>
-      <ConfidencePicker />
-      <TeamOverview code={code} season={season!} part="top" />
+      <TeamTop code={code} season={season!} />
 
       <FoldSections key={code} initial={initial} items={[
         { id: "elo", title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
         { id: "odds", title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
-        { id: "recent", title: "Last 10 games", hint: "Results and what moved the rating", body: <TeamOverview code={code} season={season!} part="recent" /> },
+        { id: "recent", title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
         { id: "skaters", title: "Skaters", hint: "Roster stats and ratings", body: (<>
       <Text size="xs" c="dimmed" className="prose">
         Players whose latest game this season was for {code}. Their numbers cover the whole season, including time with
