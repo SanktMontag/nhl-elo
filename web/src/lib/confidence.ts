@@ -19,6 +19,15 @@ try {
 } catch { /* no storage (private mode, Node): keep the default */ }
 
 export const getLevel = (): Level => level;
+
+/** Post cards always use this level, whatever the reader picked on the site: a card is shared away from its key. */
+export const POST_LEVEL: Level = 90;
+/** Runs f with the level set to l, without saving it or telling listeners (for building post cards). Synchronous only. */
+export function atLevel<T>(l: Level, f: () => T): T {
+  const was = level;
+  level = l;
+  try { return f(); } finally { level = was; }
+}
 /** z for the current level: margins are z × standard error. */
 export const z = (): number => Z[level];
 export const zFor = (l: Level): number => Z[l];

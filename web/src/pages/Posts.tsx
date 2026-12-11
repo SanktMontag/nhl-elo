@@ -5,7 +5,7 @@ import { IconShare } from "@tabler/icons-react";
 import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
-import { getLevel, z } from "../lib/confidence";
+import { atLevel, getLevel, POST_LEVEL, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
@@ -177,7 +177,8 @@ function PostMaker({ platform }: { platform: Platform }) {
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
   const pickedGames = useGames(String(base.data?.season ?? ""), picked ? [{ id: picked.player_id, name: picked.name, teams: String(picked.teams) }] : []);
 
-  const post = useMemo(() => {
+  // cards always at 90%, whatever the colour key is set to on this device: a card travels without the key
+  const post = useMemo(() => atLevel(POST_LEVEL, () => {
     if (kind === "player") {
       if (!cmp.data || !pa || !base.data) return null;
       if (!withDeploy && !pickedGames.data && !pickedGames.error) return null;   // wait for his games
@@ -218,7 +219,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }, [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, ctx.data, pickedGames.data, shotData.data, roster.data]);
+  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, ctx.data, pickedGames.data, shotData.data, roster.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -250,7 +251,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
       </div>
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
       <Group gap={6} role="radiogroup" aria-label="Card" onKeyDown={(e) => {
