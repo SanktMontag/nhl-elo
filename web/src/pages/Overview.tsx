@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
 import { niceDate, Signed, z } from "../format";
-import { ColourKey, ConfidencePicker } from "../components/Guide";
+import { ColourKey } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
@@ -409,10 +409,6 @@ export default function Overview() {
         </>) },
       ]} />
 
-      <Group gap="sm" wrap="wrap" className="range-setting">
-        <Text size="sm" c="dimmed">Ranges and colours across the site:</Text>
-        <ConfidencePicker />
-      </Group>
     </Stack>
   );
 }

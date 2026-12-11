@@ -1,4 +1,4 @@
-import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, SegmentedControl, Text, Tooltip, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Popover, SegmentedControl, Text, Tooltip, UnstyledButton, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -6,6 +6,7 @@ import { Anchor } from "@mantine/core";
 import { lazy, Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
+import { LEVELS, setLevel, type Level } from "./lib/confidence";
 import { Loading } from "./components/States";
 import { useRouteTitle } from "./lib/usePageTitle";
 import { usePwhl } from "./lib/pwhl";
@@ -119,6 +120,28 @@ function Mark() {
   );
 }
 
+/** How often a truly average player would still show blue or red by chance, at each level. */
+const FALSE_ALARM: Record<Level, string> = { 50: "1 in 2", 68: "about 1 in 3", 80: "1 in 5", 90: "1 in 10", 95: "1 in 20" };
+
+/** The confidence level for every range and colour on the site, always in the top bar like the light/dark switch. */
+function ConfidenceButton() {
+  const level = useConfidence();
+  return (
+    <Popover width={250} position="bottom-end" withArrow shadow="md">
+      <Popover.Target>
+        <UnstyledButton className="conf-button" aria-label={`Ranges and colours at ${level}% confidence: change`}>{level}%</UnstyledButton>
+      </Popover.Target>
+      <Popover.Dropdown>
+        <Text size="sm" fw={600}>Ranges and colours</Text>
+        <Text size="xs" c="dimmed" mb={8}>How sure we need to be before something is blue or red. Applies to every page.</Text>
+        <SegmentedControl fullWidth size="xs" value={String(level)} onChange={(v) => setLevel(Number(v) as Level)} color="dark"
+          data={LEVELS.map((l) => ({ value: String(l), label: `${l}%` }))} aria-label="Confidence level" />
+        <Text size="xs" mt={8}>At {level}%, an average player still shows blue or red by chance {FALSE_ALARM[level]} times. 90% is the default.</Text>
+      </Popover.Dropdown>
+    </Popover>
+  );
+}
+
 function ThemeToggle() {
   const { setColorScheme } = useMantineColorScheme();
   const scheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
@@ -164,6 +187,7 @@ export default function App() {
               <Text size="xs" c="gray.4" visibleFrom="sm">Games through {niceDate(through)}</Text>
             )}
             {women.data && <LeagueSwitch pathname={pathname} />}
+            <ConfidenceButton />
             <ThemeToggle />
           </Group>
         </Group>
