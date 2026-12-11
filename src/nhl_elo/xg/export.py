@@ -22,6 +22,8 @@ games it hasn't seen.
     linemates_<season>.csv  each skater's top 3 forward and top 3 defence 5v5 linemates per team: minutes and on-ice xG together and apart
     team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
                             situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
+    special_teams_<season>.csv  one row per team per game this season: power-play and penalty-kill minutes (from
+                            the skaters' ice time: PP / 5, PK / 4), xG and goals on each, and short-handed shots
     ../games/<season>/<game_id>.csv  every unblocked shot of each final regular-season game this season: period,
                             time, team, shooter, goalie, result, shot type, location (shooting team attacks +x),
                             strength, xG and flurry-adjusted xG (for the game pages: xG flow and shot map)
@@ -281,6 +283,35 @@ def write_game_shots(current: int, log=print) -> int:
     return n
 
 
+# ---------------------------------------------------------------- special teams
+
+ST_COLS = ["game_id", "team", "pp_min", "pp_xg", "pp_g", "pp_sh_xga", "pp_sh_ga", "pk_min", "pk_xga", "pk_ga", "pk_sh_xg", "pk_sh_g"]
+
+
+def special_teams(season: int, log_rows: pd.DataFrame) -> pd.DataFrame:
+    """Per team per game: power-play minutes, xG and goals for (and short-handed shots against while on it), and
+    penalty-kill minutes, xG and goals against (and short-handed shots for). Minutes come from the skaters' ice
+    time (PP / 5 skaters, PK / 4), shots from the published game files (state PP = the shooting team on a power
+    play, SH = short-handed). Flurry-adjusted xG, as in the game page totals."""
+    sk = log_rows.loc[log_rows["pos"] != "G"]
+    mins = sk.groupby(["game_id", "team"])[["toi_pp", "toi_pk"]].sum()
+    rows = []
+    d = GAMES_OUT / str(season)
+    for (gid, team), m in mins.iterrows():
+        path = d / f"{int(gid)}.csv"
+        if not path.exists():
+            continue
+        s = pd.read_csv(path)
+        mine, theirs = s["team"] == team, s["team"] != team
+        pp, pk = s[mine & (s["state"] == "PP")], s[theirs & (s["state"] == "PP")]
+        shf, sha = s[mine & (s["state"] == "SH")], s[theirs & (s["state"] == "SH")]
+        rows.append({"game_id": int(gid), "team": team, "pp_min": m["toi_pp"] / 5, "pp_xg": pp["xg_flurry"].sum(),
+                     "pp_g": int((pp["result"] == "G").sum()), "pp_sh_xga": sha["xg_flurry"].sum(), "pp_sh_ga": int((sha["result"] == "G").sum()),
+                     "pk_min": m["toi_pk"] / 4, "pk_xga": pk["xg_flurry"].sum(), "pk_ga": int((pk["result"] == "G").sum()),
+                     "pk_sh_xg": shf["xg_flurry"].sum(), "pk_sh_g": int((shf["result"] == "G").sum())})
+    return pd.DataFrame(rows, columns=ST_COLS).sort_values(["game_id", "team"]).reset_index(drop=True)
+
+
 # ---------------------------------------------------------------- deployment context
 
 def player_context_tables(state: dict, current: int) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -431,6 +462,8 @@ def export_players(workers: int = 3, log=print) -> dict:
         write_csv(_round(sk), OUT / f"skaters_{season}.csv")
         write_csv(_round(gk), OUT / f"goalies_{season}.csv")
         gl = _round(game_log(pg, meta), 3)
+        if season == current:
+            current_log = gl
         for team, rows in gl.groupby("team"):
             write_csv(rows, OUT / f"games_{season}_{team}.csv")
         five = pg.loc[(pg["pos"] != "G") & pg["has_shifts"].astype(bool) & (pg["toi_5v5"] > 0)]
@@ -447,6 +480,12 @@ def export_players(workers: int = 3, log=print) -> dict:
         write_game_shots(current, log)
     except Exception as e:  # noqa: BLE001
         log(f"warning: skipped the game shot files ({type(e).__name__}: {e})")
+    try:     # optional: reads the game shot files just written
+        st = special_teams(current, current_log)
+        write_csv(_round(st, 3), OUT / f"special_teams_{current}.csv")
+        log(f"special teams: {len(st)} team-games")
+    except Exception as e:  # noqa: BLE001
+        log(f"warning: skipped the special-teams table ({type(e).__name__}: {e})")
     try:     # optional: a failure here must not stop the rest of the player export
         ctx, lm = player_context_tables(state, current)
         write_csv(_round(ctx, 4), OUT / f"context_{current}.csv")

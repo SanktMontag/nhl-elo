@@ -11,6 +11,7 @@ import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRo
 import { fmt, mmss, niceDate, useConfidence, z } from "../format";
 import { ConfidencePicker } from "../components/Guide";
 import { NightKey, NightPanel } from "../components/NightPanel";
+import { SpecialTeams } from "../components/SpecialTeams";
 import { breakdown } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
@@ -120,6 +121,7 @@ export default function Game() {
       )}
       {rows.length > 0 && <TopPlayers rows={rows} A={A} H={H} />}
       {rows.length > 0 && <Night g={g} A={A} H={H} all={all} ratings={ratings} level={level} />}
+      <SpecialTeams season={season} gameId={g.game_id} A={A} H={H} shots={shots} level={level} />
     </Stack>
   );
 }

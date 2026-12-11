@@ -27,7 +27,7 @@ function Grid({ ticks, ext }: { ticks: number[]; ext: number }) {
 
 /** A band (his usual range), a bar from zero to tonight's value, a tick at his usual night. Bars stop at the outer tick
  *  and end in an arrow past it. */
-function Bar({ v, lo, hi, tick, ext, max, ticks, call }: {
+export function Bar({ v, lo, hi, tick, ext, max, ticks, call }: {
   v: number; lo: number | null; hi: number | null; tick: number | null; ext: number; max: number; ticks: number[]; call: string;
 }) {
   const at = (x: number) => 50 + (clip(x, max) / ext) * 50;
@@ -44,7 +44,7 @@ function Bar({ v, lo, hi, tick, ext, max, ticks, call }: {
   );
 }
 
-function Tag({ call }: { call: "above" | "below" }) {
+export function Tag({ call }: { call: "above" | "below" }) {
   return <span style={{ background: hue(call), color: "#fff", fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: "1px 6px", borderRadius: 8, whiteSpace: "nowrap" }}>{call === "above" ? "ABOVE" : "BELOW"}</span>;
 }
 
