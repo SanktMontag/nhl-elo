@@ -223,6 +223,18 @@ PEN_SEASONS = 3         # the forecast uses this season and up to two before it
 PEN_COLS = ["pen_drawn", "pen_taken", "pen_net_rel", "pen_net_rel_se", "pen_fc_goals82", "pen_fc_goals82_se"]
 
 
+def penalties_in(pbp: dict) -> list[tuple[int, int]]:
+    """(player id, 0 = drew it / 1 = took it) for each minor or major in one game's play-by-play. The API gives
+    details.typeCode as "MIN" / "MAJ" / "MIS" / "BEN" / "PS"; fighting majors are left out (offsetting pairs)."""
+    out = []
+    for p in pbp.get("plays", []):
+        d = p.get("details", {})
+        if p.get("typeDescKey") != "penalty" or d.get("typeCode") not in ("MIN", "MAJ") or d.get("descKey") == "fighting":
+            continue
+        out += [(int(d[k]), i) for i, k in enumerate(("drawnByPlayerId", "committedByPlayerId")) if d.get(k)]
+    return out
+
+
 def season_penalties(season: int) -> pd.DataFrame:
     """Minor and major penalties drawn and taken per player in `season`'s regular season, from the cached play-by-play
     (misconducts, bench minors, fighting majors and penalty shots left out)."""
@@ -236,13 +248,8 @@ def season_penalties(season: int) -> pd.DataFrame:
         except FileNotFoundError:
             missing += 1
             continue
-        for p in pbp.get("plays", []):
-            d = p.get("details", {})
-            if p.get("typeDescKey") != "penalty" or d.get("typeCode") not in ("MIN", "MAJ") or d.get("descKey") == "fighting":
-                continue   # fighting majors come in offsetting pairs and give no power play
-            for i, key in enumerate(("drawnByPlayerId", "committedByPlayerId")):
-                if d.get(key):
-                    n.setdefault(int(d[key]), [0, 0])[i] += 1
+        for pid, i in penalties_in(pbp):
+            n.setdefault(pid, [0, 0])[i] += 1
     if missing > 0.02 * max(len(g), 1):   # counts would be too low: better no column than a wrong one
         raise FileNotFoundError(f"{missing} of {len(g)} play-by-play files missing")
     return pd.DataFrame([(k, *v) for k, v in n.items()], columns=["player_id", "pen_drawn", "pen_taken"])
@@ -258,18 +265,26 @@ def penalty_columns(tables: dict[int, pd.DataFrame], pens: dict[int, pd.DataFram
         t["hours"] = t["toi"] / 60
         rate = t.groupby("grp").apply(lambda x: (x["pen_drawn"] - x["pen_taken"]).sum() / x["hours"].sum(), include_groups=False)
         t["net_rel"] = t["pen_drawn"] - t["pen_taken"] - t["grp"].map(rate) * t["hours"]
+        # penalties an average F / D would be in on (drawn + taken) for his minutes: a floor for the counting noise, so
+        # a player with none recorded still gets a range
+        both = t.groupby("grp").apply(lambda x: (x["pen_drawn"] + x["pen_taken"]).sum() / x["hours"].sum(), include_groups=False)
+        t["exp_events"] = t["grp"].map(both) * t["hours"]
         return t
     now = rel(season)
-    past = [rel(s) for s in sorted(tables) if season - (PEN_SEASONS - 1) * 10001 <= s <= season]
-    allp = pd.concat(past, ignore_index=True)
-    agg = allp.groupby("player_id").agg(net=("net_rel", "sum"), hours=("hours", "sum"), events=("pen_drawn", "sum"), taken=("pen_taken", "sum"))
+    window = [season - i * 10001 for i in range(PEN_SEASONS)]
+    allp = pd.concat([rel(s) for s in window if s in tables], ignore_index=True)
+    agg = allp.groupby("player_id").agg(net=("net_rel", "sum"), hours=("hours", "sum"), events=("pen_drawn", "sum"),
+                                        taken=("pen_taken", "sum"), exp=("exp_events", "sum"))
     fc_rate = agg["net"] / (agg["hours"] + PEN_SHRINK_HOURS)                       # net penalties per hour vs average
-    # posterior spread, not just counting noise: the talent prior adds its own (prior variance = event rate / k hours)
-    ev_rate = (agg["events"] + agg["taken"]) / agg["hours"].clip(lower=1)
+    # posterior spread, not just counting noise: the talent prior adds its own (prior variance = event rate / k hours);
+    # his event rate pulled toward his position's the same way, so none recorded doesn't read as certain
+    ev_rate = (agg["events"] + agg["taken"] + agg["exp"] / agg["hours"].clip(lower=1e-9) * PEN_SHRINK_HOURS) / (agg["hours"] + PEN_SHRINK_HOURS)
     fc_se = np.sqrt(ev_rate / (agg["hours"] + PEN_SHRINK_HOURS))
+    if any(s not in tables for s in window if s >= FIRST_TABLE_SEASON):   # a season in the window failed: no forecast from part of it
+        fc_rate = fc_rate * np.nan
     h82 = now.set_index("player_id").eval("hours / gp * 82")
     out = now[["player_id", "pen_drawn", "pen_taken", "net_rel"]].rename(columns={"net_rel": "pen_net_rel"})
-    out["pen_net_rel_se"] = np.sqrt(now["pen_drawn"] + now["pen_taken"])
+    out["pen_net_rel_se"] = np.sqrt(np.maximum(now["pen_drawn"] + now["pen_taken"], now["exp_events"]))
     out["pen_fc_goals82"] = out["player_id"].map(fc_rate * h82 * PEN_VALUE)
     out["pen_fc_goals82_se"] = out["player_id"].map(fc_se * h82 * PEN_VALUE)
     return out
