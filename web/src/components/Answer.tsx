@@ -100,13 +100,60 @@ export function TeamRows({ groups }: { groups: { label: string; note: string; ro
           {g.rows.length === 0 && <div className="rows-empty">{g.empty}</div>}
           {g.rows.map((r) => (
             <Link key={r.code} to={`/teams/${r.code}`} className="row-link team-row" aria-label={`${r.name}: ${r.record}, 5v5 xG share ${((r.xg.share ?? 0) * 100).toFixed(1)}%`}>
-              <span className="tr-team"><TeamChip code={r.code} /><span className="tr-sub num">{r.record} · {ord(r.ptsRank)} in pts</span></span>
+              <span className="tr-team"><TeamChip code={r.code} home /><span className="tr-sub num">{r.record} · {ord(r.ptsRank)} in pts</span></span>
               <RangeBar r={r} />
               <b className={`tr-share num ${r.verdict}`}>{((r.xg.share ?? 0) * 100).toFixed(1)}%</b>
             </Link>
           ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+export interface RaceTeam { code: string; elo: number; eloWeek: number | null; proj: number; p10: number; p90: number; playoffs: number }
+/** Playoff chance at or above this is "in", at or below 1 − this "out"; between, the race is still in the grey area. */
+export const RACE_CLEAR = 0.9;
+
+/**
+ * One conference's playoff race in rows: chip, ELO and its change this week, then the projected points as a band
+ * holding 8 in 10 simulated seasons with a dot at the middle, against the line where the last playoff spot tends to
+ * land; then the playoff chance. Model outputs, so never blue or red: ink for a race that's settled, grey otherwise.
+ */
+export function RaceRows({ teams }: { teams: RaceTeam[] }) {
+  const rows = [...teams].sort((a, b) => b.playoffs - a.playoffs || b.proj - a.proj);
+  const byPts = [...teams].sort((a, b) => b.proj - a.proj);
+  const cut = byPts.length >= 9 ? (byPts[7].proj + byPts[8].proj) / 2 : null;
+  const lo = Math.floor(Math.min(...rows.map((r) => r.p10)) / 10) * 10, hi = Math.ceil(Math.max(...rows.map((r) => r.p90)) / 10) * 10;
+  const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const pc = (p: number) => (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+  return (
+    <div className="panel rows race">
+      <div className="race-axis" aria-hidden>
+        <span /><span className="ra-head" style={{ textAlign: "left" }}>ELO · week</span>
+        <span className="ra-scale">
+          {Array.from({ length: (hi - lo) / 10 + 1 }, (_, k) => lo + k * 10).filter((v) => v % 20 === 0).map((v) => <i key={v} style={{ left: at(v) }}>{v}</i>)}
+          {cut != null && <i className="ra-cut" style={{ left: at(cut) }}>cut ≈{Math.round(cut)}</i>}
+        </span>
+        <span className="ra-head">Playoffs</span>
+      </div>
+      {rows.map((r, k) => {
+        const settled = r.playoffs >= RACE_CLEAR || r.playoffs <= 1 - RACE_CLEAR;
+        return (
+          <Link key={r.code} to={`/teams/${r.code}`} className={`row-link race-row ${k === 8 ? "below-cut" : ""}`}
+            aria-label={`${r.code}: ELO ${r.elo}, projected ${Math.round(r.proj)} points (8 in 10 seasons ${r.p10} to ${r.p90}), playoff chance ${pc(r.playoffs)}`}>
+            <TeamChip code={r.code} home />
+            <span className="race-elo num"><b>{r.elo}</b>{r.eloWeek ? <span> {r.eloWeek > 0 ? "▲" : "▼"}{Math.abs(r.eloWeek)}</span> : null}</span>
+            <span className="race-bar" aria-hidden>
+              <span className="rb-track" />
+              {cut != null && <span className="rb-cut" style={{ left: at(cut) }} />}
+              <span className="rb-band" style={{ left: at(r.p10), width: `calc(${at(r.p90)} - ${at(r.p10)})` }} />
+              <span className={`rb-dot ${settled ? "settled" : ""}`} style={{ left: at(r.proj) }} />
+            </span>
+            <b className={`tr-share num ${settled ? "" : "even"}`}>{pc(r.playoffs)}</b>
+          </Link>
+        );
+      })}
     </div>
   );
 }

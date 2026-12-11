@@ -1,6 +1,6 @@
-import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Group, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
@@ -10,8 +10,8 @@ import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  bubble, CLEAR_WORDS, isUpset, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
-  type CalibrationBin, type EloGame, type Mover, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
+  CLEAR_WORDS, isUpset, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
+  type CalibrationBin, type EloGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
@@ -23,7 +23,7 @@ import { RangeBar } from "../components/RealOrGrey";
 import { FoldSections } from "../components/FoldSections";
 import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
-import { Answer, CLEAR_FAVOURITE, KeyLine, ResultList, SlateList, TeamRows } from "../components/Answer";
+import { Answer, CLEAR_FAVOURITE, KeyLine, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
@@ -74,22 +74,26 @@ function verdictLine(r: RecordVsPlay) {
 
 // ---------------------------------------------------------------- the race
 
-function MoverRow({ m }: { m: Mover }) {
-  const pts = Math.round(m.change * 100);
+/** The playoff race for one conference at a time, ELO first, answer first. */
+function Race({ sim, hist, initial }: { sim: Sim[]; hist: SimSnapshot[]; initial: string }) {
+  const confs = [...new Set(sim.map((t) => t.Conference))].sort();
+  const [conf, setConf] = useState(confs.includes(initial) ? initial : confs[0]);
+  const wk = movers(hist, 7, 64);
+  const change = new Map([...wk.up, ...wk.down].map((m) => [m.code, m.eloChange]));
+  const teams: RaceTeam[] = sim.filter((t) => t.Conference === conf).map((t) => ({
+    code: t.Abbrev, elo: t.ELO, eloWeek: change.get(t.Abbrev) ?? null, proj: t["Proj PTS"], p10: t["PTS p10"], p90: t["PTS p90"], playoffs: t.Playoffs,
+  }));
+  const grey = teams.filter((t) => t.playoffs < RACE_CLEAR && t.playoffs > 1 - RACE_CLEAR).length;
+  const word = conf.replace(/ern$/, "");
   return (
-    <Table.Tr>
-      <Table.Td><TeamStripe code={m.code} /><Anchor component={Link} to={`/teams/${m.code}`} size="sm">{m.name}</Anchor></Table.Td>
-      <Table.Td ta="right" className="num">{odds(m.before)} → {odds(m.after)}</Table.Td>
-      <Table.Td ta="right" className="num" fw={600}>{pts > 0 ? `▲ ${pts}` : `▼ ${-pts}`}</Table.Td>
-    </Table.Tr>
-  );
-}
-
-function Meter({ p }: { p: number }) {
-  return (
-    <div className="pbar-track" style={{ height: 4, width: 72 }} aria-hidden>
-      <div className="pbar-fill even" style={{ width: `${p * 100}%` }} />
-    </div>
+    <Stack gap={6}>
+      <Answer kicker={`The playoff race · ${conf} · 10,000 simulated seasons`} to="/outlook" more="Outlook"
+        title={grey === 0 ? `Every ${word} team's fate looks settled.` : `${grey} of ${teams.length} ${word} teams are still in the grey area.`}
+        sub={`Eight make it. Each season is played out from the teams' ELO ratings, ${RACE_CLEAR * 100}% or more counts as in, ${Math.round((1 - RACE_CLEAR) * 100)}% or less as out.`} />
+      <SegmentedControl size="xs" value={conf} onChange={setConf} color="dark" data={confs.map((c) => ({ value: c, label: c }))} style={{ alignSelf: "flex-start" }} />
+      <RaceRows teams={teams} />
+      <KeyLine items={[["Band:", "projected points in 8 of 10 simulated seasons; dot = the middle."], ["Dashed line:", "about where the last spot lands."], ["Solid dot:", "in or out is settled."]]} />
+    </Stack>
   );
 }
 
@@ -264,8 +268,6 @@ export default function Overview() {
   const night = lastNight(games, xg, code);
   const slate = nextSlate(preds, code);
   const rog = realOrGrey(teams, xg);
-  const race = movers(hist);
-  const bub = bubble(sim);
   const sc = scorecard(acc, cal, season!);
   const snap = myTeam ? teamSnapshot(myTeam, teams, tg, preds, rog, sim, hist) : null;
 
@@ -349,6 +351,8 @@ export default function Overview() {
         </Stack>
       )}
 
+      <Race sim={sim} hist={hist} initial={myTeam ? sim.find((t) => t.Abbrev === myTeam)?.Conference ?? "Eastern" : "Eastern"} />
+
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         {(() => {
           const odd = rog.better.length + rog.flattered.length;
@@ -372,44 +376,6 @@ export default function Overview() {
       </Stack>
 
       <FoldSections items={[
-        { id: "race", title: "The playoff race", hint: "Biggest movers and bubble teams", body: (<>
-          <Text size="sm" c="dimmed" className="prose">
-            From 10,000 simulated seasons, rerun every night.
-          </Text>
-        <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }} spacing="md">
-          {race.since && (
-            <div className="panel">
-              <Text fw={600} ff="heading" px="sm" pt="xs">Biggest movers since {niceDate(race.since, false)}</Text>
-              <Text size="xs" c="dimmed" px="sm">Playoff chance then → now, in percentage points.</Text>
-              <Table verticalSpacing={3} fz="sm">
-                <Table.Tbody>
-                  {race.up.map((m) => <MoverRow key={m.code} m={m} />)}
-                  {race.down.map((m) => <MoverRow key={m.code} m={m} />)}
-                </Table.Tbody>
-              </Table>
-            </div>
-          )}
-          {[...bub].map(([conf, ts]) => (
-            <div className="panel" key={conf}>
-              <Text fw={600} ff="heading" px="sm" pt="xs">On the bubble: {conf}</Text>
-              <Text size="xs" c="dimmed" px="sm">Teams with a 25–75% playoff chance.</Text>
-              <Table verticalSpacing={3} fz="sm">
-                <Table.Tbody>
-                  {ts.map((t) => (
-                    <Table.Tr key={t.Abbrev}>
-                      <Table.Td><TeamStripe code={t.Abbrev} /><Anchor component={Link} to={`/teams/${t.Abbrev}`} size="sm">{t.Team}</Anchor></Table.Td>
-                      <Table.Td w={84}><Meter p={t.Playoffs} /></Table.Td>
-                      <Table.Td ta="right" className="num" w={48}>{odds(t.Playoffs)}</Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </div>
-          ))}
-        </SimpleGrid>
-      
-          <Anchor component={Link} to="/outlook" size="sm">Season outlook →</Anchor>
-        </>) },
         ...(sc.cur ? [{ id: "model", title: "How the model is doing", hint: `Favourites have won ${(sc.cur.pick_pct * 100).toFixed(1)}% this season`, body: (<>
           <Text size="sm" c="dimmed" className="prose">
             Before every game the model gives each side a win chance. Here's how those calls have held up.

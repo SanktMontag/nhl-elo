@@ -277,3 +277,22 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .tr-share { text-align: right; font-family: var(--mantine-font-family-headings); font-size: 17px; }
 .team-row .rbar { margin: 0; width: 100%; max-width: none; }
 .team-row .rbar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--mantine-color-default-border); }
+.race-row, .race-axis { grid-template-columns: 58px 64px 1fr 44px; gap: 6px; }
+.race-row { padding-top: 4px; padding-bottom: 4px; font-family: var(--mantine-font-family-headings); font-size: 16px; }
+.race-row .tr-share { font-size: 16px; }
+.race-elo { font-size: 15px; white-space: nowrap; }
+.race-elo span { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); }
+.race-row.below-cut { border-top: 2px dashed var(--mantine-color-dimmed); }
+.race-axis { display: grid; gap: 8px; padding: 6px 12px 0; align-items: end; }
+.ra-scale { position: relative; height: 16px; }
+.ra-scale i { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 10px; color: var(--mantine-color-dimmed); }
+.ra-scale i.ra-cut { top: -12px; font-weight: 600; color: var(--mantine-color-text); white-space: nowrap; }
+.ra-head { font-size: 10px; color: var(--mantine-color-dimmed); text-align: right; }
+.race-bar { position: relative; height: 18px; }
+.rb-track { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--mantine-color-default-border); }
+.rb-cut { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1.5px dashed var(--mantine-color-text); opacity: 0.6; }
+.rb-band { position: absolute; top: 3px; height: 12px; border-radius: 6px; background: var(--zone); opacity: 0.8; }
+.rb-dot { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--mantine-color-body); border: 2px solid var(--chart-less); }
+.rb-dot.settled { background: var(--chart-more); border-color: var(--chart-more); }
+.tr-share.even { color: var(--mantine-color-dimmed); }
+.race-row .team-chip { font-size: 15px; padding-top: 1px; padding-bottom: 1px; }
