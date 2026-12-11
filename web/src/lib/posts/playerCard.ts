@@ -259,7 +259,9 @@ export function playerCard(d: PlayerCardData): Post {
     lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null || d.pelo == null ? "" : ` (${d.level}% range ${sgn(d.pelo - d.peloRange)} to ${sgn(d.pelo + d.peloRange)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
     must: 2, link: `${SITE}/player/${d.id}`, team: d.team.split("/").pop(),
   };
-  const alt = `${head} Bars for ${d.rows.map((r) => lc(r.label)).join(", ")} against average, coloured where the rating clearly differs. Impact is adjusted for linemates and opponents.`
+  const pe = d.pelo == null ? "" : d.peloRange == null ? `pELO ${sgn(d.pelo)}. `
+    : `pELO ${sgn(d.pelo)}, ${d.level}% range ${sgn(d.pelo - d.peloRange)} to ${sgn(d.pelo + d.peloRange)}. `;
+  const alt = `${head} ${pe}Bars for ${d.rows.map((r) => lc(r.label)).join(", ")} against average, coloured where the rating clearly differs. Impact is adjusted for linemates and opponents.`
     + (d.deployment ? ` A deployment breakdown of his raw 5v5 number: ${d.deployment.parts.map((p) => `${p.label.toLowerCase()} ${signed2(p.v)}`).join(", ")}; net ${signed2(d.deployment.raw)} per 60.` : d.form ? ` A rolling ${FORM_WINDOW}-game form chart.` : d.log.length ? ` A bar for each game against his usual range. ${logSummary(d.log, d.level)}` : "");
   return { kind: `player-${d.id}`, title: d.name, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
