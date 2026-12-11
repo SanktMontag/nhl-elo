@@ -1,8 +1,7 @@
 import { Goals, TeamChip } from "../components/TeamStripe";
 import { useZoomPan } from "../lib/useZoomPan";
-import { useZoomPan2D } from "../lib/useZoomPan2D";
 import { ZoomBar } from "../components/ZoomControls";
-import { Anchor, Group, SegmentedControl, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
@@ -21,6 +20,7 @@ import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
 import type { EloGame } from "./Games";
 import UpcomingGame from "./UpcomingGame";
 import { Th } from "../components/HeadTip";
+import { GameShotMap } from "../components/GameShotMap";
 
 interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
 
@@ -115,7 +115,9 @@ export default function Game() {
           </div>
           <div>
             <Title order={2} mb={6}>Shot map</Title>
-            <ShotMap shots={shots} A={A} H={H} names={names} />
+            <GameShotMap A={A} H={H} note="Locations are as recorded by the NHL."
+              shots={shots.map((s) => ({ team: s.team, x: s.x, y: s.y, xg: s.xg, goal: s.result === "G", ev: s.state === "EV",
+                label: `${clock(s.t)} · ${s.shooter ? names.get(s.shooter) ?? s.shooter : "–"} · ${s.shot_type}${s.state !== "EV" ? ` · ${s.state}` : ""}` }))} />
           </div>
         </>
       )}
@@ -201,59 +203,6 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
       </Group>
       <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
       <ZoomBar zp={zp} />
-    </div>
-  );
-}
-
-function ShotMap({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; names: Map<number, string> }) {
-  const [which, setWhich] = useState("all");
-  const [hover, setHover] = useState<number | null>(null);
-  const zp = useZoomPan2D({ W: 204, H: 89, resetKey: shots.length });
-  const shown = shots.map((s, i) => ({ s, i })).filter(({ s }) => which === "all" || (which === "ev" ? s.state === "EV" : s.result === "G"));
-  // rink: 200 × 85 ft; home attacks the right net, away the left (coordinates are in the shooter's frame: +x = net)
-  const W = 200, Hh = 85, pad = 2;
-  const px = (s: Shot) => (s.team === H ? s.x : -s.x), py = (s: Shot) => (s.team === H ? s.y : -s.y);
-  const X = (x: number) => pad + x + 100, Y = (y: number) => pad + 42.5 - y;
-  const sc = 1 / zp.k;   // circles keep their screen size when zoomed
-  const r = (xg: number) => (1.1 + Math.sqrt(xg) * 4.2) * sc;
-  const hv = hover != null ? shots[hover] : null;
-  const colours = gameColours(shots, A, H);
-  return (
-    <div className="panel" style={{ padding: 8, position: "relative" }}>
-      <SegmentedControl size="xs" mb={6} value={which} onChange={setWhich}
-        data={[{ value: "all", label: "All shots" }, { value: "ev", label: "Even strength" }, { value: "goals", label: "Goals" }]} />
-      <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
-        style={{ display: "block", maxWidth: 1100, touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
-        aria-label={`Shot map: ${A} shooting at the left net, ${H} at the right`}
-        onPointerLeave={(e) => { setHover(null); zp.bind.onPointerCancel(e); }}>
-        <rect x={pad} y={pad} width={W} height={Hh} rx={28} fill="none" stroke="var(--mantine-color-default-border)" strokeWidth={0.6} />
-        {[-89, 89].map((x) => <line key={x} x1={X(x)} x2={X(x)} y1={Y(40)} y2={Y(-40)} stroke="var(--bad)" strokeWidth={0.4} opacity={0.5} />)}
-        {[-25, 25].map((x) => <line key={x} x1={X(x)} x2={X(x)} y1={pad} y2={pad + Hh} stroke="var(--good)" strokeWidth={0.8} opacity={0.4} />)}
-        <line x1={X(0)} x2={X(0)} y1={pad} y2={pad + Hh} stroke="var(--bad)" strokeWidth={0.8} opacity={0.35} />
-        {[[-69, 22], [-69, -22], [69, 22], [69, -22], [0, 0]].map(([x, y]) => <circle key={`${x},${y}`} cx={X(x)} cy={Y(y)} r={15} fill="none" stroke="var(--mantine-color-default-border)" strokeWidth={0.4} />)}
-        {[-89, 89].map((x) => <rect key={x} x={X(x) + (x > 0 ? 0 : -2)} y={Y(3)} width={2} height={6} fill="var(--mantine-color-dimmed)" />)}
-        <text x={X(-60)} y={pad + 7} textAnchor="middle" fontSize={4} fill="var(--mantine-color-dimmed)">{A} shoot ←</text>
-        <text x={X(60)} y={pad + 7} textAnchor="middle" fontSize={4} fill="var(--mantine-color-dimmed)">→ {H} shoot</text>
-        {shown.map(({ s, i }) => {
-          const c = colours[s.team] ?? colours[H];
-          return (
-            <circle key={i} cx={X(px(s))} cy={Y(py(s))} r={r(s.xg)} fill={s.result === "G" ? c : "transparent"} stroke={c}
-              strokeWidth={(s.result === "G" ? 0.8 : 0.6) * sc} opacity={hover === i ? 1 : 0.85} onPointerEnter={() => setHover(i)} />
-          );
-        })}
-      </svg>
-      <ZoomBar zp={zp} hint="Scroll or pinch to zoom, drag to pan, double-click to reset. Hover or tap a circle for the shot." />
-      {hv && (
-        <div className="chart-tip" style={{ top: 40, left: 8 }}>
-          <Text fz={11} c="dimmed">{clock(hv.t)} · {hv.team} · {hv.state}</Text>
-          <Text fz={12} fw={600}>{hv.result === "G" ? "Goal" : hv.result === "S" ? "Shot on goal" : "Missed"} ({hv.shot_type})</Text>
-          <Text fz={11} className="num">{hv.shooter ? names.get(hv.shooter) ?? hv.shooter : "–"} · xG {hv.xg.toFixed(2)}</Text>
-        </div>
-      )}
-      <Text size="xs" c="dimmed" mt={4}>
-        Circle size: the shot's xG. Filled: goal; open: saved or missed. <span style={{ color: colours[A] }}>●</span> {A} shoot at the left net,{" "}
-        <span style={{ color: colours[H] }}>●</span> {H} at the right. {xgDiffers(shots, A, H) ? "Strong colour: more xG. " : "xG was level. "}Locations are as recorded by the NHL.
-      </Text>
     </div>
   );
 }

@@ -5,10 +5,11 @@ import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { PwhlGameCard, PwhlUpcomingCard } from "../components/PwhlGameCard";
 import { Loading, LoadError } from "../components/States";
 import { StatTile } from "../components/StatTile";
+import { GameShotMap } from "../components/GameShotMap";
 import { TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
-import { call, rate, season, usePwhlGame, type Pwhl, type PwhlDetail } from "../lib/pwhl";
+import { call, rate, season, usePwhlGame, type Pwhl } from "../lib/pwhl";
 import { Head, Note, Page } from "./Pwhl";
 
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
@@ -181,25 +182,6 @@ export function PwhlCompare() {
   }}</Page>;
 }
 
-/** Half rink, goal at the top. Filled = goal; bigger = better chance. */
-function ShotMap({ shots, code }: { shots: PwhlDetail["shots"]; code: string }) {
-  const mine = shots.filter((s) => s.team === code);
-  return (
-    <div className="panel" style={{ padding: 8 }}>
-      <Group gap={6}><TeamChip pwhl code={code} /><Text size="xs" c="dimmed">{mine.length} shots, {mine.reduce((t, s) => t + s.xg, 0).toFixed(1)} xG</Text></Group>
-      <svg viewBox="-43.5 -1 87 91" width="100%" role="img" aria-label={`${code} shot map`}>
-        <path d="M-42.5,89 V28 Q-42.5,0 -14,0 H14 Q42.5,0 42.5,28 V89" fill="none" stroke="var(--chart-less)" strokeWidth=".5" />
-        <line x1="-42" x2="42" y1="11" y2="11" stroke="var(--chart-less)" strokeWidth=".4" />
-        <line x1="-42.5" x2="42.5" y1="64" y2="64" stroke="var(--chart-less)" strokeWidth="1" />
-        <rect x="-3" y="7.5" width="6" height="3.5" fill="none" stroke="var(--chart-less)" strokeWidth=".5" />
-        {mine.map((s, i) => <circle key={i} cx={s.y} cy={Math.min(88, 100 - s.x)} r={1 + Math.sqrt(s.xg) * 4}
-          fill={s.goal ? "var(--chart-more)" : "none"} stroke="var(--chart-more)" strokeWidth=".5" opacity={s.goal ? 1 : 0.65}>
-          <title>{`${s.name}: ${s.xg.toFixed(2)} xG${s.goal ? ", goal" : ""}`}</title></circle>)}
-      </svg>
-    </div>
-  );
-}
-
 export function PwhlGamePage() {
   const id = useParams().id ?? "";
   const detail = usePwhlGame(id);
@@ -217,8 +199,8 @@ export function PwhlGamePage() {
         </div>
         <div className="night-games"><PwhlGameCard g={g} details={false} /></div>
         <Title order={2}>Where the shots came from</Title>
-        <SimpleGrid cols={2} spacing="xs"><ShotMap shots={x.shots} code={g.away} /><ShotMap shots={x.shots} code={g.home} /></SimpleGrid>
-        <Text size="xs" c="dimmed" mt={-8}>Filled = goal. Bigger circle = better chance. Shots on goal only, empty net left out.</Text>
+        <GameShotMap pwhl A={g.away} H={g.home} note="Shots on goal only; empty net left out."
+          shots={x.shots.map((s) => ({ team: s.team, x: s.x, y: s.y, xg: s.xg, goal: !!s.goal, label: s.name }))} />
         <Title order={2}>Goals</Title>
         <Table fz="sm" withTableBorder><Table.Tbody>{x.goals.map((s, i) => (
           <Table.Tr key={i}><Table.Td className="num">{s.period} {s.time}</Table.Td><Table.Td><TeamChip pwhl code={s.team} home={s.team === g.home} /></Table.Td>
