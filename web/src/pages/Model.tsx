@@ -205,6 +205,11 @@ export default function Model() {
         <List.Item><b>Stretches.</b> The 10-game form card judges a run of games against his earlier ones (at least 10),
           with the same blend, and also allows for the uncertainty in his earlier rate. In the same seasons, 10 to 13% of 10-game stretches fell
           outside the 90% range.</List.Item>
+        <List.Item><b>How it's drawn.</b> The same way everywhere: a grey band for his usual range, a tick at his typical night, and
+          a bar for what happened, blue or red only when it falls outside the band. Scales are fixed, so bars can be compared
+          between games, teams and cards: ±1.5 xG for one game, ±5 for a 10-game stretch, ±3 goals for a goalie's goals saved
+          above expected (always in a box of its own, since it is goals, not xG). A bar past the edge ends in an arrow. Post
+          cards always use 90% ranges ("9 in 10 of his ordinary nights"); the site follows the confidence you pick.</List.Item>
       </List>
 
       {/* ------------------------------------------------------------------ ELO */}
