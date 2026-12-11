@@ -343,7 +343,7 @@ export default function Overview() {
                   sub={[close && close < n ? `${close} ${close === 1 ? "was" : "were"} close` : "", against ? `${against} won against the play` : "",
                     upsets ? `${upsets} ${upsets === 1 ? "upset" : "upsets"} by the odds` : "every favourite won"].filter(Boolean).join(" · ") + "."} />
                 <ResultList games={night.games} />
-                <KeyLine items={[["Carried play:", `the winner wins ${CLEAR_WORDS} or more replays of the same chances.`], ["Close:", "neither side does; most games are."]]} />
+                <KeyLine items={[["xG:", "expected goals, the chances each side created."], ["Carried play:", `the winner wins ${CLEAR_WORDS} or more replays of those chances.`], ["Close:", "neither side does; most games are."]]} />
               </Stack>
             );
           })()}

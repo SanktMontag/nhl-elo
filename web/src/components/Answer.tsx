@@ -51,7 +51,7 @@ export function ResultList({ games, bare = false }: { games: NightGame[]; bare?:
                 {g.extra && <span className="extra"> {g.extra}</span>}
               </span>
               {g.awayXg != null && g.homeXg != null && (
-                <span className="rr-xg num">expected goals {g.awayXg.toFixed(1)}–{g.homeXg.toFixed(1)}</span>
+                <span className="rr-xg num">xG {g.awayXg.toFixed(1)}–{g.homeXg.toFixed(1)}</span>
               )}
             </span>
             <span />
