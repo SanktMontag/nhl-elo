@@ -9,7 +9,6 @@ import { HOME_UNKNOWN, useGames, useHomeSides } from "./GameStats";
 import { TeamChip } from "./TeamStripe";
 import { StatTile } from "./StatTile";
 import { ShotHeat } from "./ShotHeat";
-import { GoalieShots } from "./GoalieShots";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
 import { useZoomPan } from "../lib/useZoomPan";
@@ -247,21 +246,15 @@ export function GoalieTrend(who: Who) {
   );
 }
 
-/** Where the shots came from: dot map and heat map. */
+/** Where the shots came from: the banded heat map, goals as rings (it replaced the dot map, which was hard to read). */
 export function GoalieShotMaps(who: Who) {
   const { id, season } = who;
   return (
     <Starts {...who}>{(mine) => (
-      <>
           <div>
-            <Title order={3} mb={6}>Shots he faced</Title>
-            <GoalieShots id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
-          </div>
-          <div>
-            <Title order={3} mb={6}>Shot heat map</Title>
+            <Title order={3} mb={6}>Where the shots came from</Title>
             <ShotHeat goalie id={id} season={season} gameIds={mine.map((g) => g.game_id)} />
           </div>
-      </>
     )}</Starts>
   );
 }
