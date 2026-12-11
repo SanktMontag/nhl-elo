@@ -284,6 +284,7 @@ export default function Overview() {
 
       <Race sim={sim} hist={hist} initial={myTeam ? sim.find((t) => t.Abbrev === myTeam)?.Conference ?? "Eastern" : "Eastern"} />
 
+      <div className="home-pair wide2">
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         {(() => {
           const odd = rog.better.length + rog.flattered.length;
@@ -319,6 +320,8 @@ export default function Overview() {
           </Stack>
         );
       })()}
+
+      </div>
 
       {sc.cur && (
         <Answer kicker={`The model · ${seasonLabel(season!)}`} to="/accuracy" more="Accuracy"

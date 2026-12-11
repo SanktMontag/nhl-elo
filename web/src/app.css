@@ -360,3 +360,6 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
   .waffle-key { max-width: none; }
   .waffle-tile { font-size: 12px; aspect-ratio: 1.1; }
 }
+/* the home pair rule (side by side from 1280px) applies to last night / tonight; Real or grey and the leaders pair up only from 1400px */
+.home-pair.wide2 { grid-template-columns: 1fr; }
+@media (min-width: 1400px) { .home-pair.wide2 { grid-template-columns: 1fr 1fr; } .home-pair.wide2 .rows, .home-pair.wide2 .answer, .home-pair.wide2 .keyline { max-width: none; } }
