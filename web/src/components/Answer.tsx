@@ -37,7 +37,7 @@ export function KeyLine({ items }: { items: [ReactNode, string][] }) {
 /** Played games as one compact list: score line, xG, and the verdict; each row opens the game page. */
 export function ResultList({ games, bare = false }: { games: NightGame[]; bare?: boolean }) {
   return (
-    <div className={bare ? "rows" : "panel rows"}>
+    <div className={`${bare ? "rows" : "panel rows"} game-list`}>
       {games.map((g) => {
         const homeWon = g.homeGoals > g.awayGoals, upset = isUpset(g.winnerChance), close = g.verdict === "coin flip";
         return (
@@ -71,7 +71,7 @@ export const CLEAR_FAVOURITE = 65;
 /** Upcoming games as one compact list: each side's win chance as a split bar, ink only for a clear favourite. */
 export function SlateList({ games, bare = false }: { games: { id: number; away: string; home: string; awayChance: number; projected: boolean }[]; bare?: boolean }) {
   return (
-    <div className={bare ? "rows" : "panel rows"}>
+    <div className={`${bare ? "rows" : "panel rows"} game-list`}>
       {games.map((g) => {
         const a = Math.round(g.awayChance * 100), h = 100 - a;
         const fav = (x: number) => (x >= CLEAR_FAVOURITE ? "var(--chart-more)" : "var(--chart-less)");   // ink only for a clear favourite

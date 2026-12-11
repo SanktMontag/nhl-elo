@@ -327,3 +327,14 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .rows { container-type: inline-size; }
 @container (min-width: 560px) { .rr-left { flex-direction: row; align-items: center; gap: 18px; } .rr-score { min-width: 205px; } .rr-xg { font-size: 13px; } }
 .rows > .rows-group:first-child { border-top: 0; }
+/* wide containers: game lists flow into two columns so rows stay short; win-chance bars keep a sensible length */
+.game-list { container-type: inline-size; display: flex; flex-wrap: wrap; }
+.game-list > .row-link { width: 100%; box-sizing: border-box; }
+@container (min-width: 760px) {
+  .game-list > .row-link { width: 50%; }
+  .game-list > .row-link:nth-child(odd) { border-right: 1px solid var(--mantine-color-default-border); }
+  .game-list > .row-link:nth-child(2) { border-top: 0; }
+  .rr-left { flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; }
+  .rr-score { min-width: 0 !important; }
+}
+.sr-bar { max-width: 320px; justify-self: center; width: 100%; }
