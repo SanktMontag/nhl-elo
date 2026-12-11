@@ -35,21 +35,26 @@ export function KeyLine({ items }: { items: [ReactNode, string][] }) {
 }
 
 /** Played games as one compact list: score line, xG, and the verdict; each row opens the game page. */
-export function ResultList({ games }: { games: NightGame[] }) {
+export function ResultList({ games, bare = false }: { games: NightGame[]; bare?: boolean }) {
   return (
-    <div className="panel rows">
+    <div className={bare ? "rows" : "panel rows"}>
       {games.map((g) => {
         const homeWon = g.homeGoals > g.awayGoals, upset = isUpset(g.winnerChance), close = g.verdict === "coin flip";
         return (
           <Link key={g.id} to={`/game/${g.id}`} className="row-link result-row"
             aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
-            <span className="rr-score">
-              <TeamChip code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
-              <span className="dash">–</span>
-              <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip code={g.home} home />
-              {g.extra && <span className="extra"> {g.extra}</span>}
+            <span className="rr-left">
+              <span className="rr-score">
+                <TeamChip code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
+                <span className="dash">–</span>
+                <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip code={g.home} home />
+                {g.extra && <span className="extra"> {g.extra}</span>}
+              </span>
+              {g.awayXg != null && g.homeXg != null && (
+                <span className="rr-xg num">xG {g.awayXg.toFixed(1)}–{g.homeXg.toFixed(1)}</span>
+              )}
             </span>
-            <span className="rr-xg num">{g.awayXg != null && g.homeXg != null ? `${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)} xG` : ""}</span>
+            <span />
             <span className={`rr-verdict ${close ? "close" : ""}`}>
               {g.verdict ? VERDICT_WORDS[g.verdict] : ""}{upset && <span className="upset"> · upset</span>}
             </span>
@@ -64,9 +69,9 @@ export function ResultList({ games }: { games: NightGame[] }) {
 export const CLEAR_FAVOURITE = 65;
 
 /** Upcoming games as one compact list: each side's win chance as a split bar, ink only for a clear favourite. */
-export function SlateList({ games }: { games: { id: number; away: string; home: string; awayChance: number; projected: boolean }[] }) {
+export function SlateList({ games, bare = false }: { games: { id: number; away: string; home: string; awayChance: number; projected: boolean }[]; bare?: boolean }) {
   return (
-    <div className="panel rows">
+    <div className={bare ? "rows" : "panel rows"}>
       {games.map((g) => {
         const a = Math.round(g.awayChance * 100), h = 100 - a;
         const fav = (x: number) => (x >= CLEAR_FAVOURITE ? "var(--chart-more)" : "var(--chart-less)");   // ink only for a clear favourite
@@ -91,12 +96,12 @@ const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 1
  * Teams as one compact list in groups, like the game lists: chip, record and points rank, the 5v5 xG share bar
  * with its grey band, and the share itself (coloured only when clear). Each row opens the team page.
  */
-export function TeamRows({ groups }: { groups: { label: string; note: string; rows: RecordVsPlay[]; empty: string }[] }) {
+export function TeamRows({ groups, bare = false }: { groups: { label?: string; note?: string; rows: RecordVsPlay[]; empty: string }[]; bare?: boolean }) {
   return (
-    <div className="panel rows">
-      {groups.map((g) => (
-        <div key={g.label}>
-          <div className="rows-group"><b>{g.label}</b> <span>{g.note}</span></div>
+    <div className={bare ? "rows" : "panel rows"}>
+      {groups.map((g, gi) => (
+        <div key={g.label ?? gi}>
+          {g.label && <div className="rows-group"><b>{g.label}</b> <span>{g.note}</span></div>}
           {g.rows.length === 0 && <div className="rows-empty">{g.empty}</div>}
           {g.rows.map((r) => (
             <Link key={r.code} to={`/teams/${r.code}`} className="row-link team-row" aria-label={`${r.name}: ${r.record}, 5v5 xG share ${((r.xg.share ?? 0) * 100).toFixed(1)}%`}>
@@ -120,7 +125,7 @@ export const RACE_CLEAR = 0.9;
  * holding 8 in 10 simulated seasons with a dot at the middle, against the line where the last playoff spot tends to
  * land; then the playoff chance. Model outputs, so never blue or red: ink for a race that's settled, grey otherwise.
  */
-export function RaceRows({ teams }: { teams: RaceTeam[] }) {
+export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; only?: string; bare?: boolean }) {
   const rows = [...teams].sort((a, b) => b.playoffs - a.playoffs || b.proj - a.proj);
   const byPts = [...teams].sort((a, b) => b.proj - a.proj);
   const cut = byPts.length >= 9 ? (byPts[7].proj + byPts[8].proj) / 2 : null;
@@ -128,7 +133,7 @@ export function RaceRows({ teams }: { teams: RaceTeam[] }) {
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   const pc = (p: number) => (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
   return (
-    <div className="panel rows race">
+    <div className={bare ? "rows race" : "panel rows race"}>
       <div className="race-axis" aria-hidden>
         <span /><span className="ra-head" style={{ textAlign: "left" }}>ELO · week</span>
         <span className="ra-scale">
@@ -137,7 +142,7 @@ export function RaceRows({ teams }: { teams: RaceTeam[] }) {
         </span>
         <span className="ra-head">Playoffs</span>
       </div>
-      {rows.map((r, k) => {
+      {rows.map((r, k) => ({ r, k })).filter(({ r }) => !only || r.code === only).map(({ r, k }) => {
         const settled = r.playoffs >= RACE_CLEAR || r.playoffs <= 1 - RACE_CLEAR;
         return (
           <Link key={r.code} to={`/teams/${r.code}`} className={`row-link race-row ${k === 8 ? "below-cut" : ""}`}
@@ -151,6 +156,35 @@ export function RaceRows({ teams }: { teams: RaceTeam[] }) {
               <span className={`rb-dot ${settled ? "settled" : ""}`} style={{ left: at(r.proj) }} />
             </span>
             <b className={`tr-share num ${settled ? "" : "even"}`}>{pc(r.playoffs)}</b>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Players as compact rows: name, team chip, then the value with its range drawn from 0 (blue or red only when the
+ * whole range is past 0), and the number. Each row opens the player page.
+ */
+export function PlayerRows({ rows, digits = 0 }: { rows: { id: number; name: string; team: string; v: number; m: number }[]; digits?: number }) {
+  const span = Math.max(...rows.map((r) => Math.abs(r.v) + (Number.isFinite(r.m) ? r.m : 0)), 1e-9);
+  const at = (x: number) => `${50 + (x / span) * 50}%`;
+  const fmt = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`;
+  return (
+    <div className="panel rows">
+      {rows.map((r) => {
+        const cls = Number.isFinite(r.m) && r.v - r.m > 0 ? "good" : Number.isFinite(r.m) && r.v + r.m < 0 ? "bad" : "even";
+        return (
+          <Link key={r.id} to={`/player/${r.id}`} className="row-link player-row" aria-label={`${r.name}, ${r.team}: ${fmt(r.v)}${Number.isFinite(r.m) ? `, range ${fmt(r.v - r.m)} to ${fmt(r.v + r.m)}` : ""}`}>
+            <span className="pr-name"><b>{r.name}</b> <TeamChip code={r.team.split("/").pop() ?? r.team} home /></span>
+            <span className="race-bar" aria-hidden>
+              <span className="rb-track" />
+              <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
+              {Number.isFinite(r.m) && <span className="rb-band" style={{ left: at(r.v - r.m), width: `calc(${at(r.v + r.m)} - ${at(r.v - r.m)})` }} />}
+              <span className={`pr-dot ${cls}`} style={{ left: at(r.v) }} />
+            </span>
+            <b className={`tr-share num ${cls}`}>{fmt(r.v)}</b>
           </Link>
         );
       })}
