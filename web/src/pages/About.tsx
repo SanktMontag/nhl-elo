@@ -1,4 +1,29 @@
-import { Stack, Text, Title } from "@mantine/core";
+import { Anchor, Image, List, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+
+// The site's tenets, then two annotated cards. The pictures are fixed examples (public/guide/, numbered markers
+// added once); the words beside them describe what every card of that kind shows, not that one game.
+const TENETS: [string, string][] = [
+  ["Blue or red only when it's clear.", "Grey means the data can't tell yet, and that is an answer, not a gap."],
+  ["One game is mostly luck.", "A single game is never coloured unless it lands outside that player's or team's usual range."],
+  ["Every number comes with its range.", "pELO, ratings and percentiles show how sure we are, and the range gets real space next to the number."],
+  ["We say what chance alone would give.", "\"3 of 18 outside their usual; chance alone puts about 2 there\": a few names aren't a story."],
+  ["Better always reads to the right.", "Even where fewer is better, like chances allowed on the penalty kill, the bar is drawn so better sits right."],
+  ["Team colours are identity, not data.", "Blue and red mean better and worse, never a team. No logos, no headshots."],
+];
+
+function Guide({ src, alt, title, items }: { src: string; alt: string; title: string; items: [string, string][] }) {
+  return (
+    <div>
+      <Title order={3} mb={6}>{title}</Title>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        <Image src={src} alt={alt} radius="sm" style={{ border: "1px solid var(--mantine-color-default-border)" }} />
+        <List type="ordered" spacing={8} size="sm">
+          {items.map(([k, v]) => <List.Item key={k}><b>{k}</b> {v}</List.Item>)}
+        </List>
+      </SimpleGrid>
+    </div>
+  );
+}
 
 export default function About() {
   return (
@@ -7,6 +32,38 @@ export default function About() {
       <Text>
         Everything here is rebuilt every night from the NHL's public play-by-play, shift charts and box scores.
       </Text>
+      <Title order={2}>Hockey numbers, honestly</Title>
+      <Text>Blue or red when it's clear. Grey when it isn't. Six rules every page and card follows:</Text>
+      <List type="ordered" spacing={6}>
+        {TENETS.map(([k, v]) => <List.Item key={k}><b>{k}</b> {v}</List.Item>)}
+      </List>
+      <Text size="sm" c="dimmed">
+        If you find a page or card that breaks one of these, tell us on <Anchor href="https://x.com/greyareahockey" target="_blank" rel="noopener noreferrer">X</Anchor>.
+      </Text>
+
+      <Title order={2} id="cards">How to read the cards</Title>
+      <Text>The two cards we post most, using real examples. Every card of the same kind reads the same way.</Text>
+      <Guide src="/guide/team-game.webp" title="Team game card"
+        alt="A team game card, Washington 6, Seattle 3, with seven numbered markers explained beside it."
+        items={[
+          ["The verdict.", "\"Carried the play\" when a side wins at least 3 in 4 replays of the night's chances; \"won against the play\" when the loser did; otherwise \"close\". Most games are close."],
+          ["Same shots, played again.", "Each shot scores at its expected-goals chance, replayed many times: the share of replays each side wins. Ties are split."],
+          ["How the chances added up.", "Expected goals building through the game for each side; circles are goals, labelled with the scorer."],
+          ["The base rate.", "How many skaters were outside their usual, and how many chance alone would put there. When the two are close, the names below are mostly noise."],
+          ["A skater's night.", "The grey band is where 9 in 10 of his ordinary nights land at that ice time; the tick is his usual night. A bar past the band is blue or red. Same scale on every card."],
+          ["In net.", "Goals saved above expected, on its own scale. The band is an average goalie's luck on the same shots; the tick is what this goalie's talent expects."],
+          ["The season.", "Over a whole season colour is allowed when the number is clearly above or below 50%. Playoff chance and the pre-game chance are model outputs, never coloured."],
+        ]} />
+      <Guide src="/guide/player-card.webp" title="Player card"
+        alt="A player card for Connor McDavid with six numbered markers explained beside it."
+        items={[
+          ["pELO and its range.", "The one-number summary, with the range we're 90% sure his true value sits in. Blue only when the whole range is above average."],
+          ["The headline.", "Counts only ratings that clearly differ from average; the rest are too close to call."],
+          ["Each rating.", "The grey band is \"too close to average to call\"; a bar reaching past it is blue or red. Right is better."],
+          ["Percentiles.", "His rank among forwards or defencemen. A range is given only when the rank is settled; otherwise it says \"rank not settled\", which is most players near the middle."],
+          ["Game by game.", "Each bar is one game against his own usual, not the league: band = 9 in 10 of his ordinary nights."],
+          ["The base rate.", "How many games were outside his usual, and how many chance alone would give."],
+        ]} />
       <Title order={2}>Expected goals (xG)</Title>
       <Text>
         Each unblocked shot gets the chance that an average shooter scores on an average goalie from that spot and
