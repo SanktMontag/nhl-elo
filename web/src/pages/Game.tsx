@@ -10,7 +10,7 @@ import { Link, useParams } from "react-router";
 import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRow } from "../data";
 import { fmt, mmss, niceDate, useConfidence, z } from "../format";
 import { ConfidencePicker } from "../components/Guide";
-import { NightPanel } from "../components/NightPanel";
+import { NightKey, NightPanel } from "../components/NightPanel";
 import { breakdown } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
@@ -295,7 +295,8 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
   );
 }
 
-/** "Whose night was real?": each skater's 5v5 on-ice xG for minus against vs his own usual range, one panel per team (the same numbers as the team-game post). */
+/** "Anyone out of the ordinary?": each skater's 5v5 on-ice xG for minus against vs his own usual range, one panel per team (the same numbers
+ *  and rules as the player breakdown post: fixed scales, goalies apart, picture key). */
 function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number }) {
   const extra = g.Outcome === "OT" || g.Outcome === "SO" ? g.Outcome : "";
   const make = (team: string, opp: string, home: boolean) => breakdown({
@@ -303,25 +304,20 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
     extra, rows: all, ratings, z: z(), level,
   });
   const a = make(A, H, false), h = make(H, A, true);
-  const both = [a, h];
-  const sk = both.flatMap((b) => [...b.forwards, ...b.defence]);
-  const ext = Math.max(0.8, ...sk.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
-  const gExt = Math.max(2, ...both.flatMap((b) => b.goalies.flatMap((x) => [Math.abs(x.gsax), Math.abs(x.lo), Math.abs(x.hi)]))) * 1.08;
-  if (!sk.length) return null;
+  if (![a, h].some((b) => b.forwards.length + b.defence.length + b.goalies.length)) return null;
   return (
     <div>
-      <Title order={2} mb={2}>Whose night was real?</Title>
-      <Text size="sm" c="dimmed" mb={6} className="prose">
-        For each skater: the bar is his team's expected goals for minus against while he was on the ice at 5-on-5. The grey band is his usual range at this ice
-        time ({level}% of the time), the tick his typical night. The tick comes from his own other games this season; the band's width blends how much he swings with how much skaters
-        usually do (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>). Blue or red only when the night was outside that range; one game is mostly noise, so most
-        players stay grey. Goalies: goals saved above expected, against where an average goalie would land on the same shots ({level}% of the time), with a tick at what his talent rating expects. High-danger shots are those with a 15% or better chance to score.
+      <Title order={2} mb={2}>Anyone out of the ordinary?</Title>
+      <Text size="sm" c="dimmed" mb={8} className="prose">
+        Each skater's bar is his team's expected goals for minus against while he was on the ice at 5-on-5, set against his own usual nights at this ice time.
+        Raw on-ice numbers include linemates and opponents, so they say how the team did with him out there, not how he played. Scales are the same on every
+        game (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>).
       </Text>
-      <Group mb={6}><ConfidencePicker /></Group>
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} ext={ext} gExt={gExt} /><NightPanel b={h} ext={ext} gExt={gExt} home /></SimpleGrid>
+      <Group mb={8} justify="space-between" align="flex-start" gap="sm"><NightKey level={level} /><ConfidencePicker /></Group>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} /><NightPanel b={h} home /></SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>
-        Raw on-ice numbers include linemates and opponents, so they say how the team did with him out there, not how he played. A player needs 5 other games with 3+ minutes
-        at 5-on-5 for a usual range ("few games" otherwise).
+        A player needs 5 other games with 3+ minutes at 5-on-5 for a usual range ("few games" otherwise). High-danger shots are those with a 15% or better chance to score.
+        A bar past the edge of the scale ends in an arrow.
       </Text>
     </div>
   );

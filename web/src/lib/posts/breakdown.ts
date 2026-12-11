@@ -142,12 +142,13 @@ export function breakdown(o: {
 /** Fixed scales, the same on every card, so bars can be compared between games and teams. A night past the edge ends
  *  in an arrow. Skaters in xG (on-ice for − against); goalies in goals saved above expected, in their own panel. */
 export const SKATER_EXT = 1.6, GOALIE_EXT = 3.5;   // drawn width; bars stop at the outer tick (MAX) and get an arrow past it
-const SKATER_MAX = 1.5, GOALIE_MAX = 3;
-const SKATER_TICKS = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], GOALIE_TICKS = [-3, -2, -1, 0, 1, 2, 3];
+export const SKATER_MAX = 1.5, GOALIE_MAX = 3;
+export const SKATER_TICKS = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], GOALIE_TICKS = [-3, -2, -1, 0, 1, 2, 3];
 /** The card's question, in the headline and the caption. */
 export const BREAKDOWN_ASK = "anyone out of the ordinary?";
-/** "9 in 10" for 90%, else the percentage: how often an ordinary night lands inside the band. */
-const often = (level: number) => (level === 90 ? "9 in 10" : level === 95 ? "19 in 20" : level === 80 ? "4 in 5" : level === 50 ? "half" : `${level}%`);
+/** How often an ordinary night lands inside the band, in words: "9 in 10" (90), "4 in 5" (80), "19 in 20" (95), "about 2 in 3" (68),
+ *  "half" (50); any other level as a percentage. */
+export const often = (level: number) => (level === 90 ? "9 in 10" : level === 95 ? "19 in 20" : level === 80 ? "4 in 5" : level === 68 ? "about 2 in 3" : level === 50 ? "half" : `${level}%`);
 
 export function breakdownCard(b: Breakdown): Post {
   const W = 1080, pad = 56;
