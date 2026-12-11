@@ -14,7 +14,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 13,19,Buffalo Sabres,BUF,Eastern,Atlantic,1518,31,13,13,5,31,97,105,0,0,1541,1539,-23
 14,24,Washington Capitals,WSH,Eastern,Metropolitan,1518,28,15,13,0,30,104,99,0,0,1521,1531,-3
 15,1,Montréal Canadiens,MTL,Eastern,Atlantic,1513,33,15,12,6,36,92,101,0,0,1529,1544,-16
-16,34,Nashville Predators,NSH,Western,Central,1497,31,15,9,7,37,100,94,0,0,1479,1505,18
+16,34,Nashville Predators,NSH,Western,Central,1501,32,16,9,7,39,105,95,0,0,1479,1505,22
 17,40,Utah Mammoth,UTA,Western,Central,1494,32,16,13,3,35,105,115,0,0,1505,1522,-10
 18,35,Winnipeg Jets,WPG,Western,Central,1494,34,16,13,5,37,108,110,0,0,1490,1501,4
 19,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1489,29,14,14,1,29,78,88,0,0,1500,1505,-11
@@ -30,4 +30,4 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 29,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1453,32,11,16,5,27,94,107,0,0,1470,1486,-18
 30,29,San Jose Sharks,SJS,Western,Pacific,1421,35,14,18,3,31,96,138,0,0,1450,1453,-29
 31,11,Chicago Blackhawks,CHI,Western,Central,1413,33,12,19,2,26,82,125,0,0,1434,1431,-22
-32,20,Vancouver Canucks,VAN,Western,Pacific,1367,33,6,25,2,14,88,146,0,0,1424,1428,-57
+32,20,Vancouver Canucks,VAN,Western,Pacific,1362,34,6,26,2,14,89,151,0,0,1424,1428,-61

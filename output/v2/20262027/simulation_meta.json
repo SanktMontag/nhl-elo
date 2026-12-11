@@ -13,8 +13,8 @@
     "margins": {
       "1": 0.2499,
       "2": 0.2588,
-      "3": 0.2961,
-      "4": 0.1258,
+      "3": 0.296,
+      "4": 0.1259,
       "5": 0.0445,
       "6": 0.0167,
       "7": 0.0063,
@@ -23,10 +23,10 @@
       "10": 0.0001
     }
   },
-  "remaining_games": 838,
+  "remaining_games": 837,
   "bracket_from_real_series": false,
   "playoff_cut": {
     "Eastern": 95.0,
-    "Western": 97.0
+    "Western": 98.0
   }
 }

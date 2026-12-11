@@ -1011,3 +1011,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-10,REG,Minnesota Wild,1564,Columbus Blue Jackets,1483,Away,57.3589,4,7,L,-6.0,1558,,,2026020505,37,36
 2026-12-10,REG,Winnipeg Jets,1491,Chicago Blackhawks,1416,Home,64.5649,5,2,W,3.7,1494,,,2026020506,35,11
 2026-12-10,REG,Chicago Blackhawks,1416,Winnipeg Jets,1491,Away,35.4351,2,5,L,-3.7,1413,,,2026020506,11,35
+2026-12-10,REG,Vancouver Canucks,1367,Nashville Predators,1497,Home,35.9205,1,5,L,-4.0,1362,,,2026020508,20,34
+2026-12-10,REG,Nashville Predators,1497,Vancouver Canucks,1367,Away,64.0795,5,1,W,4.0,1501,,,2026020508,34,20

@@ -39,6 +39,7 @@ DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is re
 DET,8479992,Michael Rasmussen,C,injured,out; Rasmussen sat out Saturday's 6-3 loss to Boston after suffering a lower-body injury in Thursday's 4-0 loss to Color,2026-12-11
 DET,8484160,Nate Danielson,C,recalled,added to the roster,2026-12-05
 DET,8482762,Simon Edvinsson,D,recalled,added to the roster,2026-12-06
+EDM,8476473,Connor Murphy,D,day-to-day,day-to-day,2026-12-11
 EDM,8480831,Alec Regula,D,injured,injured reserve; Regula continues to work his way back from offseason surgery that caused him to miss the entire preseas,2026-12-11
 EDM,8480842,Filip Hallander,C,injured,injured reserve; The Oilers recalled Isaac Howard from AHL Bakersfield in a corresponding move. Hallander is week-to-wee,2026-12-11
 EDM,8475883,Frederik Andersen,G,injured,injured reserve; Andersen; who signed a one-year; $1 million contract with Edmonton in July; is still rehabbing from a k,2026-12-11
@@ -49,8 +50,8 @@ FLA,8477903,Garnet Hathaway,RW,injured,out; Hathaway sustained his lower-body in
 FLA,8474189,Lars Eller,C,injured,out,2026-12-11
 LAK,8476979,Erik Gustafsson,D,injured,injured reserve; Gustafsson will miss at least the next three games; starting with Monday's matchup against Montreal; af,2026-12-11
 MIN,8483525,Danila Yurov,RW,injured,"injured reserve; Yurov will miss his fifth straight game against Edmonton on Tuesday due to what Russo described as a ""c",2026-12-11
-MIN,8476463,Jonas Brodin,D,injured,out,2026-12-11
-MIN,8476874,Olli Maatta,D,injured,injured reserve; Maatta hasn't been in the lineup since Nov. 14. It's not clear if he's close to returning; but the 32-y,2026-12-11
+MIN,8476463,Jonas Brodin,D,injured,out; Brodin's absence is likely to reach a second game; but he hasn't been ruled out beyond that. Russo notes Brodin cou,2026-12-11
+MIN,8476874,Olli Maatta,D,injured,injured reserve; Saturday's game is the Wild's first game of the homestand. They also host the Maple Leafs on Tuesday; t,2026-12-11
 MIN,8478508,Yakov Trenin,C,injured,injured reserve; ir,2026-12-11
 MIN,8479580,Dylan Gambrell,C,recalled,added to the roster,2026-12-08
 MTL,8482087,Kaiden Guhle,D,day-to-day,day-to-day; Guhle was playing in just his second game back after missing five due to an upper-body injury. It's not clea,2026-12-11
@@ -97,6 +98,7 @@ SEA,8482713,Mackie Samoskevich,RW,injured,injured reserve; ir,2026-12-11
 SEA,8475831,Philipp Grubauer,G,injured,injured reserve; ir,2026-12-11
 SEA,8484168,Oscar Fisker Molgaard,C,recalled,added to the roster,2026-12-11
 SJS,8484994,Igor Chernyshov,LW,injured,injured reserve; Chernyshov remains on injured reserve and has missed the last 11 games after blocking a shot in Ottawa ,2026-12-11
+STL,8480023,Robert Thomas,C,day-to-day,day-to-day,2026-12-11
 STL,8479346,Dillon Dube,C,injured,injured reserve; Dube suffered a neck injury early in the regular season and was initially expected to miss approximatel,2026-12-11
 STL,8481006,Tyler Tucker,D,injured,injured reserve; Tucker underwent an arthroscopic procedure on his knee in September after suffering an injury during th,2026-12-11
 STL,8480157,Calle Rosen,D,recalled,added to the roster,2026-12-07
@@ -128,7 +130,9 @@ VAN,8478465,Guillaume Brisebois,D,injured,injured reserve; ir,2026-12-11
 VAN,8478498,Jake DeBrusk,LW,injured,out; DeBrusk will miss a third straight contest. The 30-year-old winger doesn't have a clear return timeline established,2026-12-11
 VAN,8484798,Zeev Buium,D,injured,injured reserve; Buium was placed on injured reserve by the Canucks on Monday after missing the last three games due to ,2026-12-11
 VAN,8485385,Braeden Cootes,C,recalled,added to the roster,2026-12-07
+VGK,8476881,Tomas Hertl,C,day-to-day,day-to-day,2026-12-11
 VGK,8482125,Alexander Holtz,R,recalled,added to the roster,2026-12-04
+WPG,8479983,Mario Ferraro,D,day-to-day,day-to-day,2026-12-11
 WPG,8480113,Alex Iafallo,LW,injured,out; Iafallo is expected to miss his second consecutive game after head coach Scott Arniel revealed that the veteran for,2026-12-11
 WPG,8476331,Dylan DeMelo,D,injured,injured reserve; DeMelo has been sidelined since mid-November due to his lower-body injury; and while it's encouraging t,2026-12-11
 WPG,8480950,Ilya Lyubushkin,D,recalled,added to the roster,2026-12-05
