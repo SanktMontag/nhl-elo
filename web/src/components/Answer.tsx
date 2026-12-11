@@ -43,13 +43,18 @@ export function ResultList({ games, bare = false }: { games: NightGame[]; bare?:
         return (
           <Link key={g.id} to={`/game/${g.id}`} className="row-link result-row"
             aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
-            <span className="rr-score">
-              <TeamChip code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
-              <span className="dash">–</span>
-              <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip code={g.home} home />
-              {g.extra && <span className="extra"> {g.extra}</span>}
+            <span className="rr-left">
+              <span className="rr-score">
+                <TeamChip code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
+                <span className="dash">–</span>
+                <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip code={g.home} home />
+                {g.extra && <span className="extra"> {g.extra}</span>}
+              </span>
+              {g.awayXg != null && g.homeXg != null && (
+                <span className="rr-xg num">expected goals {g.awayXg.toFixed(1)}–{g.homeXg.toFixed(1)}</span>
+              )}
             </span>
-            <span className="rr-xg num">{g.awayXg != null && g.homeXg != null ? `${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)} xG` : ""}</span>
+            <span />
             <span className={`rr-verdict ${close ? "close" : ""}`}>
               {g.verdict ? VERDICT_WORDS[g.verdict] : ""}{upset && <span className="upset"> · upset</span>}
             </span>
