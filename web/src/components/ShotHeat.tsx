@@ -16,7 +16,7 @@ import { ZoomBar } from "./ZoomControls";
 // with rot() so it stays upright. Goals are rings sized by their expected goals: a big ring is a good chance, a
 // small one a long shot that went in.
 
-interface Shot { shooter: number; goalie: number | null; result: "G" | "S" | "M"; x: number; y: number; state: string; xg: number }
+interface Shot { team: string; shooter: number; goalie: number | null; result: "G" | "S" | "M"; x: number; y: number; state: string; xg: number }
 
 export const pad = 2;
 const NX = 76, NY = 86;               // 1-foot grid: x 25..100 (blue line to end boards), y 42.5..-42.5
@@ -104,16 +104,23 @@ export function Rink() {
   );
 }
 
-/** Heat map of this season's unblocked shots a goalie faced or a skater took. */
-export function ShotHeat({ id, season, gameIds, goalie = false }: { id: number; season: string; gameIds: number[]; goalie?: boolean }) {
+/**
+ * Heat map of this season's unblocked shots a goalie faced or a skater took, or (with `team`) a team's shots for or
+ * against. `goalie` means the shots are against: blue is then fewer goals than expected.
+ */
+export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
+  id: number | string; season: string; gameIds: number[]; goalie?: boolean; team?: { code: string; against: boolean };
+}) {
+  const against = team ? team.against : goalie;
+  const pick = (s: Shot) => s.goalie != null && (team ? (s.team === team.code) !== team.against : goalie ? s.goalie === id : s.shooter === id);
   const [mode, setMode] = useState("volume");
   const [sit, setSit] = useState("all");
   const clip = useId();
   const zp = useZoomPan2D({ W: VW, H: VH, resetKey: `${id}-${sit}` });
-  const data = useLoad(`shot-heat-${goalie ? "g" : "s"}-${id}-${gameIds.length}`, async () => {
+  const data = useLoad(`shot-heat-${team ? `t${team.against ? "a" : "f"}` : goalie ? "g" : "s"}-${id}-${gameIds.length}`, async () => {
     const parts = await Promise.all(gameIds.map((g) => loadCsv<Shot>(`games/${season}/${g}.csv`).catch(() => [] as Shot[])));
     // empty-net shots are left out: no goalie to beat
-    return parts.flat().filter((s) => (goalie ? s.goalie === id : s.shooter === id && s.goalie != null));
+    return parts.flat().filter(pick);
   });
   const shots = useMemo(() => (data.data ?? []).filter((s) => sit === "all" || s.state === "EV"), [data.data, sit]);
   const zc = zLevel(), level = getLevel();
@@ -127,8 +134,8 @@ export function ShotHeat({ id, season, gameIds, goalie = false }: { id: number; 
   const cg = close.filter((s) => s.result === "G").length, cxg = close.reduce((t, s) => t + s.xg, 0);
   const ink = "var(--chart-more)", bg = "var(--mantine-color-body)";
   // blue is good for the player: a skater scoring more than expected there, a goalie allowing fewer
-  const moreFill = goalie ? "var(--bad)" : "var(--good)", fewerFill = goalie ? "var(--good)" : "var(--bad)";
-  const whose = goalie ? "the shots he faced" : "his shots";
+  const moreFill = against ? "var(--bad)" : "var(--good)", fewerFill = against ? "var(--good)" : "var(--bad)";
+  const whose = team ? (against ? "the shots against" : "the team's shots") : goalie ? "the shots he faced" : "his shots";
   const sc = 1 / zp.k;                                  // rings keep their screen size when zoomed
   const ring = (q: number) => (0.55 + Math.sqrt(q) * 2.2) * sc;
   return (
@@ -140,14 +147,14 @@ export function ShotHeat({ id, season, gameIds, goalie = false }: { id: number; 
           data={[{ value: "all", label: "All situations" }, { value: "ev", label: "Even strength" }]} />
       </Group>
       <Text size="sm" mb={4}>
-        {shots.length} unblocked shots {goalie ? "faced" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected.
+        {shots.length} unblocked shots {against ? (team ? "against" : "faced") : team ? "for" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected.
         Within 20 feet (the dotted arc): {cg} on {fmt(cxg, 1)} from {close.length} shots.
       </Text>
       <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
         style={{ display: "block", maxWidth: 520, touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
         aria-label={mode === "volume"
           ? `Bands holding 25, 50, 75 and 90% of ${whose}: ${shots.length} unblocked shots, ${goals.length} goals on ${fmt(xg, 1)} expected`
-          : `Where goals ${goalie ? "allowed" : "scored"} differ from expected by more than luck`}>
+          : `Where goals ${against ? "allowed" : "scored"} differ from expected by more than luck`}>
         <g transform={ROT}>
           <clipPath id={clip}><path d={`${OUTLINE} Z`} /></clipPath>
           <g clipPath={`url(#${clip})`}>
@@ -195,8 +202,8 @@ export function ShotHeat({ id, season, gameIds, goalie = false }: { id: number; 
         </Group>
       ) : (
         <Text size="xs" c="dimmed" mt={4} className="prose">
-          <span style={{ color: "var(--good)", fontWeight: 600 }}>Blue</span>: {goalie ? "fewer goals allowed" : "more goals"} than expected there;{" "}
-          <span style={{ color: "var(--bad)", fontWeight: 600 }}>red</span>: {goalie ? "more" : "fewer"}. Coloured only where the gap is bigger than
+          <span style={{ color: "var(--good)", fontWeight: 600 }}>Blue</span>: {against ? "fewer goals allowed" : "more goals"} than expected there;{" "}
+          <span style={{ color: "var(--bad)", fontWeight: 600 }}>red</span>: {against ? "more" : "fewer"}. Coloured only where the gap is bigger than
           luck at {level}%; the dashed outline is where nine in ten of {whose} came from. Rings are goals, sized by chance quality. With many areas
           on one rink, a small patch can still light up by chance.
         </Text>

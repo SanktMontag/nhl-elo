@@ -13,6 +13,7 @@ import { FoldSections } from "../components/FoldSections";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
+import { TeamShots } from "../components/TeamShots";
 import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
 import { goaliePelo } from "../lib/pelo";
@@ -175,6 +176,7 @@ export default function Team() {
       <ColourKey picker={false} />
       <ColumnGuide terms={guide} />
         </>) },
+        { id: "shots", title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
         { id: "predictions", title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
         { id: "franchise", title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
       ]} />
