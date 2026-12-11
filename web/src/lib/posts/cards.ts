@@ -50,12 +50,12 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const stole = games.filter((g) => g.verdict === "stole").length;
   const coin = games.filter((g) => g.verdict === "coin flip").length;
   const upsets = games.filter((g) => isUpset(g.winnerChance)).sort((a, b) => a.winnerChance - b.winnerChance);
-  const headline = n === 1 ? (earned ? "The winner earned it." : stole ? "The winner stole one." : "A coin flip.")
-    : `${earned} of ${n} winners earned it.`;
+  const headline = n === 1 ? (earned ? "The winner carried the play." : stole ? "The winner won against the play." : "Close on the play.")
+    : `${earned} of ${n} winners carried the play.`;
   const upsetText = upsets.length === 0 ? "Every favourite won."
     : `${upsets.length === 1 ? "The only upset by the odds" : `${upsets.length} upsets by the odds`}: ${upsets.slice(0, 2)
       .map((g) => `${g.winner} (${pct(g.winnerChance)} to win going in) won ${winnerLine(g).replace(/^[A-Z]{2,3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
-  const sub = `${stole ? `${stole} stole one` : "None stole one"}, ${coin === 1 ? "1 was a coin flip" : `${coin || "none"} were coin flips`}. ${upsetText}`;
+  const sub = `${stole ? `${stole} won against it` : "None won against it"}, ${coin === 1 ? "1 was close" : `${coin || "none"} were close`}. ${upsetText}`;
 
   // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night
   let top: number, intro: string;
@@ -120,9 +120,9 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   if (tall && bottom - used >= (rich ? 290 : 250)) {
     const ky = used + 56;
     const key: [string, string][] = [
-      ["Earned it", `the winner had ${DESERVED_GAP}+ more expected goals`],
-      ["Stole one", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
-      ["Coin flip", `the two sides were within ${DESERVED_GAP} expected goals`],
+      ["Carried play", `the winner had ${DESERVED_GAP}+ more expected goals`],
+      ["Against the play", `the winner had ${DESERVED_GAP}+ fewer expected goals`],
+      ["Close", `the two sides were within ${DESERVED_GAP} expected goals`],
       ...(rich ? [["Dark bar", `the side that won the chances by ${DESERVED_GAP}+`] as [string, string]] : []),
     ];
     rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="${190 + (rich ? 38 : 0)}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
@@ -130,18 +130,18 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
   const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
-    + footer(W, H, pad, rich ? `Dark bar: won the chances by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Earned it / stole one: winner ahead / behind by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, rich ? `Dark bar: won the chances by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: winner ahead / behind by ${DESERVED_GAP}+ xG. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
     lines: [
       `${day(date, true)}: ${plural(n, "game")}.`,
-      n === 1 ? headline : `${earned === 1 ? "1 winner" : `${earned} winners`} earned it on expected goals, ${stole || "none"} stole one, ${coin || "none"} ${coin === 1 ? "was a coin flip" : "were coin flips"}.`,
+      n === 1 ? headline : `${earned === 1 ? "1 winner" : `${earned} winners`} carried the play on expected goals, ${stole || "none"} won against it, ${coin || "none"} ${coin === 1 ? "was close" : "were close"}.`,
       upsetText,
     ],
     must: 2, link: `${SITE}/games`,
     team: upsets[0]?.winner,                       // the biggest upset; no upset, no team tag
   };
-  const alt = `Table of last night's ${n === 1 ? "score" : `${n} scores`} with each side's expected goals and whether the winner earned it, stole one or won a coin flip.`;
+  const alt = `Table of last night's ${n === 1 ? "score" : `${n} scores`} with each side's expected goals and whether the winner carried the play, won against it, or it was close.`;
   return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 

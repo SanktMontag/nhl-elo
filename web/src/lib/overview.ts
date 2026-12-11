@@ -16,17 +16,18 @@ export interface SimSnapshot { Abbrev: string; Team: string; Conference: string;
 
 // ---------------------------------------------------------------- last night
 
-/** One game's xG gap at which the winner "earned it" or "stole one"; in between it was a coin flip. */
+/** One game's xG gap at which the winner "carried the play" or "won against the play"; in between it was close. */
 export const DESERVED_GAP = 0.75;
 
 export type GameVerdict = "earned" | "stole" | "coin flip";
 /** An upset: the winner's pre-game chance, as shown (rounded to a whole percent), was under 50%. */
 export const isUpset = (winnerChance: number) => Math.round(winnerChance * 100) < 50;
 
-export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Earned it", stole: "Stole one", "coin flip": "Coin flip" };
+/** Card and tag words. The type keeps its old internal names; only these words are shown. */
+export const VERDICT_WORDS: Record<GameVerdict, string> = { earned: "Carried play", stole: "Against the play", "coin flip": "Close" };
 
 /**
- * Did the winner earn it? Compares the winner's all-situations xG with the loser's, each rounded to one decimal as
+ * Did the winner carry the play? Compares the winner's all-situations xG with the loser's, each rounded to one decimal as
  * the site shows them, so the verdict always agrees with the numbers beside it.
  */
 export function gameVerdict(winnerXg: number, loserXg: number): GameVerdict {
@@ -49,8 +50,8 @@ export interface NightGame {
 
 /**
  * The games on the latest date played. A single game is never coloured (one game is mostly luck); the verdict
- * compares the winner's all-situations xG with the loser's: ahead by DESERVED_GAP or more = earned it, behind by
- * that much = stole one.
+ * compares the winner's all-situations xG with the loser's: ahead by DESERVED_GAP or more = carried the play,
+ * behind by that much = won against the play.
  */
 export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, string>): { date: string | null; games: NightGame[] } {
   const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);

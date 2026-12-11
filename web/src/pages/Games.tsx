@@ -120,8 +120,8 @@ export default function Games() {
         {!rows.length ? <Text size="sm" c="dimmed">No games{team ? ` for ${team}` : ""} that day.</Text> : (
           <>
             <Text size="sm" mb={6}>
-              {plural(rows.length, "game")}: {plural(count("earned"), "winner")} earned it, {count("stole")} stole one,{" "}
-              {plural(count("coin flip"), "coin flip")}. {upsets === 0 ? "Every favourite won." : `${plural(upsets, "upset")} by the model's odds.`}
+              {plural(rows.length, "game")}: {plural(count("earned"), "winner")} carried the play, {count("stole")} won against it,{" "}
+              {count("coin flip")} close. {upsets === 0 ? "Every favourite won." : `${plural(upsets, "upset")} by the model's odds.`}
             </Text>
             <div className="night-games">
               {rows.map(({ g, homeWon, chance, swing, ax, hx, verdict }) => (
@@ -135,7 +135,7 @@ export default function Games() {
             </div>
             <Text size="xs" c="dimmed" mt={4}>
               A solid chip is the home team; the boxed score won. Details opens the game's xG flow and shot map. xG on each card: expected goals, all situations. Verdict: the winner
-              earned it (ahead on xG by {DESERVED_GAP} or more), stole one (behind by that much) or won a coin flip; one game is
+              carried the play (ahead on xG by {DESERVED_GAP} or more), won against the play (behind by that much), or it was close; one game is
               mostly luck, so no result is coloured blue or red. The line under it is the model's pre-game win chance for the team that won, and
               the ELO swing: points the winner gained and the loser lost. Ratings move most when the underdog wins in regulation or
               the margin is big; overtime and shootout wins count for less.

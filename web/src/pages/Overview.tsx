@@ -376,8 +376,8 @@ export default function Overview() {
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="md">
           <SectionHead title="Games">
-            Played games show the score, expected goals for each side, and whether the winner earned it (ahead by {DESERVED_GAP} xG or
-            more), stole one (behind by that much) or won a coin flip. Upcoming games show win chances from projected lineups, with a
+            Played games show the score, expected goals for each side, and whether the winner carried the play (ahead by {DESERVED_GAP} xG or
+            more), won against the play (behind by that much), or it was close. Upcoming games show win chances from projected lineups, with a
             Preview for who's out and who's called up. One game is mostly luck, so no result here is coloured blue or red.
           </SectionHead>
           {night.games.length > 0 && night.date && (

@@ -101,7 +101,7 @@ function FullSchedule({ games }: { games: Pwhl["schedule"] }) {
   );
 }
 export const CardKey = () => <Text size="xs" c="dimmed">A solid chip is the home team; the boxed score won.</Text>;
-const gamesRule = `Played games show the score, expected goals for each side, and whether the winner earned it (ahead by ${DESERVED_GAP} xG or more), stole one (behind by that much) or won a coin flip. One game is mostly luck, so no result here is coloured blue or red. Empty-net shots are left out of xG.`;
+const gamesRule = `Played games show the score, expected goals for each side, and whether the winner carried the play (ahead by ${DESERVED_GAP} xG or more), won against the play (behind by that much), or it was close. One game is mostly luck, so no result here is coloured blue or red. Empty-net shots are left out of xG.`;
 export const nights = (games: PwhlGame[]) => [...new Set(games.map((g) => g.date))].map((date) => ({ date, games: games.filter((g) => g.date === date) }));
 
 function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: string | null; size?: "xs" | "sm" }) {

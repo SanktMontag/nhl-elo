@@ -101,17 +101,17 @@ export function teamGame(o: {
 function shotsLine(d: TeamGame): string {
   const f = (d.xgf ?? 0).toFixed(1), a = (d.xga ?? 0).toFixed(1);
   if (d.xgf == null || d.xga == null || !d.verdict) return "";
-  if (d.verdict === "coin flip") return `A coin flip on expected goals, ${f}–${a}`;
-  if (d.won) return d.verdict === "earned" ? `Earned it: ahead ${f}–${a} on expected goals` : `Stole one: behind ${f}–${a} on expected goals`;
-  return d.verdict === "earned" ? `Outchanced ${f}–${a} on expected goals` : `Outchanced ${d.opp} ${f}–${a} and still lost`;
+  if (d.verdict === "coin flip") return `Close on the play: ${f}–${a} on expected goals`;
+  if (d.won) return d.verdict === "earned" ? `Carried the play: ${f}–${a} on expected goals` : `Won against the play: ${f}–${a}`;
+  return d.verdict === "earned" ? `${d.opp} carried the play: ${f}–${a} on expected goals` : `Carried the play ${f}–${a} and still lost`;
 }
 
-/** "Earned it" / "EDM stole one" / "Coin flip", plus " · upset" — the Games page verdict, from the winner's side. */
+/** "Carried play" / "EDM against the play" / "Close", plus " · upset" — the Games page verdict, from the winner's side. */
 function verdictTag(d: TeamGame): string {
   if (!d.verdict) return "";
   const winner = d.won ? d.team : d.opp;
   const upset = isUpset(d.won ? d.chance : 1 - d.chance) ? " · upset" : "";
-  const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "earned it" : "stole one"}`;
+  const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "carried the play" : "won against the play"}`;
   return word + upset;
 }
 
@@ -143,7 +143,7 @@ function hero(d: TeamGame, x: number, y: number, w: number, o: { chip: number; n
   const chipY = base - o.num * 0.36 + o.chip * 0.32;
   const gap = o.num * 0.34, dash = o.num * 0.29;
   // centred between the two sides, so the pill names who it is about
-  const v = verdictTag(d).replace(/^Coin flip/, "Coin flip on chances").replace(VERDICT_WORDS.earned, `${d.team} earned it`).replace(VERDICT_WORDS.stole, `${d.team} stole one`);
+  const v = verdictTag(d).replace(/^Close/, "Close on the play").replace(VERDICT_WORDS.earned, `${d.team} carried the play`).replace(VERDICT_WORDS.stole, `${d.team} won against the play`);
   const vw = width(v, o.pill, BODY, 700) * 1.1 + o.pill * 1.5, ph = o.pill * 1.7, py = base + o.num * 0.2;
   const sub = py + ph / 2 + o.pill * 0.35;
   const extra = d.extra ? ` · ${d.extra}` : "";
