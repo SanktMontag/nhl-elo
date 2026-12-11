@@ -68,18 +68,28 @@ function Race({ sim, hist, initial }: { sim: Sim[]; hist: SimSnapshot[]; initial
   const [conf, setConf] = useState(confs.includes(initial) ? initial : confs[0]);
   const wk = movers(hist, 7, 64);
   const change = new Map([...wk.up, ...wk.down].map((m) => [m.code, m.eloChange]));
-  const teams: RaceTeam[] = sim.filter((t) => t.Conference === conf).map((t) => ({
+  const of = (c: string): RaceTeam[] => sim.filter((t) => t.Conference === c).map((t) => ({
     code: t.Abbrev, elo: t.ELO, eloWeek: change.get(t.Abbrev) ?? null, proj: t["Proj PTS"], p10: t["PTS p10"], p90: t["PTS p90"], playoffs: t.Playoffs,
   }));
-  const grey = teams.filter((t) => t.playoffs < RACE_CLEAR && t.playoffs > 1 - RACE_CLEAR).length;
-  const word = conf.replace(/ern$/, "");
+  const grey = (ts: RaceTeam[]) => ts.filter((t) => t.playoffs < RACE_CLEAR && t.playoffs > 1 - RACE_CLEAR).length;
+  const short = (c: string) => c.replace(/ern$/, "");
+  const parts = confs.map((c) => ({ c, ts: of(c) }));
+  const total = parts.reduce((n, p) => n + grey(p.ts), 0);
   return (
     <Stack gap={6}>
-      <Answer kicker={`The playoff race · ${conf} · 10,000 simulated seasons`} to="/outlook" more="Outlook"
-        title={grey === 0 ? `Every ${word} team's fate looks settled.` : `${grey} of ${teams.length} ${word} teams are still in the grey area.`}
-        sub={`Eight make it. Each season is played out from the teams' ELO ratings, ${RACE_CLEAR * 100}% or more counts as in, ${Math.round((1 - RACE_CLEAR) * 100)}% or less as out.`} />
-      <SegmentedControl size="xs" value={conf} onChange={setConf} color="dark" data={confs.map((c) => ({ value: c, label: c }))} style={{ alignSelf: "flex-start" }} />
-      <RaceRows teams={teams} />
+      <Answer kicker="The playoff race · 10,000 simulated seasons" to="/outlook" more="Outlook"
+        title={total === 0 ? "Every team's fate looks settled." : `${parts.map((p) => `${grey(p.ts)} of ${p.ts.length} ${short(p.c)}`).join(" and ")} teams are still in the grey area.`}
+        sub={`Eight in each conference make it. Each season is played out from the teams' ELO ratings; ${RACE_CLEAR * 100}% or more counts as in, ${Math.round((1 - RACE_CLEAR) * 100)}% or less as out.`} />
+      {/* phones: one conference at a time; wide screens: both side by side, no switch */}
+      <SegmentedControl className="narrow-only" size="xs" value={conf} onChange={setConf} color="dark" data={confs.map((c) => ({ value: c, label: c }))} style={{ alignSelf: "flex-start" }} />
+      <div className="race-pair">
+        {parts.map((p) => (
+          <div key={p.c} className={p.c === conf ? "" : "wide-only"}>
+            <Text className="kicker wide-only-block" mb={4}>{p.c}</Text>
+            <RaceRows teams={p.ts} />
+          </div>
+        ))}
+      </div>
       <KeyLine items={[["Band:", "projected points in 8 of 10 simulated seasons; dot = the middle."], ["Dashed line:", "about where the last spot lands."], ["Solid dot:", "in or out is settled."]]} />
     </Stack>
   );
@@ -274,6 +284,7 @@ export default function Overview() {
 
       <Race sim={sim} hist={hist} initial={myTeam ? sim.find((t) => t.Abbrev === myTeam)?.Conference ?? "Eastern" : "Eastern"} />
 
+      <div className="home-pair wide2">
       <Stack gap="sm" id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         {(() => {
           const odd = rog.better.length + rog.flattered.length;
@@ -309,6 +320,8 @@ export default function Overview() {
           </Stack>
         );
       })()}
+
+      </div>
 
       {sc.cur && (
         <Answer kicker={`The model · ${seasonLabel(season!)}`} to="/accuracy" more="Accuracy"
