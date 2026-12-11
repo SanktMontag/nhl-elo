@@ -313,3 +313,5 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .pr-dot.good { background: var(--good); } .pr-dot.bad { background: var(--bad); }
 .tr-share.good { color: var(--good); } .tr-share.bad { color: var(--bad); }
 .player-row .team-chip { font-size: 12px; padding-top: 0; padding-bottom: 0; }
+.conf-button { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 14px; color: #f2f5f9; padding: 3px 8px; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; line-height: 1.2; }
+.conf-button:hover { background: rgba(255,255,255,0.12); }
