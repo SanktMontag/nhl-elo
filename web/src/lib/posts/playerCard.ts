@@ -223,8 +223,11 @@ export function playerCard(d: PlayerCardData): Post {
     + coded(pad, 272, code, { size: 34, home: true })
     + text(pad + chipWidth(34) + 16, 270, `${d.team.includes("/") ? `${d.team} · ` : ""}${posLabel(d.pos)}${d.age != null ? ` · age ${d.age}` : ""} · ${d.gp} GP · ${d.toiGp} a game`, { size: 24, fill: C.text2, max: 560 })
     // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
-    + text(W - pad, 226, sgn(d.pelo), { size: 136, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
-    + text(W - pad, 270, d.peloRange == null ? "pELO" : `pELO · ±${d.peloRange.toFixed(0)}`, { size: 24, fill: C.grey, anchor: "end" })
+    // the range gets real weight next to the number, so the estimate doesn't read as more exact than it is
+    + text(W - pad, d.peloRange == null ? 226 : 196, sgn(d.pelo), { size: d.peloRange == null ? 136 : 104, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
+    + (d.peloRange == null || d.pelo == null ? text(W - pad, 270, "pELO", { size: 24, fill: C.grey, anchor: "end" })
+      : text(W - pad, 240, `${sgn(d.pelo - d.peloRange)} to ${sgn(d.pelo + d.peloRange)}`, { size: 36, family: HEAD, weight: 700, fill: C.ink, anchor: "end" })
+        + text(W - pad, 270, `pELO · ${d.level}% range`, { size: 22, fill: C.grey, anchor: "end" }))
     + text(pad, 330, head, { size: 34, family: HEAD, weight: 700, max: full })
     + text(pad, 386, "Ratings", { size: 28, family: HEAD, weight: 600 })
     + text(W - pad, 358, "Impact is adjusted for linemates and opponents · right is better", { size: 18, fill: C.grey, anchor: "end" })
@@ -253,7 +256,7 @@ export function playerCard(d: PlayerCardData): Post {
   const strong = d.rows.filter((r) => r.verdict === "good").slice(0, 3).map((r) => `Clearly above average on ${lc(r.label)} (${r.value}).`);
   const weak = d.rows.filter((r) => r.verdict === "bad").slice(0, 2).map((r) => `Below average on ${lc(r.label)} (${r.value}).`);
   const parts: CaptionParts = {
-    lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null ? "" : ` (±${d.peloRange.toFixed(0)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
+    lines: [head, `pELO ${d.rows[0].value}${d.peloRange == null || d.pelo == null ? "" : ` (${d.level}% range ${sgn(d.pelo - d.peloRange)} to ${sgn(d.pelo + d.peloRange)})`}, ${d.gp} GP.`, ...strong, ...weak, `${d.n - d.good - d.bad} of ${d.n} ratings are too close to call.`],
     must: 2, link: `${SITE}/player/${d.id}`, team: d.team.split("/").pop(),
   };
   const alt = `${head} Bars for ${d.rows.map((r) => lc(r.label)).join(", ")} against average, coloured where the rating clearly differs. Impact is adjusted for linemates and opponents.`
