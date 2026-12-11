@@ -10,7 +10,7 @@
 import type { GameRow, RatingRow } from "../../data.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, day, footer, HEAD, header, signed, svg, text, bandKey } from "./svg.ts";
+import { band, C, day, footer, HEAD, header, runs, signed, svg, text, bandKey } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
@@ -139,15 +139,21 @@ export function breakdown(o: {
   };
 }
 
+/** Fixed scales, the same on every card, so bars can be compared between games and teams. A night past the edge ends
+ *  in an arrow. Skaters in xG (on-ice for − against); goalies in goals saved above expected, in their own panel. */
+export const SKATER_EXT = 1.6, GOALIE_EXT = 3.5;
+const SKATER_TICKS = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], GOALIE_TICKS = [-3, -2, -1, 0, 1, 2, 3];
+
 export function breakdownCard(b: Breakdown): Post {
-  const W = 1080, pad = 56, rowH = 40;
+  const W = 1080, pad = 56;
   const skaters = [...b.forwards, ...b.defence];
   const groups = [["Forwards", b.forwards], ["Defence", b.defence]] as const;
-  const top = 262, goalieH = 56;
-  const H = Math.max(1080, top + skaters.length * rowH + b.goalies.length * goalieH + 3 * 44 + 150);
-  const ext = Math.max(0.8, ...skaters.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)])) * 1.08;
-  const gExt = Math.max(2, ...b.goalies.flatMap((g) => [Math.abs(g.gsax), Math.abs(g.lo), Math.abs(g.hi)])) * 1.08;
-  const nameX = pad, tagX = 236, toiX = 352, bx = 374, bw = 446, cx = bx + bw / 2, valX = 900, callX = W - pad;
+  const top = 292, groupH = 30, gRowH = 46, panelH = b.goalies.length ? 78 + b.goalies.length * gRowH : 0;
+  // rows shrink (down to 32) so a full lineup and two goalies fit the 4:5 post; past that the card grows
+  const rowH = Math.max(32, Math.min(40, Math.floor((1350 - top - 2 * groupH - 22 - panelH - 90) / Math.max(1, skaters.length))));
+  const H = Math.max(1350, top + 2 * groupH + skaters.length * rowH + 22 + panelH + 90);
+  const nameX = pad, tagX = 226, toiX = 344, bx = 372, bw = 400, cx = bx + bw / 2, valX = 868, usX = 950, callX = W - pad;
+  const X = (v: number) => cx + (v / SKATER_EXT) * (bw / 2), GX = (v: number) => cx + (v / GOALIE_EXT) * (bw / 2);
   const hue = (call: string) => (call === "above" ? C.blue : call === "below" ? C.red : null);
   /** A small filled tag (text too, so the call never rests on colour alone). */
   const tag = (x: number, cy: number, call: "above" | "below") => {
@@ -155,7 +161,20 @@ export function breakdownCard(b: Breakdown): Post {
     return `<rect x="${x}" y="${cy - 10}" width="58" height="20" rx="10" fill="${fill}"/>`
       + text(x + 29, cy + 4, label, { size: 11, weight: 700, fill: C.white, anchor: "middle" });
   };
-  const X = (v: number, e = ext) => cx + (v / e) * (bw / 2);
+  /** Gridlines with their numbers above, over the rows below. */
+  const axis = (S: (v: number) => number, ticks: number[], y: number, h: number, unit = "") => ticks.map((t) =>
+    `<line x1="${S(t)}" x2="${S(t)}" y1="${y}" y2="${y + h}" stroke="${t === 0 ? C.mid : C.line}" stroke-width="${t === 0 ? 1.5 : 1}"/>`
+    + text(S(t), y - 8, t === 0 ? "0" : `${t > 0 ? "+" : "−"}${Math.abs(t)}`, { size: 13, fill: C.grey, anchor: "middle" })).join("")
+    + (unit ? text(S(ticks[ticks.length - 1]) + 16, y - 8, unit, { size: 13, fill: C.grey }) : "");
+  const clip = (v: number, e: number) => Math.max(-e, Math.min(e, v));
+  const zone = (S: (v: number) => number, e: number, lo: number, hi: number, cy: number) =>
+    `<rect x="${S(clip(lo, e))}" y="${cy - 10}" width="${Math.max(2, S(clip(hi, e)) - S(clip(lo, e)))}" height="20" rx="4" fill="${C.zone}" opacity="0.55"/>`;
+  const bar = (S: (v: number) => number, e: number, v: number, cy: number, fill: string) => {
+    const c = clip(v, e), x0 = S(0), x1 = S(c);
+    return `<rect x="${Math.min(x0, x1)}" y="${cy - 6}" width="${Math.max(2, Math.abs(x1 - x0))}" height="12" rx="3" fill="${fill}"/>`
+      + (c !== v ? `<path d="M${x1 + (v > 0 ? 2 : -2)} ${cy - 9} l${v > 0 ? 9 : -9} 9 l${v > 0 ? -9 : 9} 9 z" fill="${fill}"/>` : "");
+  };
+  const tick = (x: number, cy: number) => `<line x1="${x}" x2="${x}" y1="${cy - 11}" y2="${cy + 11}" stroke="${C.ink}" stroke-width="2.5"/>`;
   const result = `${b.team} ${b.gf > b.ga ? "beat" : "lost to"} ${b.opp} ${b.gf}–${b.ga}${b.extra ? ` (${b.extra})` : ""}`;
   const outside = skaters.filter((l) => l.call === "above" || l.call === "below");
   const rated = skaters.filter((l) => l.call !== "few games");
@@ -163,69 +182,72 @@ export function breakdownCard(b: Breakdown): Post {
   let body = header(W, pad, `${b.team} ${b.home ? "vs" : "at"} ${b.opp} · ${day(b.date)}`)
     + band(pad, pad + 40, W - 2 * pad, b.team)
     + text(pad, 140, `${result}: whose night was real?`, { size: 40, family: HEAD, weight: 700, max: W - 2 * pad })
-    + text(pad, 176, `${outside.length} of ${rated.length} skaters were outside their usual range at 5-on-5. The rest was ordinary noise.`, { size: 19, fill: C.text2, max: W - 2 * pad })
-    + bandKey(pad, 208, 16, `an ordinary night for him at this ice time (${b.level}%)`, { mark: "typical" })
-    + text(W - pad, 208, "Bar: 5v5 on-ice xG for − against · tick: typical night", { size: 15, fill: C.grey, anchor: "end" })
-    + text(toiX, top - 12, "5v5 TOI", { size: 13, fill: C.grey, anchor: "end" })
-    + text(cx, top - 12, "0", { size: 13, fill: C.grey, anchor: "middle" })
-    + text(valX, top - 12, "xG ±", { size: 13, fill: C.grey, anchor: "end" })
-    + text(callX, top - 12, "G / ixG", { size: 13, fill: C.grey, anchor: "end" });
+    + text(pad, 176, `${outside.length} of ${rated.length} skaters had a night unlike their usual at 5-on-5. The rest played to their usual level.`, { size: 19, fill: C.text2, max: W - 2 * pad })
+    + bandKey(pad, 210, 16, `his ordinary nights at this ice time (${b.level}%)`, { mark: "typical" })
+    + runs(pad, 236, [{ s: "Tick: ", weight: 700 }, { s: "his usual night. ", fill: C.text2 }, { s: "A good player's tick sits right of 0", weight: 600 },
+      { s: ": he usually outplays his opponents.", fill: C.text2 }], 16)
+    + text(pad, top - 30, "SKATERS · 5v5 ON-ICE xG FOR − AGAINST · SAME SCALE ON EVERY CARD", { size: 13, weight: 600, fill: C.grey })
+    + text(toiX, top - 8, "5v5 TOI", { size: 13, fill: C.grey, anchor: "end" })
+    + text(valX, top - 8, "Tonight", { size: 13, fill: C.grey, anchor: "end" })
+    + text(usX, top - 8, "Usual", { size: 13, fill: C.grey, anchor: "end" })
+    + text(callX, top - 8, "G / ixG", { size: 13, fill: C.grey, anchor: "end" })
+    + axis(X, SKATER_TICKS, top + 8, groups.filter(([, ls]) => ls.length).length * groupH + skaters.length * rowH - 8);
   let y = top;
   const rowLine = (l: SkaterLine) => {
     const cy = y + rowH / 2;
     const strong = l.call === "above" || l.call === "below";
     const col = hue(l.call);
-    let s = text(nameX, cy + 6, short(l.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+    const s = text(nameX, cy + 6, short(l.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
       + (strong ? tag(tagX, cy, l.call as "above" | "below") : l.call === "few games" ? text(tagX, cy + 5, "few games", { size: 12, fill: C.grey }) : "")
-      + text(toiX, cy + 6, mmss(l.toi5), { size: 15, fill: C.grey, anchor: "end" });
-    if (l.lo != null) s += `<rect x="${X(l.lo)}" y="${cy - 11}" width="${Math.max(2, X(l.hi!) - X(l.lo))}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`;
-    const x0 = X(0), x1 = X(l.net);
-    s += `<rect x="${Math.min(x0, x1)}" y="${cy - 6}" width="${Math.max(2, Math.abs(x1 - x0))}" height="12" rx="3" fill="${col ?? C.greyMark}"/>`;
-    if (l.typical != null) s += `<line x1="${X(l.typical)}" x2="${X(l.typical)}" y1="${cy - 12}" y2="${cy + 12}" stroke="${C.ink}" stroke-width="2"/>`;
-    s += text(valX, cy + 6, signed(l.net, 2), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
+      + text(toiX, cy + 6, mmss(l.toi5), { size: 15, fill: C.grey, anchor: "end" })
+      + (l.lo != null ? zone(X, SKATER_EXT, l.lo, l.hi!, cy) : "")
+      + bar(X, SKATER_EXT, l.net, cy, col ?? C.greyMark)
+      + (l.typical != null ? tick(X(clip(l.typical, SKATER_EXT)), cy) : "")
+      + text(valX, cy + 6, signed(l.net, 2), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
+      + (l.typical != null ? text(usX, cy + 6, signed(l.typical, 2), { size: 15, fill: C.grey, anchor: "end" }) : "")
       + text(callX, cy + 6, `${l.g} / ${l.ixg.toFixed(2)}`, { size: 15, fill: l.g > 0 ? C.ink : C.grey, weight: l.g > 0 ? 600 : 400, anchor: "end" });
     y += rowH;
     return s;
   };
   for (const [title, ls] of groups) {
     if (!ls.length) continue;
-    body += text(pad, y + 28, title.toUpperCase(), { size: 13, weight: 600, fill: C.grey })
-      + `<line x1="${cx}" x2="${cx}" y1="${y + 36}" y2="${y + 36 + ls.length * rowH}" stroke="${C.mid}"/>`;
-    y += 36;
+    body += text(pad, y + 24, title.toUpperCase(), { size: 13, weight: 600, fill: C.grey });
+    y += groupH;
     for (const l of ls) body += rowLine(l);
-    y += 8;
   }
-  if (b.goalies.length) {
-    body += text(pad, y + 28, "IN NET · GOALS SAVED ABOVE EXPECTED (BAND: AN AVERAGE GOALIE'S LUCK RANGE; TICK: HIS TALENT)", { size: 13, weight: 600, fill: C.grey, max: W - 2 * pad });
-    y += 36;
-    const gx = (v: number) => X(v, gExt);
-    body += `<line x1="${cx}" x2="${cx}" y1="${y}" y2="${y + b.goalies.length * goalieH}" stroke="${C.mid}"/>`;
+  if (b.goalies.length) {   // own boxed panel and own scale: goals, not xG
+    y += 22;
+    body += `<rect x="${pad - 12}" y="${y}" width="${W - 2 * pad + 24}" height="${panelH}" rx="8" fill="none" stroke="${C.line}" stroke-width="2"/>`
+      + text(pad, y + 26, "IN NET · GOALS SAVED ABOVE EXPECTED · A DIFFERENT SCALE (GOALS, NOT xG)", { size: 13, weight: 700, fill: C.ink, max: W - 2 * pad })
+      + text(pad, y + 45, "Band: what an average goalie allows on these shots by luck alone · tick: what his talent expects", { size: 13, fill: C.grey, max: W - 2 * pad })
+      + axis(GX, GOALIE_TICKS, y + 72, b.goalies.length * gRowH, "goals");
+    let yy = y + 72;
     for (const g of b.goalies) {
-      const cy = y + goalieH / 2, hd = highDanger(g), strong = g.call !== "usual", col = hue(g.call);
-      body += (hd ? text(nameX, cy + 24, hd, { size: 13, fill: C.grey, max: bx - nameX - 8 }) : "")
-        + text(nameX, cy + 6, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+      const cy = yy + gRowH / 2, hd = highDanger(g), strong = g.call !== "usual", col = hue(g.call);
+      body += text(nameX, cy + 5, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
+        + (hd ? text(nameX, cy + 21, hd, { size: 12, fill: C.grey, max: toiX - nameX }) : "")
         + (strong ? tag(tagX, cy, g.call as "above" | "below") : "")
-        + text(toiX, cy + 6, `${g.ga} GA`, { size: 15, fill: C.grey, anchor: "end" })
-        + `<rect x="${gx(g.lo)}" y="${cy - 11}" width="${gx(g.hi) - gx(g.lo)}" height="22" rx="4" fill="${C.zone}" opacity="0.55"/>`
-        + `<rect x="${Math.min(gx(0), gx(g.gsax))}" y="${cy - 6}" width="${Math.max(2, Math.abs(gx(g.gsax) - gx(0)))}" height="12" rx="3" fill="${col ?? C.greyMark}"/>`
-        + (g.expected != null ? `<line x1="${gx(g.expected)}" x2="${gx(g.expected)}" y1="${cy - 12}" y2="${cy + 12}" stroke="${C.ink}" stroke-width="2"/>` : "")
+        + text(toiX, cy + 5, `${g.ga} GA`, { size: 15, fill: C.grey, anchor: "end" })
+        + zone(GX, GOALIE_EXT, g.lo, g.hi, cy)
+        + bar(GX, GOALIE_EXT, g.gsax, cy, col ?? C.greyMark)
+        + (g.expected != null ? tick(GX(clip(g.expected, GOALIE_EXT)), cy) : "")
         + text(valX, cy + 6, signed(g.gsax, 1), { size: 17, family: HEAD, weight: strong ? 700 : 600, fill: col ?? C.text2, anchor: "end" })
         + text(callX, cy + 6, `on ${g.xga.toFixed(1)} xGA`, { size: 15, fill: C.grey, anchor: "end" });
-      y += goalieH;
+      yy += gRowH;
     }
   }
-  body += footer(W, H, pad, "Coloured only outside his usual range; grey = within it (one game is mostly noise). Raw on-ice numbers include linemates and opponents. Not affiliated with the NHL.");
+  body += footer(W, H, pad, "Coloured only outside his usual range. Same scales on every card; an arrow means past the edge. On-ice numbers include linemates. Not affiliated with the NHL.");
 
   const best = [...skaters].filter((l) => l.call === "above").sort((a, c) => c.net - a.net);
   const worst = [...skaters].filter((l) => l.call === "below").sort((a, c) => a.net - c.net);
   const g0 = b.goalies[0];
   const parts: CaptionParts = { must: 2, link: `${SITE}/game/${b.id}`, team: b.team, lines: [
     `${result}: whose night was real?`,
-    `${outside.length} of ${rated.length} skaters were outside their usual 5v5 range; the rest was noise.`,
+    `${outside.length} of ${rated.length} skaters had a 5v5 night unlike their usual; the rest played to their usual level.`,
     best.length ? `Above usual: ${best.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     worst.length ? `Below usual: ${worst.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     g0 ? `In net: ${short(g0.name)} ${signed(g0.gsax)} saved above expected (${g0.call === "usual" ? "inside" : "outside"} luck’s usual range).` : "",
   ] };
-  const alt = `Bar chart of each ${b.team} player's 5v5 on-ice expected-goal difference in the game, each against a grey band for his usual range; ${outside.length} players fall outside it. Goalie's goals saved above expected against an average goalie's luck range.`;
+  const alt = `Bar chart of each ${b.team} player's 5v5 on-ice expected-goal difference in the game, each against a grey band for his usual range and a tick for his usual night, on a fixed scale; ${outside.length} players fall outside their range. Goalies on a separate scale: goals saved above expected against an average goalie's luck range.`;
   return { kind: `breakdown-${b.team}-${b.id}`, title: `${b.team} player breakdown`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }

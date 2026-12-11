@@ -2,7 +2,7 @@ import { Anchor, Button, Group, Modal, Text } from "@mantine/core";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Goals, TeamChip } from "./TeamStripe";
-import { getLevel } from "../lib/confidence";
+import { atLevel, POST_LEVEL } from "../lib/confidence";
 import { realOrGrey } from "../lib/overview";
 import { gamePreview, gamePreviewCard, type GamePreview } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
@@ -48,7 +48,7 @@ export function PreviewModal({ game, onClose }: { game: GamePreview | null; onCl
     setPng(null); setErr(null);
     if (!game) return;
     let live = true, url: string | null = null;
-    const post = gamePreviewCard(game, getLevel());
+    const post = atLevel(POST_LEVEL, () => gamePreviewCard(game, POST_LEVEL));   // post cards always at 90%
     getRenderer().then((r) => {
       if (!live) return;
       url = URL.createObjectURL(new Blob([r.render(post.svg) as BlobPart], { type: "image/png" }));
