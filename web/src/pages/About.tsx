@@ -42,7 +42,7 @@ export default function About() {
       </Text>
 
       <Title order={2} id="cards">How to read the cards</Title>
-      <Text>The two cards we post most, using real examples. Every card of the same kind reads the same way.</Text>
+      <Text>The cards we post most, using real examples. Every card of the same kind reads the same way.</Text>
       <Guide src="/guide/team-game.webp" title="Team game card"
         alt="A team game card, Washington 6, Seattle 3, with seven numbered markers explained beside it."
         items={[
@@ -53,6 +53,17 @@ export default function About() {
           ["A skater's night.", "The grey band is where 9 in 10 of his ordinary nights land at that ice time; the tick is his usual night. A bar past the band is blue or red. Same scale on every card."],
           ["In net.", "Goals saved above expected, on its own scale. The band is an average goalie's luck on the same shots; the tick is what this goalie's talent expects."],
           ["The season.", "Over a whole season colour is allowed when the number is clearly above or below 50%. Playoff chance and the pre-game chance are model outputs, never coloured."],
+        ]} />
+      <Guide src="/guide/breakdown.webp" title="Player breakdown: anyone out of the ordinary?"
+        alt="A player breakdown card for Seattle's loss to Washington, with seven numbered markers explained beside it."
+        items={[
+          ["The answer first.", "How many skaters had a night unlike their usual. Most nights it's one or two, about what chance alone gives."],
+          ["Tonight and usual.", "Tonight: his 5v5 on-ice expected goals for minus against. Usual: what he typically posts at that ice time."],
+          ["The grey band.", "Where 9 in 10 of his ordinary nights land, for the minutes he played. Wider for more ice time (more minutes, more room to swing) and for players whose nights vary more."],
+          ["The tick.", "His usual night. A good player's tick sits right of 0, so the same tonight can be ordinary for one player and unusual for another."],
+          ["Few games.", "Too few games yet to know his usual: no band, no colour."],
+          ["Outside the band.", "Only a bar past the band is coloured, and the row says ABOVE or BELOW. Same scale on every card, so cards can be compared."],
+          ["In net.", "Goalies on their own scale, in goals saved above expected. The band is an average goalie's luck on the same shots; the tick is his talent."],
         ]} />
       <Guide src="/guide/player-card.webp" title="Player card"
         alt="A player card for Connor McDavid with six numbered markers explained beside it."
