@@ -144,6 +144,17 @@ export function coded(x: number, y: number, code: string, o: { size: number; hom
  * The picture key for the grey band, the same on every card that draws one: the band as it appears in a chart
  * (centre line, or the tick for a player's typical night), then what falling inside it means. `y` is the baseline.
  */
+/** A key picture, as on the player card: a band (left edge at x) with a bar inside it (0), past its right end (1, blue) or
+ *  past its left end (-1, red), or with a tick ("tick"). s scales it. The bar starts at a zero line 22·s in. */
+export function keyPic(x: number, cy: number, kind: 0 | 1 | -1 | "tick", s = 1): string {
+  const bw0 = 60 * s, bh = 20 * s, z0 = x + 22 * s;
+  const out = `<rect x="${x}" y="${cy - bh / 2}" width="${bw0}" height="${bh}" rx="4" fill="${C.zone}" opacity="0.55"/>`;
+  if (kind === "tick") return out + `<line x1="${x + 38 * s}" x2="${x + 38 * s}" y1="${cy - bh / 2 - 1}" y2="${cy + bh / 2 + 1}" stroke="${C.ink}" stroke-width="2.5"/>`;
+  const end = kind === 0 ? x + 44 * s : kind === 1 ? x + 72 * s : x - 12 * s, fill = kind === 0 ? C.greyMark : kind === 1 ? C.blue : C.red;
+  return out + `<line x1="${z0}" x2="${z0}" y1="${cy - bh / 2 - 3}" y2="${cy + bh / 2 + 3}" stroke="${C.mid}" stroke-width="1.5"/>`
+    + `<rect x="${Math.min(z0, end)}" y="${cy - 6 * s}" width="${Math.abs(end - z0)}" height="${12 * s}" rx="3" fill="${fill}"/>`;
+}
+
 export function bandKey(x: number, y: number, size: number, means: string, o: { mark?: "centre" | "typical"; anchor?: "start" | "end"; max?: number } = {}) {
   const typical = o.mark === "typical", sw = size * 2.8, gap = size * 0.6;
   const room = (o.max ?? Infinity) - sw - gap;
