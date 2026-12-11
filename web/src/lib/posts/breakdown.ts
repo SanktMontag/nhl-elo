@@ -10,7 +10,7 @@
 import type { GameRow, RatingRow } from "../../data.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, day, footer, HEAD, header, runs, signed, svg, text } from "./svg.ts";
+import { band, C, day, footer, HEAD, header, runs, signed, svg, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
@@ -153,7 +153,7 @@ export function breakdownCard(b: Breakdown): Post {
   const W = 1080, pad = 56;
   const skaters = [...b.forwards, ...b.defence];
   const groups = [["Forwards", b.forwards], ["Defence", b.defence]] as const;
-  const top = 324, groupH = 30, gRowH = 46, panelH = b.goalies.length ? 78 + b.goalies.length * gRowH : 0;
+  const top = 324, groupH = 30, gRowH = 46, panelH = b.goalies.length ? 96 + b.goalies.length * gRowH : 0;
   // rows shrink (down to 32) so a full lineup and two goalies fit the 4:5 post; past that the card grows
   const rowH = Math.max(30, Math.min(40, Math.floor((1350 - top - 2 * groupH - 22 - panelH - 90) / Math.max(1, skaters.length))));
   const H = Math.max(1350, top + 2 * groupH + skaters.length * rowH + 22 + panelH + 90);
@@ -180,23 +180,24 @@ export function breakdownCard(b: Breakdown): Post {
       + (c !== v ? `<path d="M${x1 + (v > 0 ? 2 : -2)} ${cy - 9} l${v > 0 ? 9 : -9} 9 l${v > 0 ? -9 : 9} 9 z" fill="${fill}"/>` : "");
   };
   const tick = (x: number, cy: number) => `<line x1="${x}" x2="${x}" y1="${cy - 11}" y2="${cy + 11}" stroke="${C.ink}" stroke-width="2.5"/>`;
-  /** The key: what the band, tick and colours mean, in plain words. */
+  /** A key picture, as on the player card: a band (left edge at x) with a bar inside it, past its right end or past its
+   *  left end, and optionally a tick. s scales it down for the goalie panel. */
+  const pic = (x: number, cy: number, kind: 0 | 1 | -1 | "tick", s = 1) => {
+    const bw0 = 60 * s, bh = 20 * s, z0 = x + 22 * s;
+    let out = `<rect x="${x}" y="${cy - bh / 2}" width="${bw0}" height="${bh}" rx="4" fill="${C.zone}" opacity="0.55"/>`;
+    if (kind === "tick") return out + `<line x1="${x + 38 * s}" x2="${x + 38 * s}" y1="${cy - bh / 2 - 1}" y2="${cy + bh / 2 + 1}" stroke="${C.ink}" stroke-width="2.5"/>`;
+    const end = kind === 0 ? x + 44 * s : kind === 1 ? x + 72 * s : x - 12 * s, fill = kind === 0 ? C.greyMark : kind === 1 ? C.blue : C.red;
+    return out + `<line x1="${z0}" x2="${z0}" y1="${cy - bh / 2 - 3}" y2="${cy + bh / 2 + 3}" stroke="${C.mid}" stroke-width="1.5"/>`
+      + `<rect x="${Math.min(z0, end)}" y="${cy - 6 * s}" width="${Math.abs(end - z0)}" height="${12 * s}" rx="3" fill="${fill}"/>`;
+  };
+  /** The key: pictures for the three kinds of night, then one line for the band and tick. Everything starts at kx. */
   const key = () => {
-    const y1 = 218, y2 = 262, sw = 44;   // pictures, then what the band and tick mean
-    const swatch = `<rect x="${pad}" y="${y2 - 15}" width="${sw}" height="20" rx="4" fill="${C.zone}" opacity="0.55"/>`
-      + `<line x1="${pad + sw * 0.62}" x2="${pad + sw * 0.62}" y1="${y2 - 16}" y2="${y2 + 6}" stroke="${C.ink}" stroke-width="2.5"/>`;
-    // picture key, as on the player card: his band with a bar inside it, one past its right end, one past its left
-    const pic = (x: number, cy: number, kind: 0 | 1 | -1) => {
-      const z0 = x + 34, end = kind === 0 ? x + 56 : kind === 1 ? x + 84 : x + 2, fill = kind === 0 ? C.greyMark : kind === 1 ? C.blue : C.red;
-      return `<rect x="${x + 12}" y="${cy - 10}" width="${60}" height="20" rx="4" fill="${C.zone}" opacity="0.55"/>`
-        + `<line x1="${z0}" x2="${z0}" y1="${cy - 13}" y2="${cy + 13}" stroke="${C.mid}" stroke-width="1.5"/>`
-        + `<rect x="${Math.min(z0, end)}" y="${cy - 6}" width="${Math.abs(end - z0)}" height="12" rx="3" fill="${fill}"/>`;
-    };
-    return pic(pad, y1, 0) + text(pad + 96, y1 + 6, "a usual night for him", { size: 17, fill: C.ink })
-      + pic(pad + 330, y1, 1) + text(pad + 330 + 96, y1 + 6, "unusually good", { size: 17, fill: C.ink })
-      + pic(pad + 600, y1, -1) + text(pad + 600 + 96, y1 + 6, "unusually bad", { size: 17, fill: C.ink })
-      + swatch
-      + runs(pad + sw + 12, y2, [{ s: "Grey band: ", weight: 700 }, { s: `${often(b.level)} of his ordinary nights land here, at this ice time. `, fill: C.text2 },
+    const y1 = 218, y2 = 258, kx = pad + 12, tx = kx + 84;
+    return pic(kx, y1, 0) + text(tx, y1 + 6, "a usual night for him", { size: 17, fill: C.ink })
+      + pic(kx + 330, y1, 1) + text(tx + 330, y1 + 6, "unusually good", { size: 17, fill: C.ink })
+      + pic(kx + 600, y1, -1) + text(tx + 600, y1 + 6, "unusually bad", { size: 17, fill: C.ink })
+      + pic(kx, y2 - 5, "tick")
+      + runs(tx, y2, [{ s: "Grey band: ", weight: 700 }, { s: `${often(b.level)} of his ordinary nights land here, at this ice time. `, fill: C.text2 },
         { s: "Tick: ", weight: 700 }, { s: "his usual night; ", fill: C.text2 }, { s: "a good player's sits right of 0.", weight: 700 }], 16);
   };
   const result = `${b.team} ${b.gf > b.ga ? "beat" : "lost to"} ${b.opp} ${b.gf}–${b.ga}${b.extra ? ` (${b.extra})` : ""}`;
@@ -208,7 +209,7 @@ export function breakdownCard(b: Breakdown): Post {
     + text(pad, 140, `${result}: ${BREAKDOWN_ASK}`, { size: 40, family: HEAD, weight: 700, max: W - 2 * pad })
     + text(pad, 176, `${outside.length} of ${rated.length} skaters had a night unlike their usual at 5-on-5. The rest played to their usual level.`, { size: 19, fill: C.text2, max: W - 2 * pad })
     + key()
-    + text(pad, top - 30, "SKATERS · 5v5 ON-ICE xG FOR − AGAINST · SAME SCALE ON EVERY CARD", { size: 13, weight: 600, fill: C.grey })
+    + text(pad, top - 30, "SKATERS · 5v5 ON-ICE xG FOR − AGAINST · SAME SCALE ON EVERY CARD", { size: 13, weight: 700, fill: C.ink })
     + text(toiX, top - 8, "5v5 TOI", { size: 13, fill: C.grey, anchor: "end" })
     + text(valX, top - 8, "Tonight", { size: 13, fill: C.grey, anchor: "end" })
     + text(usX, top - 8, "Usual", { size: 13, fill: C.grey, anchor: "end" })
@@ -241,9 +242,14 @@ export function breakdownCard(b: Breakdown): Post {
     y += 22;
     body += `<rect x="${pad - 12}" y="${y}" width="${W - 2 * pad + 24}" height="${panelH}" rx="8" fill="none" stroke="${C.line}" stroke-width="2"/>`
       + text(pad, y + 26, "IN NET · GOALS SAVED ABOVE EXPECTED · A DIFFERENT SCALE (GOALS, NOT xG)", { size: 13, weight: 700, fill: C.ink, max: W - 2 * pad })
-      + text(pad, y + 45, `Band: where an average goalie lands ${often(b.level)} times on these shots, by luck alone · tick: what his talent expects`, { size: 13, fill: C.grey, max: W - 2 * pad })
-      + axis(GX, GOALIE_TICKS, y + 72, b.goalies.length * gRowH, "goals");
-    let yy = y + 72;
+      // small key: luck alone / more saved than luck explains / more allowed, and the talent tick
+      + [[0, `an average goalie's luck on these shots (${often(b.level)})`], [1, "saved more than luck"], [-1, "allowed more than luck"], ["tick", "his talent"]]
+        .reduce((acc: { s: string; x: number }, [k, label]) => {
+          const lx = acc.x + 60;
+          return { s: acc.s + pic(acc.x, y + 50, k as 0 | 1 | -1 | "tick", 0.7) + text(lx, y + 55, label as string, { size: 13, fill: C.text2 }), x: lx + width(label as string, 13) + 40 };
+        }, { s: "", x: pad + 8 }).s
+      + axis(GX, GOALIE_TICKS, y + 90, b.goalies.length * gRowH, "goals");
+    let yy = y + 90;
     for (const g of b.goalies) {
       const cy = yy + gRowH / 2, hd = highDanger(g), strong = g.call !== "usual", col = hue(g.call);
       body += text(nameX, cy + 5, short(g.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
