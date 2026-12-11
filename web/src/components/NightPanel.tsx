@@ -112,7 +112,7 @@ export function KeyPicture({ kind, size = 1 }: { kind: 0 | 1 | -1 | "tick"; size
   const w = 60 * size, h = 18 * size, z0 = 22 * size;
   const end = kind === 0 ? 44 * size : kind === 1 ? 72 * size : -12 * size;
   return (
-    <svg width={w + 14 * size} height={h + 6} viewBox={`${-12 * size} -3 ${w + 14 * size} ${h + 6}`} aria-hidden style={{ flex: "none" }}>
+    <svg width={90 * size} height={h + 6} viewBox={`${-14 * size} -3 ${90 * size} ${h + 6}`} aria-hidden style={{ flex: "none" }}>
       <rect x={0} y={0} width={w} height={h} rx={4} fill={BAND} opacity={0.8} />
       {kind === "tick"
         ? <line x1={38 * size} x2={38 * size} y1={-1} y2={h + 1} stroke="var(--mantine-color-text)" strokeWidth={2.5} />

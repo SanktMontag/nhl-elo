@@ -304,7 +304,7 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
     extra, rows: all, ratings, z: z(), level,
   });
   const a = make(A, H, false), h = make(H, A, true);
-  if (![a, h].some((b) => b.forwards.length + b.defence.length)) return null;
+  if (![a, h].some((b) => b.forwards.length + b.defence.length + b.goalies.length)) return null;
   return (
     <div>
       <Title order={2} mb={2}>Anyone out of the ordinary?</Title>
