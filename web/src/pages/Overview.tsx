@@ -5,21 +5,18 @@ import { Link } from "react-router";
 import type { ReactNode } from "react";
 import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
 import { niceDate, Signed, z } from "../format";
-import { resultWord } from "../lib/teams";
 import { ColourKey, ConfidencePicker } from "../components/Guide";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  CLEAR_WORDS, isUpset, lastNight, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
-  type CalibrationBin, type EloGame, type RecordVsPlay, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
+  CLEAR_WORDS, isUpset, lastNight, nightGame, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
+  type CalibrationBin, type EloGame, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
 import { leagueRuns } from "../lib/goalieForm";
 import { StatTile } from "../components/StatTile";
-import { TeamStripe } from "../components/TeamStripe";
 import { useUpcomingPreviews } from "../components/UpcomingGames";
-import { RangeBar } from "../components/RealOrGrey";
 import { FoldSections } from "../components/FoldSections";
 import { PlayCounts } from "../components/PlayCounts";
 import { LoadError, Loading } from "../components/States";
@@ -28,8 +25,6 @@ import { Answer, CLEAR_FAVOURITE, KeyLine, RACE_CLEAR, RaceRows, ResultList, Sla
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
 
-const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
-const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
 
 // ---------------------------------------------------------------- last night / tonight
@@ -67,10 +62,6 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
 
 // ---------------------------------------------------------------- real or grey
 
-function verdictLine(r: RecordVsPlay) {
-  if (r.verdict === "even") return "still in the grey area: not yet clearly above or below 50%";
-  return r.verdict === "good" ? "clearly above 50%" : "clearly below 50%";
-}
 
 // ---------------------------------------------------------------- the race
 
@@ -172,45 +163,54 @@ function TeamPicker({ teams, value, size = "sm" }: { teams: EloTeam[]; value: st
   );
 }
 
-function YourTeam({ snap, teams }: { snap: NonNullable<ReturnType<typeof teamSnapshot>>; teams: EloTeam[] }) {
-  const { last, next, play, move } = snap;
-  const where = (home: boolean, opp: string) => `${home ? "vs" : "at"} ${opp}`;
+/** The followed team in the restyle's rows: its line from each section of the home page, answer first. */
+function YourTeam({ snap, teams, sim, hist, games, xg, code }: {
+  snap: NonNullable<ReturnType<typeof teamSnapshot>>; teams: EloTeam[]; sim: Sim[]; hist: SimSnapshot[];
+  games: EloGame[]; xg: TeamXgGame[]; code: Map<string, string>;
+}) {
+  const [picking, setPicking] = useState(false);
+  const { last, next, play } = snap;
+  const conf = sim.find((t) => t.Abbrev === snap.code)?.Conference;
+  const wk = movers(hist, 7, 64);
+  const change = new Map([...wk.up, ...wk.down].map((m) => [m.code, m.eloChange]));
+  const race: RaceTeam[] = sim.filter((t) => t.Conference === conf).map((t) => ({
+    code: t.Abbrev, elo: t.ELO, eloWeek: change.get(t.Abbrev) ?? null, proj: t["Proj PTS"], p10: t["PTS p10"], p90: t["PTS p90"], playoffs: t.Playoffs,
+  }));
+  const lastGame = last ? games.find((g) => g.Date === last.date && (code.get(g.Home) === snap.code || code.get(g.Away) === snap.code)) : null;
+  const p = snap.playoffs;
+  const raceWord = p == null ? "" : p >= RACE_CLEAR ? "very likely in the playoffs" : p <= 1 - RACE_CLEAR ? "very likely out of the playoffs"
+    : `${Math.round(p * 100)}% to make the playoffs`;
+  const playWord = !play ? "" : play.verdict === "good" ? "5v5 chances clearly better than average" : play.verdict === "bad" ? "5v5 chances clearly worse than average"
+    : "5v5 chances not yet clearly better or worse";
+  const bothGrey = p != null && p < RACE_CLEAR && p > 1 - RACE_CLEAR && play?.verdict === "even";
+  const nick = snap.name.split(" ").slice(-1)[0];
   return (
     <div className="panel your-team">
-      <Group justify="space-between" wrap="wrap" gap="xs">
-        <Group gap={8} align="baseline" wrap="nowrap">
-          <Text size="xs" c="dimmed" tt="uppercase" fw={600} style={{ letterSpacing: "0.06em" }}>Your team</Text>
-          <span><TeamStripe code={snap.code} h={22} /><Anchor component={Link} to={`/teams/${snap.code}`} fw={700} ff="heading" size="lg">{snap.name}</Anchor></span>
+      <div style={{ padding: "10px 12px 6px" }}>
+        <Group justify="space-between" align="baseline" wrap="nowrap" gap="xs">
+          <Text className="kicker">Your team · <Anchor component={Link} to={`/teams/${snap.code}`} size="xs" fw={600}>{snap.name}</Anchor></Text>
+          <Anchor component="button" size="xs" c="dimmed" onClick={() => setPicking((v) => !v)}>Change</Anchor>
         </Group>
-        <Group gap={6} wrap="nowrap">
-          <TeamPicker teams={teams} value={snap.code} size="xs" />
-          <ActionIcon variant="subtle" color="gray" aria-label="Stop following this team" onClick={() => setTeam(null)}><IconX size={16} /></ActionIcon>
-        </Group>
-      </Group>
-      <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="sm" mt="sm">
-        <StatTile label="Rating" value={snap.elo} sub={`#${snap.rank} in the league`}
-          help="ELO strength rating. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice." />
-        <StatTile label="Record" value={snap.record} sub={`${snap.pts} points in ${snap.gp} games`}
-          help="Wins, regulation losses, overtime or shootout losses, and standings points." />
-        {last && <StatTile label="Last game" value={`${resultWord(last.result)} ${last.gf}–${last.ga}`}
-          sub={`${where(last.home, last.opp)} · ${niceDate(last.date, false)}`} note={`Had a ${odds(last.chance)} chance to win going in`}
-          help="The latest result, and the model's chance of winning before the game." />}
-        {next && <StatTile label="Next game" value={where(next.home, next.opp)} sub={`${odds(next.chance)} to win · ${niceDate(next.date, false)}`}
-          help="The next scheduled game and the model's win chance, including home ice." />}
-        {snap.playoffs != null && <StatTile label="Makes the playoffs" value={odds(snap.playoffs)}
-          sub={move ? `${move.change >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(move.change * 100))} since ${niceDate(move.since, false)}` : undefined}
-          help="Share of 10,000 simulated seasons in which the team makes the playoffs, and the change in percentage points over about a week." />}
-      </SimpleGrid>
-      {play && play.xg.share != null && (
-        <div style={{ marginTop: 12 }}>
-          <Group justify="space-between" align="baseline" wrap="nowrap">
-            <Text size="sm">5v5 expected-goal share: {verdictLine(play)}</Text>
-            <Text span className={`num ${play.verdict}`} fw={700} ff="heading">{(play.xg.share * 100).toFixed(1)}%</Text>
+        {picking && (
+          <Group gap={6} mt={6} wrap="nowrap">
+            <TeamPicker teams={teams} value={snap.code} size="xs" />
+            <ActionIcon variant="subtle" color="gray" aria-label="Stop following this team" onClick={() => setTeam(null)}><IconX size={16} /></ActionIcon>
           </Group>
-          <RangeBar r={play} />
-          <Text size="xs" c="dimmed">{play.recordAbove ? "Above" : "Below"}-average points % ({ordinal(play.ptsRank)}), {play.recordAbove === (play.xg.share > 0.5) ? "in line with" : "pointing the other way from"} its 5v5 play.</Text>
-        </div>
-      )}
+        )}
+        <h2 className="answer-title" style={{ marginTop: 4 }}>
+          {bothGrey ? `${nick}: in the grey area on both counts.` : `${nick}: ${raceWord}.`}
+        </h2>
+        <Text size="sm" c="dimmed" className="prose">
+          {bothGrey ? `${raceWord[0].toUpperCase()}${raceWord.slice(1)}; ${playWord}.` : `${playWord[0]?.toUpperCase() ?? ""}${playWord.slice(1)}.`}
+          {" "}{snap.record}, {snap.pts} points · ELO {snap.elo}, #{snap.rank}.
+        </Text>
+      </div>
+      {race.length > 0 && <><div className="rows-group"><b>Playoff race</b> <span>projected points, 8 in 10 seasons</span></div><RaceRows teams={race} only={snap.code} bare /></>}
+      {play && <><div className="rows-group"><b>Record vs 5v5 chances</b></div><TeamRows bare groups={[{ rows: [play], empty: "" }]} /></>}
+      {lastGame && <><div className="rows-group"><b>Last game</b></div><ResultList bare games={[nightGame(lastGame, xg, code)]} /></>}
+      {next && <><div className="rows-group"><b>Next game</b> <span>{niceDate(next.date, false)}</span></div>
+        <SlateList bare games={[{ id: next.id, away: next.home ? next.opp : snap.code, home: next.home ? snap.code : next.opp,
+          awayChance: next.home ? 1 - next.chance : next.chance, projected: false }]} /></>}
     </div>
   );
 }
@@ -327,7 +327,7 @@ export default function Overview() {
         )}
       </div>
 
-      {snap && <YourTeam snap={snap} teams={teams} />}
+      {snap && <YourTeam snap={snap} teams={teams} sim={sim} hist={hist} games={games} xg={xg} code={code} />}
 
       {(night.games.length > 0 || slate.games.length > 0) && (
         <Stack gap="md">
