@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { niceDate, useConfidence, z } from "../format";
 import { gameLines, logSummary, type GameLine } from "../lib/posts/playerCard";
 import { signed } from "../lib/posts/svg";
+import { SKATER_EXT, SKATER_MAX } from "../lib/posts/breakdown";
 import { useGames, useHomeSides, type Who } from "./GameStats";
 import { Loading } from "./States";
 
@@ -28,7 +29,8 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
   const ref = useMergedRef(sizeRef, el, scroller);
   const step = Math.max(MIN_STEP, Math.min(MAX_STEP, width / Math.max(slots, 1)));
   const w = slots * step, offset = slots - log.length;
-  const Y = (v: number) => h / 2 - (v / ext) * (h / 2 - 5);
+  // fixed scale (the same for every player): bars stop at the outer tick and end in an arrow past it
+  const Y = (v: number) => h / 2 - (Math.max(-SKATER_MAX, Math.min(SKATER_MAX, v)) / ext) * (h / 2 - 5);
   const ticks = Array.from({ length: 2 * Math.floor(ext) + 1 }, (_, i) => i - Math.floor(ext));
   // open on the latest games; after that, a resize only follows them if the reader was still there
   const atEnd = useRef(true);
@@ -78,6 +80,7 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
                   <rect x={x} y={0} width={step} height={h} fill="var(--mantine-color-text)" opacity={picked === l.id ? 0.12 : 0} />
                   {l.lo != null && l.hi != null && <rect x={x + step * 0.1} y={Y(l.hi)} width={step * 0.8} height={Y(l.lo) - Y(l.hi)} rx={2} fill="var(--mantine-color-default-border)" opacity={0.65} />}
                   <rect x={x + step * 0.27} y={Math.min(Y(0), Y(l.net))} width={step * 0.46} height={Math.max(1.5, Math.abs(Y(l.net) - Y(0)))} fill={colour(l.call)} />
+                  {Math.abs(l.net) > SKATER_MAX && <path d={`M${x + step * 0.2} ${Y(l.net)} l${step * 0.3} ${l.net > 0 ? -6 : 6} l${step * 0.3} ${l.net > 0 ? 6 : -6} z`} fill={colour(l.call)} />}
                   {/* his usual range is worked out per team, so mark where the team changes */}
                   {moved && <>
                     <line x1={x} x2={x} y1={0} y2={h} stroke="var(--mantine-color-text)" strokeDasharray="3 3" />
@@ -116,7 +119,7 @@ export function GameByGame({ season, who }: { season: string; who: Who[] }) {
   if (!slots) return <Text size="sm" c="dimmed">No games with a shift chart this season.</Text>;
 
   const many = who.length > 1;
-  const ext = Math.max(0.8, ...all.flatMap((w) => w.log.flatMap((l) => [Math.abs(l.net), Math.abs(l.lo ?? 0), Math.abs(l.hi ?? 0)]))) * 1.05;
+  const ext = SKATER_EXT;   // the same scale on every player and game, as on the game page and the cards
   const first = all.find((w) => w.log.length)!;
   const who1 = (pick && all.find((w) => w.id === pick.player)) || first;
   const sel = who1.log.find((l) => l.id === pick?.game) ?? who1.log[who1.log.length - 1];
