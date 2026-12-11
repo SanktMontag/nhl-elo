@@ -995,3 +995,19 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-09,REG,Toronto Maple Leafs,1456,Dallas Stars,1539,Away,34.2815,0,3,L,-3.6,1453,,,2026020497,5,15
 2026-12-09,REG,Los Angeles Kings,1479,San Jose Sharks,1425,Home,61.8429,6,3,W,4.0,1483,,,2026020498,14,29
 2026-12-09,REG,San Jose Sharks,1425,Los Angeles Kings,1479,Away,38.1571,3,6,L,-4.0,1421,,,2026020498,29,14
+2026-12-10,REG,Buffalo Sabres,1522,Edmonton Oilers,1547,Home,50.8097,1,3,L,-3.8,1518,,,2026020499,19,25
+2026-12-10,REG,Edmonton Oilers,1547,Buffalo Sabres,1522,Away,49.1903,3,1,W,3.8,1550,,,2026020499,25,19
+2026-12-10,REG,Montréal Canadiens,1515,Anaheim Ducks,1470,Home,60.5557,3,4,OTL,-2.1,1513,,,2026020500,1,32
+2026-12-10,REG,Anaheim Ducks,1470,Montréal Canadiens,1515,Away,39.4443,4,3,OTW,2.1,1472,,,2026020500,32,1
+2026-12-10,REG,Ottawa Senators,1549,Vegas Golden Knights,1546,Home,54.6661,5,2,W,4.8,1553,,,2026020501,30,38
+2026-12-10,REG,Vegas Golden Knights,1546,Ottawa Senators,1549,Away,45.3339,2,5,L,-4.8,1541,,,2026020501,38,30
+2026-12-10,REG,Tampa Bay Lightning,1545,Boston Bruins,1512,Home,58.9495,1,5,L,-6.6,1539,,,2026020502,31,6
+2026-12-10,REG,Boston Bruins,1512,Tampa Bay Lightning,1545,Away,41.0505,5,1,W,6.6,1519,,,2026020502,6,31
+2026-12-10,REG,Florida Panthers,1525,Pittsburgh Penguins,1472,Home,61.7471,2,0,W,2.9,1528,,,2026020503,33,17
+2026-12-10,REG,Pittsburgh Penguins,1472,Florida Panthers,1525,Away,38.2529,0,2,L,-2.9,1469,,,2026020503,17,33
+2026-12-10,REG,New York Islanders,1484,Calgary Flames,1450,Home,59.0444,2,3,L,-3.5,1480,,,2026020504,22,21
+2026-12-10,REG,Calgary Flames,1450,New York Islanders,1484,Away,40.9556,3,2,W,3.5,1454,,,2026020504,21,22
+2026-12-10,REG,Columbus Blue Jackets,1483,Minnesota Wild,1564,Home,42.6411,7,4,W,6.0,1489,,,2026020505,36,37
+2026-12-10,REG,Minnesota Wild,1564,Columbus Blue Jackets,1483,Away,57.3589,4,7,L,-6.0,1558,,,2026020505,37,36
+2026-12-10,REG,Winnipeg Jets,1491,Chicago Blackhawks,1416,Home,64.5649,5,2,W,3.7,1494,,,2026020506,35,11
+2026-12-10,REG,Chicago Blackhawks,1416,Winnipeg Jets,1491,Away,35.4351,2,5,L,-3.7,1413,,,2026020506,11,35
