@@ -18,12 +18,13 @@ import { ZoomBar } from "./ZoomControls";
 
 interface Shot { shooter: number; goalie: number | null; result: "G" | "S" | "M"; x: number; y: number; state: string; xg: number }
 
-const pad = 2, NX = 76, NY = 86;               // 1-foot grid: x 25..100 (blue line to end boards), y 42.5..-42.5
-const X = (x: number) => pad + (x - 25), Y = (y: number) => pad + 42.5 - y;
-const VW = 85 + 2 * pad, VH = 75 + 2 * pad;     // the turned picture: 85 ft across, 75 ft from the blue line up to the boards
-const ROT = `matrix(0,-1,1,0,0,${VH})`;          // (X, Y) in rink drawing units → (Y, VH − X)
-const rot = (h: number, v: number) => ({ x: v, y: VH - h });
-const OUTLINE = `M${X(25)},${pad} H${X(72)} A28,28 0 0 1 ${X(100)},${pad + 28} V${pad + 85 - 28} A28,28 0 0 1 ${X(72)},${pad + 85} H${X(25)}`;
+export const pad = 2;
+const NX = 76, NY = 86;               // 1-foot grid: x 25..100 (blue line to end boards), y 42.5..-42.5
+export const X = (x: number) => pad + (x - 25), Y = (y: number) => pad + 42.5 - y;
+export const VW = 85 + 2 * pad, VH = 75 + 2 * pad;     // the turned picture: 85 ft across, 75 ft from the blue line up to the boards
+export const ROT = `matrix(0,-1,1,0,0,${VH})`;          // (X, Y) in rink drawing units → (Y, VH − X)
+export const rot = (h: number, v: number) => ({ x: v, y: VH - h });
+export const OUTLINE = `M${X(25)},${pad} H${X(72)} A28,28 0 0 1 ${X(100)},${pad + 28} V${pad + 85 - 28} A28,28 0 0 1 ${X(72)},${pad + 85} H${X(25)}`;
 export const SHARES = [0.25, 0.5, 0.75, 0.9];
 const SHADE = [0.85, 0.58, 0.34, 0.15];        // ink opacity per band, darkest = the quarter of shots in the tightest area
 const SIGMA_Z = 5;                              // feet: smoothing for goals vs expected (as before)
@@ -87,7 +88,8 @@ function beyondLuck(shots: Shot[], zc: number) {
   return { more: pathOf(above.coordinates), fewer: pathOf(below.coordinates) };
 }
 
-function Rink() {
+/** The attacking half: neutral grey lines, the dotted 20-foot arc. Drawn in rink units; wrap in ROT to stand it up. */
+export function Rink() {
   const line = "var(--mantine-color-default-border)";
   return (
     <g fill="none" stroke={line} strokeWidth={0.5}>
