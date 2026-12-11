@@ -19,7 +19,7 @@ const SITE = "greyareahockey.com";
 const NAMES: Record<string, string> = { pelo: "pELO", ev_net: "5v5 Impact", ev_off: "Offence Impact", ev_def: "Defence Impact", pp: "Power-play Impact", pk: "Penalty-kill Impact", fin: "Finishing" };
 
 export interface PlayerRow {
-  key: string; label: string; value: string; pct: number | null; verdict: Verdict;
+  key: string; label: string; value: string; pct: number | null; pctLo?: number | null; pctHi?: number | null; verdict: Verdict;
   /** Distance from average in margins (1 = the edge of the "can't tell" band); null when there is no margin. */
   units: number | null; tooFew: boolean;
 }
@@ -85,7 +85,8 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
     if (verdict !== "none") { n += 1; if (verdict === "good") good += 1; else if (verdict === "bad") bad += 1; }
     const few = !!m.tooFew?.(P), v = m.get(P), margin = m.margin?.(P), avg = avgOf(m, P);
     const units = few || v == null || margin == null || !Number.isFinite(margin) || !margin || avg == null ? null : (v - avg) / margin;
-    return { key: k, label: NAMES[k] ?? m.label, value: few ? "–" : formatValue(m, v), pct: few ? null : pct.get(P.player_id)?.[k] ?? null, verdict, units, tooFew: few };
+    return { key: k, label: NAMES[k] ?? m.label, value: few ? "–" : formatValue(m, v), pct: few ? null : pct.get(P.player_id)?.[k] ?? null,
+      pctLo: few ? null : pct.get(P.player_id)?.[`${k}_lo`] ?? null, pctHi: few ? null : pct.get(P.player_id)?.[`${k}_hi`] ?? null, verdict, units, tooFew: few };
   });
   return {
     id: P.player_id, name: P.name, first: P.name.split(" ").slice(1).length ? P.name.split(" ")[0] : "", last: P.name.split(" ").slice(1).join(" ") || P.name, team: String(P.teams), pos: P.pos,
@@ -142,7 +143,7 @@ const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, 
 function ratingRow(r: PlayerRow, x: number, y: number, w: number, h: number) {
   const cy = y + h / 2, out = r.verdict === "good" || r.verdict === "bad";
   const bx = x + 320, bw = w - 320 - 130, mid = bx + bw / 2, X = (u: number) => mid + Math.max(-1, Math.min(1, u / 3)) * (bw / 2);
-  const note = r.tooFew ? "too few minutes to rate" : [r.pct == null ? "" : `${ordinal(r.pct)} percentile`, r.units == null ? "no margin yet" : ""].filter(Boolean).join(" · ");
+  const note = r.tooFew ? "too few minutes to rate" : [r.pct == null ? "" : `${ordinal(r.pct)} percentile${r.pctLo != null && r.pctHi != null ? ` (range ${ordinal(r.pctLo)}–${ordinal(r.pctHi)})` : ""}`, r.units == null ? "no margin yet" : ""].filter(Boolean).join(" · ");
   return text(x, cy - 1, r.label, { size: 26, family: HEAD, weight: out ? 700 : 600, max: 300 })
     + text(x, cy + 20, note, { size: 16, fill: C.grey })
     + rect(mid - 0.5, cy - 20, 1, 40, C.zone)

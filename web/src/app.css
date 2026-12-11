@@ -82,6 +82,7 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .pbar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: currentColor; }
 .pbar-fill.even { color: var(--mantine-color-gray-6); }
 [data-mantine-color-scheme="dark"] .pbar-fill.even { color: var(--mantine-color-dark-1); }
+.pbar-range { position: absolute; top: -3px; bottom: -3px; border: 1.5px solid var(--mantine-color-text); border-radius: 3px; opacity: 0.55; z-index: 2; pointer-events: none; }
 .pbar-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--mantine-color-dimmed); z-index: 1; }
 
 /* Compare page: one block per stat, a row per player (name, bar, percentile, value) */

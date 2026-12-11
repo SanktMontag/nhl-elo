@@ -278,7 +278,8 @@ export function sortSkaters(rows: Skater[], key: string, dir: "asc" | "desc"): S
   });
 }
 
-/** player_id → metric key → percentile (0–100, higher = better). */
+/** player_id → metric key → percentile (0–100, higher = better). For metrics with a margin, `<key>_lo` / `<key>_hi`
+ *  give the range: where the low and high ends of his own range would rank among the others' values. */
 export type Percentiles = Map<number, Record<string, number>>;
 
 /**
@@ -301,11 +302,24 @@ export function percentiles(rows: Skater[], minToi: number, metrics: Metric[] = 
       const n = vals.length;
       if (!n) continue;
       const sorted = vals.map((x) => x.v).sort((a, b) => a - b);
+      const byId = new Map(g.map((r) => [r.player_id, r]));
+      // the share of the others below x (ties split), for the range ends: he isn't compared with himself
+      const rankOf = (x: number, own: number) => {
+        let below = lowerBound(sorted, x), ties = upperBound(sorted, x) - below;
+        if (own < x) below -= 1; else if (own === x) ties -= 1;
+        return n === 1 ? 50 : ((below + ties / 2) / (n - 1)) * 100;
+      };
       for (const { id, v } of vals) {
         const below = lowerBound(sorted, v), upTo = upperBound(sorted, v);
         const p = n === 1 ? 50 : ((below + (upTo - below - 1) / 2) / (n - 1)) * 100;
         const rec = out.get(id) ?? {};
         rec[m.key] = Math.round(p);
+        const mg = m.margin?.(byId.get(id)!);
+        if (mg != null && Number.isFinite(mg) && mg > 0) {
+          // 1st to 99th: a range end past everyone reads as "1st" / "99th", never "0th" / "100th"
+          rec[`${m.key}_lo`] = Math.min(99, Math.max(1, Math.round(rankOf(v - mg, v))));
+          rec[`${m.key}_hi`] = Math.min(99, Math.max(1, Math.round(rankOf(v + mg, v))));
+        }
         out.set(id, rec);
       }
     }

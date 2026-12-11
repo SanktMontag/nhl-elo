@@ -15,14 +15,15 @@ export const BAR_GROUPS: { title: string; keys: string[]; currentOnly?: boolean 
  */
 function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles; groupWord: string }) {
   const m = metric(k)!;
-  const p = pct.get(r.player_id)?.[k];
+  const rec = pct.get(r.player_id), p = rec?.[k], lo = rec?.[`${k}_lo`], hi = rec?.[`${k}_hi`];
   const tooFew = m.tooFew?.(r);
+  const range = !tooFew && lo != null && hi != null ? `${ordinal(lo)}–${ordinal(hi)}` : null;
   const vd = verdictOf(m, r);
   const cls = vd === "good" || vd === "bad" ? vd : "even";
   const value = formatValue(m, m.get(r));
   const label = tooFew ? `${m.label}: too few minutes this season to rate`
     : p == null ? `${m.label}: no percentile`
-    : `${m.label} ${value}: ${ordinal(p)} percentile among ${groupWord}`;
+    : `${m.label} ${value}: ${ordinal(p)} percentile among ${groupWord}${range ? `, range ${range}` : ""}`;
   return (
     <div className="pbar" title={label} aria-label={label} role="img">
       <div className="pbar-head">
@@ -31,10 +32,11 @@ function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles;
       </div>
       <div className="pbar-track" aria-hidden>
         <div className="pbar-mid" />
+        {range && <div className="pbar-range" style={{ left: `${lo}%`, width: `${Math.max(hi! - lo!, 1)}%` }} />}
         {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
       </div>
       <Text fz={11} c="dimmed" lh={1.2} className="num">
-        {tooFew ? "too few minutes to rate" : <><span className={vd === "none" ? "" : vd}>{value}</span>{vd === "even" && " · within margin"}</>}
+        {tooFew ? "too few minutes to rate" : <><span className={vd === "none" ? "" : vd}>{value}</span>{range ? ` · range ${range}` : vd === "even" && " · within margin"}</>}
       </Text>
     </div>
   );
