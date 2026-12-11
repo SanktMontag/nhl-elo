@@ -61,6 +61,7 @@ NYR,8478446,Glenn Gawdin,C
 NYR,8481789,Tye Kartye,L
 NYR,8483690,Noah Laba,C
 NYR,8482109,Alexis Lafrenière,L
+NYR,8480802,Ryan McLeod,C
 NYR,8476468,J.T. Miller,C
 NYR,8484210,Gabe Perreault,R
 NYR,8479390,Taylor Raddysh,R
@@ -71,13 +72,13 @@ NYR,8475765,Vladimir Tarasenko,R
 NYR,8480009,Eeli Tolvanen,R
 NYR,8480813,Joseph Veleno,C
 NYR,8476459,Mika Zibanejad,C
+NYR,8481743,Marc Del Gaizo,D
 NYR,8480434,Sean Durzi,D
 NYR,8479323,Adam Fox,D
 NYR,8478882,Vladislav Gavrikov,D
 NYR,8482666,Scott Morrow,D
 NYR,8477969,Marcus Pettersson,D
 NYR,8481525,Matthew Robertson,D
-NYR,8482073,Braden Schneider,D
 NYR,8485957,Alberts Smits,D
 NYR,8482193,Dylan Garand,G
 NYR,8476914,Joonas Korpisalo,G
@@ -97,7 +98,6 @@ PHI,8484387,Matvei Michkov,R
 PHI,8480015,Owen Tippett,R
 PHI,8481533,Trevor Zegras,C
 PHI,8481122,Simon Benoit,D
-PHI,8484148,Oliver Bonk,D
 PHI,8482142,Jamie Drysdale,D
 PHI,8483460,David Jiricek,D
 PHI,8477499,Rasmus Ristolainen,D
@@ -166,7 +166,6 @@ BUF,8482896,Tyson Kozak,C
 BUF,8481522,Peyton Krebs,C
 BUF,8483468,Jiri Kulich,C
 BUF,8479359,Beck Malenstyn,L
-BUF,8480802,Ryan McLeod,C
 BUF,8480064,Josh Norris,C
 BUF,8483500,Noah Ostlund,C
 BUF,8482097,Jack Quinn,R
@@ -178,6 +177,7 @@ BUF,8476891,Matt Grzelcyk,D
 BUF,8484305,Zach Metsa,D
 BUF,8482671,Owen Power,D
 BUF,8480807,Mattias Samuelsson,D
+BUF,8482073,Braden Schneider,D
 BUF,8479982,Conor Timmins,D
 BUF,8482803,Olen Zellweger,D
 BUF,8481551,Colten Ellis,G
@@ -484,6 +484,7 @@ CGY,8480727,Zach Whitecloud,D
 CGY,8482445,Devin Cooley,G
 CGY,8481692,Dustin Wolf,G
 COL,8486171,T.J. Hughes,R
+COL,8484497,Maros Jedlicka,C
 COL,8475172,Nazem Kadri,C
 COL,8480448,Parker Kelly,C
 COL,8482742,Zachary L'Heureux,L
@@ -610,7 +611,6 @@ DAL,8480036,Miro Heiskanen,D
 DAL,8476902,Esa Lindell,D
 DAL,8480878,Nils Lundkvist,D
 DAL,8474574,Tyler Myers,D
-DAL,8485468,Trey Taylor,D
 DAL,8479193,Casey DeSmith,G
 DAL,8479979,Jake Oettinger,G
 LAK,8476469,Joel Armia,R
