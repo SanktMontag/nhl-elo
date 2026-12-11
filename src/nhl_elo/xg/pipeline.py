@@ -157,6 +157,40 @@ def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.Da
     return out
 
 
+RECENT_REFRESH_DAYS = 7   # NHL scoring changes (who scored, assists) usually come within a day or two of the game
+
+
+def refresh_recent(days: int = RECENT_REFRESH_DAYS, workers: int = 3, today: str | None = None) -> dict:
+    """Download play-by-play and box scores again for games final in the last `days` days, replacing the cached copies,
+    so official scoring changes reach the current season (rebuilt every run from these files). A failed download keeps
+    the cached copy. Finished seasons are not touched."""
+    from ..api import WEB, Client
+    from . import player
+    from .io import write_json_gz
+
+    g = final_games(FIRST_SHOT_SEASON)
+    end = pd.Timestamp(today) if today else pd.Timestamp.now(tz="America/Los_Angeles").tz_localize(None).normalize()
+    recent = g[pd.to_datetime(g["date"]) >= end - pd.Timedelta(days=days)]
+    local, failed = threading.local(), []
+
+    def one(gid: int, season: int) -> int:
+        if not hasattr(local, "c"):
+            local.c = Client()
+        n = 0
+        for url, path in ((WEB + f"gamecenter/{gid}/play-by-play", pbp_path(gid, season)),
+                          (player.BOX_URL.format(gid=gid), player.BOX_DIR / f"{gid}.json.gz")):
+            try:
+                write_json_gz(local.c._download(url), path)
+                n += 1
+            except Exception as e:   # keep the cached copy; the next run asks again
+                failed.append((gid, str(e)[:80]))
+        return n
+
+    with ThreadPoolExecutor(workers) as ex:
+        done = sum(ex.map(lambda r: one(int(r.game_id), int(r.season)), recent.itertuples()))
+    return {"games": len(recent), "files": done, "failed": failed}
+
+
 def build_lineups(workers: int = 3, log=print) -> dict:
     t0 = time.time()
     lap = lambda msg: log(f"{msg}  ({time.time() - t0:.0f}s)")
@@ -164,6 +198,8 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     current = int(games["season"].max())
     res = fetch_pbp(final_games(FIRST_SHOT_SEASON - 5 * 10001), workers=workers)
     lap(f"play-by-play: {res['downloaded']} new, {len(res['failed'])} failed")
+    rr = refresh_recent(workers=workers)
+    lap(f"scoring changes: refreshed {rr['games']} games from the last {RECENT_REFRESH_DAYS} days ({len(rr['failed'])} downloads failed, cached copies kept)")
 
     seasons = _seasons(FIRST_SHOT_SEASON, current)
     shots = pd.concat([scored_shots(s, current) for s in seasons], ignore_index=True)
