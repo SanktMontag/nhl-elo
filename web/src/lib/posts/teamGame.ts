@@ -6,8 +6,8 @@ import { VERDICT_WORDS, gameVerdict, isUpset, type EloGame, type RecordVsPlay, t
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
-import { highDanger, type Breakdown } from "./breakdown.ts";
-import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, pct, runs, signed, svg, text, width, bandKey } from "./svg.ts";
+import { GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, highDanger, often, SKATER_EXT, SKATER_MAX, SKATER_TICKS, type Breakdown } from "./breakdown.ts";
+import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, keyPic, pct, runs, signed, svg, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const last = (name: string) => name.split(" ").slice(1).join(" ") || name;
@@ -232,12 +232,14 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
 interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string }
 interface RowSize { h: number; name: number; sub: number; value: number; nameW: number; valueW: number; bar: number; pill: number }
 
-/** The site's player bar (as on a game page): grey usual range, a bar from zero to tonight, a tick at his typical night. */
-function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, o: RowSize) {
+/** The site's player bar (as on a game page): grey usual range, a bar from zero to tonight, a tick at his typical night.
+ *  Fixed scales (the same on every card): bars stop at the outer tick (max) and end in an arrow past it. */
+function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max: number, ticks: number[], o: RowSize) {
   const out = r.call === "above" || r.call === "below";
   const col = r.call === "above" ? C.blue : r.call === "below" ? C.red : C.greyMark;
   const bx = x + o.nameW, bw = w - o.nameW - o.valueW, mid = bx + bw / 2;
-  const X = (v: number) => mid + Math.max(-1, Math.min(1, v / ext)) * (bw / 2);
+  const X = (v: number) => mid + (Math.max(-max, Math.min(max, v)) / ext) * (bw / 2);
+  const past = Math.abs(r.v) > max, xe = X(r.v), dir = r.v > 0 ? 1 : -1, ah = o.bar * 0.3;
   const pillW = o.pill * 5.1, pillH = o.pill * 1.7;
   const nameMax = o.nameW - (out ? pillW + 8 : 0) - 8;
   const nameSize = Math.min(o.name, Math.floor(o.name * (nameMax / (width(r.name, o.name, HEAD, 700) * 1.14))));
@@ -250,9 +252,10 @@ function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, o: 
       + text(pillX + pillW / 2, ny - nameSize * 0.36 + o.pill * 0.36, r.call.toUpperCase(), { size: o.pill, weight: 700, fill: C.white, anchor: "middle" }) : "")
     + text(x, sy, r.sub, { size: o.sub, fill: C.grey, max: o.nameW - 8 })
     + (r.sub2 ? text(x, sy + o.sub * 1.2, r.sub2, { size: o.sub, fill: C.grey, max: o.nameW - 8 }) : "")
-    + rect(mid - 0.5, cy - o.h * 0.42, 1, o.h * 0.84, C.zone)
+    + ticks.filter((t) => t % 1 === 0).map((t) => rect(mid + (t / ext) * (bw / 2) - 0.5, cy - o.h * 0.42, 1, o.h * 0.84, t === 0 ? C.mid : C.zone, 0, t === 0 ? "" : `opacity="0.7"`)).join("")
     + (r.lo != null && r.hi != null ? rect(X(r.lo), cy - o.bar / 2, Math.max(2, X(r.hi) - X(r.lo)), o.bar, C.zone, 4, `opacity="0.6"`) : "")
-    + rect(Math.min(mid, X(r.v)), cy - o.bar * 0.19, Math.max(2, Math.abs(X(r.v) - mid)), o.bar * 0.38, col, 3)
+    + rect(Math.min(mid, xe), cy - o.bar * 0.19, Math.max(2, Math.abs(xe - mid)), o.bar * 0.38, col, 3)
+    + (past ? `<path d="M${xe + dir * 2} ${cy - ah} l${dir * ah * 1.1} ${ah} l${-dir * ah * 1.1} ${ah} z" fill="${col}"/>` : "")
     + (r.tick != null ? rect(X(r.tick) - 1.25, cy - o.bar * 0.45, 2.5, o.bar * 0.9, C.ink) : "")
     + text(x + w, cy + o.value * 0.34, r.value, { size: o.value, family: HEAD, weight: out ? 700 : 600, fill: out ? col : C.ink, anchor: "end" });
 }
@@ -267,11 +270,21 @@ function playerRows(b: Breakdown | null | undefined) {
     v: l.net, lo: l.lo, hi: l.hi, tick: l.typical, call: l.call, value: signed(l.net, 2) }));
   const goalies: BarRow[] = (b?.goalies ?? []).map((g) => ({ name: shortName(g.name), sub: `${g.ga} GA on ${g.xga.toFixed(1)} xGA`,
     v: g.gsax, lo: g.lo, hi: g.hi, sub2: highDanger(g), tick: g.expected, call: g.call, value: signed(g.gsax, 1) }));
-  const ext = (rows: BarRow[], floor: number) => Math.max(floor, ...rows.flatMap((r) => [Math.abs(r.v), Math.abs(r.lo ?? 0), Math.abs(r.hi ?? 0)])) * 1.08;
   const none = !all.length ? "Player ranges unavailable." : all.every((l) => l.call === "few games") ? "Too few games yet to know each skater's usual range."
     : "No skater was outside his usual 5v5 range.";
-  return { skaters, goalies, ext: ext(skaters, 0.8), gExt: ext(goalies, 2), outside, shown, none,
+  return { skaters, goalies, outside, shown, none, level: b?.level ?? 90,
     count: outside.length > shown.length ? `furthest ${shown.length} of ${outside.length}` : "" };
+}
+
+/** One line of key pictures: a usual night / unusually good / unusually bad (and, with room, the tick). */
+function rowKey(x: number, y: number, size: number, withTick: boolean) {
+  const s = size / 17, items: [0 | 1 | -1 | "tick", string][] = [[0, "usual night"], [1, "unusually good"], [-1, "unusually bad"], ...(withTick ? [["tick", "tick: his usual night"]] as [["tick", string]] : [])];
+  let at = x, out = "";
+  for (const [k, label] of items) {
+    out += keyPic(at + (k === -1 ? 12 * s : 0), y - size * 0.32, k, s) + text(at + 84 * s, y, label, { size, fill: C.text2 });
+    at += 84 * s + width(label, size) + 22 * s;
+  }
+  return out;
 }
 
 /** Where the season stands, as two sentences: record and 5v5 xG share, then playoff odds and the pre-game chance. */
@@ -309,18 +322,18 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     // built from the bottom up; the chart takes whatever height is left
     const G = goalieRow(R), panelY = 1146, gTop = 1134 - p.goalies.length * G.h;
     const gHead = p.goalies.length ? gTop - 14 : panelY + 12;
-    const sTop = gHead - 34 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
-    const sHead = sTop - (p.skaters.length ? 48 : 14);
+    const sTop = gHead - 48 - Math.max(1, p.skaters.length) * R.h + (p.skaters.length ? 0 : 12);
+    const sHead = sTop - (p.skaters.length ? 96 : 14);   // room for the title, then the key line, then the rows
     body += hero(d, pad, 128, full, { chip: 70, num: 124, pill: 24 })
       + (replay ? replayBar(d, pad, 350, full, { head: 28, value: 36, bar: 30 }) : "")
       + title(pad, replay ? 462 : 372, full, "How the chances added up", 28, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 476 : 420, full, sHead - 42 - (replay ? 476 : 420), { line: 5, label: 20, end: 30, axis: 18 })
-      + title(pad, sHead, full, outsideTitle, 28, ["5v5 on-ice xG ±", p.count].filter(Boolean).join(" · "))
-      + (p.skaters.length ? bandKey(pad, sTop - 12, 17, "an ordinary night for him (tick: typical)", { mark: "typical" }) : "")
-      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, p.ext, R)).join("")
+      + title(pad, sHead, full, outsideTitle, 28, ["5v5 on-ice xG ± · same scale on every card", p.count].filter(Boolean).join(" · "))
+      + (p.skaters.length ? rowKey(pad, sTop - 38, 17, true) : "")
+      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, SKATER_EXT, SKATER_MAX, SKATER_TICKS, R)).join("")
         : text(pad, sTop + 22, p.none, { size: 22, fill: C.text2 }))
-      + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · band = luck alone")
-        + p.goalies.map((r, i) => playerRow(r, pad, gTop + G.h / 2 + i * G.h, full, p.gExt, G)).join("") : "")
+      + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · a different scale (goals) · band = luck alone")
+        + p.goalies.map((r, i) => playerRow(r, pad, gTop + G.h / 2 + i * G.h, full, GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, G)).join("") : "")
       + rect(pad, panelY, full, 92, C.white, 12, `stroke="${C.line}"`)
       + runs(pad + 24, panelY + 38, [{ s: `${d.team} ${d.record}` }, ...share], 24)
       + text(pad + 24, panelY + 73, [season.odds, season.going].filter(Boolean).join(" · "), { size: 22, fill: C.text2, max: full - 48 });
@@ -335,19 +348,19 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + title(pad, replay ? 308 : 250, lw, "How the chances added up", 20, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 316 : 276, lw, 594 - (replay ? 316 : 276), { line: 3.5, label: 14, end: 20, axis: 13 })
       + title(rx, 116, rw, outsideTitle, 20, p.count || "5v5 on-ice xG ±")
-      + (p.skaters.length ? bandKey(rx, 140, 13, "an ordinary night for him (tick: typical)", { mark: "typical", max: rw }) : "")
-      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, rx, sTop + R.h / 2 + i * R.h, rw, p.ext, R)).join("")
+      + (p.skaters.length ? rowKey(rx, 140, 13, false) : "")
+      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, rx, sTop + R.h / 2 + i * R.h, rw, SKATER_EXT, SKATER_MAX, SKATER_TICKS, R)).join("")
         : text(rx, sTop + 20, p.none, { size: 16, fill: C.text2, max: rw }))
-      + (p.goalies.length ? title(rx, gHead, rw, "In net", 20, "saved above expected")
-        + p.goalies.map((r, i) => playerRow(r, rx, gTop + G.h / 2 + i * G.h, rw, p.gExt, G)).join("") : "")
+      + (p.goalies.length ? title(rx, gHead, rw, "In net", 20, "saved above expected · in goals")
+        + p.goalies.map((r, i) => playerRow(r, rx, gTop + G.h / 2 + i * G.h, rw, GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, G)).join("") : "")
       + rect(rx, panelY, rw, 592 - panelY, C.white, 10, `stroke="${C.line}"`)
       + runs(rx + 16, panelY + 28, [{ s: `${d.team} ${d.record}`, weight: 700 }], 18)
       + (season.share == null ? "" : runs(rx + 16, panelY + 54, [{ s: "Season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }], 16))
       + panelLines.map((s, i) => text(rx + 16, panelY + 80 + i * 24, s, { size: 16, fill: C.text2, max: rw - 32 })).join("");
   }
   const note = tall
-    ? `${d.shots.length ? "Replays: each unblocked shot scores at its xG, ties split. " : ""}Player bars: grey = usual range (skaters ${level}%), tick = typical night. Blue / red only outside it. Not affiliated with the NHL.`
-    : `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Blue / red only outside a normal range. Not affiliated with the NHL.`;
+    ? `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
+    : `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band ${often(level)} ordinary nights, tick his usual. Goalies: band luck, tick talent. Not affiliated with the NHL.`;
   body += footer(W, H, pad, note, tall);
 
   const lastName = (name: string) => last(name);

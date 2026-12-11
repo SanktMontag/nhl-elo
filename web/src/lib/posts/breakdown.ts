@@ -10,7 +10,7 @@
 import type { GameRow, RatingRow } from "../../data.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
-import { band, C, day, footer, HEAD, header, runs, signed, svg, text, width } from "./svg.ts";
+import { band, C, day, footer, HEAD, header, keyPic, runs, signed, svg, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
@@ -183,14 +183,7 @@ export function breakdownCard(b: Breakdown): Post {
   const tick = (x: number, cy: number) => `<line x1="${x}" x2="${x}" y1="${cy - 11}" y2="${cy + 11}" stroke="${C.ink}" stroke-width="2.5"/>`;
   /** A key picture, as on the player card: a band (left edge at x) with a bar inside it, past its right end or past its
    *  left end, and optionally a tick. s scales it down for the goalie panel. */
-  const pic = (x: number, cy: number, kind: 0 | 1 | -1 | "tick", s = 1) => {
-    const bw0 = 60 * s, bh = 20 * s, z0 = x + 22 * s;
-    let out = `<rect x="${x}" y="${cy - bh / 2}" width="${bw0}" height="${bh}" rx="4" fill="${C.zone}" opacity="0.55"/>`;
-    if (kind === "tick") return out + `<line x1="${x + 38 * s}" x2="${x + 38 * s}" y1="${cy - bh / 2 - 1}" y2="${cy + bh / 2 + 1}" stroke="${C.ink}" stroke-width="2.5"/>`;
-    const end = kind === 0 ? x + 44 * s : kind === 1 ? x + 72 * s : x - 12 * s, fill = kind === 0 ? C.greyMark : kind === 1 ? C.blue : C.red;
-    return out + `<line x1="${z0}" x2="${z0}" y1="${cy - bh / 2 - 3}" y2="${cy + bh / 2 + 3}" stroke="${C.mid}" stroke-width="1.5"/>`
-      + `<rect x="${Math.min(z0, end)}" y="${cy - 6 * s}" width="${Math.abs(end - z0)}" height="${12 * s}" rx="3" fill="${fill}"/>`;
-  };
+  const pic = keyPic;
   /** The key: pictures for the three kinds of night, then one line for the band and tick. Everything starts at kx. */
   const key = () => {
     const y1 = 218, y2 = 258, kx = pad + 12, tx = kx + 84;
