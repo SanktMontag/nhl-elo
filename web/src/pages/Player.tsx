@@ -165,7 +165,7 @@ export default function Player() {
           <StatTile label="Points" help="Goals plus assists." value={sk.a == null ? "–" : sk.g + sk.a} />
         </SimpleGrid>
         {bars("Shooting")}
-        <Title order={3}>Shot heat map</Title>
+        <Title order={3}>Where his shots came from</Title>
         <SkaterShots {...who} season={cur} />
       </>
     ),
@@ -198,7 +198,7 @@ export default function Player() {
   const folds: Fold[] = goalie ? [
     ...(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
-      { id: "shots", title: "Shot maps", hint: "Shots he faced and where he saves or allows more", body: <GoalieShotMaps {...gkWho} /> },
+      { id: "shots", title: "Shot map", hint: "Where the shots he faced came from, and where he saves or allows more than expected", body: <GoalieShotMaps {...gkWho} /> },
       { id: "games", title: "Last 10 games", hint: "Game-by-game results", body: <GoalieLast10 {...gkWho} /> },
     ] : []),
     ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : []),
