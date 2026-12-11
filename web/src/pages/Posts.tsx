@@ -252,8 +252,22 @@ function PostMaker({ platform }: { platform: Platform }) {
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
           so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards.</Text>
       </div>
-      <SegmentedControl value={kind} onChange={(v) => setKind(v as "game" | "breakdown" | "form" | "preview" | "compare" | "player" | "race")} w="fit-content"
-        data={[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }]} aria-label="Card" />
+      {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
+      <Group gap={6} role="radiogroup" aria-label="Card" onKeyDown={(e) => {
+        // radio-group keys: arrows move the choice (and focus), one tab stop for the group
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const radios = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+        const at = radios.findIndex((b) => b.getAttribute("aria-checked") === "true");
+        const next = radios[(at + step + radios.length) % radios.length];
+        next.focus(); next.click();
+      }}>
+        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
+          <Button key={o.value} size="xs" radius="xl" variant={kind === o.value ? "filled" : "default"} role="radio" aria-checked={kind === o.value}
+            tabIndex={kind === o.value ? 0 : -1} onClick={() => setKind(o.value as typeof kind)}>{o.label}</Button>
+        ))}
+      </Group>
       {kind === "player" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="Player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
