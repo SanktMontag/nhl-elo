@@ -204,3 +204,69 @@ export function PlayerRows({ rows = [], groups, digits = 0, better = "higher", u
     </div>
   );
 }
+
+/**
+ * One player's numbers as rows, in groups that each have their own unit and scale: label (and a small note), the
+ * range band around average with a dot for the number, and the number. Blue or red only when the whole range is
+ * past average; no range (too few minutes, or none estimated) stays grey. Not links.
+ */
+export type Part = {
+  label: string; v: number | null; m?: number | null; avg?: number; fmt: (x: number) => string; note?: string;
+  better?: "higher" | "lower"; /** shown instead of a bar: "too few minutes" */ instead?: string;
+};
+export function PartRows({ groups }: { groups: { label: string; unit?: string; rows: Part[] }[] }) {
+  return (
+    <div className="panel rows">
+      {groups.map((g) => {
+        const span = Math.max(1e-9, ...g.rows.filter((r) => r.v != null && !r.instead)
+          .map((r) => Math.abs(r.v! - (r.avg ?? 0)) + (r.m != null && Number.isFinite(r.m) ? r.m : 0)));
+        return [
+          <div key={`g-${g.label}`} className="rows-group"><b>{g.label}</b>{g.unit && <span> · {g.unit}</span>}</div>,
+          ...g.rows.map((r) => {
+            const avg = r.avg ?? 0, has = r.v != null && !r.instead, ranged = has && r.m != null && Number.isFinite(r.m);
+            const at = (x: number) => `${50 + ((x - avg) / span) * 50}%`;
+            const up = ranged && r.v! - r.m! > avg, down = ranged && r.v! + r.m! < avg;
+            const cls = (r.better === "lower" ? down : up) ? "good" : (r.better === "lower" ? up : down) ? "bad" : "even";
+            return (
+              <div key={r.label} className="row-link player-row part-row"
+                aria-label={`${r.label}: ${has ? r.fmt(r.v!) : r.instead ?? "none"}${ranged ? `, range ${r.fmt(r.v! - r.m!)} to ${r.fmt(r.v! + r.m!)}` : ""}`}>
+                <span className="pr-name"><b>{r.label}</b>{r.note && <span className="pr-note">{r.note}</span>}</span>
+                {has ? (
+                  <span className="race-bar" aria-hidden>
+                    <span className="rb-track" />
+                    <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
+                    {ranged && <span className="rb-band" style={{ left: at(r.v! - r.m!), width: `calc(${at(r.v! + r.m!)} - ${at(r.v! - r.m!)})` }} />}
+                    <span className={`pr-dot ${cls}`} style={{ left: at(r.v!) }} />
+                  </span>
+                ) : <span className="pr-note">{r.instead ?? "–"}</span>}
+                <b className={`tr-share num ${cls}`}>{has ? r.fmt(r.v!) : "–"}</b>
+              </div>
+            );
+          }),
+        ];
+      })}
+    </div>
+  );
+}
+
+/**
+ * Tiny pictures for key lines, drawn like the marks they explain, so a key can show instead of describe:
+ * range (band, dot, centre line), tick (a typical player's mark), line, faint (a season-average hairline), band (luck band).
+ */
+export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" }) {
+  const ink = "var(--mantine-color-text)";
+  return (
+    <svg className="glyph" width={kind === "range" ? 30 : 18} height={12} viewBox={`0 0 ${kind === "range" ? 30 : 18} 12`} aria-hidden>
+      {kind === "range" && <>
+        <line x1={0} x2={30} y1={6} y2={6} stroke="var(--mantine-color-default-border)" strokeWidth={2} />
+        <line x1={9} x2={9} y1={0} y2={12} stroke={ink} strokeWidth={1} opacity={0.4} />
+        <rect x={12} y={1.5} width={16} height={9} rx={4.5} fill="var(--zone)" opacity={0.8} />
+        <circle cx={20} cy={6} r={4} fill="var(--chart-less)" />
+      </>}
+      {kind === "tick" && <><line x1={2} x2={16} y1={6} y2={6} stroke="var(--mantine-color-gray-5)" strokeWidth={6} strokeLinecap="round" /><rect x={8} y={0} width={2} height={12} fill={ink} /></>}
+      {kind === "line" && <path d="M1,9 L6,4 L11,7 L17,2" fill="none" stroke={ink} strokeWidth={2} />}
+      {kind === "faint" && <line x1={1} x2={17} y1={6} y2={6} stroke={ink} strokeWidth={1} opacity={0.35} />}
+      {kind === "band" && <rect x={1} y={1} width={16} height={10} rx={2} fill={ink} opacity={0.12} />}
+    </svg>
+  );
+}

@@ -147,7 +147,7 @@ export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
           data={[{ value: "all", label: "All situations" }, { value: "ev", label: "Even strength" }]} />
       </Group>
       <Text size="sm" mb={4}>
-        {shots.length} unblocked shots {against ? (team ? "against" : "faced") : team ? "for" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected.
+        {shots.length} unblocked shots {against ? (team ? "against" : "faced") : team ? "for" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected (empty nets left out).
         Within 20 feet (the dotted arc): {cg} on {fmt(cxg, 1)} from {close.length} shots.
       </Text>
       <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
