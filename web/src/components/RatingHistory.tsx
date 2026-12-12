@@ -7,6 +7,7 @@ import { loadCsv, seasonLabel, useLoad, type HistoryRow, type Num } from "../dat
 import { niceDate } from "../format";
 import { getLevel, z } from "../lib/confidence";
 import { LoadError, Loading } from "./States";
+import { Answer } from "./Answer";
 
 interface Series { key: string; label: string; get: (h: HistoryRow) => Num; se: (h: HistoryRow) => Num | undefined; avg: number; fmt: (v: number) => string }
 
@@ -63,7 +64,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
     } else last.push(p);
     p.i = slot++;
   }
-  const W = Math.max(width, 280), H = 220, padL = 44, padR = 12, padT = 12, padB = 28;
+  const W = Math.max(width, 280), H = 200, padL = 44, padR = 46, padT = 12, padB = 28;
   const t0 = 0, t1 = Math.max(slot - 1, 1);
   const zoomId = useId().replace(/:/g, "");
   const pickR = (x: number) => {
@@ -89,18 +90,30 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
     return b.map((p, i) => `${i ? "L" : "M"}${X(p.i).toFixed(1)},${Y(p.hi!).toFixed(1)}`).join("")
       + [...b].reverse().map((p) => `L${X(p.i).toFixed(1)},${Y(p.lo!).toFixed(1)}`).join("") + "Z";
   };
-  const ticks = niceTicks(y0, y1, 4);
+  const ticks = niceTicks(y0, y1, 3);
   const seasons = [...new Set(pts.map((p) => p.season))].map((se) => {
     const first = pts.find((p) => p.season === se)!;
     return { se, x: X(first.i) };
   });
   const h = hover != null ? pts[hover] : null;
   const lastPt = pts[pts.length - 1];
+  // the answer: where he is now, where this season's line started, and since when it has cleared average
+  const run = runs[runs.length - 1] ?? [];
+  const side = (p: Pt) => (p.lo != null && p.lo > s.avg ? 1 : p.hi != null && p.hi < s.avg ? -1 : 0);
+  const nowSide = lastPt ? side(lastPt) : 0;
+  let since: Pt | null = null;
+  if (nowSide) for (let i = run.length - 1; i >= 0 && side(run[i]) === nowSide; i--) since = run[i];
+  const better = s.key === "ev_def" || s.key === "pk" ? "fewer chances against" : "";
+  const nowWords = nowSide > 0 ? "clearly above average" : nowSide < 0 ? "clearly below average" : "can't tell from average";
 
   return (
     <Stack gap={6}>
       <SegmentedControl size="xs" value={s.key} onChange={setKey} data={series.map((x) => ({ value: x.key, label: x.label }))}
         aria-label="Which rating" style={{ alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto" }} />
+      {lastPt && (
+        <Answer small title={<>{s.label} {s.fmt(lastPt.v)} now: <span className={nowSide > 0 ? "good" : nowSide < 0 ? "bad" : ""}>{nowWords}</span></>}
+          sub={`${run.length > 1 ? `${s.fmt(run[0].v)} at his first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).` : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
+      )}
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
         {!hist.data ? <Loading /> : !pts.length ? (
           <Text size="sm" c="dimmed" p="sm">No {s.label} history for him yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
@@ -117,7 +130,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
                 </g>
               ))}
               <line x1={padL} x2={W - padR} y1={Y(s.avg)} y2={Y(s.avg)} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
-              <text x={W - padR} y={Y(s.avg) - 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">average</text>
+              <text x={padL + 4} y={Y(s.avg) - 4} fontSize={10} fill="var(--mantine-color-dimmed)" stroke="var(--mantine-color-body)" strokeWidth={3} paintOrder="stroke">average</text>
               {seasons.filter(({ x }) => inView(x)).map(({ se, x }) => (
                 <g key={se}>
                   <line x1={x} x2={x} y1={padT} y2={H - padB} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
@@ -127,6 +140,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
               {runs.map((r, i) => <path key={`b${i}`} d={band(r)} fill="var(--mantine-color-text)" opacity={0.1} clipPath={`url(#${zoomId})`} />)}
               {runs.map((r, i) => <path key={`l${i}`} d={line(r)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#${zoomId})`} />)}
               <circle cx={X(lastPt.i)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`} />
+              {inView(X(lastPt.i)) && <text x={X(lastPt.i) + 7} y={Y(lastPt.v) + 4} fontSize={12} fontWeight={700} fill="var(--mantine-color-text)" className="num">{s.fmt(lastPt.v)}</text>}
               {h && inView(X(h.i)) && (
                 <g pointerEvents="none">
                   <line x1={X(h.i)} x2={X(h.i)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
@@ -134,21 +148,18 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
                 </g>
               )}
             </svg>
-            {h && inView(X(h.i)) && (
-              <div className="chart-tip" style={{ left: `clamp(8px, ${(X(h.i) / W) * 100}% - 70px, calc(100% - 158px))` }}>
-                <Text fz={11} c="dimmed">{niceDate(h.date)}</Text>
-                <Text fz={13} fw={600} className="num">{s.fmt(h.v)}</Text>
-                {h.lo != null && <Text fz={11} c="dimmed" className="num">{level}% range {s.fmt(h.lo)} to {s.fmt(h.hi!)}</Text>}
-              </div>
-            )}
+            <Text size="xs" mih={18} lh={1.35} aria-live="polite">
+              {h && inView(X(h.i))
+                ? <><b>{niceDate(h.date)}</b> · <b className="num">{s.fmt(h.v)}</b>{h.lo != null && <span className="num"> · {level}% range {s.fmt(h.lo)} to {s.fmt(h.hi!)}</span>}</>
+                : <Text span size="xs" c="dimmed">Tap the line to read a date.</Text>}
+            </Text>
           </>
         )}
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
       <Text size="xs" c="dimmed" className="prose">
-        Each point is his number as of that date, fitted only on games played before it (every 14 days). The shaded band
-        is its {level}% range; where it covers the average line, he couldn't yet be told apart from average.
-        {s.key === "fin" && " Finishing uses every season since 2021-22, so it moves slowly."}
+        Line: his number on each date, from games before it. Band: {level}% range; where it covers the average line he can't yet be told apart from average.
+        {s.key === "fin" && " Finishing pools every season since 2021-22, so it moves slowly."}
       </Text>
     </Stack>
   );

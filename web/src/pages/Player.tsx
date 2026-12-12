@@ -237,10 +237,9 @@ export default function Player() {
     ...(me && who ? [
       { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
         <>
+          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
           <Title order={3}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
           <TeamSplits season={cur} who={[who]} />
-          <Title order={3}>What's behind his on-ice numbers</Title>
-          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} />
           <SkaterUsage {...who} pos={me.pos} season={cur} />
         </>
       ) },
@@ -318,9 +317,6 @@ function SkaterShots(who: Mine) {
 function SkaterForm(who: Mine) {
   const mine = useMine(who);
   return mine.length ? (
-    <>
-      <Title order={3}>Form</Title>
-      <FormChart games={mine} />
-    </>
+<FormChart games={mine} />
   ) : null;
 }

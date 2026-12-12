@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import type { GameRow } from "../data";
 import { mmss, niceDate } from "../format";
 import { Th } from "./HeadTip";
+import { Answer } from "./Answer";
 
 const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
 const WINDOW = 10;
@@ -43,9 +44,19 @@ export function FormChart({ games }: { games: GameRow[] }) {
   const fmt = (v: number) => (metric === "share" ? `${(v * 100).toFixed(0)}%` : v.toFixed(2));
   const d = pts.map((p, i) => (p.v == null ? "" : `${i && pts[i - 1].v != null ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`)).join("");
   const h = hover != null ? pts[hover] : null;
+  // the answer: the last 10 games against the season, and against the range of his own 10-game stretches
+  const vals = pts.map((p) => p.v).filter((v): v is number => v != null);
+  const last = pts[pts.length - 1].v, vmin = Math.min(...vals), vmax = Math.max(...vals);
+  const what = metric === "share" ? "of the 5v5 chances with him on" : "expected goals of his own per 60";
+  const where = last == null ? "" : vals.length > 3 && last >= vmax ? "his best stretch of the season" : vals.length > 3 && last <= vmin ? "his worst stretch of the season"
+    : "inside his normal swings";
 
   return (
     <div>
+      {last != null && season != null && (
+        <Answer small title={`Last ${WINDOW} games: ${fmt(last)} ${what}`}
+          sub={`Season ${fmt(season)}; ${where}. His ${WINDOW}-game stretches have run ${fmt(vmin)} to ${fmt(vmax)}: ten games is a small sample, so swings like these are mostly luck and linemates.`} />
+      )}
       <SegmentedControl size="xs" mb={6} value={metric} onChange={(v) => setMetric(v as "share" | "ixg")}
         data={[{ value: "share", label: "On-ice 5v5 xG share" }, { value: "ixg", label: "His xG per 60" }]} />
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
@@ -64,21 +75,24 @@ export function FormChart({ games }: { games: GameRow[] }) {
           {season != null && <><line x1={padL} x2={W - padR} y1={Y(season)} y2={Y(season)} stroke="var(--mantine-color-text)" strokeWidth={1} opacity={0.35} />
             <text x={W - padR + 4} y={Y(season) + (ref0 != null && Math.abs(Y(season) - Y(ref0)) < 12 ? 14 : 4)} fontSize={11} fill="var(--mantine-color-dimmed)">season</text></>}
           <path d={d} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" clipPath={`url(#${zoomId})`} />
+          {pts[pts.length - 1].v != null && X(pts.length - 1) <= W - padR + 0.5 && (
+            <g pointerEvents="none">
+              <circle cx={X(pts.length - 1)} cy={Y(pts[pts.length - 1].v!)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+            </g>
+          )}
           {hover != null && X(hover) >= padL && X(hover) <= W - padR && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
           <text x={padL} y={H - 6} fontSize={11} fill="var(--mantine-color-dimmed)">{niceDate(pts[Math.min(pts.length - 1, Math.max(0, Math.ceil(va)))].g.date, false)}</text>
           <text x={W - padR} y={H - 6} fontSize={11} textAnchor="end" fill="var(--mantine-color-dimmed)">{niceDate(pts[Math.max(0, Math.min(pts.length - 1, Math.floor(vb)))].g.date, false)}</text>
         </svg>
-        {h && hover != null && X(hover) >= padL && X(hover) <= W - padR && (
-          <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover!) / W) * 100}% - 70px, calc(100% - 158px))` }}>
-            <Text fz={11} c="dimmed">{WINDOW} games to {niceDate(h.g.date, false)}</Text>
-            <Text fz={12} fw={600} className="num">{h.v == null ? "–" : fmt(h.v)}</Text>
-          </div>
-        )}
+        <Text size="xs" mih={18} lh={1.35} aria-live="polite">
+          {h && hover != null && X(hover) >= padL && X(hover) <= W - padR
+            ? <>{WINDOW} games to <b>{niceDate(h.g.date, false)}</b> · <b className="num">{h.v == null ? "–" : fmt(h.v)}</b></>
+            : <Text span size="xs" c="dimmed">Tap the line to read a stretch.</Text>}
+        </Text>
       </div>
       <ZoomBar zp={zp} />
       <Text size="xs" c="dimmed" mt={4} className="prose">
-        Each point covers his previous {WINDOW} games. Ten games is a small sample: swings of several points of xG share are
-        normal from luck and linemates alone, so read the shape, not single points. The faint line is his season average.
+        Each point: his previous {WINDOW} games. Faint line: his season.{metric === "share" ? " Grey line: 50%, an even split." : ""}
       </Text>
     </div>
   );

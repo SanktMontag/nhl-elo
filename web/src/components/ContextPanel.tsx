@@ -7,6 +7,7 @@ import { pct } from "../format";
 import { contextPool, medianOf, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
+import { Answer } from "./Answer";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
 export function useContext(season: string) {
@@ -39,7 +40,8 @@ function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v:
 /** "100+ minutes (about 8 games for a regular)" when the typical 5v5 minutes per game is known. */
 const poolMin = (evPerGame?: number) => `${POOL_MIN}+ 5v5 minutes${evPerGame ? ` (${gamesWord(POOL_MIN, evPerGame)} for a regular player)` : ""}`;
 
-export function ContextPanel({ id, name, teams, season, guide = true, evPerGame }: { id: number; name: string; teams: string; season: string; guide?: boolean; evPerGame?: number }) {
+export function ContextPanel({ id, name, teams, season, guide = true, evPerGame, answer = false }: { id: number; name: string; teams: string; season: string; guide?: boolean; evPerGame?: number;
+  /** open with an answer headline (the player page) instead of the plain sentence */ answer?: boolean }) {
   const d = useContext(season);
   const order = String(teams).split("/").filter(Boolean);
   const [pick, setPick] = useState<string | null>(null);
@@ -78,6 +80,10 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame 
     <Stack gap={8}>
       {tabs.length > 1 && <SegmentedControl size="xs" value={team} onChange={setPick} style={{ alignSelf: "flex-start" }}
         data={tabs.map((t) => ({ value: t, label: t === "ALL" ? "Whole season" : `With ${t}` }))} />}
+      {answer && (() => {
+        const big = [...parts].sort((a, b) => Math.abs(r[b.key] as number) - Math.abs(r[a.key] as number))[0];
+        return <Answer small title={<>Net {signed(r.raw_net60)} xG per 60 with him on at 5v5; biggest part: {big.label.toLowerCase()} {signed(r[big.key] as number)}</>} />;
+      })()}
       <Text size="sm">
         Raw 5v5 with him on the ice: <span className="num">{r.xgf60.toFixed(2)}</span> xG for and{" "}
         <span className="num">{r.xga60.toFixed(2)}</span> against per 60, a net of <b className="num">{signed(r.raw_net60)}</b> over{" "}
