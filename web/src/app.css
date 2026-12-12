@@ -242,3 +242,152 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .topbar .mantine-SegmentedControl-label { color: #f2f5f9; }
 .topbar .mantine-SegmentedControl-indicator { background: #f2f5f9; }
 .topbar .mantine-SegmentedControl-label[data-active] { color: #13202f; }
+
+/* ---- restyle: answer-first sections, as on the cards ---- */
+.answer { display: flex; flex-direction: column; gap: 2px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mantine-color-dimmed); }
+.answer-title { margin: 0; font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: clamp(22px, 5.6vw, 30px); line-height: 1.12; }
+.answer-rule { height: 3px; background: var(--mantine-color-text); border: 0; margin: 0 0 10px; }
+.keyline { margin-top: 4px; }
+.rows { padding: 2px 0; }
+.row-link { display: grid; align-items: center; gap: 8px; padding: 8px 12px; color: inherit; text-decoration: none !important; border-top: 1px solid var(--mantine-color-default-border); }
+.row-link:first-child { border-top: 0; }
+.row-link:hover { background: color-mix(in srgb, var(--mantine-color-text) 4%, transparent); }
+.result-row { grid-template-columns: auto 1fr auto; }
+.rr-score { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: var(--mantine-font-family-headings); font-size: 18px; }
+.rr-score .lost { color: var(--mantine-color-dimmed); }
+.rr-score .dash { color: var(--mantine-color-dimmed); }
+.rr-score .extra { font-size: 12px; color: var(--mantine-color-dimmed); }
+.rr-left { display: flex; flex-direction: column; gap: 1px; }
+.rr-xg { font-size: 12px; color: var(--mantine-color-dimmed); padding-left: 2px; }
+.rr-verdict { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; min-width: 92px; }
+.rr-verdict.close { font-weight: 500; color: var(--mantine-color-dimmed); }
+.rr-verdict .upset { font-weight: 500; color: var(--mantine-color-dimmed); }
+.slate-row { grid-template-columns: auto 1fr auto; }
+.sr-side { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.sr-bar { display: flex; height: 8px; gap: 2px; }
+.sr-bar span { display: block; height: 100%; border-radius: 2px; }
+.rows-group { padding: 8px 12px 2px; font-size: 13px; border-top: 1px solid var(--mantine-color-default-border); }
+.rows > div:first-child .rows-group { border-top: 0; }
+.rows-group span { color: var(--mantine-color-dimmed); font-size: 12px; }
+.rows-empty { padding: 4px 12px 8px; font-size: 13px; color: var(--mantine-color-dimmed); }
+.team-row { grid-template-columns: minmax(118px, auto) 1fr 54px; }
+.tr-team { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.tr-sub { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); white-space: nowrap; }
+.tr-share { text-align: right; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.team-row .rbar { margin: 0; width: 100%; max-width: none; }
+.team-row .rbar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--mantine-color-default-border); }
+.race-row, .race-axis { grid-template-columns: 58px 64px 1fr 44px; gap: 6px; }
+.race-row { padding-top: 4px; padding-bottom: 4px; font-family: var(--mantine-font-family-headings); font-size: 16px; }
+.race-row .tr-share { font-size: 16px; }
+.race-elo { font-size: 15px; white-space: nowrap; }
+.race-elo span { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); }
+.race-row.below-cut { border-top: 2px dashed var(--mantine-color-dimmed); }
+.race-axis { display: grid; gap: 8px; padding: 6px 12px 0; align-items: end; }
+.ra-scale { position: relative; height: 16px; }
+.ra-scale i { position: absolute; transform: translateX(-50%); font-style: normal; font-size: 10px; color: var(--mantine-color-dimmed); }
+.ra-scale i.ra-cut { top: -12px; font-weight: 600; color: var(--mantine-color-text); white-space: nowrap; }
+.ra-head { font-size: 10px; color: var(--mantine-color-dimmed); text-align: right; }
+.race-bar { position: relative; height: 18px; }
+.rb-track { position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--mantine-color-default-border); }
+.rb-cut { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 1.5px dashed var(--mantine-color-text); opacity: 0.6; }
+.rb-band { position: absolute; top: 3px; height: 12px; border-radius: 6px; background: var(--zone); opacity: 0.8; }
+.rb-dot { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--mantine-color-body); border: 2px solid var(--chart-less); }
+.rb-dot.settled { background: var(--chart-more); border-color: var(--chart-more); }
+.tr-share.even { color: var(--mantine-color-dimmed); }
+.race-row .team-chip { font-size: 15px; padding-top: 1px; padding-bottom: 1px; }
+.team-row .team-chip, .result-row .team-chip, .slate-row .team-chip { font-size: 15px; padding-top: 1px; padding-bottom: 1px; }
+.waffle { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 12px; }
+.waffle-tile { display: flex; align-items: center; justify-content: center; aspect-ratio: 1.35; border-radius: 4px; font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 13px; text-decoration: none !important; color: #fff !important; }
+.waffle-tile.bad { background: var(--bad); }
+.waffle-tile.good { background: var(--good); }
+.waffle-tile.even { background: var(--zone); color: var(--mantine-color-text) !important; }
+[data-mantine-color-scheme="dark"] .waffle-tile.bad, [data-mantine-color-scheme="dark"] .waffle-tile.good { color: #10151b !important; }
+@media (min-width: 768px) { .waffle { grid-template-columns: repeat(16, 1fr); } }
+.waffle-key { font-size: 13px; }
+.waffle-key .bad { color: var(--bad); } .waffle-key .good { color: var(--good); } .waffle-key .even { color: var(--mantine-color-dimmed); }
+.player-row { grid-template-columns: minmax(0, 1.2fr) 1fr 44px; }
+.pr-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; }
+.pr-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mantine-font-family-headings); }
+.pr-dot { position: absolute; top: 4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--chart-less); }
+.pr-dot.good { background: var(--good); } .pr-dot.bad { background: var(--bad); }
+.tr-share.good { color: var(--good); } .tr-share.bad { color: var(--bad); }
+.player-row .team-chip { font-size: 12px; padding-top: 0; padding-bottom: 0; }
+.conf-button { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 14px; color: #f2f5f9; padding: 3px 8px; border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; line-height: 1.2; }
+.conf-button:hover { background: rgba(255,255,255,0.12); }
+/* wide screens: answer sections keep a readable width; last night and tonight sit side by side */
+.answer, .rows, .keyline, .waffle, .waffle-key { max-width: 980px; }
+.home-pair { display: grid; gap: var(--mantine-spacing-xl); align-items: start; }
+@media (min-width: 1280px) { .home-pair { grid-template-columns: 1fr 1fr; } .home-pair .rows, .home-pair .answer { max-width: none; } }
+.answer.small .answer-title { font-size: 19px; }
+.pr-note { font-size: 11px; color: var(--mantine-color-dimmed); white-space: nowrap; }
+.leader-grid { display: grid; gap: var(--mantine-spacing-lg); }
+@media (min-width: 1100px) { .leader-grid { grid-template-columns: 1fr 1fr; } }
+/* game rows on wider containers: the xG sits beside the score */
+.rows { container-type: inline-size; }
+@container (min-width: 560px) { .rr-left { flex-direction: row; align-items: center; gap: 18px; } .rr-score { min-width: 205px; } .rr-xg { font-size: 13px; } }
+.rows > .rows-group:first-child { border-top: 0; }
+/* wide containers: game lists flow into two columns so rows stay short; win-chance bars keep a sensible length */
+.game-list { container-type: inline-size; display: flex; flex-wrap: wrap; }
+.game-list > .row-link { width: 100%; box-sizing: border-box; }
+@container (min-width: 760px) {
+  .game-list > .row-link { width: 50%; }
+  .game-list > .row-link:nth-child(odd) { border-right: 1px solid var(--mantine-color-default-border); }
+  .game-list > .row-link:nth-child(2) { border-top: 0; }
+  .rr-left { flex-direction: column !important; align-items: flex-start !important; gap: 1px !important; }
+  .rr-score { min-width: 0 !important; }
+}
+.sr-bar { max-width: 320px; justify-self: center; width: 100%; }
+/* wide screens: both conferences side by side (no switch); Real or grey groups as two columns */
+.race-pair { display: grid; gap: var(--mantine-spacing-lg); align-items: start; }
+.wide-only-block { display: none; }
+@media (max-width: 1399px) { .race-pair > .wide-only { display: none; } }
+@media (min-width: 1400px) {
+  .race-pair { grid-template-columns: 1fr 1fr; }
+  .race-pair .rows, .race-pair .answer { max-width: none; }
+  .narrow-only { display: none !important; }
+  .wide-only-block { display: block; }
+}
+.group-cols { display: block; }
+@container (min-width: 760px) {
+  .group-cols > div { display: inline-block; width: 50%; vertical-align: top; box-sizing: border-box; }
+  .group-cols > div:first-child { border-right: 1px solid var(--mantine-color-default-border); }
+  .group-cols > div + div .rows-group { border-top: 0; }
+}
+/* very wide screens: all 32 teams in one strip, worst to best */
+@media (min-width: 1400px) {
+  .waffle { grid-template-columns: repeat(32, 1fr); max-width: none; gap: 3px; }
+  .waffle-key { max-width: none; }
+  .waffle-tile { font-size: 12px; aspect-ratio: 1.1; }
+}
+/* the home pair rule (side by side from 1280px) applies to last night / tonight; Real or grey and the leaders pair up only from 1400px */
+.home-pair.wide2 { grid-template-columns: 1fr; }
+@media (min-width: 1400px) { .home-pair.wide2 { grid-template-columns: 1fr 1fr; } .home-pair.wide2 .rows, .home-pair.wide2 .answer, .home-pair.wide2 .keyline { max-width: none; } }
+.player-axis { padding: 7px 12px 1px; font-size: 11px; color: var(--mantine-color-dimmed); }
+.player-axis b { color: var(--mantine-color-text); font-weight: 600; }
+/* one player's numbers as rows (PartRows): not links, a wider value column */
+.part-row { grid-template-columns: minmax(0, 1.25fr) 1fr 58px; padding-top: 5px; padding-bottom: 5px; }
+.part-row:hover { background: none; }
+.part-row .pr-name { flex-direction: column; align-items: flex-start; gap: 0; }
+.part-row .pr-name b { font-size: 15px; }
+.player-head-line { font-size: 14px; }
+/* deployment on the player page: wider label column for notes, linemates as short rows */
+.ctx-compact .ctx-row { grid-template-columns: minmax(8.5rem, 11rem) 1fr 2.8rem; padding: 3px 0; }
+.lm-row { grid-template-columns: minmax(0, 1fr) auto 58px; padding-top: 6px; padding-bottom: 6px; }
+.lm-row .pr-name b { font-size: 15px; }
+.lm-min { font-size: 13px; color: var(--mantine-color-dimmed); }
+.glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; }
+/* teams ranked by ELO */
+.elo-row { grid-template-columns: 22px minmax(104px, auto) 1fr 52px; }
+.er-rank { font-size: 12px; color: var(--mantine-color-dimmed); text-align: right; }
+.er-fill { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--chart-more); opacity: 0.75; }
+.er-elo { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.er-elo span { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); }
+.elo-row { padding-top: 5px; padding-bottom: 5px; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px 10px; }
+.chip-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none !important; font-size: 13px; }
+.chip-link .num { color: var(--mantine-color-dimmed); }
+.chip-link .team-chip { font-size: 14px; padding-top: 0; padding-bottom: 0; }
+.odds-row { grid-template-columns: minmax(104px, auto) 1fr 48px; padding-top: 5px; padding-bottom: 5px; }
+.day-head { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 15px; margin: 6px 0 4px; }
+.slate-row.static:hover { background: none; }

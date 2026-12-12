@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { loadCsv, useLoad } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "./States";
+import { Answer } from "./Answer";
 
 const METRICS = [
   { value: "Playoffs", label: "Playoffs" }, { value: "Div Title", label: "Division" },
@@ -29,7 +30,7 @@ export function TeamOdds({ code }: { code: string }) {
   const at = hover == null || hover >= rows.length ? rows.length - 1 : hover;
   // playoffs on the full scale; the long shots get a shorter one so their movement shows
   const top = key === "Playoffs" ? 1 : Math.min(1, Math.max(0.2, Math.ceil(Math.max(...rows.map((r) => r[key])) * 10) / 10));
-  const W = Math.max(width, 280), H = 200, padL = 40, padR = 12, padT = 10, padB = 24;
+  const W = Math.max(width, 280), H = 200, padL = 40, padR = 46, padT = 18, padB = 24;
   const X = (i: number) => padL + (i / (rows.length - 1)) * (W - padL - padR);
   const Y = (v: number) => padT + (1 - v / top) * (H - padT - padB);
   const pick = (e: PointerEvent<SVGSVGElement>) => {
@@ -39,10 +40,16 @@ export function TeamOdds({ code }: { code: string }) {
   };
   const label = METRICS.find((m) => m.value === key)!.label;
 
+  const now = rows[rows.length - 1], last = new Date(`${now.Date}T12:00:00Z`).getTime();
+  const month = rows.reduce((b, r) => (Math.abs(new Date(`${r.Date}T12:00:00Z`).getTime() - (last - 30 * 86400e3)) < Math.abs(new Date(`${b.Date}T12:00:00Z`).getTime() - (last - 30 * 86400e3)) ? r : b), rows[0]);
+  const hi = rows.reduce((a, r) => (r.Playoffs > a.Playoffs ? r : a)), lo = rows.reduce((a, r) => (r.Playoffs < a.Playoffs ? r : a));
+  const move = Math.round(now.Playoffs * 100) - Math.round(month.Playoffs * 100);
   return (
     <Stack gap={6}>
+      <Answer small title={`${odds(now.Playoffs)} to make the playoffs${move === 0 ? ", the same as" : move > 0 ? `, up from` : `, down from`} ${move === 0 ? "" : odds(month.Playoffs)} on ${niceDate(month.Date, false)}.`}
+        sub={`High ${odds(hi.Playoffs)} on ${niceDate(hi.Date, false)}, low ${odds(lo.Playoffs)} on ${niceDate(lo.Date, false)}. From 10,000 simulated seasons, rerun every night.`} />
       <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as Key)} data={[...METRICS]} />
-      <Text size="sm"><b className="num">{odds(rows[at][key])}</b> {key === "Playoffs" ? "playoff" : label.toLowerCase()} chance, {niceDate(rows[at].Date)}</Text>
+      {hover != null && <Text size="sm"><b className="num">{odds(rows[at][key])}</b> {key === "Playoffs" ? "playoff" : label.toLowerCase()} chance, {niceDate(rows[at].Date)}</Text>}
       <div ref={ref} className="panel" style={{ padding: 4 }}>
         <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" onPointerMove={pick} onPointerDown={pick}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
@@ -56,15 +63,25 @@ export function TeamOdds({ code }: { code: string }) {
           ))}
           <path d={rows.map((r, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(r[key]).toFixed(1)}`).join("")} fill="none"
             stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          {key === "Playoffs" && <line x1={padL} x2={W - padR} y1={Y(0.5)} y2={Y(0.5)} stroke="var(--mantine-color-dimmed)" strokeDasharray="4 3" />}
+          {(() => {
+            const iHi = rows.reduce((b, r, i) => (r[key] > rows[b][key] ? i : b), 0);
+            return iHi !== rows.length - 1 && (
+              <g pointerEvents="none">
+                <circle cx={X(iHi)} cy={Y(rows[iHi][key])} r={3.5} fill="var(--mantine-color-body)" stroke="var(--mantine-color-text)" strokeWidth={1.5} />
+                <text x={X(iHi)} y={Y(rows[iHi][key]) - 8} textAnchor="middle" fontSize={11} fontWeight={600} fill="var(--mantine-color-text)">High {odds(rows[iHi][key])}</text>
+              </g>
+            );
+          })()}
           {hover != null && <line x1={X(at)} x2={X(at)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" />}
-          <circle cx={X(at)} cy={Y(rows[at][key])} r={4} fill="var(--mantine-color-text)" />
+          <circle cx={X(at)} cy={Y(rows[at][key])} r={4.5} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} />
+          <text x={X(rows.length - 1) + 8} y={Y(rows[rows.length - 1][key]) + 5} fontSize={15} fontWeight={700} fontFamily="var(--mantine-font-family-headings)" fill="var(--mantine-color-text)">{odds(rows[rows.length - 1][key])}</text>
           <text x={padL} y={H - 6} fontSize={11} fill="var(--mantine-color-dimmed)">{niceDate(rows[0].Date, false)}</text>
           <text x={W - padR} y={H - 6} fontSize={11} textAnchor="end" fill="var(--mantine-color-dimmed)">{niceDate(rows[rows.length - 1].Date, false)}</text>
         </svg>
       </div>
       <Text size="xs" c="dimmed">
-        Each point is a full simulation with the games played up to that date. Tap the chart to read a day.
-        Compare teams on <Link to="/outlook">Season outlook</Link>.
+        Each point: 10,000 seasons simulated from that day. Tap to read a day. Other teams: <Link to="/outlook">Season outlook</Link>.
       </Text>
     </Stack>
   );

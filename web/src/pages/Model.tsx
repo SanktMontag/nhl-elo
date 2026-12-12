@@ -2,6 +2,8 @@ import { Anchor, List, Stack, Table, Text, Timeline, Title } from "@mantine/core
 import { Link, useLocation } from "react-router";
 import { useEffect, type ReactNode } from "react";
 import { loadCsv, useLoad } from "../data";
+import { Answer } from "../components/Answer";
+import { FoldSections, type Fold } from "../components/FoldSections";
 import type { SeasonAccuracy } from "../lib/overview";
 
 /** A formula on its own line. */
@@ -20,31 +22,16 @@ const TOC = [
 
 export default function Model() {
   const { hash } = useLocation();
-  // a link to a section from another page (or a fresh load) scrolls there once the page is drawn
-  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+  // a link to a section from another page opens its fold, then scrolls to the heading once it's drawn
+  const want = hash.slice(1), fold = want === "usual" ? "players" : want;
+  const initial = TOC.some(([id]) => id === want) ? [fold] : [];
+  useEffect(() => { if (want) setTimeout(() => (document.getElementById(want) ?? document.getElementById(`fold-${fold}`))?.scrollIntoView(), 80); }, [want]);
   // the latest season's scores, kept current by the nightly run; the sentence is left out until (or unless) they load
   const acc = useLoad("model-accuracy", () => loadCsv<SeasonAccuracy>("elo_accuracy.csv"));
   const cur = acc.data?.[acc.data.length - 1];
-  return (
-    <Stack gap="md" className="model-page">
-      <Title order={1}>How the model works</Title>
-      <Text>
-        Everything on this site comes from one chain of steps that reruns every night: from the NHL's public play-by-play
-        to shot values, player ratings, team ratings and 10,000 simulated seasons. This page walks through each step in
-        the order it runs, with the actual formulas and settings, and a worked example from a real game. The research
-        and tools it builds on, and how AI was used to build it, are on{" "}
-        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>. How this differs from other public models
-        is on <Anchor component={Link} to="/compare-models">How we compare</Anchor>.
-      </Text>
-      <nav aria-label="On this page" className="toc">
-        <Text size="sm" fw={600} mb={4}>On this page</Text>
-        <List size="sm" spacing={2}>
-          {TOC.map(([id, label]) => <List.Item key={id}><Anchor href={`#${id}`} size="sm">{label}</Anchor></List.Item>)}
-        </List>
-      </nav>
-
-      {/* ------------------------------------------------------------------ nightly */}
-      <Title order={2} id="nightly">What happens every night, step by step</Title>
+  const folds: Fold[] = [
+    { id: "nightly", title: "What happens every night, step by step", hint: "Twelve steps, three runs overnight", body: (
+      <>
       <Text>
         A scheduled job runs three times overnight (about 1:53, 3:23 and 6:53 am Pacific): the first catches most of the
         night's games, the later two pick up anything the NHL published late. A run with nothing new changes nothing. Each
@@ -109,8 +96,10 @@ export default function Model() {
         </Timeline.Item>
       </Timeline>
 
-      {/* ------------------------------------------------------------------ xG */}
-      <Title order={2} id="xg">Expected goals</Title>
+      </>
+    ) },
+    { id: "xg", title: "Expected goals", hint: "Each shot's chance to score, from where and how it was taken", body: (
+      <>
       <Text>
         A shot's expected goals (xG) is the chance an average shooter scores on an average goalie from that situation.
         It knows nothing about who shot or who was in net; that's what lets it measure players afterwards.
@@ -135,8 +124,10 @@ export default function Model() {
           Team and on-ice xG use the flurry-adjusted values; a shooter's own ixG uses the raw ones.</List.Item>
       </List>
 
-      {/* ------------------------------------------------------------------ players */}
-      <Title order={2} id="players">Player ratings</Title>
+      </>
+    ) },
+    { id: "players", title: "Player ratings", hint: "Impact, finishing, goaltending and pELO; a skater's usual range", body: (
+      <>
       <Text>
         Raw on-ice numbers credit a player with everything that happens while he's out there, including his linemates,
         his opponents and where his shifts start. The ratings separate those.
@@ -214,8 +205,10 @@ export default function Model() {
           his ordinary nights"); the site follows the confidence you pick.</List.Item>
       </List>
 
-      {/* ------------------------------------------------------------------ ELO */}
-      <Title order={2} id="elo">How the team ratings (ELO) work</Title>
+      </>
+    ) },
+    { id: "elo", title: "How the team ratings (ELO) work", hint: "Goals, expected goals and lineups, game by game", body: (
+      <>
       <Text>
         Every team has one number. 1500 is average. Before each game the ratings give each side a win chance; after it,
         the winner takes points from the loser, more when the result was a surprise.
@@ -303,8 +296,10 @@ export default function Model() {
         tracks how the predictions hold up.
       </Text>
 
-      {/* ------------------------------------------------------------------ simulation */}
-      <Title order={2} id="sim">How the season simulation works</Title>
+      </>
+    ) },
+    { id: "sim", title: "How the season simulation works", hint: "10,000 seasons from today's ratings", body: (
+      <>
       <Text>
         The odds on the <Anchor component={Link} to="/outlook">Season outlook</Anchor> page come from playing the rest of
         the season 10,000 times and counting what happens.
@@ -353,7 +348,10 @@ export default function Model() {
           <Anchor component={Link} to="/accuracy" size="sm">model accuracy</Anchor> page.</List.Item>
       </List>
 
-      <Title order={2} id="preview">Game previews: injuries, call-ups and projected lineups</Title>
+      </>
+    ) },
+    { id: "preview", title: "Game previews", hint: "Injuries, call-ups and projected lineups", body: (
+      <>
       <Text>
         The win chances shown for upcoming games on the <Anchor component={Link} to="/games">Games</Anchor> page, and on
         the game preview cards, use projected lineups. They are a rough estimate: lineups aren't confirmed until close
@@ -396,7 +394,10 @@ export default function Model() {
           taken from each player's NHL career record.</List.Item>
       </List>
 
-      <Title order={2} id="limits">Limits</Title>
+      </>
+    ) },
+    { id: "limits", title: "Limits", hint: "What the numbers don't cover", body: (
+      <>
       <List spacing={6} size="sm">
         <List.Item>Player ratings measure on-ice expected goals, not everything a player does (penalties, faceoffs and
           passing aren't separate components). pELO adds the parts into one number, but against an average player, not a
@@ -408,6 +409,17 @@ export default function Model() {
           call-ups and players out that ESPN doesn't list, but they start from last game's lineup, rest on that list, and value call-ups by
           their rating, not a prediction of how much they play.</List.Item>
       </List>
+      </>
+    ) }
+  ];
+  return (
+    <Stack gap="md" className="model-page">
+      <Title order={1}>How the model works</Title>
+      <Answer kicker="In short"
+        title="One chain of steps reruns every night: shots → expected goals → player ratings → team ELO → 10,000 seasons."
+        sub={<>Each step uses only what came before it, and every game is scored with ratings built from earlier games. Open a section for the formulas, settings and a worked example. Sources and how AI was used: <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>; other public models: <Anchor component={Link} to="/compare-models">How we compare</Anchor>.</>} />
+      <FoldSections items={folds} initial={initial} />
+
     </Stack>
   );
 }

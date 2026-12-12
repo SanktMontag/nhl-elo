@@ -1,5 +1,5 @@
 import { ageOn } from "../lib/age";
-import { Anchor, Group, SegmentedControl, Select, Stack, Switch, Text, Title } from "@mantine/core";
+import { Anchor, Button, Group, SegmentedControl, Select, Stack, Switch, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
@@ -14,9 +14,12 @@ import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
+import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
-import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
-import { goaliePelo } from "../lib/pelo";
+import { ColourKey, ColumnGuide, type Term } from "../components/Guide";
+import { goaliePelo, skaterPelo } from "../lib/pelo";
+import { getLevel } from "../lib/confidence";
+import { Answer, PlayerRows } from "../components/Answer";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { TOI_STEPS, VIEWS, defaultMinToi, gamesWord, mergeRatings, percentiles, posGroup, sortSkaters, typicalToiPerGame, viewFrom, type Skater, type View } from "../lib/skaters";
@@ -62,6 +65,9 @@ export default function Team() {
   const { hash } = useLocation();
   const initial = hash === "#predictions" ? ["predictions"] : ["view", "pos", "min", "pctl"].some((k) => params.has(k)) ? ["skaters"] : [];
   const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
+  // the full tables sit behind a toggle under each answer; a shared link to a table view opens it
+  const [skTable, setSkTable] = useState(initial.includes("skaters"));
+  const [gkTable, setGkTable] = useState(false);
 
   const data = useLoad(`team-${code}-${season}`, async () => {
     if (!season) return null;
@@ -121,14 +127,36 @@ export default function Team() {
           {team ? `${team.division} Division · ` : ""}{seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}
         </Text>
       </div>
-      <ConfidencePicker />
-      <TeamOverview code={code} season={season!} part="top" />
+      <TeamTop code={code} season={season!} />
 
       <FoldSections key={code} initial={initial} items={[
         { id: "elo", title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
         { id: "odds", title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
-        { id: "recent", title: "Last 10 games", hint: "Results and what moved the rating", body: <TeamOverview code={code} season={season!} part="recent" /> },
-        { id: "skaters", title: "Skaters", hint: "Roster stats and ratings", body: (<>
+        { id: "recent", title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
+        { id: "skaters", title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
+      {(() => {
+        const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= 150)
+          .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
+          .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: code, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
+          .sort((a, b) => b.v - a.v);
+        const up = rated.filter((x) => x.v - x.m > 0), down = rated.filter((x) => x.v + x.m < 0);
+        const grey = rated.length - up.length - down.length;
+        return rated.length ? (
+          <Stack gap={6}>
+            <Answer small title={`${up.length} ${up.length === 1 ? "skater clearly adds" : "skaters clearly add"} to the team; ${down.length} clearly ${down.length === 1 ? "costs" : "cost"} it.`}
+              sub={`${grey} more ${grey === 1 ? "is" : "are"} too close to average to call. Bands are ${getLevel()}% ranges; skaters with 150+ 5v5 minutes.`} />
+            <PlayerRows noTeam unit="pELO: ELO points he adds per game" groups={[
+              ...(up.length ? [{ label: "Clearly adds", rows: up }] : []),
+              ...(down.length ? [{ label: "Clearly costs", rows: down }] : []),
+              ...(!up.length && !down.length ? [{ label: "Highest, all within range of average", rows: rated.slice(0, 5) }] : []),
+            ]} />
+          </Stack>
+        ) : null;
+      })()}
+      <Button variant="default" size="xs" onClick={() => setSkTable((v) => !v)} style={{ alignSelf: "flex-start" }}>
+        {skTable ? "Hide the full table" : "Show every skater: the full table"}
+      </Button>
+      {skTable && (<>
       <Text size="xs" c="dimmed" className="prose">
         Players whose latest game this season was for {code}. Their numbers cover the whole season, including time with
         other teams.{minToi > 0 && ` Showing ${minToi}+ minutes (${gamesWord(minToi, perGame)} for a regular player). Minutes, not games, because a 6-minute game and a 22-minute game aren't the same sample.`}
@@ -154,8 +182,27 @@ export default function Team() {
       />
       <ColourKey picker={false} />
       <ColumnGuide terms={guide} />
+      </>)}
         </>) },
-        { id: "goalies", title: "Goalies", hint: "Results, talent and pELO", body: (<>
+        { id: "goalies", title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", body: (<>
+      {goalies.length > 0 && (() => {
+        const rows = [...goalies].filter((g) => g.pelo != null).sort((a, b) => b.gp - a.gp)
+          .map((g) => ({ id: g.player_id, name: g.name, team: code, v: g.pelo!, m: m(g.pelo_se) ?? Infinity, note: `${g.gp} GP` }));
+        const lead = [...goalies].sort((a, b) => b.gp - a.gp)[0];
+        const lm = z() * Math.sqrt(lead.xga_faced);
+        const word = lead.gsax - lm > 0 ? "clearly more than an average goalie would" : lead.gsax + lm < 0 ? "clearly fewer than an average goalie would" : "within what luck alone gives";
+        return (
+          <Stack gap={6}>
+            <Answer small title={`${lead.name.split(" ").slice(-1)[0]} has saved ${lead.gsax >= 0 ? `${lead.gsax.toFixed(1)} more` : `${(-lead.gsax).toFixed(1)} fewer`} goals than expected: ${word}.`}
+              sub={`${lead.ga} goals on ${fmt(lead.xga_faced, 1)} expected in ${lead.gp} games. Below: each goalie's rating, with its ${getLevel()}% range.`} />
+            {rows.length > 0 && <PlayerRows noTeam unit="pELO: ELO points he adds per game" rows={rows} />}
+          </Stack>
+        );
+      })()}
+      <Button variant="default" size="xs" onClick={() => setGkTable((v) => !v)} style={{ alignSelf: "flex-start" }}>
+        {gkTable ? "Hide the full table" : "Show the full goalie table"}
+      </Button>
+      {gkTable && (<>
       <DataTable<Gk>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="player_id" records={goalies} sortStatus={gkSort} onSortStatusChange={setGkSort}
@@ -175,6 +222,7 @@ export default function Team() {
 
       <ColourKey picker={false} />
       <ColumnGuide terms={guide} />
+      </>)}
         </>) },
         { id: "shots", title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
         { id: "predictions", title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },

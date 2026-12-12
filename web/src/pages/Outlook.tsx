@@ -1,6 +1,6 @@
 import { useZoomPan } from "../lib/useZoomPan";
-import { ZoomControls } from "../components/ZoomControls";
-import { Group, MultiSelect, SegmentedControl, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { ZoomBar } from "../components/ZoomControls";
+import { Button, Group, MultiSelect, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { DataTable, type DataTableColumn, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
@@ -12,7 +12,9 @@ import { ColumnGuide, type Term } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
-import { StatTile } from "../components/StatTile";
+import { Answer, Glyph, KeyLine, OddsRows } from "../components/Answer";
+import { Race } from "../components/Race";
+import type { SimSnapshot } from "../lib/overview";
 import type { SimTeam } from "../lib/teams";
 
 type Sim = SimTeam & { Week?: number | null; franchise: number; Conference: string; Division: string; "Div 2nd"?: number; "Div 3rd"?: number; WC1?: number; WC2?: number };
@@ -59,6 +61,7 @@ export default function Outlook() {
     return { sim, sm, hist, pts };
   });
   const group = params.get("group") ?? "NHL";
+  const [table, setTable] = useState(params.has("sort") || params.has("view"));
   const mode = params.get("view") === "path" ? "path" : "rounds";
   const sort: DataTableSortStatus<Sim> = { columnAccessor: params.get("sort") ?? "Stanley Cup", direction: params.get("dir") === "asc" ? "asc" : "desc" };
   const set = (patch: Record<string, string | null>) => {
@@ -130,28 +133,46 @@ export default function Outlook() {
         { term: "1st–3rd in div., wild cards", def: "How the team gets in. The top three in each division qualify; the next two best teams in the conference, from either division, are the wild cards. The five columns add up to the playoff chance." },
         { term: "Likely 1st-round opponent", def: "The most common opponent in simulations where the team makes it, and how often." },
       ])];
+  const cup = [...sim].sort((x, y) => y["Stanley Cup"] - x["Stanley Cup"]);
+  const pc = (p: number) => odds(p);
+  const fives = cup.filter((t) => t["Stanley Cup"] >= 0.05).length;
   return (
-    <Stack gap="md">
+    <Stack gap="lg">
       <div className="prose">
         <Title order={1}>Season outlook, {seasonLabel(meta.data.current_season)}</Title>
-        <Text c="dimmed" size="sm">
-          {sm.sims.toLocaleString()} simulations of the rest of the regular season through {niceDate(sm.through)} ({sm.remaining_games} games
-          left), then the playoffs. Each odds figure is the share of simulations in which the team got there. Every simulated game is
-          played from the two teams' ratings and typical lineups, and the ratings keep moving as simulated results come in, so a
-          hot or cold streak can carry on.
-        </Text>
+        <Text c="dimmed" size="sm">{sm.sims.toLocaleString()} simulated seasons from {niceDate(sm.through, false)} ({sm.remaining_games} games left), then the playoffs, played out from the teams' ELO ratings.</Text>
       </div>
 
-      <Group gap="sm" wrap="wrap">
-        <Select aria-label="Show" w={200} allowDeselect={false} value={group} data={groups} onChange={(v) => set({ group: v === "NHL" ? null : v })} />
-        {hasPath && <SegmentedControl value={mode} onChange={(v) => set({ view: v === "path" ? "path" : null })}
-          data={[{ value: "rounds", label: "Playoff rounds" }, { value: "path", label: "Path to the playoffs" }]} />}
-      </Group>
-      <DataTable<Sim>
-        withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} horizontalSpacing={6} fz="sm"
-        idAccessor="Abbrev" records={shown} columns={withTips(columns, tipsFrom(guide))} sortStatus={sort}
-        onSortStatusChange={(s) => set({ sort: s.columnAccessor === "Stanley Cup" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })} />
-      <ColumnGuide terms={guide} />
+      {cup.length > 0 && (
+        <Stack gap={6}>
+          <Answer kicker="Stanley Cup odds"
+            title={`${cup[0].Team} the favourite at ${pc(cup[0]["Stanley Cup"])}.`}
+            sub={`${fives} ${fives === 1 ? "team has" : "teams have"} 5% or better; even the favourite misses about ${Math.round((1 - cup[0]["Stanley Cup"]) * 10)} times in 10.`} />
+          <OddsRows rows={cup.slice(0, 10).map((t) => ({ code: t.Abbrev, p: t["Stanley Cup"], note: `playoffs ${pc(t.Playoffs)}` }))} />
+          <KeyLine items={[["Bar", "Cup chance, top 10"], ["Small", "playoff chance"]]} />
+        </Stack>
+      )}
+
+      <Race sim={sim} hist={hist as unknown as SimSnapshot[]} initial="Eastern" more={false} />
+
+      <Stack gap={6}>
+        <Group gap="sm" wrap="wrap">
+          <Select aria-label="Show" w={200} allowDeselect={false} value={group} data={groups} onChange={(v) => set({ group: v === "NHL" ? null : v })} />
+          {table && hasPath && <SegmentedControl value={mode} onChange={(v) => set({ view: v === "path" ? "path" : null })}
+            data={[{ value: "rounds", label: "Playoff rounds" }, { value: "path", label: "Path to the playoffs" }]} />}
+        </Group>
+        {!table ? (
+          <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={() => setTable(true)}>Every team, every round: full table</Button>
+        ) : (
+          <>
+            <DataTable<Sim>
+              withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} horizontalSpacing={6} fz="sm"
+              idAccessor="Abbrev" records={shown} columns={withTips(columns, tipsFrom(guide))} sortStatus={sort}
+              onSortStatusChange={(s) => set({ sort: s.columnAccessor === "Stanley Cup" ? null : String(s.columnAccessor), dir: s.direction === "desc" ? null : s.direction })} />
+            <ColumnGuide terms={guide} />
+          </>
+        )}
+      </Stack>
 
       <OddsOverTime hist={hist} sim={shown} />
       <FinalPoints sim={sim} pts={pts} cut={sm.playoff_cut} />
@@ -210,7 +231,11 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
 
   return (
     <div>
-      <Title order={2} mb={6}>How the odds have moved</Title>
+      {(() => {
+        const moved = sim.filter((t) => t.Week != null && t.Week !== 0).sort((a, b) => Math.abs(b.Week!) - Math.abs(a.Week!))[0];
+        return <Answer small kicker="How the odds have moved" title={moved ? `Biggest move this week: ${moved.Abbrev} playoff odds ${moved.Week! > 0 ? "up" : "down"} ${Math.abs(moved.Week!)} percentage points, to ${odds(moved.Playoffs)}` : "Playoff odds over the season"}
+          sub="Pick up to six teams; the four closest to a coin flip are shown first." />;
+      })()}
       <Group gap="sm" wrap="wrap" mb={6}>
         <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as HistKey)} data={METRICS.map((m) => ({ value: m.value, label: m.label }))} />
         <MultiSelect size="xs" w={{ base: "100%", xs: 360 }} data={allTeams} value={teams} onChange={onPick} searchable
@@ -224,7 +249,7 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
             {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
             style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
             <defs><clipPath id="odds-clip"><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
-            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+            {[0, 0.5, 1].map((v) => (
               <g key={v}>
                 <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" strokeWidth={1} />
                 <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize={11} fill="var(--mantine-color-dimmed)">{v * 100}%</text>
@@ -248,24 +273,15 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
             })}
             {hover != null && X(hover) >= padL && X(hover) <= W - padR && <line x1={X(hover)} x2={X(hover)} y1={padT} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
           </svg>
-          {hover != null && X(hover) >= padL && X(hover) <= W - padR && (
-            <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hover) / W) * 100}% - 70px, calc(100% - 158px))` }}>
-              <Text fz={11} c="dimmed">{niceDate(dates[hover])}</Text>
-              {series.map(({ t, slot, pts }) => (
-                <Text key={t} fz={12} className="num"><span style={{ color: SLOTS[slot] }}>●</span> {t} {odds(pts[hover])}</Text>
-              ))}
-            </div>
-          )}
-          <Group gap="md" mt={4} wrap="wrap" aria-hidden>
-            {series.map(({ t, slot }) => <Text key={t} fz={12}><span style={{ color: SLOTS[slot] }}>●</span> {t}</Text>)}
-          </Group>
-          <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mt={4}>
-            <Text size="xs" c="dimmed">Scroll to zoom, drag to pan, double-click to reset (on a phone: pinch and drag, tap a date to read it).</Text>
-            <ZoomControls zoomed={zp.zoomed} onIn={() => zp.zoom(0.5)} onOut={() => zp.zoom(2)} onReset={zp.reset} />
-          </Group>
+          <Text size="xs" mih={18} lh={1.35} aria-live="polite">
+            {hover != null && X(hover) >= padL && X(hover) <= W - padR
+              ? <><b>{niceDate(dates[hover], false)}</b>{series.map(({ t, slot, pts }) => <span key={t} className="num"> · <span style={{ color: SLOTS[slot] }}>●</span> {t} {odds(pts[hover])}</span>)}</>
+              : <Text span size="xs" c="dimmed">Tap the chart to read a date.</Text>}
+          </Text>
         </div>
       )}
-      <Text size="xs" c="dimmed" mt={4}>Each point is a full simulation run with the games played up to that date.</Text>
+      {dates.length >= 2 && <ZoomBar zp={zp} />}
+      <KeyLine items={[["Each point", "a full simulation run with the games played to that date"]]} />
     </div>
   );
 }
@@ -293,11 +309,12 @@ function FinalPoints({ sim, pts, cut }: { sim: Sim[]; pts: SimPts[]; cut?: Recor
 
   return (
     <div>
-      <Title order={2} mb={6}>Final points</Title>
+      <Answer small kicker="Final points"
+        title={`${t.Team}: about ${Math.round(t["Proj PTS"])} points, ${t["PTS p10"]}–${t["PTS p90"]} in 8 of 10 seasons`}
+        sub={`${t.PTS} points now. Playoffs ${odds(t.Playoffs)}${c != null ? `; the ${t.Conference} cut is usually about ${Math.round(c)}` : ""}.`} />
       <Select size="xs" w={240} mb={6} allowDeselect={false} searchable value={code} aria-label="Team"
         data={sorted.map((r) => ({ value: r.Abbrev, label: r.Team }))} onChange={(v) => v && setCode(v)} />
-      <SimpleGrid cols={{ base: 1, md: 4 }} spacing="xs">
-        <div ref={ref} className="panel" style={{ padding: 8, position: "relative", gridColumn: "span 3" }}>
+        <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
           {!xs.length ? <Text size="sm" c="dimmed" p="sm">No points distribution in this run.</Text> : (
             <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Simulated final points for ${t.Team}: mostly ${t["PTS p10"]} to ${t["PTS p90"]}`}
               style={{ display: "block" }} onPointerLeave={() => setHover(null)}>
@@ -321,7 +338,7 @@ function FinalPoints({ sim, pts, cut }: { sim: Sim[]; pts: SimPts[]; cut?: Recor
               })}
               {(c != null ? [{ v: c, label: `Typical ${t.Conference} cut: ${Math.round(c)}` }] : []).map((m, i) => (
                 <g key={m.label} pointerEvents="none">
-                  <line x1={X(m.v)} x2={X(m.v)} y1={padT - 4} y2={H - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} />
+                  <line x1={X(m.v)} x2={X(m.v)} y1={padT - 4} y2={H - padB} stroke="var(--mantine-color-text)" strokeWidth={1.5} strokeDasharray="2 2" />
                   <text x={X(m.v) + 4} y={padT - 6 + i * 12} fontSize={11} fill="var(--mantine-color-dimmed)">{m.label}</text>
                 </g>
               ))}
@@ -337,16 +354,7 @@ function FinalPoints({ sim, pts, cut }: { sim: Sim[]; pts: SimPts[]; cut?: Recor
             </div>
           )}
         </div>
-        <Stack gap="xs">
-          <StatTile label="Projected points" value={Math.round(t["Proj PTS"])} sub={`80% range ${t["PTS p10"]}–${t["PTS p90"]}`}
-            note={`${t.PTS} points now`}
-            help="Average final points across the simulations; 8 in 10 ended inside the range." />
-          <StatTile label="Makes the playoffs" value={odds(t.Playoffs)}
-            sub={c != null ? `Typical ${t.Conference} cut: ${Math.round(c)} points` : undefined}
-            help="Share of simulations in which the team made the playoffs. The typical cut is the points of the last playoff team in the conference in a typical simulation." />
-        </Stack>
-      </SimpleGrid>
-      <Text size="xs" c="dimmed" mt={4}>Bars: share of simulations ending on each pair of point totals.</Text>
+      <KeyLine items={[["Bars", "share of seasons ending on each pair of point totals"], [<Glyph kind="cut" />, "usual last playoff spot"]]} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { StatTile } from "./StatTile";
 import { ShotHeat } from "./ShotHeat";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
+import { Answer, Glyph, KeyLine } from "./Answer";
 import { useZoomPan } from "../lib/useZoomPan";
 import { ZoomBar } from "./ZoomControls";
 import { oneIn, rolling, runLuck, type RollingPoint } from "../lib/goalieForm";
@@ -148,20 +149,10 @@ function Runs({ games }: { games: GameRow[] }) {
   const span = (p: RollingPoint) => `${niceDate(games[p.start].date, false)} – ${niceDate(games[p.end].date, false)}`;
   return (
     <>
+      <Answer small title={`Best ${RUN}-game run ${signed(luck.best.gsax)}${luck.worst.end !== luck.best.end ? `, worst ${signed(luck.worst.gsax)}` : ""}`}
+        sub={`Best ${span(luck.best)}: an average goalie on the same shots has one this good ${oneIn(luck.pBest)}.${luck.worst.end !== luck.best.end ? ` Worst ${span(luck.worst)}: this bad ${oneIn(luck.pWorst)}.` : ""} Runs don't predict his next game (tested).`} />
       <RunsChart games={games} roll={roll} best={luck.best} worst={luck.worst} />
-      <Text size="sm" mt={6} className="prose">
-        <b>Best run:</b> {signed(luck.best.gsax)} ({span(luck.best)}). An average goalie facing the same shots has a {RUN}-game
-        run at least this good somewhere in his season {oneIn(luck.pBest)}.
-        {luck.worst.end !== luck.best.end && <> <b>Worst run:</b> {signed(luck.worst.gsax)} ({span(luck.worst)}), at least this
-          bad {oneIn(luck.pWorst)}.</>}
-      </Text>
-      <Text size="xs" c="dimmed" mt={4} className="prose">
-        Each point adds up his last {RUN} games' goals saved above expected; the shaded band is where luck alone keeps an
-        average goalie over the same shots ({getLevel()}% of the time) for one stretch. Over a whole season of stretches an
-        average goalie will poke outside it now and then, which is what the percentages above account for. We tested whether
-        a hot or cold run predicts a goalie's next game once his talent is known: it doesn't (see{" "}
-        <Anchor component={Link} to="/model#players" size="xs">How the model works</Anchor>).
-      </Text>
+      <KeyLine items={[[<Glyph kind="line" />, `last ${RUN} games`], [<Glyph kind="band" />, "luck range for one stretch"]]} />
     </>
   );
 }
@@ -207,18 +198,16 @@ export function GoalieTrend(who: Who) {
         const xga = g.reduce((s, x) => s + n(x.xga_faced), 0), ga = g.reduce((s, x) => s + n(x.ga), 0), sa = g.reduce((s, x) => s + n(x.sa_unblocked), 0);
         return { t, gp: g.length, xga, ga, sa, gsax: xga - ga, first: g[0].date, last: g[g.length - 1].date };
       });
+      const tx = mine.reduce((t, x) => t + n(x.xga_faced), 0), tg = mine.reduce((t, x) => t + n(x.gsax), 0), cls = gsaxClass(tg, tx);
       return (
         <>
           <div>
-            <Title order={3} mb={6}>Goals saved above expected, through the season</Title>
+            <Answer small title={<><span className={cls === "even" ? "" : cls}>{signed(tg)}</span> saved above expected in {mine.length} games: {cls === "good" ? "outside the luck band" : cls === "bad" ? "below the luck band" : "inside the luck band"}</>}
+              sub={`Luck alone moves an average goalie ±${(z() * Math.sqrt(tx)).toFixed(1)} on these ${fmt(tx, 1)} expected goals (${level}% of the time).`} />
             <GsaxChart games={mine} />
-            <Text size="xs" c="dimmed" mt={4} className="prose">
-              The line adds up each game's GSAx. The shaded band is how far luck alone usually moves an average goalie over the same
-              shots ({level}% of the time); a line outside it is a real difference so far.
-            </Text>
+            <KeyLine items={[[<Glyph kind="line" />, "season total"], [<Glyph kind="band" />, "luck range"]]} />
           </div>
           <div>
-            <Title order={3} mb={6}>Hot and cold runs ({RUN} games)</Title>
             <Runs games={mine} />
           </div>
           {byTeam.length > 1 && (
@@ -264,6 +253,11 @@ export function GoalieLast10(who: Who) {
   return (
     <Starts {...who}>{(mine) => (
           <div>
+            {(() => {
+              const l = [...mine].reverse().slice(0, 10), xg = l.reduce((t, x) => t + n(x.xga_faced), 0), gs = l.reduce((t, x) => t + n(x.gsax), 0), cls = gsaxClass(gs, xg);
+              return <Answer small title={<>Last {l.length}: <span className={cls === "even" ? "" : cls}>{signed(gs)}</span> saved above expected, {cls === "even" ? "within normal luck" : cls === "good" ? "more than luck usually gives" : "worse than luck usually explains"}</>}
+                sub={`${l.reduce((t, x) => t + n(x.ga), 0)} goals on ${fmt(xg, 1)} expected.`} />;
+            })()}
             {failed && <Text size="xs" c="dimmed">{HOME_UNKNOWN}</Text>}
             <Table.ScrollContainer minWidth={520}>
               <Table striped fz="sm" verticalSpacing={4} withTableBorder>

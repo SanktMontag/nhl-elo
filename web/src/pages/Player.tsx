@@ -1,31 +1,28 @@
 import { posLabel } from "../lib/position";
 import { ageDate, ageOn } from "../lib/age";
-import { Anchor, Group, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link, useParams } from "react-router";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
-import { getLevel } from "../lib/confidence";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
-import { RatingTile } from "../components/Rating";
 import { RatingHistory } from "../components/RatingHistory";
 import { GameLog, TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
 import { ShotHeat } from "../components/ShotHeat";
-import { GoalieLast10, GoalieSeason, GoalieShotMaps, GoalieTrend } from "../components/GoalieSeason";
+import { GoalieLast10, GoalieShotMaps, GoalieTrend } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
-import { ColourKey, ColumnGuide, ConfidencePicker, HowToRead } from "../components/Guide";
+import { ColumnGuide } from "../components/Guide";
 import { FoldSections, type Fold } from "../components/FoldSections";
-import { defaultMinToi, formatValue, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
+import { verdictOf, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
-import { PeloPanel } from "../components/PeloPanel";
-import { goaliePelo, skaterPelo, TALENT_HELP } from "../lib/pelo";
 import { Th } from "../components/HeadTip";
-import { StatTile } from "../components/StatTile";
+import { GoalieTop, SkaterTop } from "../components/PlayerTop";
+import { Answer, PartRows } from "../components/Answer";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -33,12 +30,6 @@ function age(birth: string | null, on: string): string {
   let a = d.getFullYear() - b.getFullYear();
   if (d < new Date(d.getFullYear(), b.getMonth(), b.getDate())) a -= 1;
   return String(a);
-}
-
-/** "31 PP min", or a warning when there are too few minutes for the rating to mean much (it's then mostly last season's). */
-function minutes(m: number | null, kind: string): string | undefined {
-  if (m == null) return `no ${kind} time`;
-  return m < 10 ? `under 10 ${kind} min` : `${Math.round(m)} ${kind} min`;
 }
 
 export default function Player() {
@@ -82,8 +73,6 @@ export default function Player() {
   const minToi = defaultMinToi(meta.data.seasons[String(meta.data.current_season)]?.games ?? 0);
   const group = me ? posGroup(me.pos) : null;
   const groupWord = group === "D" ? "defencemen" : "forwards";
-  const perGame = typicalToiPerGame(league, group ?? undefined);
-  const gamesAtMin = `${gamesWord(minToi, perGame)} for a regular ${regularWord(group ?? undefined)}`;
   const evPerGame = typicalEvPerGame(league, group ?? undefined);
   const poolN = me ? league.filter((r) => posGroup(r.pos) === group && qualifies(r, minToi)).length : 0;
   const ranks = me ? percentiles(league, minToi, undefined, new Set([id])) : new Map();
@@ -127,8 +116,8 @@ export default function Player() {
         </Table.ScrollContainer>
         <Text size="xs" c="dimmed" className="prose">
           {goalie
-            ? "Season lines are raw results, luck included. His talent rating pools every season since 2021-22 (the earlier ones combined in one row, as the site keeps season tables only from 2024-25), then pulls the total toward average."
-            : "Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is that minus the team's share with him off, in percentage points."}
+            ? "Raw results, luck included. Seasons before 2024-25 are combined in one row."
+            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points."}
         </Text>
     </>
   );
@@ -142,7 +131,7 @@ export default function Player() {
   const bars = (group: string) => (
     <>
       <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} />
-      <Text size="xs" c="dimmed">Ranks among {groupWord} with {minToi}+ minutes this season. Blue or red only when clearly better or worse than average.</Text>
+      <Text size="xs" c="dimmed">Rank among {poolN} {groupWord} ({minToi}+ min). Middle line = 50th.</Text>
       <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === group)!.keys.map((k) => {
         const m = metric(k)!;
         return { term: m.label, def: m.def };
@@ -154,16 +143,13 @@ export default function Player() {
     hint: `${sk.g} goals on ${me.ixg.toFixed(1)} expected${sk.a == null ? "" : ` · ${sk.g + sk.a} points`}`,
     body: (
       <>
-        <SimpleGrid cols={4} spacing="xs">
-          <StatTile label="Goals" help="Goals this season, all situations." value={sk.g} />
-          {sk.a1 != null && sk.a2 != null ? (
-            <>
-              <StatTile label="A1" help="Primary assists: the last teammate to touch the puck before the scorer." value={sk.a1} />
-              <StatTile label="A2" help="Secondary assists: the teammate before that." value={sk.a2} />
-            </>
-          ) : <StatTile label="Assists" help="Assists this season, all situations." value={sk.a ?? "–"} />}
-          <StatTile label="Points" help="Goals plus assists." value={sk.a == null ? "–" : sk.g + sk.a} />
-        </SimpleGrid>
+        {(() => {
+          const gm = metric("g_minus_ixg")!, vd = verdictOf(gm, me);
+          return (
+            <Answer small title={<>{sk.g} goals on {me.ixg.toFixed(1)} expected: <span className={vd === "good" || vd === "bad" ? vd : ""}>{vd === "good" ? "more than luck usually gives" : vd === "bad" ? "fewer than luck usually costs" : "within normal luck"}</span></>}
+              sub={sk.a == null ? undefined : `${sk.a} assists${sk.a1 != null && sk.a2 != null ? ` (${sk.a1} primary, ${sk.a2} secondary)` : ""} · ${sk.g + sk.a} points in ${sk.gp} games.`} />
+          );
+        })()}
         {bars("Shooting")}
         <Title order={3}>Where his shots came from</Title>
         <SkaterShots {...who} season={cur} />
@@ -174,26 +160,41 @@ export default function Player() {
   const pen = sk && sk.pen_drawn != null && sk.pen_taken != null ? sk : null;
   const penaltiesFold: Fold | null = pen ? {
     id: "penalties", title: "Penalties drawn and taken",
-    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${pen.pen_fc_goals82 >= 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
+    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${Math.abs(pen.pen_fc_goals82) < 0.05 ? "" : pen.pen_fc_goals82 > 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
     body: (
       <>
-        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-          <StatTile label="Drawn" help="Minor and major penalties he drew this season (fighting majors left out: they come in offsetting pairs)." value={pen.pen_drawn ?? "–"} />
-          <StatTile label="Taken" help="Minor and major penalties he took this season (fighting majors left out)." value={pen.pen_taken ?? "–"} />
-          <RatingTile label="Net this season" value={pen.pen_net_rel ?? null} sd={pen.pen_net_rel_se ?? null} span={15} digits={1}
-            help="Penalties drawn minus taken, compared with an average forward or defenceman with his ice time. The range is how far chance alone moves a count this size." />
-          <RatingTile label="Goals a season" value={pen.pen_fc_goals82 ?? null} sd={pen.pen_fc_goals82_se ?? null} span={4} digits={1}
-            help="What his penalty record is worth over 82 games at his ice time: net penalties per hour from this season and up to two before, pulled toward average until there's enough time to trust it, × 0.18 goals per net penalty (power-play goals minus short-handed goals, per power play)." />
-        </SimpleGrid>
-        <Text size="xs" c="dimmed" className="prose" mt={6}>
-          Drawing more penalties than you take is a real skill: tested on 2015-16 to 2025-26, a player's net rate repeats from season to season and the best
-          and worst are worth about two goals a season either way. It isn't adjusted for role, zone or referees, and it isn't part of pELO.
-        </Text>
+        {(() => {
+          const g82 = pen.pen_fc_goals82, m82 = pen.pen_fc_goals82_se == null ? null : z() * pen.pen_fc_goals82_se;
+          const cls = g82 == null || m82 == null ? "even" : g82 - m82 > 0 ? "good" : g82 + m82 < 0 ? "bad" : "even";
+          const sg = (v: number, d: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}`;
+          return (
+            <>
+              <Answer small title={g82 == null ? `${pen.pen_drawn} drawn, ${pen.pen_taken} taken` : <>{cls === "good" ? "Draws more than he takes" : cls === "bad" ? "Takes more than he draws" : "Can't tell from average yet"}: <span className={cls === "even" ? "" : cls}>{sg(g82, 1)}</span> goals a season</>}
+                sub={`${pen.pen_drawn} drawn, ${pen.pen_taken} taken this season.`} />
+              <PartRows groups={[
+                { label: "This season", unit: "net penalties vs an average player with his minutes", rows: [
+                  { label: "Drawn minus taken", v: pen.pen_net_rel ?? null, m: pen.pen_net_rel_se == null ? null : z() * pen.pen_net_rel_se, fmt: (x) => sg(x, 1) }] },
+                { label: "Worth", unit: "goals over 82 games, up to three seasons", rows: [
+                  { label: "Goals a season", v: g82 ?? null, m: m82, fmt: (x) => sg(x, 1), note: "× 0.18 goals per net penalty" }] },
+              ]} />
+            </>
+          );
+        })()}
+        <Text size="xs" c="dimmed" className="prose" mt={6}>A real, repeating skill (tested 2015-16 to 2025-26), worth up to about two goals a season. Not part of pELO.</Text>
       </>
     ),
   } : null;
   const onIceFold: Fold | null = me ? {
-    id: "onice", title: "On-ice 5v5", hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: bars("On-ice 5v5"),
+    id: "onice", title: "On-ice 5v5", hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: (() => {
+      const vd = verdictOf(metric("xgf_pct")!, me);
+      return (
+        <>
+          <Answer small title={<>His team gets <span className={vd === "good" || vd === "bad" ? vd : ""}>{onIce("xgf_pct")}</span> of the chances with him on: {vd === "good" ? "clearly more than half" : vd === "bad" ? "clearly less than half" : "can't tell from even yet"}</>}
+            sub={`5v5 goals ${me.oi_gf_5v5 ?? "–"} for, ${me.oi_ga_5v5 ?? "–"} against. Raw results, not adjusted for teammates or opponents (that's 5v5 Impact, above).`} />
+          {bars("On-ice 5v5")}
+        </>
+      );
+    })(),
   } : null;
   const folds: Fold[] = goalie ? [
     ...(gkWho ? [
@@ -209,16 +210,16 @@ export default function Player() {
     ...(penaltiesFold ? [penaltiesFold] : []),
     ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
       <>
-        <Text size="sm" c="dimmed" className="prose">
-          Where he ranks among the {poolN} {groupWord} with {minToi}+ minutes this season ({gamesAtMin}): 90th = ahead of 90% of
-          them, 50th = the middle (the thin line). The bar is blue or red only when the value itself is clearly
-          better or worse than average; a high rank that's still within the margin of uncertainty stays grey,
-          and shot counts, which have no margin, are always grey. "Range" is where his number would rank
-          anywhere inside its own {getLevel()}% range; an outlined box marks a settled rank, a range under 30 points wide. Most
-          players near the middle never get one: the league is bunched there, so a small doubt covers many ranks. For xGA/60, fewer chances against
-          ranks higher.
-          {under && ` He has ${Math.round(me.toi)} minutes in ${me.gp} games, under the ${minToi}-minute minimum, so treat his ranks with extra caution.`}
-        </Text>
+        {(() => {
+          const mine = ranks.get(id) ?? {};
+          const keys = BAR_GROUPS.flatMap((g) => g.keys);
+          const top = keys.filter((k) => (mine[k] ?? 0) >= 90 && verdictOf(metric(k)!, me) === "good").map((k) => metric(k)!.label);
+          const low = keys.filter((k) => (mine[k] ?? 100) <= 10 && verdictOf(metric(k)!, me) === "bad").map((k) => metric(k)!.label);
+          return (
+            <Answer small title={top.length ? `Clearly top 10% of ${groupWord} in ${top.length} of ${keys.length} measures` : `No clear top-10% ranks among ${groupWord}`}
+              sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Rank among {poolN} {groupWord} ({minToi}+ min). Outlined box: rank settled. {under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
+          );
+        })()}
         <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
         <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
           const m = metric(k)!;
@@ -231,10 +232,8 @@ export default function Player() {
     ...(me && who ? [
       { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
         <>
-          <Title order={3}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
-          <TeamSplits season={cur} who={[who]} />
-          <Title order={3}>What's behind his on-ice numbers</Title>
-          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} />
+          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
+          {me.teams.includes("/") && <><Title order={3}>This season, by team</Title><TeamSplits season={cur} who={[who]} /></>}
           <SkaterUsage {...who} pos={me.pos} season={cur} />
         </>
       ) },
@@ -265,75 +264,16 @@ export default function Player() {
           {[posLabel(info?.position), info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
             .filter(Boolean).join(", ")}
         </Text>
+        {(() => {
+          const now = rows.find((x) => x.season === cur);
+          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct_unblocked)} unblocked saves · ${now.gk.ga} goals allowed` : null)
+            : now?.sk ? `${now.sk.gp} GP · ${now.sk.g} G · ${now.sk.a ?? "–"} A · ${now.sk.a == null ? "–" : now.sk.g + now.sk.a} PTS · ${mmss(now.sk.toi / Math.max(now.sk.gp, 1))} a game` : null;
+          return line ? <Text className="player-head-line num" mt={2}>{seasonLabel(cur)}: {line}</Text> : null;
+        })()}
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
-      <ConfidencePicker />
-
-      {rating && !goalie && (
-        <>
-          <Title order={2}>pELO and Impact, {seasonLabel(rating.season)} (through {niceDate(meta.data.last_game, false)})</Title>
-          {me && (() => { const p = skaterPelo(me, rating); return p ? <PeloPanel p={p} /> : null; })()}
-          <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
-            <RatingTile label="5v5 Impact" value={rating.ev_net} sd={rating.ev_net_se} span={0.5}
-              help="Net expected goals per 60 minutes of 5-on-5 compared with an average skater: offence plus defence, after adjusting for teammates, opponents, home ice, score and zone starts. +0.30 means his team gains about 0.3 expected goals per hour of 5v5 with him instead of an average player."
-              note={rating.ev_toi ? `${Math.round(rating.ev_toi)} 5v5 min` : undefined} />
-            <RatingTile label="Off Impact" value={rating.ev_off} sd={rating.ev_off_se} span={0.4}
-              help="Expected goals his team creates per 60 minutes of 5v5 with him on the ice, above an average skater, after the same adjustments." />
-            <RatingTile label="Def Impact" value={rating.ev_def} sd={rating.ev_def_se} span={0.4}
-              help="Expected goals his team prevents per 60 minutes of 5v5 with him on the ice, compared with an average skater. Positive = fewer chances against." />
-            <RatingTile label="PP Impact" value={rating.pp} sd={rating.pp_se} span={1} tooFew={rating.pp_toi != null && rating.pp_toi < 10}
-              help="Expected goals his team creates per 60 minutes of 5-on-4 power play with him on the ice, above an average power-play skater."
-              note={minutes(rating.pp_toi, "PP")} />
-            <RatingTile label="PK Impact" value={rating.pk} sd={rating.pk_se} span={1} tooFew={rating.pk_toi != null && rating.pk_toi < 10}
-              help="Expected goals his team prevents per 60 minutes of 4-on-5 penalty kill with him on the ice, compared with an average penalty killer. Positive = fewer chances against."
-              note={minutes(rating.pk_toi, "PK")} />
-            <RatingTile label="Finishing" value={rating.fin} sd={rating.fin_sd} avg={1} span={0.3} format={(v) => `${v.toFixed(2)}×`}
-              help="Goals per expected goal on his own shots since 2021-22, pulled toward average (1.00×) until he has taken enough shots for his record to count. 1.20× = he scores 20% more than an average shooter would from the same chances."
-              note={rating.fin_shots ? `${rating.fin_shots} shots since 2021-22` : undefined} />
-          </SimpleGrid>
-          <HowToRead>
-            <Text size="xs" c="dimmed" className="prose">
-              Each tile shows the number, what it says about him, and its {getLevel()}% range (the bar and the two numbers):
-              we're about {getLevel()}% sure his true value is inside. When the range crosses average (the thin vertical line), the data
-              can't yet separate him from an average player. Tap ⓘ for what each one measures.
-            </Text>
-            <ColourKey picker={false} />
-          </HowToRead>
-        </>
-      )}
-      {rating && goalie && (
-        <Stack gap="xs">
-          <Title order={2}>Talent and pELO</Title>
-          {(() => {
-            const cur = rows.find((x) => x.season === String(meta.data!.current_season))?.gk;
-            const p = cur ? goaliePelo(cur, rating) : null;
-            const talent = (
-              <RatingTile label="Talent (since 2021-22)" value={rating.gk_saved_per100} sd={rating.gk_q_sd != null ? rating.gk_q_sd * 100 : null}
-              span={15} digits={1} help={TALENT_HELP}
-              note={rating.gk_xga ? `Goals saved per 100 xG · ${Math.round(rating.gk_ga ?? 0)} goals on ${Math.round(rating.gk_xga)} xG since 2021-22` : undefined} />
-            );
-            return p ? <PeloPanel p={p} goalie lead={talent} /> : talent;
-          })()}
-        </Stack>
-      )}
-      {goalie && gkNow && (
-        <Stack gap="xs">
-          <Title order={2}>This season, {seasonLabel(meta.data.current_season)}</Title>
-          <GoalieSeason row={gkNow} />
-        </Stack>
-      )}
-      {goalie && (rating || gkNow) && (
-        <HowToRead>
-          {rating && gkNow && (
-            <Text size="xs" c="dimmed" className="prose">
-              Talent is our estimate of his true skill from every season since 2021-22, pulled toward average until the
-              evidence is strong. This season's goals saved above expected (under Season trend and runs) is what actually happened, luck
-              included, so the two can point different ways. The By season table shows where his talent comes from.
-            </Text>
-          )}
-          <ColourKey raw picker={false} />
-        </HowToRead>
-      )}
+      {rating && !goalie && me && <SkaterTop me={me} rating={rating} through={`${seasonLabel(rating.season)}, through ${niceDate(meta.data.last_game, false)}`} />}
+      {goalie && (rating || gkNow) && <GoalieTop rating={rating} row={gkNow} through={`through ${niceDate(meta.data.last_game, false)}`} />}
 
       <FoldSections key={id} items={folds} />
     </Stack>
@@ -356,8 +296,8 @@ function SkaterUsage({ pos, ...who }: Mine & { pos: string }) {
   if (!team.data || !mine.some((g) => g.toi_pp != null)) return null;
   return (
     <>
-      <Title order={3}>Usage</Title>
-      <UsagePanel games={mine} teamRows={team.data} id={who.id} pos={pos} />
+      <Title order={4}>Ice time</Title>
+      <UsagePanel games={mine} teamRows={team.data} id={who.id} pos={pos} compact />
     </>
   );
 }
@@ -371,9 +311,6 @@ function SkaterShots(who: Mine) {
 function SkaterForm(who: Mine) {
   const mine = useMine(who);
   return mine.length ? (
-    <>
-      <Title order={3}>Form</Title>
-      <FormChart games={mine} />
-    </>
+<FormChart games={mine} />
   ) : null;
 }

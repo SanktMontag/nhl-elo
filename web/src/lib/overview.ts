@@ -73,12 +73,14 @@ export interface NightGame {
  * replays the two sides' all-situations xG: the winner wins CLEAR_SHARE of replays or more = carried the play,
  * the loser does = won against the play.
  */
-export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, string>): { date: string | null; games: NightGame[] } {
-  const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);
-  if (!played.length) return { date: null, games: [] };
-  const date = played.reduce((d, g) => (g.Date > d ? g.Date : d), "");
-  const byGame = xgByGame(xg), rep = replayByGame(xg);
-  const out = played.filter((g) => g.Date === date).map((g): NightGame => {
+/** One played game as a NightGame: score, xG, the winner's pre-game chance and the verdict. */
+export function nightGame(g: EloGame, xg: TeamXgGame[], code: Map<string, string>): NightGame {
+  return toNight(g, xgByGame(xg), replayByGame(xg), code);
+}
+
+function toNight(g: EloGame, byGame: Map<string, number>, rep: Map<string, number>, code: Map<string, string>): NightGame {
+  const date = g.Date;
+  {
     const away = code.get(g.Away) ?? g.Away, home = code.get(g.Home) ?? g.Home;
     const ax = byGame.get(`${g.game_id}:${away}`) ?? null, hx = byGame.get(`${g.game_id}:${home}`) ?? null;
     const homeWon = g["Home Score"] > g["Away Score"];
@@ -90,7 +92,15 @@ export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, 
       awayGoals: g["Away Score"], homeGoals: g["Home Score"], extra, awayXg: ax, homeXg: hx,
       winner: homeWon ? home : away, loser: homeWon ? away : home, winnerChance: homeWon ? pHome : 1 - pHome, verdict,
     };
-  });
+  }
+}
+
+export function lastNight(games: EloGame[], xg: TeamXgGame[], code: Map<string, string>): { date: string | null; games: NightGame[] } {
+  const played = games.filter((g) => g["Away Score"] != null && g["Home Score"] != null);
+  if (!played.length) return { date: null, games: [] };
+  const date = played.reduce((d, g) => (g.Date > d ? g.Date : d), "");
+  const byGame = xgByGame(xg), rep = replayByGame(xg);
+  const out = played.filter((g) => g.Date === date).map((g) => toNight(g, byGame, rep, code));
   return { date, games: out.sort((a, b) => a.id - b.id) };
 }
 
@@ -281,7 +291,7 @@ export function teamSnapshot(
       gf: last.GF, ga: last.GA, result: last.Result, chance: last["Win %"] / 100, elo: last["+/- ELO"],
     },
     next: next && {
-      date: next.Date, home: next.Home === t.Team, opp: codeOf.get(next.Home === t.Team ? next.Away : next.Home) ?? "",
+      id: next.game_id, date: next.Date, home: next.Home === t.Team, opp: codeOf.get(next.Home === t.Team ? next.Away : next.Home) ?? "",
       chance: (next.Home === t.Team ? next["Home Win %"] : next["Away Win %"]) / 100,
     },
     playoffs: s?.Playoffs ?? null, projPts: s?.["Proj PTS"] ?? null,

@@ -1,3 +1,4 @@
+import { Answer } from "./Answer";
 import { ShowAll, RECENT } from "./ShowAll";
 import { Anchor, Group, Table, Text } from "@mantine/core";
 import { IconCheck, IconX } from "@tabler/icons-react";
@@ -72,12 +73,13 @@ export function TeamPredictions({ code }: { code: string }) {
   const made = finished.filter((s) => at(s, "Opening night")?.made_playoffs === 1).length;
   return (
     <div id="predictions" style={{ scrollMarginTop: 64 }}>
-      <Text size="sm" c="dimmed" className="prose" mb={6}>
+      {open.n > 0 && <Answer small title={`The opening-night call was right ${open.right} of ${open.n} times; by the trade deadline, ${dead.right} of ${dead.n}.`}
+        sub={`They made the playoffs in ${made} of ${finished.length} finished seasons.`} />}
+      <Text size="xs" c="dimmed" className="prose" mb={6} mt={4}>
         Each season since 2013-14 (2019-20 and 2020-21 left out) re-simulated at five points with only the games played
         before that day, as the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> would have shown it.
         The call is <b>in</b> when the team was among its conference's 8 best playoff chances, <b>out</b> otherwise.
-        {finished.length > 0 && <> In {finished.length} finished seasons they made the playoffs {made === 1 ? "once" : `${made} times`}. The opening-night
-          call was right {open.right} of {open.n} times; by the trade deadline, {dead.right} of {dead.n}.</>}{" "}
+{" "}
         <Anchor component={Link} to="/accuracy" size="sm">Every team, every season</Anchor>.
       </Text>
       <Table.ScrollContainer minWidth={640}>
