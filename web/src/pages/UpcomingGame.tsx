@@ -5,7 +5,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
-import { StatTile } from "../components/StatTile";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
 import { loadCsv, loadJson, useLoad, useMeta } from "../data";
@@ -161,18 +160,12 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
         </Text>
       </div>
 
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-        <StatTile label="Win chance" value={`${pct0(ac)}–${pct0(hc)}`} sub={`${A}–${H}, ${g ? "projected lineups" : "model"}`}
-          note={g ? `Before lineup news ${pct0(modelA)}–${pct0(1 - modelA)}` : undefined}
-          help="The chance each team wins, overtime and shootout wins included. The first figure uses projected lineups where we have them: last game's lineup, minus players out, plus call-ups at replacement level. It is a rough estimate; lineups aren't confirmed." />
-        <StatTile label="ELO" value={`${pred["Away ELO"]}–${pred["Home ELO"]}`} sub={`${A}–${H} ratings`} note={g ? `${g.away.record} · ${g.home.record}` : undefined}
-          help="Each team's rating before the game (1500 is average). The win chance adds home ice and lineup strength to the gap between them. Records are wins–losses–overtime losses." />
-        <StatTile label="5v5 xG share" value={`${share(g?.away)} – ${share(g?.home)}`} sub={`${A}–${H}, this season`} note={g ? `${verdictWord(g.away)} · ${verdictWord(g.home)}` : undefined}
-          help="Each team's share of the expected goals at 5-on-5 this season. Over 50% means it has been getting the better of the chances. 'Grey area' means we can't yet tell it apart from 50%; 'clearly' means the range at your confidence level clears 50%." />
-        <StatTile label="Lineup vs model" value={g ? <><Signed v={g.away.effect.elo} digits={0} neutral /> / <Signed v={g.home.effect.elo} digits={0} neutral /></> : "–"}
-          sub={`${A} / ${H}, ELO points`}
-          help="How much stronger (+) or weaker (−) tonight's expected lineup is than the one the model already assumes: last game's lineup minus players the ESPN injury list shows out. So it only counts what the model can't see: call-ups, and players out that ESPN doesn't list. Ranges are below." />
-      </SimpleGrid>
+      <Text size="sm" c="dimmed" className="num prose" style={{ whiteSpace: "normal" }}>
+        <b style={{ color: "var(--mantine-color-text)" }}>ELO</b> {pred["Away ELO"]}–{pred["Home ELO"]}
+        {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>Records</b> {g.away.record}, {g.home.record}</>}
+        {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>5v5 xG share</b> {share(g.away)} ({verdictWord(g.away)}), {share(g.home)} ({verdictWord(g.home)})</>}
+        {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>Lineup vs model</b> <Signed v={g.away.effect.elo} digits={0} neutral /> / <Signed v={g.home.effect.elo} digits={0} neutral /> ELO</>}
+      </Text>
 
       {g && (
         <>
@@ -180,19 +173,19 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
             <Title order={2} mb={6}>Who's in and out</Title>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><TeamPanel t={g.away} /><TeamPanel t={g.home} home /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
-              Out: a regular from the team's recent games who isn't on the game sheet or the roster, or who the unofficial ESPN injury list shows as hurt. Healthy scratches come from the last game sheet. Called up: a player new to the lineup, valued at his own rating, or at replacement level if he has no rating yet.
+              Out: a regular missing from the game sheet or roster, or hurt on ESPN's unofficial list. Called up: new to the lineup, at his own rating or replacement level.
             </Text>
           </div>
           <div>
             <Title order={2} mb={6}>How the lineup effect adds up</Title>
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm"><EffectPanel t={g.away} /><EffectPanel t={g.home} home /></SimpleGrid>
             <Text size="xs" c="dimmed" mt={4}>
-              Each line is a player's pELO (ELO points per game) times whether he is in tonight's lineup but not the model's (+) or the reverse (−). Blue or red only when the range at your confidence level excludes 0. The projected chance adds the gap between the two totals to the model's own chance (1 goal per game of lineup strength is about 139 ELO points). The model's own chance already removes injured players and weights goalies by who is likely to start.
+              Each line: a player's pELO, + if he's in tonight's lineup but not the model's, − the reverse. The gap between the totals moves the model's chance.
             </Text>
           </div>
           <Group>
             <Button variant="default" size="xs" onClick={() => setOpen(true)}>Share image</Button>
-            <Text size="xs" c="dimmed">The same card as on the Overview and Games pages, as a picture to download.</Text>
+            <Text size="xs" c="dimmed">This preview as a picture.</Text>
           </Group>
           <PreviewModal game={open ? g : null} onClose={() => setOpen(false)} />
         </>

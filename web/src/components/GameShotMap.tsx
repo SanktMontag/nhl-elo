@@ -73,7 +73,7 @@ export function GameShotMap({ shots, A, H, pwhl = false, note }: { shots: MapSho
           return <text key={c} x={k * (VW + GAP) + p.x} y={p.y - 1.4} fontSize={2.6} textAnchor="middle" fill="var(--mantine-color-dimmed)">{c} attack ↑</text>;
         })}
       </svg>
-      <ZoomBar zp={zp} hint="Scroll or pinch to zoom, drag to pan, double-click to reset. Hover or tap a circle for the shot." />
+      <ZoomBar zp={zp} hint="Pinch or scroll to zoom; tap a circle for the shot." />
       {hv && (
         <div className="chart-tip" style={{ top: 40, left: 8 }}>
           <Text fz={12} fw={600}>{hv.goal ? "Goal" : "Shot"} · {hv.team}</Text>
@@ -81,8 +81,7 @@ export function GameShotMap({ shots, A, H, pwhl = false, note }: { shots: MapSho
         </div>
       )}
       <Text size="xs" c="dimmed" mt={4}>
-        Ringed solid dots are goals; open circles are saved or missed. Bigger = better chance (expected goals). Long shots from beyond the blue line sit on it.
-        {note ? ` ${note}` : ""}
+        <b style={{ color: "var(--mantine-color-text)" }}>Solid ringed</b> goal · <b style={{ color: "var(--mantine-color-text)" }}>Open</b> saved or missed · <b style={{ color: "var(--mantine-color-text)" }}>Bigger</b> more xG.{note ? ` ${note}` : ""}
       </Text>
     </div>
   );
