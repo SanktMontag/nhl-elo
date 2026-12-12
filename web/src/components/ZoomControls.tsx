@@ -13,7 +13,7 @@ export function ZoomControls({ onIn, onOut, onReset, zoomed }: { onIn: () => voi
 }
 
 /** The hint line and the buttons under a zoomable chart. */
-export function ZoomBar({ zp, hint = "Scroll to zoom, drag to pan, double-click to reset (on a phone: pinch and drag)." }:
+export function ZoomBar({ zp, hint = "Pinch or scroll to zoom; drag to pan." }:
   { zp: { zoomed: boolean; zoom: (f: number) => void; reset: () => void }; hint?: string }) {
   return (
     <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mt={4}>

@@ -168,9 +168,9 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
         </Text>
       </div>
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mt={4}>
-        <Text size="xs" c="dimmed">
-          Scroll to zoom, drag to pan, double-click to reset (on a phone: pinch and drag). Heavy line = playoff games; dashed = the off-season pull back toward 1500.
-          Season tags: C won the Cup · F lost the Final · 3, 2, 1 lost in that round{seasons.some((s) => s.tag === "Q") ? " · Q lost the 2020 qualifier" : ""}. No tag: missed the playoffs{seasons.some((s) => s.series.some((x) => !x.done)) ? " or still playing" : ""}.
+        <Text size="xs" c="dimmed" className="keyline">
+          <b style={{ color: "var(--mantine-color-text)" }}>Heavy line:</b> playoff games. <b style={{ color: "var(--mantine-color-text)" }}>Dashed:</b> the off-season pull back toward 1500.{" "}
+          <b style={{ color: "var(--mantine-color-text)" }}>Tags:</b> C won the Cup, F lost the Final, 3, 2, 1 lost in that round{seasons.some((s) => s.tag === "Q") ? ", Q lost the 2020 qualifier" : ""}; none, missed the playoffs{seasons.some((s) => s.series.some((x) => !x.done)) ? " or still playing" : ""}. Pinch or scroll to zoom.
         </Text>
         <ZoomControls zoomed={zp.zoomed} onIn={() => zp.zoom(0.5)} onOut={() => zp.zoom(2)} onReset={zp.reset} />
       </Group>
