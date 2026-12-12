@@ -1,19 +1,20 @@
-import { Anchor, Select, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Button, Select, Stack, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { TeamCell } from "../components/TeamStripe";
+import { TeamCell, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { seasonLabel, useMeta } from "../data";
 import { niceDate, pct, useConfidence } from "../format";
-import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { ColumnGuide, type Term } from "../components/Guide";
+import { Answer, EloRows, Glyph, KeyLine, TeamRows } from "../components/Answer";
+import { getLevel } from "../lib/confidence";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { useTeamElo } from "../components/TeamOverview";
 import { xgShare, type XgShare } from "../lib/teams";
 import { realOrGrey } from "../lib/overview";
-import { AllTeams } from "../components/RealOrGrey";
 
 interface Row {
   code: string; name: string; conf: string; div: string; rank: number; elo: number; delta: number; gp: number;
@@ -29,6 +30,7 @@ export default function Teams() {
   const d = useTeamElo(season);
   const [params, setParams] = useSearchParams();
   const group = params.get("group") ?? "NHL";
+  const [table, setTable] = useState(params.has("sort"));
   const sort: DataTableSortStatus<Row> = { columnAccessor: params.get("sort") ?? "elo", direction: params.get("dir") === "asc" ? "asc" : "desc" };
 
   const rows: Row[] = useMemo(() => {
@@ -86,19 +88,26 @@ export default function Teams() {
         { term: "Proj PTS", def: "Average final points over 10,000 simulated seasons." },
         { term: "Playoffs, Cup", def: "Share of the 10,000 simulated seasons in which the team makes the playoffs / wins the Stanley Cup." },
       ];
+  const top = shown.length ? [...shown].sort((a, b) => b.elo - a.elo) : [];
+  const g = (v: "good" | "even" | "bad") => grey.teams.filter((t) => t.verdict === v && t.xg.share != null).sort((a, b) => b.xg.share! - a.xg.share!);
+  const winning = g("good"), losing = g("bad"), even = g("even");
   return (
     <Stack gap="md">
-      <div className="prose">
-        <Title order={1}>Teams</Title>
-        <Text c="dimmed" size="sm">
-          {seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}. Ranked by ELO rating, the
-          model's estimate of each team's strength. Pick a team for its rating history, schedule, odds and roster, or see
-          the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> for every team's playoff and Cup odds.
-        </Text>
-      </div>
-      <ConfidencePicker />
+      <PageTitleBlock season={season!} last={meta.data.last_game} />
       <Select aria-label="Show" w={200} allowDeselect={false} value={group} data={groups}
         onChange={(v) => set({ group: v === "NHL" ? null : v })} />
+      {top.length > 0 && (
+        <Stack gap={6}>
+          <Answer kicker={`ELO ranking · ${group === "NHL" ? "the league" : group}`} to="/outlook" more="Playoff odds"
+            title={`${top[0].name} on top at ${top[0].elo}, ${top[0].elo - top[1].elo} ahead of ${top[1].code}.`}
+            sub={`${top.filter((t) => t.elo >= 1500).length} of ${top.length} are above average. 100 ELO points make a team about a 64% favourite.`} />
+          <EloRows teams={top.map((t) => ({ code: t.code, rank: t.rank, elo: t.elo, delta: t.delta, record: t.record, pts: t.pts }))} />
+          <KeyLine items={[["Bar", "ELO from 1500 (average)"], ["Small number", "change this season"]]} />
+          {!table && <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={() => setTable(true)}>Full table: sort by points, odds and more</Button>}
+        </Stack>
+      )}
+      {table && (
+        <>
       <DataTable<Row>
         withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
         idAccessor="code" records={shown} sortStatus={sort}
@@ -123,17 +132,42 @@ export default function Teams() {
           { accessor: "po", title: "Playoffs", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.po)}</span> },
           { accessor: "cup", title: "Cup", sortable: true, textAlign: "right", render: (r) => <span className="num">{odds(r.cup)}</span> },
         ], tipsFrom(guide))} />
-      <ColourKey />
       <ColumnGuide terms={guide} />
+        </>
+      )}
       <div id="real-or-grey" style={{ scrollMarginTop: 72 }}>
-        <Title order={2}>Real or grey?</Title>
-        <Text size="sm" c="dimmed" className="prose" mb="xs">
-          Every team's share of 5v5 expected goals, in three groups. The bar runs from 50% to the share; the grey band is the
-          margin around 50% at the chosen confidence. A bar past the band is clearly better or worse; teams inside it are
-          still in the grey area.{group !== "NHL" && <> Showing {group}.</>}
-        </Text>
-        <AllTeams rows={grey.teams} />
+        <Stack gap={6}>
+          <Answer kicker="Real or grey? · 5v5 chances"
+            title={`${winning.length} ${winning.length === 1 ? "team clearly wins" : "teams clearly win"} the 5v5 chances; ${losing.length} clearly ${losing.length === 1 ? "loses" : "lose"} them.`}
+            sub={`The other ${even.length} are still in the grey area.${group !== "NHL" ? ` Showing ${group}.` : ""}`} />
+          <TeamRows groups={[
+            { label: "Clearly winning the chances", rows: winning, empty: "None yet." },
+            { label: "Clearly losing the chances", rows: losing, empty: "None yet." },
+          ]} />
+          {even.length > 0 && (
+            <div className="panel rows">
+              <div className="rows-group"><b>Grey area</b> <span>can't tell from 50% yet, best first</span></div>
+              <div className="chip-wrap">
+                {even.map((t) => (
+                  <Link key={t.code} to={`/teams/${t.code}`} className="chip-link" aria-label={`${t.name}: 5v5 xG share ${((t.xg.share ?? 0) * 100).toFixed(1)}%`}>
+                    <TeamChip code={t.code} home /> <span className="num">{((t.xg.share ?? 0) * 100).toFixed(1)}%</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+          <KeyLine items={[[<Glyph kind="range" />, `share of 5v5 expected goals, ${getLevel()}% range; centre line = 50%`]]} />
+        </Stack>
       </div>
     </Stack>
+  );
+}
+
+function PageTitleBlock({ season, last }: { season: number; last: string }) {
+  return (
+    <div className="prose">
+      <Title order={1}>Teams</Title>
+      <Text c="dimmed" size="sm">{seasonLabel(season)}, through {niceDate(last, false)}. Tap a team for its page; <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> has every team's odds.</Text>
+    </div>
   );
 }
