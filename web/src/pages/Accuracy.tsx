@@ -4,9 +4,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadCsv, seasonLabel, useLoad } from "../data";
 import { niceDate } from "../format";
-import { ConfidencePicker } from "../components/Guide";
 import { LoadError, Loading } from "../components/States";
-import { StatTile } from "../components/StatTile";
+import { Answer } from "../components/Answer";
 import { getLevel, z } from "../lib/confidence";
 import { Th } from "../components/HeadTip";
 
@@ -40,34 +39,22 @@ export default function Accuracy() {
     <Stack gap="lg">
       <div className="prose">
         <Title order={1}>How accurate is the model?</Title>
-        <Text c="dimmed" size="sm">
-          Every game since 2005-06, scored with ratings built only from earlier games. The ratings are the site's model
-          (v2: ELO with expected goals and, from 2025-26, lineups). From 2025-26 the figures use the lineup that actually
-          played, known only at game time.
-        </Text>
+        <Text c="dimmed" size="sm">Every game since 2005-06, scored with ratings built only from earlier games.</Text>
       </div>
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-        <StatTile label="Favourite won" value={pc(w("pick_pct"), 1)} sub={`${done.length} seasons, ${g.toLocaleString()} games`}
-          help="Share of games won by the team the model gave the better chance. Hockey is close to a coin flip game by game: even a perfect model would rarely get much past 60%." />
-        <StatTile label="This season" value={pc(cur.pick_pct, 1)} sub={`${cur.games} games so far`}
-          help="Same, for the season in progress." />
-        <StatTile label="Log loss" value={w("logloss").toFixed(3)} sub="Coin flip: 0.693; lower is better"
-          help="How surprised the model was by the results, on average: −log of the chance it gave the team that won. It rewards confident calls that come true and punishes confident misses, so it's the main score used to tune the model." />
-        <StatTile label="Log loss, this season" value={cur.logloss.toFixed(3)} sub={`${cur.games} games`}
-          help="Same, for the season in progress (a small sample early on)." />
-      </SimpleGrid>
+      <Answer kicker={`${done.length} seasons · ${g.toLocaleString()} games`}
+        title={`The favourite wins ${pc(w("pick_pct"), 1)} of games; ${pc(cur.pick_pct, 1)} this season.`}
+        sub={`${cur.games} games so far this season. Hockey is close to a coin flip game by game: even a perfect model rarely gets much past 60%. Log loss ${w("logloss").toFixed(3)}, this season ${cur.logloss.toFixed(3)} (a coin flip scores 0.693; lower is better).`} />
 
       <LineupCompare acc={acc} />
 
       <div>
-        <Title order={2} mb={6}>Favourite won, by season</Title>
+        <Answer small kicker="Favourite won, by season"
+          title={`Every season between ${pc(Math.min(...done.map((r) => r.pick_pct)), 0)} and ${pc(Math.max(...done.map((r) => r.pick_pct)), 0)}.`} />
         <SeasonBars acc={acc} />
-        <Text size="xs" c="dimmed" mt={4}>Each bar: share of that season's games won by the model's favourite. The line is 50%, a coin flip.</Text>
+        <Text size="xs" c="dimmed" mt={4}>Bar: favourites' share of wins. Line: 50%, a coin flip. Last bar: this season so far.</Text>
       </div>
 
       <div>
-        <Title order={2} mb={6}>Do the chances mean what they say?</Title>
-        <ConfidencePicker />
         <Calibration cal={cal} />
       </div>
 
@@ -95,7 +82,11 @@ function LineupCompare({ acc }: { acc: Acc[] }) {
   );
   return (
     <div>
-      <Title order={2} mb={6}>Previous lineup or real lineup?</Title>
+      {(() => {
+        const last = rows[rows.length - 1], d = (last.pick_pct - last.pre_pick_pct!) * 100;
+        return <Answer small kicker="Previous lineup or real lineup?"
+          title={Math.abs(d) < 0.25 ? "Knowing the real lineup changes little." : `Knowing the real lineup: favourites won ${Math.abs(d).toFixed(1)} percentage points ${d > 0 ? "more" : "less"} often this season.`} />;
+      })()}
       <Table fz="sm" verticalSpacing={4} withTableBorder>
         <Table.Thead>{head("Favourite won")}</Table.Thead>
         <Table.Tbody>{body((r) => pc(r.pre_pick_pct!, 1), (r) => pc(r.pick_pct, 1))}</Table.Tbody>
@@ -103,9 +94,7 @@ function LineupCompare({ acc }: { acc: Acc[] }) {
         <Table.Tbody>{body((r) => r.pre_logloss!.toFixed(3), (r) => r.logloss.toFixed(3))}</Table.Tbody>
       </Table>
       <Text size="xs" c="dimmed" mt={4} className="prose">
-        Previous lineup: each team's skaters and goalie from its game before, with no injury or starting-goalie news. Real
-        lineup: who actually dressed. Same ratings for both; playoff games included. This isn't a record of the chances
-        the site showed before each game.
+        Previous: last game's skaters and goalie, no news. Real: who dressed. Same ratings; playoffs included. Not a record of the chances shown before each game.
       </Text>
     </div>
   );
@@ -156,8 +145,12 @@ function SeasonBars({ acc }: { acc: Acc[] }) {
 
 function Calibration({ cal }: { cal: Cal[] }) {
   const zz = z(), level = getLevel();
+  const okN = cal.filter((r) => { const se = Math.sqrt((r.actual * (1 - r.actual)) / r.n); return r.predicted >= r.actual - zz * se && r.predicted <= r.actual + zz * se; }).length;
   return (
     <>
+      <Answer small kicker="Do the chances mean what they say?"
+        title={okN === cal.length ? `Yes: all ${cal.length} groups match.` : `${okN} of ${cal.length} groups match.`}
+        sub="62% favourites should win about 62% of the time." />
       <Table.ScrollContainer minWidth={480}>
         <Table striped fz="sm" verticalSpacing={4} withTableBorder mt={6}>
           <Table.Thead><Table.Tr>
@@ -187,9 +180,7 @@ function Calibration({ cal }: { cal: Cal[] }) {
         </Table>
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" mt={4} className="prose">
-        Games grouped by the favourite's pre-game chance. If the chances are honest, a group of 62% favourites should win
-        about 62% of the time. The range is how far the actual share could wander by luck given the number of games; "Matches"
-        means the prediction is inside it.
+        Range: how far the actual share could wander by luck. Matches: the prediction is inside it.
       </Text>
     </>
   );
@@ -339,14 +330,12 @@ function Checkpoints({ cp }: { cp: Cp[] }) {
 
   return (
     <div>
-      <Title order={2} mb={4}>Past playoff predictions</Title>
-      <Text size="sm" c="dimmed" className="prose" mb={6}>
-        Each past season since 2013-14 (the wild-card era; 2019-20 and 2020-21 left out) was re-simulated at five points using
-        only the games played before that day, as the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> would
-        have shown it then. The simulation's call is the 8 teams per conference with the best playoff chances; the standings'
-        call is the teams in a playoff spot that day, ranked by points percentage (points ÷ 2 × games played, so games in
-        hand don't count against a team) and then the NHL tiebreakers.
-      </Text>
+      {(() => {
+        const x = summary.find((q) => q.c === "Christmas");
+        return <Answer small kicker="Past playoff predictions"
+          title={x?.sim != null ? `By Christmas the simulation calls ${x.sim.toFixed(1)} of 16 playoff teams; the standings ${x.stand?.toFixed(1) ?? "–"}.` : "Playoff calls, re-run on past seasons"}
+          sub={<>Seasons since 2013-14 (not 2019-21) re-simulated at five dates from games played by then, as the <Anchor component={Link} to="/outlook" size="sm">season outlook</Anchor> would have. Simulation: the 8 best chances per conference. Standings: teams in a spot that day, by points percentage.</>} />;
+      })()}
       <Group gap="xs" mb="sm" align="center">
         <Text size="sm">One team, every season:</Text>
         <Select size="xs" w={220} searchable placeholder="Pick a team" aria-label="Team" value={null}
