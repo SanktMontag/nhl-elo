@@ -1,13 +1,13 @@
 import { posLabel } from "../lib/position";
 import { Accordion, Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
 import { pct } from "../format";
-import { contextPool, medianOf, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
+import { contextPool, medianOf, PARTS, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
-import { Answer } from "./Answer";
+import { Answer, KeyLine } from "./Answer";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
 export function useContext(season: string) {
@@ -21,12 +21,12 @@ export function useContext(season: string) {
 }
 
 /** One bar of the breakdown: signed, from a centre line, scaled to the biggest part shown. */
-function PartBar({ label, v, max, cls = "even", help, typ }: { label: string; v: number; max: number; cls?: string; help: string; typ?: number | null }) {
+function PartBar({ label, v, max, cls = "even", help, typ }: { label: ReactNode; v: number; max: number; cls?: string; help: string; typ?: number | null }) {
   const half = Math.min(Math.abs(v) / max, 1) * 50;
   const tick = typ == null ? null : 50 + Math.max(-1, Math.min(1, typ / max)) * 50;
   return (
     <div className="ctx-row" title={help}>
-      <Text fz={12} truncate>{label}</Text>
+      <Text fz={12} truncate component="div">{label}</Text>
       <div className="ctx-track" aria-hidden>
         <div className="ctx-mid" />
         <div className={`ctx-fill ${cls}`} style={v >= 0 ? { left: "50%", width: `${half}%` } : { left: `${50 - half}%`, width: `${half}%` }} />
@@ -76,14 +76,63 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame,
   const posOf = (mateId: number) => posLabel(d.data!.pos.get(mateId));
   const cols = team === "ALL" ? 5 : 4;
 
+  if (answer) {
+    // the player page: four parts instead of seven, the percentiles as notes, linemates as short rows
+    const sit = r.opponents + r.zone + r.score_home;
+    const sum = (ks: (keyof ContextRow)[]) => ks.reduce((t, k) => (t == null || typ[k as string] == null ? null : t + typ[k as string]!), 0 as number | null);
+    const typAll: Record<string, number | null> = { own: medianOf(pool, "own"), teammates: medianOf(pool, "teammates"), sit: sum(["opponents", "zone", "score_home"]), luck: medianOf(pool, "luck"), raw: typ.raw_net60 };
+    const big = [["own", r.own], ["mates", r.teammates], ["sit", sit], ["luck", r.luck]].sort((a, b) => Math.abs(b[1] as number) - Math.abs(a[1] as number))[0];
+    const phrase = big[0] === "own" ? (r.own >= 0 ? "Mostly his own play" : "His own play holds it down")
+      : big[0] === "mates" ? (r.teammates >= 0 ? "Good linemates do much of the lifting" : "His linemates hold him back")
+      : big[0] === "sit" ? (sit >= 0 ? "Easy minutes do much of the lifting" : "Hard minutes hold it down")
+      : "Mostly unexplained so far, likely luck";
+    const note = (t: string) => <span className="pr-note" style={{ display: "block" }}>{t}</span>;
+    const matesNote = split && r.qot_f != null && r.qot_d != null
+      ? `forwards ${pr("qot_f") != null ? ordinal(pr("qot_f")!) : "–"} · D ${pr("qot_d") != null ? ordinal(pr("qot_d")!) : "–"}`
+      : pr("qot") != null ? `${ordinal(pr("qot")!)} percentile` : "";
+    const sitNote = `opponents ${pr("qoc") != null ? ordinal(pr("qoc")!) : "–"} · ${r.oz_pct == null ? "no" : pct(r.oz_pct, 0)} O-zone`;
+    const rowsC: [ReactNode, number, number | null, string][] = [
+      [<>His own play{note("5v5 Impact")}</>, r.own, typAll.own, PARTS[0].def],
+      [<>Linemates{note(matesNote)}</>, r.teammates, typAll.teammates, "The ratings of the skaters on the ice with him."],
+      [<>Opponents and starts{note(sitNote)}</>, sit, typAll.sit, "Opponents faced, zone starts, score and home ice."],
+      [<>Not explained{note("mostly luck")}</>, r.luck, typAll.luck, PARTS[PARTS.length - 1].def],
+    ];
+    const maxC = Math.max(0.2, Math.abs(r.raw_net60), ...rowsC.flatMap(([, v, t]) => [Math.abs(v), Math.abs(t ?? 0)]), Math.abs(typAll.raw ?? 0));
+    return (
+      <Stack gap={8}>
+        {tabs.length > 1 && <SegmentedControl size="xs" value={team} onChange={setPick} style={{ alignSelf: "flex-start" }}
+          data={tabs.map((t) => ({ value: t, label: t === "ALL" ? "Whole season" : `With ${t}` }))} />}
+        <Answer small title={phrase}
+          sub={`Net ${signed(r.raw_net60)} xG per 60 with him on at 5v5 (${r.xgf60.toFixed(2)} for, ${r.xga60.toFixed(2)} against) over ${Math.round(r.toi_5v5)} minutes.`} />
+        <div className="panel ctx-compact" style={{ padding: "8px 10px" }}>
+          {rowsC.map(([label, v, t, help], i) => <PartBar key={i} label={label} v={v} max={maxC} help={help} typ={t} />)}
+          <div className="ctx-sum"><PartBar label="Net per 60" v={r.raw_net60} max={maxC} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typAll.raw} /></div>
+        </div>
+        {mates.length > 0 && (
+          <div className="panel rows">
+            <div className="player-axis"><b>Most common linemates</b> · minutes together · team's xG share together</div>
+            {sections.flatMap((sec) => [
+              ...(sec.title ? [<div key={`h-${sec.title}`} className="rows-group"><b>{sec.title}</b></div>] : []),
+              ...sec.rows.map((m) => (
+                <Link key={`${m.team}-${m.mate_id}`} to={`/player/${m.mate_id}`} className="row-link lm-row">
+                  <span className="pr-name"><b>{d.data!.names.get(m.mate_id) ?? m.mate_id}</b>{posOf(m.mate_id) && <span className="pr-note">{posOf(m.mate_id)}{team === "ALL" ? ` · ${m.team}` : ""}</span>}</span>
+                  <span className="num lm-min">{Math.round(m.toi_with)} min</span>
+                  <b className="tr-share num even">{pct(xgPct(m.xgf_with, m.xga_with))}</b>
+                </Link>
+              )),
+            ])}
+          </div>
+        )}
+        <KeyLine items={[["Bars:", "what each part adds to his net per 60."], ["Tick:", `a typical ${group === "D" ? "defenceman" : "forward"} with ${POOL_MIN}+ 5v5 minutes.`],
+          ["Percentiles:", "how good his linemates and opponents were (100th = the best linemates, the toughest opponents)."]]} />
+      </Stack>
+    );
+  }
+
   return (
     <Stack gap={8}>
       {tabs.length > 1 && <SegmentedControl size="xs" value={team} onChange={setPick} style={{ alignSelf: "flex-start" }}
         data={tabs.map((t) => ({ value: t, label: t === "ALL" ? "Whole season" : `With ${t}` }))} />}
-      {answer && (() => {
-        const big = [...parts].sort((a, b) => Math.abs(r[b.key] as number) - Math.abs(r[a.key] as number))[0];
-        return <Answer small title={<>Net {signed(r.raw_net60)} xG per 60 with him on at 5v5; biggest part: {big.label.toLowerCase()} {signed(r[big.key] as number)}</>} />;
-      })()}
       <Text size="sm">
         Raw 5v5 with him on the ice: <span className="num">{r.xgf60.toFixed(2)}</span> xG for and{" "}
         <span className="num">{r.xga60.toFixed(2)}</span> against per 60, a net of <b className="num">{signed(r.raw_net60)}</b> over{" "}

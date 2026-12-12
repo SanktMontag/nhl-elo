@@ -371,3 +371,8 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .part-row .pr-name { flex-direction: column; align-items: flex-start; gap: 0; }
 .part-row .pr-name b { font-size: 15px; }
 .player-head-line { font-size: 14px; }
+/* deployment on the player page: wider label column for notes, linemates as short rows */
+.ctx-compact .ctx-row { grid-template-columns: minmax(8.5rem, 11rem) 1fr 2.8rem; padding: 3px 0; }
+.lm-row { grid-template-columns: minmax(0, 1fr) auto 58px; padding-top: 6px; padding-bottom: 6px; }
+.lm-row .pr-name b { font-size: 15px; }
+.lm-min { font-size: 13px; color: var(--mantine-color-dimmed); }

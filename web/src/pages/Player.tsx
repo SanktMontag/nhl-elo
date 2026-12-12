@@ -238,8 +238,7 @@ export default function Player() {
       { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
         <>
           <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
-          <Title order={3}>{me.teams.includes("/") ? "This season, by team" : "This season, with his team"}</Title>
-          <TeamSplits season={cur} who={[who]} />
+          {me.teams.includes("/") && <><Title order={3}>This season, by team</Title><TeamSplits season={cur} who={[who]} /></>}
           <SkaterUsage {...who} pos={me.pos} season={cur} />
         </>
       ) },
@@ -302,8 +301,8 @@ function SkaterUsage({ pos, ...who }: Mine & { pos: string }) {
   if (!team.data || !mine.some((g) => g.toi_pp != null)) return null;
   return (
     <>
-      <Title order={3}>Usage</Title>
-      <UsagePanel games={mine} teamRows={team.data} id={who.id} pos={pos} />
+      <Title order={4}>Ice time</Title>
+      <UsagePanel games={mine} teamRows={team.data} id={who.id} pos={pos} compact />
     </>
   );
 }

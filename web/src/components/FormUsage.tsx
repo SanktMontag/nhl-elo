@@ -99,7 +99,8 @@ export function FormChart({ games }: { games: GameRow[] }) {
 }
 
 /** Ice time per game by situation, with his rank among his team's skaters at his position on the power play. */
-export function UsagePanel({ games, teamRows, id, pos }: { games: GameRow[]; teamRows: GameRow[]; id: number; pos: string }) {
+export function UsagePanel({ games, teamRows, id, pos, compact = false }: { games: GameRow[]; teamRows: GameRow[]; id: number; pos: string;
+  /** one line per team instead of the table (the player page) */ compact?: boolean }) {
   const mine = games.filter((x) => x.toi > 0);
   if (!mine.length || !mine.some((x) => x.toi_pp != null)) return null;   // PP/PK minutes not published yet
   const teams = [...new Set(mine.map((x) => x.team))];
@@ -126,6 +127,16 @@ export function UsagePanel({ games, teamRows, id, pos }: { games: GameRow[]; tea
   };
   const rows = teams.map(row);
   const word = isD ? "defencemen" : "forwards";
+  if (compact) return (
+    <div>
+      {rows.map((r) => (
+        <Text key={r.t} size="sm">
+          {teams.length > 1 && <b>{r.t}: </b>}<b>{mmss(r.all)}</b> a game · {mmss(r.ev)} at 5v5 · {mmss(r.pp)} power play ({r.rpp} {word}) · {mmss(r.pk)} penalty kill ({r.rpk})
+        </Text>
+      ))}
+      <Text size="xs" c="dimmed" mt={2}>Per game, in games with a shift chart. Ranks: by minutes among the team's {word} with 5+ games.</Text>
+    </div>
+  );
   return (
     <div>
       <Table.ScrollContainer minWidth={560}>
