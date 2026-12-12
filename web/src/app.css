@@ -44,6 +44,17 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
   gap: 0.5rem;
 }
 .wordmark .area { color: #9aa3ab; }
+.wordmark > span { white-space: nowrap; }   /* "Grey Area" never breaks onto two lines */
+/* phones: tighter top bar so the wordmark, league switch, confidence and theme fit on one line */
+@media (max-width: 480px) {
+  .topbar-row { padding-inline: 10px !important; gap: 6px; }
+  .topbar-left { gap: 8px !important; }
+  .topbar-right { gap: 8px !important; }
+  .wordmark { font-size: 1rem; gap: 0.35rem; }
+  .wordmark .mark { width: 26px; height: 16px; }
+  .topbar .mantine-SegmentedControl-label { padding: 2px 7px; font-size: 11px; }
+  .conf-button { font-size: 13px; padding: 2px 6px; }
+}
 .mark { display: block; flex: none; }
 
 .prose { max-width: clamp(72ch, 48vw, 110ch); }  /* the measure grows with the screen, to a cap */

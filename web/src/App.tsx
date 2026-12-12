@@ -174,15 +174,15 @@ export default function App() {
     <AppShell header={{ height: 52 }} navbar={{ width: 220, breakpoint: "sm", collapsed: { mobile: !opened } }}
       padding={{ base: "sm", sm: "lg" }}>
       <AppShell.Header className="topbar">
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap">
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap" className="topbar-row">
+          <Group gap="sm" wrap="nowrap" className="topbar-left">
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="#f2f5f9" aria-label="Menu" />
             <Link to={pwhl ? "/pwhl" : "/"} className="wordmark">
               <Mark />
               <span>Grey <span className="area">Area</span></span>
             </Link>
           </Group>
-          <Group gap="md" wrap="nowrap">
+          <Group gap="md" wrap="nowrap" className="topbar-right">
             {through && (
               <Text size="xs" c="gray.4" visibleFrom="sm">Games through {niceDate(through)}</Text>
             )}
