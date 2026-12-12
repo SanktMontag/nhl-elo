@@ -1,16 +1,16 @@
 // PWHL team, player, game, compare and credits pages.
 import { Anchor, Group, Select, SimpleGrid, Table, Text, Title } from "@mantine/core";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ColourKey, ConfidencePicker } from "../components/Guide";
-import { PwhlGameCard, PwhlUpcomingCard } from "../components/PwhlGameCard";
+import { Answer, OddsRows, ResultList } from "../components/Answer";
+import { isUpset } from "../lib/overview";
+import { getLevel } from "../lib/confidence";
 import { Loading, LoadError } from "../components/States";
-import { StatTile } from "../components/StatTile";
 import { GameShotMap } from "../components/GameShotMap";
 import { TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
 import { call, rate, season, usePwhlGame, type Pwhl } from "../lib/pwhl";
-import { Head, Note, Page } from "./Pwhl";
+import { GameKey, Head, Note, Page, pwhlNight, SlateKey, UpcomingRows } from "./Pwhl";
 
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
 const PlayerLink = ({ id, name }: { id: number; name: string }) => <Anchor component={Link} to={`/pwhl/player/${id}`} size="sm">{name}</Anchor>;
@@ -65,16 +65,11 @@ export function PwhlTeamPage() {
       <>
         <Group gap="sm" wrap="nowrap"><TeamChip pwhl home code={t.code} /><Title order={1}>{t.name}</Title></Group>
         <Note />
-        <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-          <StatTile label="Rating" value={t.elo} sub={`#${1 + d.teams.filter((x) => x.elo > t.elo).length} of ${d.teams.length}`} help="ELO strength rating. 1500 is the starting mark. Roster moves aren't counted." />
-          <StatTile label="Record" value={now ? now.record.join("-") : "0-0-0-0"} sub={season(d.current_season)} help="Regulation wins, overtime or shootout wins, overtime or shootout losses, regulation losses." />
-          {next && <StatTile label="Next game" value={next.home === t.code ? `vs ${next.away}` : `at ${next.home}`}
-            sub={`${Math.round((next.home === t.code ? next.home_chance : 1 - next.home_chance) * 100)}% to win · ${niceDate(next.date, false)}`} help="From ELO and home ice only." />}
-        </SimpleGrid>
-        {d.odds && <Text size="sm">Makes the playoffs: <b className="num">{Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}%</b> <Anchor component={Link} to="/pwhl/outlook" size="sm">Season outlook →</Anchor></Text>}
+        <Answer kicker={`Where they stand · ${season(d.current_season)}`} to={d.odds ? "/pwhl/outlook" : undefined} more="Outlook"
+          title={`#${1 + d.teams.filter((x) => x.elo > t.elo).length} of ${d.teams.length} at ELO ${t.elo}${d.odds ? `; playoffs ${Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}%` : ""}.`}
+          sub={`Record ${now ? now.record.join("-") : "0-0-0-0"} (regulation W, OT W, OT L, regulation L).${next ? ` Next: ${next.home === t.code ? `vs ${next.away}` : `at ${next.home}`}, ${niceDate(next.date, false)}, ${Math.round((next.home === t.code ? next.home_chance : 1 - next.home_chance) * 100)}% to win.` : ""}${d.odds ? " 67% playoffs = no information." : ""}`} />
         <EloLine history={t.history} />
         <Title order={2}>Season by season</Title>
-        <ConfidencePicker />
         <Table fz="sm" withTableBorder>
           <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">xG share</Table.Th><Table.Th ta="right">Record</Table.Th><Table.Th ta="right">Goals</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{years.map((y) => { const s = t.seasons[y]; return (
@@ -91,9 +86,8 @@ export function PwhlTeamPage() {
                 <Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></Table.Tr>))}</Table.Tbody>
           </Table>
         ))}
-        <ColourKey />
-        {coming.length > 0 && <><Title order={2}>Coming up</Title><div className="night-games">{coming.slice(0, 4).map((g) => <PwhlUpcomingCard key={g.date} g={g} />)}</div></>}
-        {games.length > 0 && <><Title order={2}>Games</Title><div className="night-games">{games.map((g) => <PwhlGameCard key={g.id} g={g} />)}</div></>}
+        {coming.length > 0 && <><Title order={2}>Coming up</Title><UpcomingRows games={coming.slice(0, 4)} /><SlateKey /></>}
+        {games.length > 0 && <><Title order={2}>Games</Title><ResultList pwhl games={games.map(pwhlNight)} /><GameKey /></>}
       </>
     );
   }}</Page>;
@@ -115,11 +109,9 @@ function PlayerBlock({ d, id }: { d: Pwhl; id: number }) {
         <Group gap="sm"><TeamChip pwhl to home code={p.team} /><Title order={2}>{p.name}</Title></Group>
         <Text size="sm" c="dimmed">{goalie ? "Goalie" : p.pos === "D" ? "Defence" : "Forward"}{p.former && ` · formerly ${p.former}`}</Text>
       </div>
-      <div className="panel" style={{ padding: "10px 12px" }}>
-        <Text size="sm">{goalie ? "Saving" : "Shooting"}, all seasons: {cls === "even" ? "can't tell her from average yet" : cls === "good" ? "clearly above average" : "clearly below average"}</Text>
-        <div style={{ width: "fit-content", marginTop: 4 }}><Rating r={pooled} goalie={goalie} /></div>
-        <Text size="xs" c="dimmed">{pooled.shots} shots · {Math.round(pooled.own * 100)}% her own record, the rest the average</Text>
-      </div>
+      <Answer small kicker={`${goalie ? "Saving" : "Shooting"} · all seasons`}
+        title={<>{cls === "even" ? "Can't tell her from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{pooled.rating >= 0 ? "+" : "−"}{Math.abs(pooled.rating).toFixed(1)}</span> goals per 100 shots</>}
+        sub={`${pooled.shots} shots · ${Math.round(pooled.own * 100)}% her own record, the rest the average. ${getLevel()}% range ${(pooled.rating - z() * pooled.se).toFixed(1)} to ${(pooled.rating + z() * pooled.se).toFixed(1)}.`} />
       <Table fz="sm" withTableBorder>
         <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">GP</Table.Th>
           <Table.Th ta="right">{goalie ? "GA / xGA" : "G-A"}</Table.Th><Table.Th ta="right">{goalie ? "Faced" : "xG"}</Table.Th></Table.Tr></Table.Thead>
@@ -154,7 +146,6 @@ export function PwhlPlayerPage() {
           </Table>
         </>}
         {p && <Anchor component={Link} to={`/pwhl/compare?a=${p.id}`} size="sm">Compare with another player →</Anchor>}
-        <ConfidencePicker />
         <Note />
       </>
     );
@@ -173,7 +164,6 @@ export function PwhlCompare() {
       <>
         <Head title="Compare">Two players side by side. If both are grey, we can't separate them from average, let alone from each other.</Head>
         <Note />
-        <ConfidencePicker />
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
           {(["a", "b"] as const).map((k) => <div key={k} style={{ display: "grid", gap: 10, alignContent: "start" }}>{pick(k)}{params.get(k) && <PlayerBlock d={d} id={Number(params.get(k))} />}</div>)}
         </SimpleGrid>
@@ -197,15 +187,24 @@ export function PwhlGamePage() {
           <Title order={1}>{g.away} at {g.home}</Title>
           <Text size="sm" c="dimmed">{niceDate(g.date)} · {x.venue}</Text>
         </div>
-        <div className="night-games"><PwhlGameCard g={g} details={false} /></div>
-        <Title order={2}>Where the shots came from</Title>
+        {(() => {
+          const n = pwhlNight(g), ax = g.away_xg, hx = g.home_xg, homeWon = g.home_goals > g.away_goals;
+          const title = n.verdict === "earned" ? `${n.winner} carried the play` : n.verdict === "stole" ? `${n.winner} won against the play` : "Close on the chances";
+          return (
+            <Answer title={<>{n.away} {g.away_goals}–{g.home_goals} {n.home}{g.extra ? ` (${g.extra})` : ""}. {title}, {(homeWon ? hx : ax).toFixed(1)}–{(homeWon ? ax : hx).toFixed(1)} in xG.</>}
+              sub={`${isUpset(n.winnerChance) ? "An upset: " : ""}${n.winner} had a ${Math.round(n.winnerChance * 100)}% chance going in.`}>
+              <GameKey />
+            </Answer>
+          );
+        })()}
+        <Title order={3}>Where the shots came from</Title>
         <GameShotMap pwhl A={g.away} H={g.home} note="Shots on goal only; empty net left out."
           shots={x.shots.map((s) => ({ team: s.team, x: s.x, y: s.y, xg: s.xg, goal: !!s.goal, label: s.name }))} />
-        <Title order={2}>Goals</Title>
+        <Title order={3}>Goals</Title>
         <Table fz="sm" withTableBorder><Table.Tbody>{x.goals.map((s, i) => (
           <Table.Tr key={i}><Table.Td className="num">{s.period} {s.time}</Table.Td><Table.Td><TeamChip pwhl code={s.team} home={s.team === g.home} /></Table.Td>
             <Table.Td><PlayerLink id={s.scorer} name={s.name} />{s.tag && ` (${s.tag})`}<Text size="xs" c="dimmed">{s.assists.join(", ") || "Unassisted"}</Text></Table.Td></Table.Tr>))}</Table.Tbody></Table>
-        <Title order={2}>Goalies</Title>
+        <Title order={3}>Goalies</Title>
         <Table fz="sm" withTableBorder>
           <Table.Thead><Table.Tr><Table.Th>Goalie</Table.Th><Table.Th ta="right">Faced</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{x.goalies.map((p) => <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /> <Text span size="xs" c="dimmed">{p.team}</Text></Table.Td>
@@ -213,10 +212,10 @@ export function PwhlGamePage() {
         </Table>
         {[g.away, g.home].map((code) => (
           <div key={code}>
-            <Group gap={6} mb={4}><TeamChip pwhl code={code} home={code === g.home} /><Text fw={600} ff="heading">Skaters</Text></Group>
+            <Group gap={6} mb={4}><TeamChip pwhl code={code} home={code === g.home} /><Text fw={600} ff="heading">Skaters with a shot or a point</Text></Group>
             <Table fz="sm" withTableBorder>
               <Table.Thead><Table.Tr><Table.Th>Skater</Table.Th><Table.Th ta="right">Min</Table.Th><Table.Th ta="right">G-A</Table.Th><Table.Th ta="right">Shots</Table.Th><Table.Th ta="right">xG</Table.Th></Table.Tr></Table.Thead>
-              <Table.Tbody>{x.skaters.filter((p) => p.team === code).sort((a, b) => b.xg - a.xg).map((p) => <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
+              <Table.Tbody>{x.skaters.filter((p) => p.team === code && (p.shots > 0 || p.g + p.a > 0)).sort((a, b) => b.xg - a.xg).map((p) => <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
                 <Table.Td ta="right" className="num">{Math.round(p.min)}</Table.Td><Table.Td ta="right" className="num">{p.g}-{p.a}</Table.Td><Table.Td ta="right" className="num">{p.shots}</Table.Td><Table.Td ta="right" className="num">{p.xg.toFixed(2)}</Table.Td></Table.Tr>)}</Table.Tbody>
             </Table>
           </div>
@@ -241,32 +240,25 @@ export const PwhlOutlook = () => <Page>{(d) => {
   if (!odds) return <><Head title="Season outlook">Playoff chances need the schedule for the rest of the season.</Head><Note /></>;
   return (
     <>
-      <Head title="Season outlook">
-        Top four of six in each conference make the playoffs, so with nothing to go on every team would be at 67%. Odds near that mean we can't tell yet.
-      </Head>
+      <Head title="Season outlook">Top four of six in each conference make the playoffs, so with nothing to go on every team would be at 67%.</Head>
       <Note />
-      <Text size="sm" className="prose"><b>Very early.</b> Ratings come mostly from past seasons, and rosters have changed a lot. They don't count who moved.</Text>
-      <Text size="sm" className="prose">Tested on the three past seasons, pre-season and early odds were barely better than giving every team the same chance. They only became useful around halfway.</Text>
+      {(() => {
+        const top = [...odds.rows].sort((a, b) => b.playoffs - a.playoffs);
+        const near = odds.rows.filter((r) => Math.abs(r.playoffs - 2 / 3) < 0.1).length;
+        return <Answer kicker="Playoff chances" title={`${near} of ${odds.rows.length} teams are within 10 points of 67%: too early to tell.`}
+          sub={`Highest: ${top[0].code} ${Math.round(top[0].playoffs * 100)}%; lowest: ${top[top.length - 1].code} ${Math.round(top[top.length - 1].playoffs * 100)}%. Ratings come mostly from past seasons and don't count who moved; on past seasons, odds only became useful around halfway.`} />;
+      })()}
+      <div className="race-pair">
       {["East", "West"].map((conf) => (
         <div key={conf}>
-          <Title order={2} mb={6}>{conf}</Title>
-          <Table fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>Team</Table.Th><Table.Th ta="right">Playoffs</Table.Th><Table.Th ta="right">Now</Table.Th><Table.Th ta="right">Likely points</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>{odds.rows.filter((r) => r.conference === conf).sort((a, b) => b.playoffs - a.playoffs).map((r) => (
-              <Table.Tr key={r.code}>
-                <Table.Td><TeamChip pwhl to home code={r.code} /></Table.Td>
-                <Table.Td ta="right">
-                  <span className="num">{Math.round(r.playoffs * 100)}%</span>
-                  <div className="pbar-track" style={{ height: 4, width: 72, marginLeft: "auto" }} aria-hidden><div className="pbar-fill even" style={{ width: `${r.playoffs * 100}%` }} /></div>
-                </Table.Td>
-                <Table.Td ta="right" className="num">{r.points}</Table.Td>
-                <Table.Td ta="right" className="num">{r.low}–{r.high}</Table.Td>
-              </Table.Tr>))}</Table.Tbody>
-          </Table>
+          <Text className="kicker" mb={4}>{conf}</Text>
+          <OddsRows pwhl rows={odds.rows.filter((r) => r.conference === conf).sort((a, b) => b.playoffs - a.playoffs)
+            .map((r) => ({ code: r.code, p: r.playoffs, note: `${r.points} pts · likely ${r.low}–${r.high}` }))} />
         </div>
       ))}
+      </div>
       <Text size="xs" c="dimmed" className="prose">
-        {odds.sims.toLocaleString("en-US")} simulated seasons from ELO and home ice, each starting with a nudge to every team's strength. Points: 3 for a regulation win, 2 for an overtime or shootout win, 1 for an overtime or shootout loss. Ties go to regulation wins, then a coin flip. "Likely points" covers 8 runs in 10.
+        Bar: playoff chance. {odds.sims.toLocaleString("en-US")} simulated seasons from ELO and home ice. "Likely" points cover 8 runs in 10.
       </Text>
     </>
   );

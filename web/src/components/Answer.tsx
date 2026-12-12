@@ -35,19 +35,19 @@ export function KeyLine({ items }: { items: [ReactNode, string][] }) {
 }
 
 /** Played games as one compact list: score line, xG, and the verdict; each row opens the game page. */
-export function ResultList({ games, bare = false }: { games: NightGame[]; bare?: boolean }) {
+export function ResultList({ games, bare = false, pwhl = false }: { games: NightGame[]; bare?: boolean; pwhl?: boolean }) {
   return (
     <div className={`${bare ? "rows" : "panel rows"} game-list`}>
       {games.map((g) => {
         const homeWon = g.homeGoals > g.awayGoals, upset = isUpset(g.winnerChance), close = g.verdict === "coin flip";
         return (
-          <Link key={g.id} to={`/game/${g.id}`} className="row-link result-row"
+          <Link key={g.id} to={`${pwhl ? "/pwhl" : ""}/game/${g.id}`} className="row-link result-row"
             aria-label={`${g.awayName} ${g.awayGoals}, ${g.homeName} ${g.homeGoals}${g.extra ? ` (${g.extra})` : ""}: game page`}>
             <span className="rr-left">
               <span className="rr-score">
-                <TeamChip code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
+                <TeamChip pwhl={pwhl} code={g.away} /> <b className={`num ${homeWon ? "lost" : ""}`}>{g.awayGoals}</b>
                 <span className="dash">–</span>
-                <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip code={g.home} home />
+                <b className={`num ${homeWon ? "" : "lost"}`}>{g.homeGoals}</b> <TeamChip pwhl={pwhl} code={g.home} home />
                 {g.extra && <span className="extra"> {g.extra}</span>}
               </span>
               {g.awayXg != null && g.homeXg != null && (
@@ -69,21 +69,32 @@ export function ResultList({ games, bare = false }: { games: NightGame[]; bare?:
 export const CLEAR_FAVOURITE = 65;
 
 /** Upcoming games as one compact list: each side's win chance as a split bar, ink only for a clear favourite. */
-export function SlateList({ games, bare = false }: { games: { id: number; away: string; home: string; awayChance: number; projected: boolean }[]; bare?: boolean }) {
+export function SlateList({ games, bare = false, pwhl = false }: { games: { id: number | string; away: string; home: string; awayChance: number; projected: boolean }[]; bare?: boolean; pwhl?: boolean }) {
   return (
     <div className={`${bare ? "rows" : "panel rows"} game-list`}>
       {games.map((g) => {
         const a = Math.round(g.awayChance * 100), h = 100 - a;
         const fav = (x: number) => (x >= CLEAR_FAVOURITE ? "var(--chart-more)" : "var(--chart-less)");   // ink only for a clear favourite
         return (
-          <Link key={g.id} to={`/game/${g.id}`} className="row-link slate-row" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
-            <span className="sr-side"><TeamChip code={g.away} /> <b className="num">{a}%</b></span>
+          pwhl ? (
+            <div key={g.id} className="row-link slate-row static" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
+            <span className="sr-side"><TeamChip pwhl={pwhl} code={g.away} /> <b className="num">{a}%</b></span>
             <span className="sr-bar" aria-hidden>
               <span style={{ width: `${a}%`, background: fav(a) }} />
               <span style={{ width: `${h}%`, background: fav(h) }} />
             </span>
-            <span className="sr-side right"><b className="num">{h}%</b> <TeamChip code={g.home} home /></span>
+            <span className="sr-side right"><b className="num">{h}%</b> <TeamChip pwhl={pwhl} code={g.home} home /></span>
+            </div>
+          ) : (
+          <Link key={g.id} to={`/game/${g.id}`} className="row-link slate-row" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
+            <span className="sr-side"><TeamChip pwhl={pwhl} code={g.away} /> <b className="num">{a}%</b></span>
+            <span className="sr-bar" aria-hidden>
+              <span style={{ width: `${a}%`, background: fav(a) }} />
+              <span style={{ width: `${h}%`, background: fav(h) }} />
+            </span>
+            <span className="sr-side right"><b className="num">{h}%</b> <TeamChip pwhl={pwhl} code={g.home} home /></span>
           </Link>
+          )
         );
       })}
     </div>
@@ -277,8 +288,8 @@ export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "b
  * Teams ranked by ELO as compact rows: rank, chip, record, a bar from 1500 (average) and the rating with its change
  * this season. A model output, so never blue or red. In two columns (1–16, 17–32) in wide containers.
  */
-export interface EloTeamRow { code: string; rank: number; elo: number; delta: number; record: string; pts: number }
-export function EloRows({ teams }: { teams: EloTeamRow[] }) {
+export interface EloTeamRow { code: string; rank: number; elo: number; delta: number | null; record: string; pts: number | null }
+export function EloRows({ teams, pwhl = false }: { teams: EloTeamRow[]; pwhl?: boolean }) {
   const span = Math.max(40, ...teams.map((t) => Math.abs(t.elo - 1500)));
   const at = (v: number) => `${50 + ((v - 1500) / span) * 50}%`;
   const half = Math.ceil(teams.length / 2);
@@ -289,15 +300,15 @@ export function EloRows({ teams }: { teams: EloTeamRow[] }) {
       {parts.map((p, i) => (
         <div key={i}>
           {p.map((t) => (
-            <Link key={t.code} to={`/teams/${t.code}`} className="row-link elo-row" aria-label={`#${t.rank} ${t.code}: ELO ${t.elo}, ${sg(t.delta)} this season, ${t.record}`}>
+            <Link key={t.code} to={`${pwhl ? "/pwhl" : ""}/teams/${t.code}`} className="row-link elo-row" aria-label={`#${t.rank} ${t.code}: ELO ${t.elo}${t.delta != null ? `, ${sg(t.delta)} this season` : ""}, ${t.record}`}>
               <span className="er-rank num">{t.rank}</span>
-              <span className="tr-team"><TeamChip code={t.code} home /><span className="tr-sub num">{t.record} · {t.pts} pts</span></span>
+              <span className="tr-team"><TeamChip pwhl={pwhl} code={t.code} home /><span className="tr-sub num">{t.record}{t.pts != null ? ` · ${t.pts} pts` : ""}</span></span>
               <span className="race-bar" aria-hidden>
                 <span className="rb-track" />
                 <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
                 <span className="er-fill" style={{ left: at(Math.min(t.elo, 1500)), width: `calc(${at(Math.max(t.elo, 1500))} - ${at(Math.min(t.elo, 1500))})` }} />
               </span>
-              <span className="er-elo num"><b>{t.elo}</b><span>{sg(t.delta)}</span></span>
+              <span className="er-elo num"><b>{t.elo}</b>{t.delta != null && <span>{sg(t.delta)}</span>}</span>
             </Link>
           ))}
         </div>
@@ -310,7 +321,7 @@ export function EloRows({ teams }: { teams: EloTeamRow[] }) {
  * Chances as compact rows: chip, a short note, an ink bar scaled to the biggest chance shown and the chance. Model
  * outputs, so never blue or red. Each row opens the team page.
  */
-export function OddsRows({ rows }: { rows: { code: string; p: number; note?: string }[] }) {
+export function OddsRows({ rows, pwhl = false }: { rows: { code: string; p: number; note?: string }[]; pwhl?: boolean }) {
   const top = Math.max(...rows.map((r) => r.p), 1e-9);
   const pc = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
   return (
@@ -318,8 +329,8 @@ export function OddsRows({ rows }: { rows: { code: string; p: number; note?: str
       {(rows.length > 6 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((part, i) => (
         <div key={i}>
           {part.map((r) => (
-            <Link key={r.code} to={`/teams/${r.code}`} className="row-link odds-row" aria-label={`${r.code}: ${pc(r.p)}`}>
-              <span className="tr-team"><TeamChip code={r.code} home />{r.note && <span className="tr-sub num">{r.note}</span>}</span>
+            <Link key={r.code} to={`${pwhl ? "/pwhl" : ""}/teams/${r.code}`} className="row-link odds-row" aria-label={`${r.code}: ${pc(r.p)}`}>
+              <span className="tr-team"><TeamChip pwhl={pwhl} code={r.code} home />{r.note && <span className="tr-sub num">{r.note}</span>}</span>
               <span className="race-bar" aria-hidden><span className="rb-track" /><span className="er-fill" style={{ left: 0, width: `${(r.p / top) * 100}%` }} /></span>
               <b className="tr-share num">{pc(r.p)}</b>
             </Link>
