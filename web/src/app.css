@@ -377,3 +377,14 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .lm-row .pr-name b { font-size: 15px; }
 .lm-min { font-size: 13px; color: var(--mantine-color-dimmed); }
 .glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; }
+/* teams ranked by ELO */
+.elo-row { grid-template-columns: 22px minmax(104px, auto) 1fr 52px; }
+.er-rank { font-size: 12px; color: var(--mantine-color-dimmed); text-align: right; }
+.er-fill { position: absolute; top: 5px; height: 8px; border-radius: 4px; background: var(--chart-more); opacity: 0.75; }
+.er-elo { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; font-family: var(--mantine-font-family-headings); font-size: 17px; }
+.er-elo span { font-family: var(--mantine-font-family); font-size: 11px; color: var(--mantine-color-dimmed); }
+.elo-row { padding-top: 5px; padding-bottom: 5px; }
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 12px 10px; }
+.chip-link { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none !important; font-size: 13px; }
+.chip-link .num { color: var(--mantine-color-dimmed); }
+.chip-link .team-chip { font-size: 14px; padding-top: 0; padding-bottom: 0; }

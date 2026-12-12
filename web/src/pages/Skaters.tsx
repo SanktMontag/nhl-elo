@@ -8,7 +8,10 @@ import { useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { ROOKIE_HELP, isRookie } from "../lib/rookie";
 import { niceDate } from "../format";
-import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { ColumnGuide, type Term } from "../components/Guide";
+import { Answer, Glyph, KeyLine, PlayerRows } from "../components/Answer";
+import { getLevel, z } from "../lib/confidence";
+import { skaterPelo } from "../lib/pelo";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
@@ -121,10 +124,27 @@ export default function Skaters() {
       <div>
         <Title order={1}>Skaters</Title>
         <Text c="dimmed" size="sm" className="prose">
-          Regular season, {seasonLabel(season)}{isCurrent && `, through ${niceDate(meta.data.last_game)}`}. xG is expected
-          goals: what an average shooter would score from the same shots. Totals cover every team he played for; the team filter lists him under his latest one only.
+          Regular season, {seasonLabel(season)}{isCurrent && `, through ${niceDate(meta.data.last_game, false)}`}. Tap a skater for his page.
         </Text>
       </div>
+      {isCurrent && rows.data && (() => {
+        const rated = filtered.map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
+          .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: r.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
+          .sort((a, b) => b.v - a.v);
+        if (!rated.length) return null;
+        const clear = rated.filter((r) => r.v - r.m > 0).length;
+        const who = pos === "D" ? "defencemen" : pos === "F" ? "forwards" : "skaters";
+        return (
+          <Stack gap={6}>
+            <Answer kicker={`pELO · ${team ?? "the league"} · ${minToi}+ min`}
+              title={`${clear} of ${rated.length} ${who} clearly add to their team.`}
+              sub={`${rated[0].name} leads at ${rated[0].v >= 0 ? "+" : "−"}${Math.abs(rated[0].v).toFixed(0)} ELO a game. The table below sorts every number.`} />
+            <PlayerRows unit="pELO: ELO points he adds per game" rows={rated.slice(0, 5)} />
+            <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
+          </Stack>
+        );
+      })()}
+      <Title order={2}>All skaters</Title>
 
       <Group gap="sm" wrap="wrap">
         <SeasonPicker seasons={seasons} value={season}
@@ -145,7 +165,6 @@ export default function Skaters() {
         <SegmentedControl value={view} onChange={(v) => set({ view: v === "overview" ? null : v, sort: null, dir: null })}
           data={VIEWS.filter((v) => isCurrent || v.value !== "impact").map((v) => ({ value: v.value, label: v.label }))} />
         <Group gap="md" wrap="wrap">
-          <ConfidencePicker />
           <Switch size="sm" label="Percentiles" checked={showPct} onChange={(e) => set({ pctl: e.currentTarget.checked ? "1" : null })} />
           <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!filtered.length}>
             CSV
@@ -153,12 +172,10 @@ export default function Skaters() {
         </Group>
       </Group>
 
-      <Text size="sm" className="prose">
-        <b>{viewInfo.label}.</b> {viewInfo.blurb}
-        {view === "onice" && " Only games with an NHL shift chart count."}
-        {" "}{filtered.length} skaters with {minToi ? `${minToi}+ minutes (${gamesAt(minToi)})` : "any ice time"}
-        {minToi === autoMin && minToi > 0 && " (the default: about 8 minutes per team game so far)"}.
-        {showPct && ` The small number after each value is his percentile among ${groupWord} with ${minToi ? `${minToi}+ minutes (${gamesWord(minToi, perGame)})` : "any ice time"} this season (${pool.F} forwards, ${pool.D} defencemen): 90 = better than 90% of them. Team and search filters don't change it.`}
+      <Text size="sm" c="dimmed" className="prose">
+        <b style={{ color: "var(--mantine-color-text)" }}>{viewInfo.label}:</b> {viewInfo.blurb}{view === "onice" && " Shift-chart games only."}
+        {" "}{filtered.length} skaters, {minToi ? `${minToi}+ min (${gamesAt(minToi)})` : "any ice time"}.
+        {showPct && ` Small number: percentile among ${groupWord} (${pool.F} F, ${pool.D} D), 90 = ahead of 90%.`}
       </Text>
 
       {rows.error ? <LoadError message={rows.error} /> : (
@@ -173,7 +190,6 @@ export default function Skaters() {
           noRecordsText="No skaters match these filters" />
       )}
 
-      <ColourKey raw={view !== "impact"} />
       <ColumnGuide terms={guide} />
     </Stack>
   );

@@ -270,3 +270,36 @@ export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "b
     </svg>
   );
 }
+
+/**
+ * Teams ranked by ELO as compact rows: rank, chip, record, a bar from 1500 (average) and the rating with its change
+ * this season. A model output, so never blue or red. In two columns (1–16, 17–32) in wide containers.
+ */
+export interface EloTeamRow { code: string; rank: number; elo: number; delta: number; record: string; pts: number }
+export function EloRows({ teams }: { teams: EloTeamRow[] }) {
+  const span = Math.max(40, ...teams.map((t) => Math.abs(t.elo - 1500)));
+  const at = (v: number) => `${50 + ((v - 1500) / span) * 50}%`;
+  const half = Math.ceil(teams.length / 2);
+  const parts = teams.length > 8 ? [teams.slice(0, half), teams.slice(half)] : [teams];
+  const sg = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "±0");
+  return (
+    <div className={`panel rows ${parts.length > 1 ? "group-cols" : ""}`}>
+      {parts.map((p, i) => (
+        <div key={i}>
+          {p.map((t) => (
+            <Link key={t.code} to={`/teams/${t.code}`} className="row-link elo-row" aria-label={`#${t.rank} ${t.code}: ELO ${t.elo}, ${sg(t.delta)} this season, ${t.record}`}>
+              <span className="er-rank num">{t.rank}</span>
+              <span className="tr-team"><TeamChip code={t.code} home /><span className="tr-sub num">{t.record} · {t.pts} pts</span></span>
+              <span className="race-bar" aria-hidden>
+                <span className="rb-track" />
+                <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
+                <span className="er-fill" style={{ left: at(Math.min(t.elo, 1500)), width: `calc(${at(Math.max(t.elo, 1500))} - ${at(Math.min(t.elo, 1500))})` }} />
+              </span>
+              <span className="er-elo num"><b>{t.elo}</b><span>{sg(t.delta)}</span></span>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

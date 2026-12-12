@@ -7,7 +7,9 @@ import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo
 import { ROOKIE_HELP, isRookie } from "../lib/rookie";
 import { RookieTag } from "../components/RookieTag";
 import { fmt, pct, Signed, z } from "../format";
-import { ColourKey, ColumnGuide, type Term, ConfidencePicker } from "../components/Guide";
+import { ColumnGuide, type Term } from "../components/Guide";
+import { Answer, Glyph, KeyLine, PlayerRows } from "../components/Answer";
+import { getLevel } from "../lib/confidence";
 import { PELO_HELP, goaliePelo } from "../lib/pelo";
 import { HeadTip, withTips } from "../components/HeadTip";
 import { PELO_SPAN, VerdictBar } from "../components/VerdictBar";
@@ -73,13 +75,26 @@ export default function Goalies() {
     <Stack gap="md">
       <div>
         <Title order={1}>Goalies</Title>
-        <Text c="dimmed" size="sm" className="prose">
-          Regular season, {seasonLabel(season)}. GSAx is goals saved above expected: the xG of the unblocked shots a goalie
-          faced minus the goals he allowed (empty-net shots left out).
-          {isCurrent && " Talent is the same idea shrunk toward average, so a hot month counts for less: goals saved per 100 expected goals faced."}
-        </Text>
+        <Text c="dimmed" size="sm" className="prose">Regular season, {seasonLabel(season)}. Tap a goalie for his page.</Text>
       </div>
-      <ConfidencePicker />
+      {isCurrent && rows.data && (() => {
+        const rated = rows.data.filter((r) => r.saved_per100 != null && r.saved_sd != null)
+          .map((r) => ({ id: r.player_id, name: r.name, team: r.team, v: r.saved_per100!, m: z() * r.saved_sd! }));
+        const up = rated.filter((r) => r.v - r.m > 0).sort((a, b) => b.v - a.v), down = rated.filter((r) => r.v + r.m < 0).sort((a, b) => a.v - b.v);
+        return (
+          <Stack gap={6}>
+            <Answer kicker="Talent · since 2021-22"
+              title={`${up.length} ${up.length === 1 ? "goalie is" : "goalies are"} clearly above average; ${down.length ? `${down.length} clearly below` : "none clearly below"}.`}
+              sub={`The other ${rated.length - up.length - down.length} can't be told from average yet. Talent pools every season since 2021-22, so a hot month counts for little.`} />
+            <PlayerRows digits={1} unit="Talent: goals saved per 100 expected" groups={[
+              { label: "Clearly above average", rows: up },
+              ...(down.length ? [{ label: "Clearly below average", rows: down }] : []),
+            ]} />
+            <KeyLine items={[[<Glyph kind="range" />, `talent, ${getLevel()}% range; centre line = average`]]} />
+          </Stack>
+        );
+      })()}
+      <Title order={2}>All goalies</Title>
       <Group gap="sm" align="center">
         <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
           onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
@@ -116,7 +131,6 @@ export default function Goalies() {
           ], tipsFrom(guide))}
         />
       )}
-      <ColourKey raw />
       <ColumnGuide terms={guide} />
     </Stack>
   );
