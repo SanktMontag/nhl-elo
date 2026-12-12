@@ -511,3 +511,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020510,2026-12-11,REG,New York Rangers,Detroit Red Wings,5,4,OT,False,1482,1455,50.552,-1.5,,,1483,1454,10,12
 2026020511,2026-12-11,REG,Calgary Flames,Philadelphia Flyers,0,4,REG,False,1454,1464,55.8008,5.0,,,1449,1469,21,16
 2026020512,2026-12-11,REG,New York Islanders,Carolina Hurricanes,2,3,OT,False,1480,1618,72.4997,0.2,,,1480,1619,22,26
+2026020513,2026-12-11,REG,Los Angeles Kings,San Jose Sharks,2,5,REG,False,1483,1421,45.4223,5.7,,,1477,1426,14,29

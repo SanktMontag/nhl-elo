@@ -1023,3 +1023,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-11,REG,Calgary Flames,1454,Philadelphia Flyers,1464,Away,44.1992,0,4,L,-5.0,1449,,,2026020511,21,16
 2026-12-11,REG,Carolina Hurricanes,1618,New York Islanders,1480,Home,72.4997,3,2,OTW,0.2,1619,,,2026020512,26,22
 2026-12-11,REG,New York Islanders,1480,Carolina Hurricanes,1618,Away,27.5003,2,3,OTL,-0.2,1480,,,2026020512,22,26
+2026-12-11,REG,San Jose Sharks,1421,Los Angeles Kings,1483,Home,45.4223,5,2,W,5.7,1426,,,2026020513,29,14
+2026-12-11,REG,Los Angeles Kings,1483,San Jose Sharks,1421,Away,54.5777,2,5,L,-5.7,1477,,,2026020513,14,29

@@ -10,7 +10,6 @@ BOS,8477496,Elias Lindholm,C,injured,injured reserve; The loss of Lindholm is de
 BOS,8482634,Alex Steeves,C,recalled,added to the roster,2026-12-10
 BOS,8483930,Ivan Ivan,C,recalled,added to the roster,2026-12-07
 BUF,8480064,Josh Norris,C,day-to-day,day-to-day,2026-12-12
-BUF,8476891,Matt Grzelcyk,D,injured,injured reserve; Buffalo placed Grzelcyk on injured reserve Tuesday. He hasn't played since Opening Night against Columb,2026-12-12
 BUF,8480807,Mattias Samuelsson,D,injured,injured reserve; ir,2026-12-12
 BUF,8483500,Noah Ostlund,C,injured,injured reserve; Ostlund's absence will have a ripple effect around the lineup; as he's been seeing top-six minutes this,2026-12-12
 BUF,8482073,Braden Schneider,D,recalled,added to the roster,2026-12-11
@@ -49,7 +48,6 @@ EDM,8475786,Zach Hyman,LW,injured,injured reserve; ir,2026-12-12
 EDM,8482759,Viljami Marjala,L,recalled,added to the roster,2026-12-05
 FLA,8477903,Garnet Hathaway,RW,day-to-day,day-to-day,2026-12-12
 FLA,8474189,Lars Eller,C,day-to-day,day-to-day,2026-12-12
-FLA,8479981,Jonah Gadjovich,LW,injured,injured reserve; It's a step in the right direction for Gadjovich; who hasn't played since Oct. 25; 2025; against the Go,2026-12-12
 LAK,8482124,Quinton Byfield,RW,injured,out,2026-12-12
 MIN,8476463,Jonas Brodin,D,injured,out; Brodin's absence is likely to reach a second game; but he hasn't been ruled out beyond that. Russo notes Brodin cou,2026-12-12
 MIN,8473422,Nick Foligno,LW,injured,out,2026-12-12
@@ -71,7 +69,6 @@ NJD,8482194,Ethan Edwards,D,recalled,added to the roster,2026-12-10
 NJD,8483397,Marc McLaughlin,C,recalled,added to the roster,2026-12-10
 NJD,8479362,Riley Tufte,L,recalled,added to the roster,2026-12-07
 NSH,8475799,Nino Niederreiter,R,recalled,added to the roster,2026-12-05
-NYI,8481014,Alexander Romanov,D,injured,injured reserve; ir,2026-12-12
 NYI,8477407,Anthony Duclair,LW,injured,injured reserve; Duclair was hurt Saturday in Philadelphia after an awkward fall. The Islanders recalled Pierre Engvall ,2026-12-12
 NYI,8475151,Kyle Palmieri,C,injured,injured reserve; Palmieri is done for the season based on that timetable. If the Islanders have a very deep playoff run;,2026-12-12
 NYI,8477506,Ryan Pulock,D,injured,out; Pulock was originally ruled out for Thursday's contest against Calgary; but head coach Pete DeBoer added that the v,2026-12-12
@@ -80,8 +77,6 @@ NYR,8483669,Adam Sykora,LW,injured,injured reserve; ir,2026-12-12
 NYR,8485957,Alberts Smits,D,injured,injured reserve; Smits landed on injured reserve in early November; which has caused him to miss the Rangers' last five ,2026-12-12
 NYR,8480009,Eeli Tolvanen,RW,injured,injured reserve; Tolvanen landed on injured reserve just one day after sustaining his lower-body injury in Monday's loss,2026-12-12
 NYR,8484210,Gabe Perreault,RW,injured,injured reserve; Perreault is expected to miss the next 4-6 weeks; so it's not surprising to see the Rangers move him to,2026-12-12
-NYR,8478048,Igor Shesterkin,G,injured,injured reserve; Shesterkin was hurt during Friday's game against the Capitals when his right leg got jammed into the po,2026-12-12
-NYR,8477416,Oliver Bjorkstrand,RW,injured,injured reserve; Bjorkstrand landed on injured reserve Friday due to his upper-body injury; which has been revealed to k,2026-12-12
 NYR,8481604,Pavel Dorofeyev,RW,injured,injured reserve; Dorofeyev has already missed six of the Rangers' past seven games; and he'll be out of the lineup again,2026-12-12
 NYR,8477320,Anton Blidh,L,recalled,added to the roster,2026-12-08
 NYR,8484236,Carey Terrance,C,recalled,added to the roster,2026-12-08
@@ -94,14 +89,12 @@ OTT,8477998,Warren Foegele,LW,injured,injured reserve; ir,2026-12-12
 OTT,8482667,William Eklund,LW,injured,injured reserve; While the head coach left the door open; it seems most likely that Eklund will be out until at least De,2026-12-12
 OTT,8484759,Carter Yakemchuk,D,recalled,added to the roster,2026-12-08
 PHI,8478435,Dan Vladar,G,injured,injured reserve; Vladar has already been placed on injured reserve; but he will now be out at least through the Christma,2026-12-12
-PHI,8483733,Nikita Grebenkin,RW,injured,injured reserve; Grebenkin's upper-body injury has been revealed to be an issue with his back; which he has successfully,2026-12-12
 PHI,8485406,Porter Martone,RW,injured,out,2026-12-12
 PHI,8482783,Aleksei Kolosov,G,recalled,added to the roster,2026-12-05
 PIT,8477845,Trevor van Riemsdyk,D,day-to-day,day-to-day; Van Riemsdyk is just 12 games back from a long-term lower-body problem; and it's not immediately clear if th,2026-12-12
 PIT,8482475,Egor Chinakhov,RW,injured,injured reserve; ir,2026-12-12
 PIT,8481725,Elmer Soderblom,LW,injured,injured reserve; Soderblom was previously classified as week-to-week; a status that will likely continue until he is cle,2026-12-12
 SEA,8484800,Berkly Catton,C,injured,injured reserve; Catton suffered his injury in the second period of Saturday's game against the Oilers and was placed on,2026-12-12
-SEA,8477955,Jared McCann,LW,injured,injured reserve; McCann had one goal in five games before sitting out Saturday's 5-1 loss to Minnesota. He has earned fi,2026-12-12
 SEA,8482713,Mackie Samoskevich,RW,injured,injured reserve; ir,2026-12-12
 SEA,8484168,Oscar Fisker Molgaard,C,recalled,added to the roster,2026-12-11
 SJS,8484994,Igor Chernyshov,LW,injured,injured reserve; Chernyshov returning to practice would be an encouraging step in the right direction; but it doesn't ne,2026-12-12
@@ -124,7 +117,6 @@ TBL,8484310,Tristan Allard,L,recalled,added to the roster,2026-12-07
 TOR,8475171,Oliver Ekman-Larsson,D,day-to-day,day-to-day,2026-12-12
 TOR,8475690,Chris Tanev,D,injured,injured reserve; Tanev will miss his second straight game against Philadelphia on Monday. He could miss 1-6 weeks after ,2026-12-12
 TOR,8483546,Marshall Rifai,D,injured,injured reserve; ir,2026-12-12
-TOR,8477425,Miles Wood,LW,injured,injured reserve; This move was necessary to create cap space for the activation of Dakota Joshua (abdomen) from LTIR. Wo,2026-12-12
 TOR,8484287,Cole McWard,D,recalled,added to the roster,2026-12-07
 TOR,8485467,Luke Haymes,C,recalled,added to the roster,2026-12-08
 TOR,8484464,Noah Chadwick,D,recalled,added to the roster,2026-12-08
@@ -136,7 +128,6 @@ VAN,8475848,Brendan Gallagher,RW,injured,injured reserve; Gallagher has yet to s
 VAN,8483678,Elias Pettersson,C,injured,injured reserve; Pettersson will miss his ninth straight game with an upper-body injury against Washington on Monday. He,2026-12-12
 VAN,8480078,Filip Chytil,C,injured,injured reserve; It's just the latest injury blow for Chytil; who has already missed 15 games this year in addition to h,2026-12-12
 VAN,8478465,Guillaume Brisebois,D,injured,injured reserve; ir,2026-12-12
-VAN,8477967,Thatcher Demko,G,injured,injured reserve; Demko missed the second half of the 2025-26 season after undergoing hip surgery in January; and he was ,2026-12-12
 VAN,8484798,Zeev Buium,D,injured,injured reserve; Buium was placed on injured reserve by the Canucks on Monday after missing the last three games due to ,2026-12-12
 VAN,8485385,Braeden Cootes,C,recalled,added to the roster,2026-12-07
 VGK,8476881,Tomas Hertl,C,day-to-day,day-to-day,2026-12-12
