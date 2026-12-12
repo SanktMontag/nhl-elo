@@ -315,7 +315,7 @@ export default function Overview() {
             <Answer kicker={`Player leaders · pELO · ${getLevel()}% ranges`} to="/skaters?sort=pelo" more="All skaters"
               title={`${clear} ${clear === 1 ? "skater clearly adds" : "skaters clearly add"} to their team.`}
               sub={`pELO: the ELO points a skater adds per game. ${top[0].name} leads at ${top[0].v >= 0 ? "+" : "−"}${Math.abs(top[0].v).toFixed(0)}.`} />
-            <PlayerRows rows={top.slice(0, 5)} />
+            <PlayerRows unit="pELO: ELO points he adds per game" rows={top.slice(0, 5)} />
             <KeyLine items={[["Band:", `his ${getLevel()}% range; blue only when it's all above 0.`]]} />
           </Stack>
         );
@@ -343,7 +343,7 @@ export default function Overview() {
                   <Answer small kicker="5v5 Impact · net xG per 60 vs average" to="/skaters?view=impact" more="All"
                     title={`${last(fw[0].name)} leads the forwards, ${last(df[0]?.name ?? "")} the defence.`}
                     sub="Adjusted for linemates, opponents, score and zone starts." />
-                  <PlayerRows digits={2} groups={[{ label: "Forwards", rows: fw.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Defence", rows: df.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
+                  <PlayerRows unit="Net expected goals per 60 at 5v5" digits={2} groups={[{ label: "Forwards", rows: fw.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Defence", rows: df.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
                 </Stack>
               )}
               {hot.length > 0 && (
@@ -351,7 +351,7 @@ export default function Overview() {
                   <Answer small kicker="Finishing · goals minus expected, own shots" to="/skaters" more="All"
                     title={clearHot + clearCold === 0 ? "Nobody's hot or cold beyond luck yet." : `${clearHot} hot and ${clearCold} cold beyond luck.`}
                     sub={`Band: what luck alone gives on that many chances. ${MIN_IXG}+ expected goals to qualify.`} />
-                  <PlayerRows digits={1} groups={[{ label: "Above expected", rows: hot.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Below expected", rows: cold.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
+                  <PlayerRows unit="Goals minus expected goals" digits={1} groups={[{ label: "Above expected", rows: hot.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Below expected", rows: cold.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
                 </Stack>
               )}
               {thenDate && risers.length > 0 && (
@@ -359,7 +359,7 @@ export default function Overview() {
                   <Answer small kicker={`pELO movers · since ${niceDate(thenDate, false)}`} to="/skaters?sort=pelo" more="All"
                     title={`${last(risers[0].name)} up ${Math.round(risers[0].v)}, ${last(fallers[0].name)} down ${Math.round(-fallers[0].v)}.`}
                     sub="How far his ratings moved over two weeks, at this season's ice time. No range, so never coloured." />
-                  <PlayerRows groups={[{ label: "Rising", rows: risers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) },
+                  <PlayerRows unit="Change in pELO (ELO points per game)" groups={[{ label: "Rising", rows: risers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) },
                     { label: "Falling", rows: fallers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) }]} />
                 </Stack>
               )}
@@ -368,7 +368,7 @@ export default function Overview() {
                   <Answer small kicker={`Goalies · saved above expected, last ${RUN} games`} to="/goalies" more="All"
                     title={`The best run is ${rarity(league.pBest)}; the worst is ${rarity(league.pWorst)}.`}
                     sub={`With ${runs.length} goalies, luck alone typically makes the best ${signed1(league.typicalBest)} and the worst ${signed1(league.typicalWorst)}.`} />
-                  <PlayerRows digits={1} groups={[{ label: "Best", rows: hotG.map((x) => ({ ...x, m: Infinity, note: `on ${x.xga!.toFixed(1)} xGA` })) },
+                  <PlayerRows unit="Goals saved above expected" digits={1} groups={[{ label: "Best", rows: hotG.map((x) => ({ ...x, m: Infinity, note: `on ${x.xga!.toFixed(1)} xGA` })) },
                     { label: "Worst", rows: coldG.map((x) => ({ ...x, m: Infinity, note: `on ${x.xga!.toFixed(1)} xGA` })) }]} />
                 </Stack>
               )}

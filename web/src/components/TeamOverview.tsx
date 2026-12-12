@@ -12,6 +12,7 @@ import { EloBar, EloKey, hasParts } from "./EloParts";
 import { StatTile } from "./StatTile";
 import { LoadError, Loading } from "./States";
 import { Th } from "./HeadTip";
+import { Answer } from "./Answer";
 
 const signed = (v: number, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const odds = (p: number | undefined) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
@@ -52,9 +53,22 @@ export function TeamOverview({ code, season, part }: { code: string; season: num
   const confRank = ratings.filter((r) => r.Conference === t.Conference).sort((a, b) => b.ELO - a.ELO).findIndex((r) => r.Abbrev === code) + 1;
   const level = getLevel();
 
-  if (part === "elo") return <EloChart games={mine} />;
+  if (part === "elo") return (
+    <Stack gap={6}>
+      <Answer small title={`ELO ${t.ELO}: ${signed(t["Season +/-"])} since opening night.`}
+        sub={`Started at ${t["Start ELO"]}, peaked at ${t["Peak ELO"]}. 1500 is average; #${t.Rank} in the NHL, #${confRank} in the ${t.Conference}.`} />
+      <EloChart games={mine} />
+    </Stack>
+  );
   if (part === "recent") return (
     <div>
+      {(() => {
+        const tot = recent.reduce((a, g) => a + g["+/- ELO"], 0);
+        const withParts = recent.filter((g) => hasParts(g["+/- Result"], g["+/- xG"]));
+        const res = withParts.reduce((a, g) => a + g["+/- Result"]!, 0), ch = withParts.reduce((a, g) => a + g["+/- xG"]!, 0);
+        return <Answer small title={`${signed(tot, 1)} ELO over the last ${recent.length} games.`}
+          sub={withParts.length ? `${signed(res, 1)} from results, ${signed(ch, 1)} from the chances${withParts.length < recent.length ? ` (${withParts.length} games split)` : ""}. Bars right are gains, left are losses.` : undefined} />;
+      })()}
       <EloKey />
       <ul className="panel egames">
         {recent.map((g) => {

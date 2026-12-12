@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { loadCsv, useLoad } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "./States";
+import { Answer } from "./Answer";
 
 const METRICS = [
   { value: "Playoffs", label: "Playoffs" }, { value: "Div Title", label: "Division" },
@@ -39,8 +40,14 @@ export function TeamOdds({ code }: { code: string }) {
   };
   const label = METRICS.find((m) => m.value === key)!.label;
 
+  const now = rows[rows.length - 1], last = new Date(`${now.Date}T12:00:00Z`).getTime();
+  const month = rows.reduce((b, r) => (Math.abs(new Date(`${r.Date}T12:00:00Z`).getTime() - (last - 30 * 86400e3)) < Math.abs(new Date(`${b.Date}T12:00:00Z`).getTime() - (last - 30 * 86400e3)) ? r : b), rows[0]);
+  const hi = rows.reduce((a, r) => (r.Playoffs > a.Playoffs ? r : a)), lo = rows.reduce((a, r) => (r.Playoffs < a.Playoffs ? r : a));
+  const move = Math.round(now.Playoffs * 100) - Math.round(month.Playoffs * 100);
   return (
     <Stack gap={6}>
+      <Answer small title={`${odds(now.Playoffs)} to make the playoffs${move === 0 ? ", the same as" : move > 0 ? `, up from` : `, down from`} ${move === 0 ? "" : odds(month.Playoffs)} on ${niceDate(month.Date, false)}.`}
+        sub={`High ${odds(hi.Playoffs)} on ${niceDate(hi.Date, false)}, low ${odds(lo.Playoffs)} on ${niceDate(lo.Date, false)}. From 10,000 simulated seasons, rerun every night.`} />
       <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as Key)} data={[...METRICS]} />
       <Text size="sm"><b className="num">{odds(rows[at][key])}</b> {key === "Playoffs" ? "playoff" : label.toLowerCase()} chance, {niceDate(rows[at].Date)}</Text>
       <div ref={ref} className="panel" style={{ padding: 4 }}>

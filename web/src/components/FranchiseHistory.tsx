@@ -1,11 +1,11 @@
 import { ShowAll, RECENT } from "./ShowAll";
 import { useState } from "react";
-import { SimpleGrid, Table, Text } from "@mantine/core";
+import { Table, Text } from "@mantine/core";
 import { loadCsv, useLoad, useMeta } from "../data";
 import { niceDate } from "../format";
-import { extreme, seasonName, seasonKey, type FGame } from "../lib/franchiseElo";
+import { extreme, type FGame } from "../lib/franchiseElo";
 import type { EloTeam } from "../lib/teams";
-import { StatTile } from "./StatTile";
+import { Answer } from "./Answer";
 import { Th } from "./HeadTip";
 import { FranchiseEloChart } from "./FranchiseEloChart";
 
@@ -40,16 +40,9 @@ export function FranchiseHistory({ code }: { code: string }) {
 
   return (
     <div>
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs" mb="xs">
-        <StatTile label="All-time peak ELO" value={top?.post ?? peak["Peak ELO"]} sub={top ? `${niceDate(top.date)} · ${seasonName(seasonKey(top.game_id))}` : peak.Season}
-          help="The franchise's highest rating after any game since 2005-06." />
-        <StatTile label="Best season finish" value={`#${best}`} sub={bestSeasons.join(", ")}
-          help="Best end-of-season ELO rank in the league." />
-        <StatTile label="Playoff seasons" value={poSeasons} sub={`of ${rows.length} since ${rows[0].Season}`}
-          help="Seasons with at least one playoff game." />
-        <StatTile label="Names" value={names.length} sub={names.join(" → ")}
-          help="Ratings follow the franchise through relocations and renames (Atlanta → Winnipeg, Phoenix/Arizona → Utah)." />
-      </SimpleGrid>
+      <Answer small title={`Peak ELO ${top?.post ?? peak["Peak ELO"]}, ${top ? `${niceDate(top.date)}` : peak.Season}. Playoffs in ${poSeasons} of ${rows.length} seasons.`}
+        sub={`Best finish #${best} (${bestSeasons.join(", ")}).${names.length > 1 ? ` Followed through ${names.join(" → ")}.` : ""} Every game since ${rows[0].Season}.`} />
+      <div style={{ height: 8 }} />
       {games.length > 0 && meta.data
         ? <FranchiseEloChart games={games} rows={rows} current={meta.data.current_season} />
         : <Text size="xs" c="dimmed" mb="xs">{g.error ? "The game-by-game chart isn't available right now." : "Loading the game-by-game chart…"}</Text>}
