@@ -14,13 +14,15 @@ export interface SeasonRow {
 
 const INK = "var(--mantine-color-text)", DIM = "var(--mantine-color-dimmed)", BORDER = "var(--mantine-color-default-border)", BODY = "var(--mantine-color-body)";
 const DAY = 864e5;
+const OFFSEASON = 24 * DAY; // the squeezed width of every summer
+const PAUSE = 10 * DAY; // the longest break drawn inside a season
 const T = (d: string) => Date.parse(`${d}T12:00:00Z`);
 
 /** The game's page, only where one exists: this season's regular-season games. */
 const gameLink = (g: FGame, current: number) => (!g.po && Math.floor(g.game_id / 1e6) === Math.floor(current / 10000) ? `/game/${g.game_id}` : null);
 
 /**
- * A franchise's ELO after every game since 2005-06 (offseason regression dashed), playoff games heavier, a tag at the
+ * A franchise's ELO after every game since 2005-06 (each off-season squeezed to the same short dashed step), playoff games heavier, a tag at the
  * end of each season (C = won the Cup, F = lost the Final, 1–3 = lost in that round, Q = lost the 2020 qualifier),
  * and the all-time high and low marked. Tap or drag to read a game; the season card below follows.
  */
@@ -31,7 +33,25 @@ export function FranchiseEloChart(props: { games: FGame[]; rows: SeasonRow[]; cu
 function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; current: number }) {
   const { ref, width } = useElementSize();
   const seasons = useMemo(() => buildSeasons(games), [games]);
-  const times = useMemo(() => games.map((g) => T(g.date)), [games]);
+  // Time axis with the summers squeezed out: every off-season takes the same short gap, so seasons sit side by side
+  // at even spacing and the dashed off-season pull is a short step, not a third of the chart.
+  const { times, toAxis } = useMemo(() => {
+    const real = games.map((g) => T(g.date));
+    const starts = new Set(seasons.slice(1).map((s) => s.first));
+    const times: number[] = [];
+    real.forEach((t, i) => {
+      // a new season: the summer squeezed to the same short step; a long break inside one (2020's pause): a short step too
+      times.push(i ? times[i - 1] + (starts.has(i) ? OFFSEASON : Math.min(t - real[i - 1], PAUSE)) : t);
+    });
+    // a real date on the squeezed axis, or null when it falls in a squeezed break
+    const toAxis = (t: number) => {
+      const i = Math.max(0, lowerBound(real, t + 1) - 1);
+      if (t - real[i] <= 7 * DAY) return times[i] + (t - real[i]);
+      if (i + 1 < real.length && real[i + 1] - t <= 7 * DAY) return times[i + 1] - (real[i + 1] - t);
+      return null;
+    };
+    return { times, toAxis };
+  }, [games, seasons]);
   const hi = useMemo(() => extreme(games, "hi"), [games]);
   const lo = useMemo(() => extreme(games, "lo"), [games]);
   const [sel, setSel] = useState<number | null>(null);
@@ -65,14 +85,26 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
   const span = vb - va;
   const plotW = W - padL - padR;
   const monthly = span < 300 * DAY;
-  const px = plotW / Math.max(span / (365 * DAY), 1);
+  const px = plotW / Math.max(span / ((t1 - t0 + OFFSEASON) / seasons.length), 1); // pixels per season
   const every = Math.max(1, Math.ceil(30 / px));
   const yearLabel = (label: string) => (px >= 56 ? label : px >= 30 ? label.replace(/^\d\d/, "") : `’${label.slice(-2)}`);
   const months: { t: number; label: string }[] = [];
   if (monthly) {
     const d = new Date(va); d.setUTCDate(1); d.setUTCHours(12, 0, 0, 0);
-    for (; d.getTime() <= vb; d.setUTCMonth(d.getUTCMonth() + 1)) {
-      if (d.getTime() >= va) months.push({ t: d.getTime(), label: d.toLocaleDateString("en-US", { month: "short", ...(d.getUTCMonth() === 0 ? { year: "2-digit" } : {}), timeZone: "UTC" }) });
+    for (const end = T(games[games.length - 1].date) + 31 * DAY; d.getTime() <= end; d.setUTCMonth(d.getUTCMonth() + 1)) {
+      const t = toAxis(d.getTime());
+      if (t != null && t >= va && t <= vb && !(months.length && t - months[months.length - 1].t < 20 * DAY)) months.push({ t, label: d.toLocaleDateString("en-US", { month: "short", ...(d.getUTCMonth() === 0 ? { year: "2-digit" } : {}), timeZone: "UTC" }) });
+    }
+  }
+
+  // season labels, newest first, skipping any that would touch the one to its right
+  const yearShown = new Set<number>();
+  if (!monthly) {
+    let edge = Infinity;
+    for (let k = seasons.length - 1; k >= 0; k--) {
+      if ((seasons.length - 1 - k) % every) continue;
+      const x = (X(times[seasons[k].first]) + X(times[seasons[k].last])) / 2, half = yearLabel(seasons[k].label).length * 3 + 4;
+      if (x + half <= edge) { yearShown.add(k); edge = x - half; }
     }
   }
 
@@ -106,10 +138,12 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
           <defs><clipPath id={clipId}><rect x={padL} y={0} width={plotW} height={H - padB + 2} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`}>
             {seasons.map((s, k) => {
-              const xa = X(times[s.first]), xb = Math.max(X(times[s.last]), xa + 1);
+              const xa = k ? X(times[s.first] - OFFSEASON / 2) : X(times[s.first]);
+              const xb = k < seasons.length - 1 ? X(times[s.last] + OFFSEASON / 2) : X(times[s.last]);
               if (xb < padL || xa > W - padR) return null;
               const on = s.key === key;
-              return <rect key={s.key} x={xa} y={padT} width={xb - xa} height={H - padT - padB} fill={on ? INK : k % 2 ? BORDER : "none"} opacity={on ? 0.1 : 0.35} />;
+              if (!on && k % 2 === 0) return null;
+              return <rect key={s.key} x={xa} y={padT} width={Math.max(xb - xa, 1)} height={H - padT - padB} fill={on ? INK : BORDER} opacity={on ? 0.09 : 0.3} />;
             })}
           </g>
           {ticks.map((t) => (
@@ -121,7 +155,6 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
           {1500 >= y0 && 1500 <= y1 && (
             <>
               <line x1={padL} x2={W - padR} y1={Y(1500)} y2={Y(1500)} stroke={DIM} strokeWidth={1} />
-              <text x={padL + 4} y={Y(1500) - 4} fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke">average</text>
             </>
           )}
           <g clipPath={`url(#${clipId})`}>
@@ -133,13 +166,15 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
               </g>
             ))}
           </g>
+          {1500 >= y0 && 1500 <= y1 && <text x={padL + 4} y={Y(1500) - 4} fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke" pointerEvents="none">average</text>}
           {seasons.map((s, k) => {
             const x = (X(times[s.first]) + X(times[s.last])) / 2;
+            const yl = yearShown.has(k) ? yearLabel(s.label) : null;
             if (x < padL - 4 || x > W - padR + 4) return null;
             return (
               <g key={s.key}>
                 {s.tag && <text x={x} y={padT - 8} textAnchor="middle" fontSize={10} fontWeight={s.tag === "C" ? 800 : 500} fill={s.tag === "C" || s.tag === "F" ? INK : DIM}>{s.tag}</text>}
-                {!monthly && (seasons.length - 1 - k) % every === 0 && <text x={x} y={H - 7} textAnchor="middle" fontSize={10} fill={DIM}>{yearLabel(s.label)}</text>}
+                {yl && <text x={x} y={H - 7} textAnchor="middle" fontSize={10} fill={DIM}>{yl}</text>}
               </g>
             );
           })}
