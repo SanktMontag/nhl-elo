@@ -54,13 +54,15 @@ export function SkaterTop({ me, rating, through }: { me: Skater; rating: RatingR
   // what happened, luck included
   const gm = metric("g_minus_ixg")!, xs = metric("xgf_pct")!, gd = metric("gf_ga")!;
   const pts = me.a == null ? null : me.g + me.a;
+  // on-ice results need 10 games with a shift chart before they get a range (the site-wide rule); before that, no number
+  const shiftGames = me.gp_shifts ?? me.gp, fewOnIce = shiftGames < 10 ? `too few games (${shiftGames} of 10)` : undefined;
   const res: { label: string; unit?: string; rows: Part[] }[] = [
     { label: "Scoring", unit: "goals minus expected goals", rows: [
       { label: "Goals vs expected", v: gm.get(me), m: gm.margin!(me), fmt: (x) => sg(x, 1), note: `${me.g} goals on ${me.ixg.toFixed(1)} expected` },
     ] },
     { label: "On ice at 5v5", rows: [
-      { label: "Share of chances", v: xs.get(me), m: xs.margin!(me), avg: 0.5, fmt: (x) => `${(x * 100).toFixed(1)}%`, note: "his team's share of xG" },
-      { label: "Goal difference", v: gd.get(me), m: gd.margin!(me), fmt: (x) => sg(x), note: me.oi_gf_5v5 != null && me.oi_ga_5v5 != null ? `${me.oi_gf_5v5} for, ${me.oi_ga_5v5} against` : undefined },
+      { label: "Share of chances", v: xs.get(me), m: xs.margin!(me), avg: 0.5, fmt: (x) => `${(x * 100).toFixed(1)}%`, note: "his team's share of xG", instead: fewOnIce },
+      { label: "Goal difference", v: gd.get(me), m: gd.margin!(me), fmt: (x) => sg(x), instead: fewOnIce, note: me.oi_gf_5v5 != null && me.oi_ga_5v5 != null ? `${me.oi_gf_5v5} for, ${me.oi_ga_5v5} against` : undefined },
     ] },
     ...(me.pen_net_rel != null ? [{ label: "Penalties", unit: "net vs an average player with his minutes", rows: [
       { label: "Drawn minus taken", v: me.pen_net_rel, m: me.pen_net_rel_se == null ? null : z() * me.pen_net_rel_se, fmt: (x: number) => sg(x, 1),

@@ -189,7 +189,7 @@ export default function Player() {
       const vd = verdictOf(metric("xgf_pct")!, me);
       return (
         <>
-          <Answer small title={<>His team gets <span className={vd === "good" || vd === "bad" ? vd : ""}>{onIce("xgf_pct")}</span> of the chances with him on: {vd === "good" ? "clearly more than half" : vd === "bad" ? "clearly less than half" : "can't tell from even yet"}</>}
+          <Answer small title={(me.gp_shifts ?? me.gp) < 10 ? `Too few games to judge yet: ${me.gp_shifts ?? me.gp} of 10 with a shift chart` : <>His team gets <span className={vd === "good" || vd === "bad" ? vd : ""}>{onIce("xgf_pct")}</span> of the chances with him on: {vd === "good" ? "clearly more than half" : vd === "bad" ? "clearly less than half" : "can't tell from even yet"}</>}
             sub={`5v5 goals ${me.oi_gf_5v5 ?? "–"} for, ${me.oi_ga_5v5 ?? "–"} against. Raw results, not adjusted for teammates or opponents (that's 5v5 Impact, above).`} />
           {bars("On-ice 5v5")}
         </>
