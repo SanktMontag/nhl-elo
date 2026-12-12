@@ -121,7 +121,7 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
           {1500 >= y0 && 1500 <= y1 && (
             <>
               <line x1={padL} x2={W - padR} y1={Y(1500)} y2={Y(1500)} stroke={DIM} strokeWidth={1} />
-              <text x={W - padR - 2} y={Y(1500) - 4} textAnchor="end" fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke">average (1500)</text>
+              <text x={padL + 4} y={Y(1500) - 4} fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke">average</text>
             </>
           )}
           <g clipPath={`url(#${clipId})`}>
@@ -161,46 +161,39 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
             </g>
           )}
         </svg>
-        <Text size="xs" mih={34} lh={1.35} aria-live="polite">
+        <Text size="xs" mih={18} lh={1.35} aria-live="polite">
           {cg && cursor != null
             ? <><b>{niceDate(cg.date)}</b> · {gamePhrase(cg)}{cg.po ? " (playoffs)" : ""} · ELO <b>{cg.post}</b> ({cg.post - cg.pre >= 0 ? "+" : "−"}{Math.abs(cg.post - cg.pre)})</>
-            : <Text span size="xs" c="dimmed">Hover or tap a game to read it; the season below follows.</Text>}
+            : <Text span size="xs" c="dimmed">Tap a game to read it.</Text>}
         </Text>
       </div>
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mt={4}>
         <Text size="xs" c="dimmed" className="keyline">
-          <b style={{ color: "var(--mantine-color-text)" }}>Heavy line:</b> playoff games. <b style={{ color: "var(--mantine-color-text)" }}>Dashed:</b> the off-season pull back toward 1500.{" "}
-          <b style={{ color: "var(--mantine-color-text)" }}>Tags:</b> C won the Cup, F lost the Final, 3, 2, 1 lost in that round{seasons.some((s) => s.tag === "Q") ? ", Q lost the 2020 qualifier" : ""}; none, missed the playoffs{seasons.some((s) => s.series.some((x) => !x.done)) ? " or still playing" : ""}. Pinch or scroll to zoom.
+          <b style={{ color: "var(--mantine-color-text)" }}>Heavy:</b> playoffs. <b style={{ color: "var(--mantine-color-text)" }}>Dashed:</b> off-season pull to 1500.{" "}
+          <b style={{ color: "var(--mantine-color-text)" }}>Tags:</b> C Cup, F Final, 3/2/1 round lost{seasons.some((s) => s.tag === "Q") ? ", Q 2020 qualifier" : ""}.
         </Text>
         <ZoomControls zoomed={zp.zoomed} onIn={() => zp.zoom(0.5)} onOut={() => zp.zoom(2)} onReset={zp.reset} />
       </Group>
 
       <div className="panel" style={{ padding: "8px 10px", marginTop: 8 }}>
-        <Select aria-label="Season" size="xs" w={150} allowDeselect={false} mb={6} value={String(key)}
+        <Group gap="xs" wrap="nowrap" align="center" mb={2}>
+        <Select aria-label="Season" size="xs" w={110} allowDeselect={false} value={String(key)}
           data={[...seasons].reverse().map((s) => ({ value: String(s.key), label: s.label }))} onChange={(v) => {
             const season = seasons.find((x) => String(x.key) === v);
             setSel(season ? season.key : null); setCursor(null);
             if (season) zp.setRange(times[season.first] - 25 * DAY, times[season.last] + 25 * DAY);
           }} />
-        <Text fw={600}>{cur.label}{row ? ` · ${row.Team}` : ""}{isNow && <Text span fw={400} c="dimmed" size="sm"> · so far</Text>}</Text>
-        {row && (
-          <Text size="sm">
-            {row.W}–{row.L}–{row.OTL}, {row.PTS} points · ELO {row["Start ELO"]} → <b>{row["End ELO"]}</b> (#{row.Rank} in the league at {isNow ? "this point" : "season's end"})
-          </Text>
-        )}
+        <Text fw={600} size="sm">{row ? row.Team : cur.label}{isNow && <Text span fw={400} c="dimmed" size="sm"> · so far</Text>}</Text>
+        </Group>
         <Text size="sm">
-          Season high {seasonHi.post} ({niceDate(seasonHi.date, false)}) · low {seasonLo.post} ({niceDate(seasonLo.date, false)})
+          {row && <>{row.W}–{row.L}–{row.OTL}, {row.PTS} pts · ELO {row["Start ELO"]} → <b>{row["End ELO"]}</b> (#{row.Rank}) · </>}
+          high {seasonHi.post}, low {seasonLo.post} · {cur.series.length ? playoffText(cur) : missed ? "missed the playoffs" : isNow ? "in progress" : ""}
         </Text>
-        <Text size="sm">{cur.series.length ? playoffText(cur) + "." : missed ? "Missed the playoffs." : isNow ? "Season in progress." : ""}</Text>
       </div>
 
-      <Text size="sm" mt={8}>
-        <b>All-time high:</b> {hiG.post} after {gamePhraseA(hiG)}, {niceDate(hiG.date)} ({seasonName(seasonKey(hiG.game_id))}){hi.ties > 1 && `, first of ${hi.ties} games at ${hiG.post}`}.
-        {gameLink(hiG, current) && <> <Anchor component={Link} to={gameLink(hiG, current)!} size="sm">Game page</Anchor></>}
-      </Text>
-      <Text size="sm">
-        <b>All-time low:</b> {loG.post} after {gamePhraseA(loG)}, {niceDate(loG.date)} ({seasonName(seasonKey(loG.game_id))}){lo.ties > 1 && `, first of ${lo.ties} games at ${loG.post}`}.
-        {gameLink(loG, current) && <> <Anchor component={Link} to={gameLink(loG, current)!} size="sm">Game page</Anchor></>}
+      <Text size="xs" c="dimmed" mt={6}>
+        High {hiG.post} after {gamePhraseA(hiG)}, {niceDate(hiG.date, false)} ({seasonName(seasonKey(hiG.game_id))}){gameLink(hiG, current) && <> · <Anchor component={Link} to={gameLink(hiG, current)!} size="xs">game</Anchor></>}.
+        {" "}Low {loG.post} after {gamePhraseA(loG)}, {niceDate(loG.date, false)} ({seasonName(seasonKey(loG.game_id))}){gameLink(loG, current) && <> · <Anchor component={Link} to={gameLink(loG, current)!} size="xs">game</Anchor></>}.
       </Text>
     </div>
   );
