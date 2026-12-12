@@ -7,16 +7,16 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRow } from "../data";
-import { fmt, mmss, niceDate, useConfidence, z } from "../format";
-import { ConfidencePicker } from "../components/Guide";
+import { fmt, niceDate, useConfidence, z } from "../format";
 import { NightKey, NightPanel } from "../components/NightPanel";
 import { SpecialTeams } from "../components/SpecialTeams";
 import { breakdown } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { EloCard, hasParts } from "../components/EloParts";
-import { StatTile } from "../components/StatTile";
-import { codeByName, type EloPrediction, type EloTeam } from "../lib/teams";
+import { Answer, KeyLine } from "../components/Answer";
+import { CLEAR_WORDS, isUpset, nightGame } from "../lib/overview";
+import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import type { EloGame } from "./Games";
 import UpcomingGame from "./UpcomingGame";
 import { Th } from "../components/HeadTip";
@@ -53,18 +53,19 @@ export default function Game() {
     const g = games.find((x) => x.game_id === id) ?? null;
     const code = codeByName(teamRatings);
     const upcoming = g ? null : (await loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[])).find((x) => x.game_id === id) ?? null;
-    if (!g) return { g, upcoming, code, shots: [] as Shot[], rows: [] as GameRow[], all: [] as GameRow[], ratings: [] as RatingRow[], names: new Map<number, string>() };
-    const [shots, a, h, ratings] = await Promise.all([
+    if (!g) return { g, upcoming, code, shots: [] as Shot[], rows: [] as GameRow[], all: [] as GameRow[], ratings: [] as RatingRow[], names: new Map<number, string>(), txg: [] as TeamXgGame[] };
+    const [shots, a, h, ratings, txg] = await Promise.all([
       loadCsv<Shot>(`games/${season}/${id}.csv`).catch(() => [] as Shot[]),
       loadCsv<GameRow>(`games_${season}_${code.get(g.Away)}.csv`).catch(() => [] as GameRow[]),
       loadCsv<GameRow>(`games_${season}_${code.get(g.Home)}.csv`).catch(() => [] as GameRow[]),
       loadCsv<RatingRow>("ratings.csv").then((r) => r.filter((x) => String(x.season) === season)).catch(() => [] as RatingRow[]),
+      loadCsv<TeamXgGame>(`team_xg_${season}.csv`).then((r) => r.filter((x) => x.game_id === id)).catch(() => [] as TeamXgGame[]),
     ]);
-    return { g, upcoming: null as EloPrediction | null, code, shots, rows: [...a, ...h].filter((r) => r.game_id === id), all: [...a, ...h], ratings, names: new Map(info.map((p) => [p.player_id, p.name ?? String(p.player_id)])) };
+    return { g, upcoming: null as EloPrediction | null, code, shots, rows: [...a, ...h].filter((r) => r.game_id === id), all: [...a, ...h], ratings, names: new Map(info.map((p) => [p.player_id, p.name ?? String(p.player_id)])), txg };
   });
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
-  const { g, upcoming, code, shots, rows, all, ratings, names } = data.data;
+  const { g, upcoming, code, shots, rows, all, ratings, names, txg } = data.data;
   if (!g && upcoming) return <UpcomingGame pred={upcoming} />;
   if (!g) return <Stack><PageTitle name="Game not found" /><Title order={1}>Game not found</Title><Text>No regular-season game {id} this season. <Anchor component={Link} to="/games">See all games</Anchor>.</Text></Stack>;
   const A = code.get(g.Away) ?? g.Away, H = code.get(g.Home) ?? g.Home;
@@ -85,36 +86,38 @@ export default function Game() {
         </Title>
         <Text c="dimmed" size="sm">{g.Away} at {g.Home} · {niceDate(g.Date)}</Text>
       </div>
+      {(() => {
+        const ng = nightGame(g, txg, code);
+        const winName = homeWon ? g.Home : g.Away;
+        const ax = shots.length ? xg(A) : ng.awayXg, hx = shots.length ? xg(H) : ng.homeXg;
+        const title = ng.verdict === "earned" ? `${winName} carried the play` : ng.verdict === "stole" ? `${winName} won against the play` : ng.verdict === "coin flip" ? "Close on the chances" : `${winName} won`;
+        const winGain = Math.abs(g["Home Delta"]);
+        return (
+          <Answer title={`${title}${ax != null && hx != null ? `, ${fmt(homeWon ? hx : ax, 1)}–${fmt(homeWon ? ax : hx, 1)} in xG` : ""}.`}
+            sub={`${isUpset(chance / 100) ? "An upset: " : ""}${homeWon ? H : A} had a ${Math.round(chance)}% chance going in. ELO ${homeWon ? H : A} +${winGain.toFixed(1)}, ${homeWon ? A : H} −${winGain.toFixed(1)}.${shots.length ? ` Shots ${shots.filter((s) => s.team === A && s.result !== "M").length}–${shots.filter((s) => s.team === H && s.result !== "M").length}; even-strength xG ${fmt(xg(A, true), 1)}–${fmt(xg(H, true), 1)}.` : ""}`}>
+            <KeyLine items={[["Carried play", `the winner wins ${CLEAR_WORDS}+ replays of these chances`], ["Close", "neither side does"]]} />
+          </Answer>
+        );
+      })()}
       <div>
-        <Title order={2} mb={6}>What it did to ELO</Title>
+        <Title order={3} mb={6}>What it did to ELO</Title>
         <EloCard team={H} after={g["Home ELO Post"]} chance={g["Home Win %"]}
           total={g["Home Delta"]} result={g["Home Result Delta"]} xg={g["Home xG Delta"]}
           resultSub={`${H} ${homeWon ? "won" : "lost"} ${g["Home Score"]}–${g["Away Score"]}${g.Outcome === "OT" || g.Outcome === "SO" ? ` (${g.Outcome})` : ""}`}
           chancesSub={shots.length ? `xG ${H} ${fmt(xg(H), 1)}, ${A} ${fmt(xg(A), 1)}` : "Expected goals"} />
         <Text size="xs" c="dimmed" mt={4}>
-          {hasParts(g["Home Result Delta"], g["Home xG Delta"]) && "Each part is measured against what was expected before the game. "}
+          {hasParts(g["Home Result Delta"], g["Home xG Delta"]) && "Each part against what was expected before the game. "}
           {A} (now {g["Away ELO Post"]}) gets the exact reverse.
         </Text>
       </div>
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="xs">
-        <StatTile label="Expected goals" value={shots.length ? `${fmt(xg(A), 1)}–${fmt(xg(H), 1)}` : "–"} sub={`${A}–${H}, all situations`}
-          help="Sum of the flurry-adjusted xG of each team's unblocked shots: how many goals an average shooter would score from those chances (rebounds in one sequence count at most one goal)." />
-        <StatTile label="Even-strength xG" value={shots.length ? `${fmt(xg(A, true), 1)}–${fmt(xg(H, true), 1)}` : "–"} sub="Even strength only"
-          help="The same at even strength (5-on-5, 4-on-4, 3-on-3), leaving out power plays and empty nets." />
-        <StatTile label="Shots" value={shots.length ? `${shots.filter((s) => s.team === A && s.result !== "M").length}–${shots.filter((s) => s.team === H && s.result !== "M").length}` : "–"}
-          sub={`Unblocked attempts ${shots.filter((s) => s.team === A).length}–${shots.filter((s) => s.team === H).length}`}
-          help="Shots on goal (including goals), and all unblocked attempts (adding misses)." />
-        <StatTile label="Model's view" value={`${Math.round(chance)}%`} sub={`${homeWon ? H : A}'s pre-game win chance`}
-          help="The winner's win chance before the game, from the two teams' ratings, home ice and lineups." />
-      </SimpleGrid>
       {!shots.length ? <Text size="sm" c="dimmed">Shot data for this game isn't published yet; it arrives with the nightly update.</Text> : (
         <>
           <div>
-            <Title order={2} mb={6}>How the chances added up</Title>
+            <Title order={3} mb={6}>How the chances added up</Title>
             <XgFlow shots={shots} A={A} H={H} names={names} />
           </div>
           <div>
-            <Title order={2} mb={6}>Shot map</Title>
+            <Title order={3} mb={6}>Shot map</Title>
             <GameShotMap A={A} H={H} note="Locations are as recorded by the NHL."
               shots={shots.map((s) => ({ team: s.team, x: s.x, y: s.y, xg: s.xg, goal: s.result === "G", ev: s.state === "EV",
                 label: `${clock(s.t)} · ${s.shooter ? names.get(s.shooter) ?? s.shooter : "–"} · ${s.shot_type}${s.state !== "EV" ? ` · ${s.state}` : ""}` }))} />
@@ -189,19 +192,12 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
         {ends.map((e) => <text key={e.tm} x={W - padR + 6} y={e.y} fontSize={12} fontWeight={600} fill="var(--mantine-color-text)">{e.tm}</text>)}
         {hv && inView(X(hv.t)) && <line x1={X(hv.t)} x2={X(hv.t)} y1={padT} y2={H0 - padB} stroke="var(--mantine-color-dimmed)" strokeWidth={1} pointerEvents="none" />}
       </svg>
-      {hv && inView(X(hv.t)) && (
-        <div className="chart-tip" style={{ left: `clamp(8px, ${(X(hv.t) / W) * 100}% - 70px, calc(100% - 158px))` }}>
-          <Text fz={11} c="dimmed">{clock(hv.t)} · {hv.team} · {hv.state}</Text>
-          <Text fz={12} fw={600}>{hv.result === "G" ? "Goal" : hv.result === "S" ? "Shot on goal" : "Missed"} ({hv.shot_type})</Text>
-          <Text fz={11} className="num">{hv.shooter ? names.get(hv.shooter) ?? hv.shooter : "–"} · xG {hv.xg.toFixed(2)}</Text>
-        </div>
-      )}
-      <Group gap="md" mt={4} aria-hidden>
-        <Text fz={12}><span style={{ color: colours[A] }}>●</span> <TeamChip code={A} /></Text>
-        <Text fz={12}><span style={{ color: colours[H] }}>●</span> <TeamChip code={H} home /></Text>
-        <Text fz={12} c="dimmed">Dots: goals · {xgDiffers(shots, A, H) ? "strong colour: more xG" : "xG level"}</Text>
-      </Group>
-      <Text size="xs" c="dimmed" mt={4}>Each step is an unblocked shot, rising by its flurry-adjusted xG. Hover or tap for the shot.</Text>
+      <Text size="xs" mih={18} lh={1.35} aria-live="polite">
+        {hv && inView(X(hv.t))
+          ? <><b>{clock(hv.t)}</b> · {hv.team} · {hv.result === "G" ? "Goal" : hv.result === "S" ? "Shot on goal" : "Missed"} ({hv.shot_type}{hv.state !== "EV" ? `, ${hv.state}` : ""}) · {hv.shooter ? names.get(hv.shooter) ?? hv.shooter : "–"} · <span className="num">xG {hv.xg.toFixed(2)}</span></>
+          : <Text span size="xs" c="dimmed">Tap the chart to read a shot.</Text>}
+      </Text>
+      <KeyLine items={[["Step", "each unblocked shot, by its xG"], ["Dot", "goal"], ...(xgDiffers(shots, A, H) ? [["Strong line", "more xG"] as [string, string]] : [])]} />
       <ZoomBar zp={zp} />
     </div>
   );
@@ -213,27 +209,26 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
   const top = (t: string) => sk.filter((r) => r.team === t).sort((a, b) => (b.ixg ?? 0) - (a.ixg ?? 0)).slice(0, 4);
   return (
     <div>
-      <Title order={2} mb={6}>Players</Title>
+      <Title order={3} mb={6}>Most chances</Title>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         {[A, H].map((t) => (
-          <Table.ScrollContainer key={t} minWidth={380}>
+          <Table.ScrollContainer key={t} minWidth={300}>
             <Table striped fz="sm" verticalSpacing={4} withTableBorder>
               <Table.Thead><Table.Tr>
-                <Table.Th><TeamChip code={t} home={t === H} /> most chances</Table.Th><Th ta="right">TOI</Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+                <Table.Th><TeamChip code={t} home={t === H} /></Table.Th><Th ta="right">G</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
               </Table.Tr></Table.Thead>
               <Table.Tbody>
                 {top(t).map((r) => (
                   <Table.Tr key={r.player_id}>
                     <Table.Td><Anchor component={Link} to={`/player/${r.player_id}`} size="sm">{r.name}</Anchor></Table.Td>
-                    <Table.Td ta="right" className="num">{mmss(r.toi)}</Table.Td><Table.Td ta="right" className="num">{r.g ?? 0}</Table.Td>
+                    <Table.Td ta="right" className="num">{r.g ?? 0}</Table.Td>
                     <Table.Td ta="right" className="num">{r.isog ?? 0}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg)}</Table.Td>
                   </Table.Tr>
                 ))}
                 {gk.filter((r) => r.team === t).map((r) => (
                   <Table.Tr key={r.player_id}>
                     <Table.Td><Anchor component={Link} to={`/player/${r.player_id}`} size="sm">{r.name}</Anchor> (G)</Table.Td>
-                    <Table.Td ta="right" className="num">{mmss(r.toi)}</Table.Td>
-                    <Table.Td colSpan={3} ta="right" className="num">{r.ga ?? 0} GA on {fmt(r.xga_faced, 1)} xGA ({(r.gsax ?? 0) >= 0 ? "+" : "−"}{Math.abs(r.gsax ?? 0).toFixed(1)} GSAx)</Table.Td>
+                    <Table.Td colSpan={3} ta="right" className="num">{r.ga ?? 0} GA on {fmt(r.xga_faced, 1)} xG</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>
@@ -241,7 +236,7 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
           </Table.ScrollContainer>
         ))}
       </SimpleGrid>
-      <Text size="xs" c="dimmed" mt={4}>One game is a tiny sample: these are what happened, not verdicts, so nothing here is coloured.</Text>
+      <Text size="xs" c="dimmed" mt={4}>One game: what happened, not verdicts, so nothing is coloured.</Text>
     </div>
   );
 }
@@ -258,17 +253,15 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
   if (![a, h].some((b) => b.forwards.length + b.defence.length + b.goalies.length)) return null;
   return (
     <div>
-      <Title order={2} mb={2}>Anyone out of the ordinary?</Title>
-      <Text size="sm" c="dimmed" mb={8} className="prose">
-        Each skater's bar is his team's expected goals for minus against while he was on the ice at 5-on-5, set against his own usual nights at this ice time.
-        Raw on-ice numbers include linemates and opponents, so they say how the team did with him out there, not how he played. Scales are the same on every
-        game (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>).
-      </Text>
-      <Group mb={8} justify="space-between" align="flex-start" gap="sm"><NightKey level={level} /><ConfidencePicker /></Group>
+      {(() => {
+        const odd = [a, h].reduce((n, b) => n + [...b.forwards, ...b.defence].filter((x) => x.call === "above" || x.call === "below").length, 0);
+        return <Answer small title={odd === 0 ? "Nobody had a night unlike his usual" : `${odd} ${odd === 1 ? "skater" : "skaters"} had a night unlike their usual`}
+          sub={<>His team's 5v5 xG for minus against with him on, against his own usual nights. Raw on-ice: includes linemates and opponents (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>).</>} />;
+      })()}
+      <div style={{ margin: "6px 0 8px" }}><NightKey level={level} /></div>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} /><NightPanel b={h} home /></SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>
-        A player needs 5 other games with 3+ minutes at 5-on-5 for a usual range ("few games" otherwise). High-danger shots are those with a 15% or better chance to score.
-        A bar past the edge of the scale ends in an arrow.
+        Usual range needs 5 other games with 3+ min at 5v5. High-danger: 15%+ chance to score. Arrow: past the scale.
       </Text>
     </div>
   );
