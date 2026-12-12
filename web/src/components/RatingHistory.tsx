@@ -7,7 +7,7 @@ import { loadCsv, seasonLabel, useLoad, type HistoryRow, type Num } from "../dat
 import { niceDate } from "../format";
 import { getLevel, z } from "../lib/confidence";
 import { LoadError, Loading } from "./States";
-import { Answer } from "./Answer";
+import { Answer, Glyph, KeyLine } from "./Answer";
 
 interface Series { key: string; label: string; get: (h: HistoryRow) => Num; se: (h: HistoryRow) => Num | undefined; avg: number; fmt: (v: number) => string }
 
@@ -157,10 +157,8 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
         )}
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
-      <Text size="xs" c="dimmed" className="prose">
-        Line: his number on each date, from games before it. Band: {level}% range; where it covers the average line he can't yet be told apart from average.
-        {s.key === "fin" && " Finishing pools every season since 2021-22, so it moves slowly."}
-      </Text>
+      <KeyLine items={[[<Glyph kind="line" />, "his number by date"], [<Glyph kind="band" />, `${level}% range`],
+        ...(s.key === "fin" ? [["Finishing", "pools every season since 2021-22, so it moves slowly"] as [string, string]] : [])]} />
     </Stack>
   );
 }

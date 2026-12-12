@@ -11,7 +11,7 @@ import { StatTile } from "./StatTile";
 import { ShotHeat } from "./ShotHeat";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
-import { Answer } from "./Answer";
+import { Answer, Glyph, KeyLine } from "./Answer";
 import { useZoomPan } from "../lib/useZoomPan";
 import { ZoomBar } from "./ZoomControls";
 import { oneIn, rolling, runLuck, type RollingPoint } from "../lib/goalieForm";
@@ -150,13 +150,9 @@ function Runs({ games }: { games: GameRow[] }) {
   return (
     <>
       <Answer small title={`Best ${RUN}-game run ${signed(luck.best.gsax)}${luck.worst.end !== luck.best.end ? `, worst ${signed(luck.worst.gsax)}` : ""}`}
-        sub={`Best ${span(luck.best)}: an average goalie on the same shots has one this good ${oneIn(luck.pBest)}.${luck.worst.end !== luck.best.end ? ` Worst ${span(luck.worst)}: this bad ${oneIn(luck.pWorst)}.` : ""} Hot and cold runs don't predict his next game.`} />
+        sub={`Best ${span(luck.best)}: an average goalie on the same shots has one this good ${oneIn(luck.pBest)}.${luck.worst.end !== luck.best.end ? ` Worst ${span(luck.worst)}: this bad ${oneIn(luck.pWorst)}.` : ""} Runs don't predict his next game (tested).`} />
       <RunsChart games={games} roll={roll} best={luck.best} worst={luck.worst} />
-      <Text size="xs" c="dimmed" mt={4} className="prose">
-        Each point: his last {RUN} games added up. Band: where luck keeps an average goalie in one stretch; across a season of
-        stretches he'll poke outside now and then, which the odds above account for. Tested: a run doesn't predict the next game
-        once talent is known (<Anchor component={Link} to="/model#players" size="xs">How the model works</Anchor>).
-      </Text>
+      <KeyLine items={[[<Glyph kind="line" />, `last ${RUN} games`], [<Glyph kind="band" />, "luck range for one stretch"]]} />
     </>
   );
 }
@@ -209,9 +205,7 @@ export function GoalieTrend(who: Who) {
             <Answer small title={<><span className={cls === "even" ? "" : cls}>{signed(tg)}</span> saved above expected in {mine.length} games: {cls === "good" ? "outside the luck band" : cls === "bad" ? "below the luck band" : "inside the luck band"}</>}
               sub={`Luck alone moves an average goalie ±${(z() * Math.sqrt(tx)).toFixed(1)} on these ${fmt(tx, 1)} expected goals (${level}% of the time).`} />
             <GsaxChart games={mine} />
-            <Text size="xs" c="dimmed" mt={4} className="prose">
-              Line: each game's GSAx added up. Band: where luck alone keeps an average goalie on the same shots.
-            </Text>
+            <KeyLine items={[[<Glyph kind="line" />, "season total"], [<Glyph kind="band" />, "luck range"]]} />
           </div>
           <div>
             <Runs games={mine} />

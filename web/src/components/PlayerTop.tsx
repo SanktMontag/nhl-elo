@@ -3,7 +3,7 @@ import { getLevel } from "../lib/confidence";
 import { z } from "../format";
 import { goaliePelo, skaterPelo, ELO_PER_GOAL } from "../lib/pelo";
 import { metric, type Skater } from "../lib/skaters";
-import { Answer, KeyLine, PartRows, type Part } from "./Answer";
+import { Answer, Glyph, KeyLine, PartRows, type Part } from "./Answer";
 
 const sg = (v: number, d = 0) => {
   const s = Math.abs(v).toFixed(d);
@@ -74,14 +74,14 @@ export function SkaterTop({ me, rating, through }: { me: Skater; rating: RatingR
         <Answer kicker={`pELO · ${through}`} title={<>{v.words}: <span className={v.cls === "even" ? "" : v.cls}>{sg(p.pelo)}</span> ELO a game</>}
           sub={`About ${sg(p.goals, 1)} goals ${p.goals >= 0 ? "above" : "below"} an average player in ${me.gp} games${main.length ? `, mostly from ${and(main)}` : ""}.${m != null ? ` ${level}% range ${sg(p.pelo - m)} to ${sg(p.pelo + m)}.` : ""}`} />
         <PartRows groups={groups} />
-        <KeyLine items={[["Dot:", "his number."], ["Band:", `${level}% range; blue or red only when it clears the middle line (average).`],
-          ["Goals:", `each part this season. Together ${sg(p.goals, 1)} ÷ ${(Math.round(p.games * 10) / 10).toString()} games × ${ELO_PER_GOAL.toFixed(0)} = ${sg(p.pelo)} pELO.`]]} />
+        <KeyLine items={[[<Glyph kind="range" />, `his number, ${level}% range; centre line = average`],
+          ["Goals", `added this season: ${sg(p.goals, 1)} ÷ ${(Math.round(p.games * 10) / 10).toString()} GP × ${ELO_PER_GOAL.toFixed(0)} = ${sg(p.pelo)} pELO`]]} />
       </div>
       <div>
         <Answer small kicker="This season · luck included" title={`${pts == null ? `${me.g} goals` : `${pts} points`} in ${me.gp} games`}
           sub={`${me.g} goals on ${me.ixg.toFixed(1)} expected: ${luck.cls === "even" ? "within normal luck" : luck.words}.`} />
         <PartRows groups={res} />
-        <KeyLine items={[["Same bars:", "what actually happened, so blue or red only when it's bigger than luck usually makes."]]} />
+        <KeyLine items={[[<Glyph kind="range" />, "range = normal luck"]]} />
       </div>
     </div>
   );
@@ -114,8 +114,8 @@ export function GoalieTop({ rating, row, through }: { rating: RatingRow | null; 
         title={v ? <>{v.words}: <span className={v.cls === "even" ? "" : v.cls}>{sg(tal!, 1)}</span> goals saved per 100 expected</> : "No talent rating yet"}
         sub={row && season ? `This season ${sg(row.gsax, 1)} saved above expected in ${row.gp} games: ${season.cls === "even" ? "within normal luck" : season.words}. Talent pools every season since 2021-22, so the two can disagree.` : undefined} />
       {groups.length > 0 && <PartRows groups={groups} />}
-      <KeyLine items={[["Dot:", "his number."], ["Band:", `${level}% range; blue or red only when it clears the middle line (average).`],
-        ...(row ? [["Save %:", `${svp(row.sv_pct_unblocked)} of unblocked shots, ${svp(row.xsv_pct_unblocked)} expected · ${row.sa_unblocked} shots in ${row.gp} games.`] as [string, string]] : [])]} />
+      <KeyLine items={[[<Glyph kind="range" />, `his number, ${level}% range; centre line = average`],
+        ...(row ? [["Save %", `${svp(row.sv_pct_unblocked)}, ${svp(row.xsv_pct_unblocked)} expected (unblocked shots)`] as [string, string]] : [])]} />
     </div>
   );
 }

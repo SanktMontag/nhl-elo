@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import type { GameRow } from "../data";
 import { mmss, niceDate } from "../format";
 import { Th } from "./HeadTip";
-import { Answer } from "./Answer";
+import { Answer, Glyph, KeyLine } from "./Answer";
 
 const n = (v: number | null | undefined) => (v == null || Number.isNaN(v) ? 0 : v);
 const WINDOW = 10;
@@ -91,9 +91,7 @@ export function FormChart({ games }: { games: GameRow[] }) {
         </Text>
       </div>
       <ZoomBar zp={zp} />
-      <Text size="xs" c="dimmed" mt={4} className="prose">
-        Each point: his previous {WINDOW} games. Faint line: his season.{metric === "share" ? " Grey line: 50%, an even split." : ""}
-      </Text>
+      <KeyLine items={[[<Glyph kind="line" />, `previous ${WINDOW} games`], [<Glyph kind="faint" />, "season"]]} />
     </div>
   );
 }
@@ -134,7 +132,7 @@ export function UsagePanel({ games, teamRows, id, pos, compact = false }: { game
           {teams.length > 1 && <b>{r.t}: </b>}<b>{mmss(r.all)}</b> a game · {mmss(r.ev)} at 5v5 · {mmss(r.pp)} power play ({r.rpp} {word}) · {mmss(r.pk)} penalty kill ({r.rpk})
         </Text>
       ))}
-      <Text size="xs" c="dimmed" mt={2}>Per game, in games with a shift chart. Ranks: by minutes among the team's {word} with 5+ games.</Text>
+      <Text size="xs" c="dimmed" mt={2}>Per game. Rank: minutes among the team's {word}.</Text>
     </div>
   );
   return (

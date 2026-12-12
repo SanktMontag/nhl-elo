@@ -18,7 +18,7 @@ import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColumnGuide } from "../components/Guide";
 import { FoldSections, type Fold } from "../components/FoldSections";
-import { verdictOf, defaultMinToi, formatValue, gamesWord, mergeRatings, metric, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame } from "../lib/skaters";
+import { verdictOf, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { Th } from "../components/HeadTip";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
@@ -73,8 +73,6 @@ export default function Player() {
   const minToi = defaultMinToi(meta.data.seasons[String(meta.data.current_season)]?.games ?? 0);
   const group = me ? posGroup(me.pos) : null;
   const groupWord = group === "D" ? "defencemen" : "forwards";
-  const perGame = typicalToiPerGame(league, group ?? undefined);
-  const gamesAtMin = `${gamesWord(minToi, perGame)} for a regular ${regularWord(group ?? undefined)}`;
   const evPerGame = typicalEvPerGame(league, group ?? undefined);
   const poolN = me ? league.filter((r) => posGroup(r.pos) === group && qualifies(r, minToi)).length : 0;
   const ranks = me ? percentiles(league, minToi, undefined, new Set([id])) : new Map();
@@ -118,8 +116,8 @@ export default function Player() {
         </Table.ScrollContainer>
         <Text size="xs" c="dimmed" className="prose">
           {goalie
-            ? "Season lines are raw results, luck included. His talent rating pools every season since 2021-22 (the earlier ones combined in one row, as the site keeps season tables only from 2024-25), then pulls the total toward average."
-            : "Season lines are raw results. 5v5 xGF% is his team's share of expected goals with him on the ice; Rel xGF% is that minus the team's share with him off, in percentage points."}
+            ? "Raw results, luck included. Seasons before 2024-25 are combined in one row."
+            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points."}
         </Text>
     </>
   );
@@ -133,7 +131,7 @@ export default function Player() {
   const bars = (group: string) => (
     <>
       <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} />
-      <Text size="xs" c="dimmed">Ranks among {groupWord} with {minToi}+ minutes this season. Blue or red only when clearly better or worse than average.</Text>
+      <Text size="xs" c="dimmed">Rank among {poolN} {groupWord} ({minToi}+ min). Middle line = 50th.</Text>
       <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === group)!.keys.map((k) => {
         const m = metric(k)!;
         return { term: m.label, def: m.def };
@@ -162,7 +160,7 @@ export default function Player() {
   const pen = sk && sk.pen_drawn != null && sk.pen_taken != null ? sk : null;
   const penaltiesFold: Fold | null = pen ? {
     id: "penalties", title: "Penalties drawn and taken",
-    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${pen.pen_fc_goals82 >= 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
+    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${Math.abs(pen.pen_fc_goals82) < 0.05 ? "" : pen.pen_fc_goals82 > 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
     body: (
       <>
         {(() => {
@@ -182,10 +180,7 @@ export default function Player() {
             </>
           );
         })()}
-        <Text size="xs" c="dimmed" className="prose" mt={6}>
-          Drawing more penalties than you take is a real skill: tested on 2015-16 to 2025-26, a player's net rate repeats from season to season and the best
-          and worst are worth about two goals a season either way. It isn't adjusted for role, zone or referees, and it isn't part of pELO.
-        </Text>
+        <Text size="xs" c="dimmed" className="prose" mt={6}>A real, repeating skill (tested 2015-16 to 2025-26), worth up to about two goals a season. Not part of pELO.</Text>
       </>
     ),
   } : null;
@@ -222,7 +217,7 @@ export default function Player() {
           const low = keys.filter((k) => (mine[k] ?? 100) <= 10 && verdictOf(metric(k)!, me) === "bad").map((k) => metric(k)!.label);
           return (
             <Answer small title={top.length ? `Clearly top 10% of ${groupWord} in ${top.length} of ${keys.length} measures` : `No clear top-10% ranks among ${groupWord}`}
-              sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Against the {poolN} {groupWord} with {minToi}+ minutes ({gamesAtMin}). 50th = the middle line; blue or red only when the number itself is clearly better or worse than average; an outlined box marks a settled rank.{under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
+              sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Rank among {poolN} {groupWord} ({minToi}+ min). Outlined box: rank settled. {under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
           );
         })()}
         <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />

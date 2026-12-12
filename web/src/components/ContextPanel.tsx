@@ -7,7 +7,7 @@ import { pct } from "../format";
 import { contextPool, medianOf, PARTS, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
-import { Answer, KeyLine } from "./Answer";
+import { Answer, Glyph, KeyLine } from "./Answer";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
 export function useContext(season: string) {
@@ -88,9 +88,9 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame,
       : "Mostly unexplained so far, likely luck";
     const note = (t: string) => <span className="pr-note" style={{ display: "block" }}>{t}</span>;
     const matesNote = split && r.qot_f != null && r.qot_d != null
-      ? `forwards ${pr("qot_f") != null ? ordinal(pr("qot_f")!) : "–"} · D ${pr("qot_d") != null ? ordinal(pr("qot_d")!) : "–"}`
-      : pr("qot") != null ? `${ordinal(pr("qot")!)} percentile` : "";
-    const sitNote = `opponents ${pr("qoc") != null ? ordinal(pr("qoc")!) : "–"} · ${r.oz_pct == null ? "no" : pct(r.oz_pct, 0)} O-zone`;
+      ? `quality F ${pr("qot_f") != null ? ordinal(pr("qot_f")!) : "–"} · D ${pr("qot_d") != null ? ordinal(pr("qot_d")!) : "–"} pct`
+      : pr("qot") != null ? `quality ${ordinal(pr("qot")!)} pct` : "";
+    const sitNote = `toughness ${pr("qoc") != null ? ordinal(pr("qoc")!) : "–"} pct · ${r.oz_pct == null ? "no" : pct(r.oz_pct, 0)} O-zone`;
     const rowsC: [ReactNode, number, number | null, string][] = [
       [<>His own play{note("5v5 Impact")}</>, r.own, typAll.own, PARTS[0].def],
       [<>Linemates{note(matesNote)}</>, r.teammates, typAll.teammates, "The ratings of the skaters on the ice with him."],
@@ -123,8 +123,7 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame,
             ])}
           </div>
         )}
-        <KeyLine items={[["Bars:", "what each part adds to his net per 60."], ["Tick:", `a typical ${group === "D" ? "defenceman" : "forward"} with ${POOL_MIN}+ 5v5 minutes.`],
-          ["Percentiles:", "how good his linemates and opponents were (100th = the best linemates, the toughest opponents)."]]} />
+        <KeyLine items={[[<Glyph kind="tick" />, `a typical ${group === "D" ? "defenceman" : "forward"}`], ["Bars", "xG per 60 each part adds"]]} />
       </Stack>
     );
   }

@@ -376,3 +376,4 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .lm-row { grid-template-columns: minmax(0, 1fr) auto 58px; padding-top: 6px; padding-bottom: 6px; }
 .lm-row .pr-name b { font-size: 15px; }
 .lm-min { font-size: 13px; color: var(--mantine-color-dimmed); }
+.glyph { display: inline-block; vertical-align: -1px; margin-right: 3px; }

@@ -248,3 +248,25 @@ export function PartRows({ groups }: { groups: { label: string; unit?: string; r
     </div>
   );
 }
+
+/**
+ * Tiny pictures for key lines, drawn like the marks they explain, so a key can show instead of describe:
+ * range (band, dot, centre line), tick (a typical player's mark), line, faint (a season-average hairline), band (luck band).
+ */
+export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" }) {
+  const ink = "var(--mantine-color-text)";
+  return (
+    <svg className="glyph" width={kind === "range" ? 30 : 18} height={12} viewBox={`0 0 ${kind === "range" ? 30 : 18} 12`} aria-hidden>
+      {kind === "range" && <>
+        <line x1={0} x2={30} y1={6} y2={6} stroke="var(--mantine-color-default-border)" strokeWidth={2} />
+        <line x1={9} x2={9} y1={0} y2={12} stroke={ink} strokeWidth={1} opacity={0.4} />
+        <rect x={12} y={1.5} width={16} height={9} rx={4.5} fill="var(--zone)" opacity={0.8} />
+        <circle cx={20} cy={6} r={4} fill="var(--chart-less)" />
+      </>}
+      {kind === "tick" && <><line x1={2} x2={16} y1={6} y2={6} stroke="var(--mantine-color-gray-5)" strokeWidth={6} strokeLinecap="round" /><rect x={8} y={0} width={2} height={12} fill={ink} /></>}
+      {kind === "line" && <path d="M1,9 L6,4 L11,7 L17,2" fill="none" stroke={ink} strokeWidth={2} />}
+      {kind === "faint" && <line x1={1} x2={17} y1={6} y2={6} stroke={ink} strokeWidth={1} opacity={0.35} />}
+      {kind === "band" && <rect x={1} y={1} width={16} height={10} rx={2} fill={ink} opacity={0.12} />}
+    </svg>
+  );
+}
