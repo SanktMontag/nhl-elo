@@ -20,7 +20,7 @@ export function FoldSections({ items, initial = [] }: { items: Fold[]; initial?:
       onChange={(v) => { setOpen(v); setSeen((s) => new Set([...s, ...v])); }}
       styles={{ content: { paddingInline: "var(--mantine-spacing-xs)" } }}>
       {items.map((f) => (
-        <Accordion.Item key={f.id} value={f.id}>
+        <Accordion.Item key={f.id} value={f.id} id={`fold-${f.id}`} style={{ scrollMarginTop: 72 }}>
           <Accordion.Control>
             <Title component="span" order={3} display="block">{f.title}</Title>
             <Text component="span" size="xs" c="dimmed" display="block">{f.hint}</Text>

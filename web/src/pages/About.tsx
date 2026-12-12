@@ -1,4 +1,5 @@
 import { Anchor, Image, List, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { FoldSections, type Fold } from "../components/FoldSections";
 
 // The site's tenets, then two annotated cards. The pictures are fixed examples (public/guide/, numbered markers
 // added once); the words beside them describe what every card of that kind shows, not that one game.
@@ -11,10 +12,9 @@ const TENETS: [string, string][] = [
   ["Team colours are identity, not data.", "Blue and red mean better and worse, never a team. No logos, no headshots."],
 ];
 
-function Guide({ src, alt, title, items }: { src: string; alt: string; title: string; items: [string, string][] }) {
+function Guide({ src, alt, items }: { src: string; alt: string; title?: string; items: [string, string][] }) {
   return (
     <div>
-      <Title order={3} mb={6}>{title}</Title>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         <Image src={src} alt={alt} radius="sm" style={{ border: "1px solid var(--mantine-color-default-border)" }} />
         <List type="ordered" spacing={8} size="sm">
@@ -26,23 +26,8 @@ function Guide({ src, alt, title, items }: { src: string; alt: string; title: st
 }
 
 export default function About() {
-  return (
-    <Stack gap="md" className="prose">
-      <Title order={1}>About the numbers</Title>
-      <Text>
-        Everything here is rebuilt every night from the NHL's public play-by-play, shift charts and box scores.
-      </Text>
-      <Title order={2}>Hockey numbers, honestly</Title>
-      <Text>Blue or red when it's clear. Grey when it isn't. Six rules every page and card follows:</Text>
-      <List type="ordered" spacing={6}>
-        {TENETS.map(([k, v]) => <List.Item key={k}><b>{k}</b> {v}</List.Item>)}
-      </List>
-      <Text size="sm" c="dimmed">
-        If you find a page or card that breaks one of these, tell us on <Anchor href="https://x.com/greyareahockey" target="_blank" rel="noopener noreferrer">X</Anchor>.
-      </Text>
-
-      <Title order={2} id="cards">How to read the cards</Title>
-      <Text>The cards we post most, using real examples. Every card of the same kind reads the same way.</Text>
+  const cardFolds: Fold[] = [
+    { id: "card-game", title: "Team game card", hint: "Verdict, replays, the chances and each skater's night", body: <>
       <Guide src="/guide/team-game.webp" title="Team game card"
         alt="A team game card, Washington 6, Seattle 3, with seven numbered markers explained beside it."
         items={[
@@ -54,6 +39,8 @@ export default function About() {
           ["In net.", "Goals saved above expected, on its own scale. The band is an average goalie's luck on the same shots; the tick is what this goalie's talent expects."],
           ["The season.", "Over a whole season colour is allowed when the number is clearly above or below 50%. Playoff chance and the pre-game chance are model outputs, never coloured."],
         ]} />
+    </> },
+    { id: "card-breakdown", title: "Player breakdown", hint: "Anyone out of the ordinary?", body: <>
       <Guide src="/guide/breakdown.webp" title="Player breakdown: anyone out of the ordinary?"
         alt="A player breakdown card for Seattle's loss to Washington, with seven numbered markers explained beside it."
         items={[
@@ -65,6 +52,8 @@ export default function About() {
           ["Outside the band.", "Only a bar past the band is coloured, and the row says ABOVE or BELOW. Same scale on every card, so cards can be compared."],
           ["In net.", "Goalies on their own scale, in goals saved above expected. The band is an average goalie's luck on the same shots; the tick is his talent."],
         ]} />
+    </> },
+    { id: "card-player", title: "Player card", hint: "pELO, ratings, percentiles, game by game", body: <>
       <Guide src="/guide/player-card.webp" title="Player card"
         alt="A player card for Connor McDavid with six numbered markers explained beside it."
         items={[
@@ -75,14 +64,18 @@ export default function About() {
           ["Game by game.", "Each bar is one game against his own usual, not the league: band = 9 in 10 of his ordinary nights."],
           ["The base rate.", "How many games were outside his usual, and how many chance alone would give."],
         ]} />
-      <Title order={2}>Expected goals (xG)</Title>
+    </> }
+  ];
+  const numberFolds: Fold[] = [
+    { id: "xg", title: "Expected goals (xG)", hint: "Each shot's chance to score", body: <>
       <Text>
         Each unblocked shot gets the chance that an average shooter scores on an average goalie from that spot and
         situation: distance, angle, shot type, rebounds, rushes, the shooter's off wing and the strength state. A
         player's ixG adds up his own shots; on-ice xG adds up every shot while he was on the ice. Rebound-heavy
         sequences are capped at one goal so a scramble isn't counted as three chances.
       </Text>
-      <Title order={2}>Impact: 5v5, power play and penalty kill</Title>
+    </> },
+    { id: "impact", title: "Impact: 5v5, power play and penalty kill", hint: "What a player adds, apart from teammates and opponents", body: <>
       <Text>
         On-ice numbers mostly measure who a player plays with and against. The ratings separate those effects with a
         regularized regression (RAPM): every stretch of play with the same ten skaters is one observation, and the model
@@ -90,13 +83,15 @@ export default function About() {
         starts. Each season starts from the player's previous estimate. The site calls these Impact. They are xG per 60 minutes relative to an
         average skater, so +0.30 means about 0.3 more net expected goals per hour of 5v5 play.
       </Text>
-      <Title order={2}>Finishing and goaltending</Title>
+    </> },
+    { id: "finishing", title: "Finishing and goaltending", hint: "Goals per expected goal, pulled toward average", body: <>
       <Text>
         Finishing is goals per expected goal on a player's own shots, pulled toward 1.00 until he has taken enough
         shots for his record to count. Goaltending works the same way on goals allowed per expected goal faced,
         shown as goals saved per 100 expected goals.
       </Text>
-      <Title order={2}>Reading the colours and ranges</Title>
+    </> },
+    { id: "colours", title: "Reading the colours and ranges", hint: "Why most numbers are grey, and the confidence setting", body: <>
       <Text>
         Every rating comes with a margin of uncertainty, shown as ± or as a 90% range: we're about 90% sure the
         player's true value is inside it. Blue means the whole range is better than average, red means it's all
@@ -116,23 +111,48 @@ export default function About() {
       </Text>
       <Text>
         90% is the default because it's a common standard and keeps false alarms rare: a truly average player shows
-        blue or red by chance only about 1 time in 10. Early in a season that leaves most players grey, so the colour
-        key on each page has a confidence setting (50%, 68%, 80%, 90%, 95%). Lower levels narrow the ranges and colour
+        blue or red by chance only about 1 time in 10. Early in a season that leaves most players grey, so the
+        "90%" button in the top bar sets the confidence level (50%, 68%, 80%, 90%, 95%) for the whole site. Lower levels narrow the ranges and colour
         more players, at the cost of more false alarms (about 1 in 3 at 68%), and the words soften to match: "clearly"
         at 90% and above, "likely" at 80%, "leans" below. The setting is remembered on your device.
       </Text>
-      <Title order={2}>Percentiles</Title>
+    </> },
+    { id: "percentiles", title: "Percentiles", hint: "A ranking, not a verdict", body: <>
       <Text>
         A percentile ranks a player among skaters of the same position group (forwards or defencemen) who have played
         at least the minimum ice time this season: 90 means he's ahead of 90% of them. Players with too few power-play
         or penalty-kill minutes are left out of those rankings. A percentile is a ranking, not a verdict: a
         95th-percentile G − ixG can still be grey, because a season of shots doesn't rule out luck.
       </Text>
-      <Title order={2}>Missing data</Title>
+    </> },
+    { id: "missing", title: "Missing data", hint: "Games without shift charts", body: <>
       <Text>
         With a few hundred minutes, a 5v5 Impact margin is often as large as the gaps between players. The NHL hasn't published shift charts for some games, so on-ice numbers cover only games that have
         one, and each player's games with shift charts are listed next to his totals.
       </Text>
+    </> }
+  ];
+  return (
+    <Stack gap="md" className="prose">
+      <Title order={1}>About the numbers</Title>
+      <Text>
+        Everything here is rebuilt every night from the NHL's public play-by-play, shift charts and box scores.
+      </Text>
+      <Title order={2}>Hockey numbers, honestly</Title>
+      <Text>Blue or red when it's clear. Grey when it isn't. Six rules every page and card follows:</Text>
+      <List type="ordered" spacing={6}>
+        {TENETS.map(([k, v]) => <List.Item key={k}><b>{k}</b> {v}</List.Item>)}
+      </List>
+      <Text size="sm" c="dimmed">
+        If you find a page or card that breaks one of these, tell us on <Anchor href="https://x.com/greyareahockey" target="_blank" rel="noopener noreferrer">X</Anchor>.
+      </Text>
+
+      <Title order={2} id="cards">How to read the cards</Title>
+      <Text>The cards we post most, using real examples. Every card of the same kind reads the same way.</Text>
+      <FoldSections items={cardFolds} />
+
+      <Title order={2}>The numbers, explained</Title>
+      <FoldSections items={numberFolds} />
     </Stack>
   );
 }

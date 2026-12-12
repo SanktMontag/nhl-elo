@@ -1,5 +1,6 @@
 import { Anchor, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
+import { Answer } from "../components/Answer";
 import type { ReactNode } from "react";
 
 const A = ({ href, children }: { href: string; children: ReactNode }) => (
@@ -10,15 +11,9 @@ export default function CompareModels() {
   return (
     <Stack gap="md" className="model-page">
       <Title order={1}>How we compare</Title>
-      <Text>
-        There is a lot of good public hockey work, and ours builds on it. Different sites serve different purposes (some
-        are built for scouting, some for betting, some for quick fan answers, some for research), so this page isn't a
-        ranking and nothing here says one model is better or worse. It sets out, model by model, what we share and where
-        our choices differ, using each model's own published pages (linked). For how well ours does, see{" "}
-        <Anchor component={Link} to="/accuracy">Model accuracy</Anchor>, and for the steps behind it,{" "}
-        <Anchor component={Link} to="/model">How the model works</Anchor>. The people and tools we learn from are credited on{" "}
-        <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.
-      </Text>
+      <Answer kicker="Seven public models, side by side"
+        title="Most share boosted-tree xG and RAPM. We differ in three ways: team ELO with lineups, a range on every number, and ratings against average, not replacement."
+        sub={<>Not a ranking: sites serve different purposes. Each card uses that model's own published pages (linked). How well ours does: <Anchor component={Link} to="/accuracy">Model accuracy</Anchor>; the steps: <Anchor component={Link} to="/model">How the model works</Anchor>; who we learn from: <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.</>} />
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="sm">
         <div key={0} className="panel" style={{ padding: "10px 12px" }}>
           <Text fw={700} ff="heading" size="lg"><A href="https://neilpaine.substack.com/p/how-my-nhl-elo-ratings-and-forecast">FiveThirtyEight NHL Elo</A> (Neil Paine)</Text>
