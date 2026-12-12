@@ -168,8 +168,12 @@ export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; onl
  * whole range is past 0), and the number. Each row opens the player page.
  */
 type PRow = { id: number; name: string; team: string; v: number; m: number; note?: string };
-export function PlayerRows({ rows = [], groups, digits = 0, better = "higher" }: {
+export function PlayerRows({ rows = [], groups, digits = 0, better = "higher", unit, noTeam = false }: {
   rows?: PRow[]; groups?: { label: string; rows: PRow[] }[]; digits?: number; better?: "higher" | "lower";
+  /** What the numbers are, shown as a header over the bars and values: "pELO: ELO points per game". */
+  unit?: string;
+  /** Leave out the team chip (on a team's own page every row is the same team). */
+  noTeam?: boolean;
 }) {
   const gs = groups ?? [{ label: "", rows }];
   const all = gs.flatMap((g) => g.rows);
@@ -178,12 +182,15 @@ export function PlayerRows({ rows = [], groups, digits = 0, better = "higher" }:
   const fmt = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(digits)}`;
   return (
     <div className="panel rows">
+      {unit && (
+        <div className="player-axis" aria-hidden><b>{unit}</b> · middle line = average</div>
+      )}
       {gs.map((g) => [g.label ? <div key={`g-${g.label}`} className="rows-group"><b>{g.label}</b></div> : null, ...g.rows.map((r) => {
         const up = Number.isFinite(r.m) && r.v - r.m > 0, down = Number.isFinite(r.m) && r.v + r.m < 0;
         const cls = (better === "higher" ? up : down) ? "good" : (better === "higher" ? down : up) ? "bad" : "even";
         return (
           <Link key={r.id} to={`/player/${r.id}`} className="row-link player-row" aria-label={`${r.name}, ${r.team}: ${fmt(r.v)}${Number.isFinite(r.m) ? `, range ${fmt(r.v - r.m)} to ${fmt(r.v + r.m)}` : ""}`}>
-            <span className="pr-name"><b>{r.name}</b> <TeamChip code={r.team.split("/").pop() ?? r.team} home />{r.note && <span className="pr-note">{r.note}</span>}</span>
+            <span className="pr-name"><b>{r.name}</b> {!noTeam && <TeamChip code={r.team.split("/").pop() ?? r.team} home />}{r.note && <span className="pr-note">{r.note}</span>}</span>
             <span className="race-bar" aria-hidden>
               <span className="rb-track" />
               <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />

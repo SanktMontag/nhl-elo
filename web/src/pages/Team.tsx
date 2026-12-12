@@ -144,8 +144,8 @@ export default function Team() {
         return rated.length ? (
           <Stack gap={6}>
             <Answer small title={`${up.length} ${up.length === 1 ? "skater clearly adds" : "skaters clearly add"} to the team; ${down.length} clearly ${down.length === 1 ? "costs" : "cost"} it.`}
-              sub={`${grey} more ${grey === 1 ? "is" : "are"} too close to average to call. pELO: ELO points a skater adds per game, with its ${getLevel()}% range; 150+ 5v5 minutes.`} />
-            <PlayerRows groups={[
+              sub={`${grey} more ${grey === 1 ? "is" : "are"} too close to average to call. Bands are ${getLevel()}% ranges; skaters with 150+ 5v5 minutes.`} />
+            <PlayerRows noTeam unit="pELO: ELO points he adds per game" groups={[
               ...(up.length ? [{ label: "Clearly adds", rows: up }] : []),
               ...(down.length ? [{ label: "Clearly costs", rows: down }] : []),
               ...(!up.length && !down.length ? [{ label: "Highest, all within range of average", rows: rated.slice(0, 5) }] : []),
@@ -194,8 +194,8 @@ export default function Team() {
         return (
           <Stack gap={6}>
             <Answer small title={`${lead.name.split(" ").slice(-1)[0]} has saved ${lead.gsax >= 0 ? `${lead.gsax.toFixed(1)} more` : `${(-lead.gsax).toFixed(1)} fewer`} goals than expected: ${word}.`}
-              sub={`${lead.ga} goals on ${fmt(lead.xga_faced, 1)} expected in ${lead.gp} games. Rows: pELO, the ELO points each goalie adds per game, with its ${getLevel()}% range.`} />
-            {rows.length > 0 && <PlayerRows rows={rows} />}
+              sub={`${lead.ga} goals on ${fmt(lead.xga_faced, 1)} expected in ${lead.gp} games. Below: each goalie's rating, with its ${getLevel()}% range.`} />
+            {rows.length > 0 && <PlayerRows noTeam unit="pELO: ELO points he adds per game" rows={rows} />}
           </Stack>
         );
       })()}
