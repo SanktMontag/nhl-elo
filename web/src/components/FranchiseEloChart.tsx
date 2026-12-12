@@ -166,6 +166,7 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
               </g>
             ))}
           </g>
+          {seasons.some((s) => s.tag) && <text x={padL - 4} y={padT - 8} textAnchor="end" fontSize={9} fill={DIM}>Playoffs</text>}
           {1500 >= y0 && 1500 <= y1 && <text x={padL + 4} y={Y(1500) - 4} fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke" pointerEvents="none">average</text>}
           {seasons.map((s, k) => {
             const x = (X(times[s.first]) + X(times[s.last])) / 2;
