@@ -1,15 +1,16 @@
 import NotFound from "./NotFound";
 // PWHL preview pages. Same shell, tables, bars, colour key and wording as the NHL pages, with separate data.
-import { ActionIcon, Anchor, Button, Group, Select, SegmentedControl, SimpleGrid, Stack, Switch, Table, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Group, Select, SegmentedControl, Stack, Switch, Table, Text, TextInput, Title } from "@mantine/core";
 import { IconDownload, IconSearch, IconX } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ColourKey, ColumnGuide, ConfidencePicker, type Term } from "../components/Guide";
+import { ColumnGuide, type Term } from "../components/Guide";
+import { Answer, EloRows, Glyph, KeyLine, ResultList, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
+import { gameVerdict, type NightGame } from "../lib/overview";
+import { getLevel } from "../lib/confidence";
 import { withTips } from "../components/HeadTip";
-import { PwhlGameCard, PwhlUpcomingCard } from "../components/PwhlGameCard";
 import { Loading } from "../components/States";
-import { StatTile } from "../components/StatTile";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, useConfidence, z } from "../format";
@@ -70,38 +71,55 @@ function Counts({ teams }: { teams: PwhlTeam[] }) {
   );
 }
 
-/** One night of cards, with the NHL page's heading and key. */
+/** One night of results as rows, with the night's answer. */
 export function Night({ date, games, more }: { date: string; games: PwhlGame[]; more?: boolean }) {
+  const rows = games.map(pwhlNight);
+  const carried = rows.filter((g) => g.verdict === "earned").length, against = rows.filter((g) => g.verdict === "stole").length;
   return (
-    <div>
-      <Group justify="space-between" align="baseline" wrap="nowrap" mb={6}>
-        <Text fw={600} ff="heading" size="lg">{more ? "Latest games · " : ""}{niceDate(date, false)}</Text>
-        {more && <Anchor component={Link} to="/pwhl/games" size="sm" style={{ whiteSpace: "nowrap" }}>All games →</Anchor>}
-      </Group>
-      <div className="night-games">{games.map((g) => <PwhlGameCard key={g.id} g={g} />)}</div>
-    </div>
+    <Stack gap={6}>
+      <Answer small kicker={`${more ? "Latest games · " : ""}${niceDate(date, false)}`} to={more ? "/pwhl/games" : undefined} more="All games"
+        title={carried + against === 0 ? `${rows.length === 1 ? "Close" : `All ${rows.length} close`} on the chances.` : `${carried} ${carried === 1 ? "winner" : "winners"} carried the play; ${against} won against it.`} />
+      <ResultList games={rows} pwhl />
+    </Stack>
   );
 }
-function Upcoming({ games }: { games: Pwhl["schedule"] }) {
+export function UpcomingRows({ games }: { games: Pwhl["schedule"] }) {
   if (!games.length) return null;
+  const rows = games.map((g) => ({ id: `${g.date}-${g.home}`, away: g.away, home: g.home, awayChance: 1 - g.home_chance, projected: false }));
+  const days = [...new Set(games.map((g) => g.date))];
   return (
-    <div>
-      <Text fw={600} ff="heading" size="lg" mb={6}>Coming up</Text>
-      <div className="night-games">{games.map((g) => <PwhlUpcomingCard key={`${g.date}-${g.home}`} g={g} />)}</div>
-    </div>
+    <Stack gap={6}>
+      {days.map((d) => (
+        <div key={d}>
+          <div className="day-head">{niceDate(d, false)}</div>
+          <SlateList pwhl games={rows.filter((r) => r.id.startsWith(d))} />
+        </div>
+      ))}
+    </Stack>
   );
 }
 function FullSchedule({ games }: { games: Pwhl["schedule"] }) {
   const [all, setAll] = useState(false);
+  const first = games.slice(0, 6);
   return (
-    <>
-      <Upcoming games={all ? games : games.slice(0, 6)} />
+    <Stack gap={6}>
+      <Answer small kicker="Coming up" title={`${games.length} games left on the schedule.`} sub="Chances from ELO and home ice only: no lineups yet." />
+      <UpcomingRows games={all ? games : first} />
       {games.length > 6 && <Button variant="default" size="xs" onClick={() => setAll(!all)} w="fit-content">{all ? "Show fewer" : `Show all ${games.length} upcoming games`}</Button>}
-    </>
+      <SlateKey />
+    </Stack>
   );
 }
-export const CardKey = () => <Text size="xs" c="dimmed">A solid chip is the home team; the boxed score won.</Text>;
-const gamesRule = `Played games show the score, expected goals for each side, and whether the winner carried the play (won ${CLEAR_WORDS} replays of the same chances or more), won against the play (the loser did), or it was close. One game is mostly luck, so no result here is coloured blue or red. Empty-net shots are left out of xG.`;
+export const CardKey = () => null;
+/** A PWHL game as the NHL pages' game row. */
+export function pwhlNight(g: PwhlGame): NightGame {
+  const homeWon = g.home_goals > g.away_goals;
+  return { id: g.id, date: g.date, away: g.away, home: g.home, awayName: g.away, homeName: g.home, awayGoals: g.away_goals, homeGoals: g.home_goals,
+    extra: g.extra ?? "", awayXg: g.away_xg, homeXg: g.home_xg, winner: homeWon ? g.home : g.away, loser: homeWon ? g.away : g.home,
+    winnerChance: homeWon ? g.home_chance : 1 - g.home_chance, verdict: homeWon ? gameVerdict(g.home_xg, g.away_xg) : gameVerdict(g.away_xg, g.home_xg) };
+}
+export const GameKey = () => <KeyLine items={[["xG", "expected goals: the chances each side made (shots on goal; empty nets left out)"], ["Carried play", `wins ${CLEAR_WORDS}+ replays of those chances`], ["Close", "neither does; most games"]]} />;
+export const SlateKey = () => <KeyLine items={[["Bar", "win chance from ELO and home ice only"], ["Ink", `clear favourite, ${CLEAR_FAVOURITE}%+`]]} />;
 export const nights = (games: PwhlGame[]) => [...new Set(games.map((g) => g.date))].map((date) => ({ date, games: games.filter((g) => g.date === date) }));
 
 function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: string | null; size?: "xs" | "sm" }) {
@@ -137,17 +155,11 @@ function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
           <ActionIcon variant="subtle" color="gray" aria-label="Stop following this team" onClick={() => setPwhlTeam(null)}><IconX size={16} /></ActionIcon>
         </Group>
       </Group>
-      <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm" mt="sm">
-        <StatTile label="Rating" value={t.elo} sub={`#${rank} of ${d.teams.length}`}
-          help="ELO strength rating. 1500 is the starting mark. It moves with results; roster moves aren't counted." />
-        <StatTile label="Record" value={`${w}-${otw}-${otl}-${l}`} sub={`${3 * w + 2 * otw + otl} points in ${reg.length} game${reg.length === 1 ? "" : "s"}`}
-          help="Regulation wins, overtime or shootout wins, overtime or shootout losses, regulation losses. Points are 3, 2, 1 and 0." />
-        {last && <StatTile label="Last game" value={`${last.won ? "Won" : "Lost"} ${last.gf}–${last.ga}`}
-          sub={`${last.home ? "vs" : "at"} ${last.opp} · ${niceDate(mine[0].date, false)}`} note={`Had a ${Math.round(last.chance * 100)}% chance to win going in`}
-          help="The latest result, and the model's chance of winning before the game." />}
-        {d.odds && <StatTile label="Makes the playoffs" value={`${Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}%`}
-          sub="67% = no information" help="Share of simulated seasons in which the team finishes top four in its conference. Very uncertain this early." />}
-      </SimpleGrid>
+      <Text size="sm" mt={6} className="num" style={{ whiteSpace: "normal" }}>
+        <b>ELO {t.elo}</b> (#{rank} of {d.teams.length}) · {w}-{otw}-{otl}-{l}, {3 * w + 2 * otw + otl} pts
+        {last && <> · last: {last.won ? "won" : "lost"} {last.gf}–{last.ga} {last.home ? "vs" : "at"} {last.opp} ({Math.round(last.chance * 100)}% going in)</>}
+        {d.odds && <> · playoffs {Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}% (67% = no information)</>}
+      </Text>
       {t.share != null ? (
         <div style={{ marginTop: 12 }}>
           <Text size="sm">{season(d.xg_season)} expected-goal share: {cls === "even" ? "still in the grey area" : cls === "good" ? "clearly above 50%" : "clearly below 50%"}</Text>
@@ -167,28 +179,40 @@ export function PwhlOverview() {
       <>
         <div className="hero">
           <Title order={1} className="hero-title">PWHL: early days</Title>
-          <Text size="lg" mt={6} className="prose">A short history and big roster changes. Treat these as first looks.</Text>
-          <Text size="sm" mt={8} className="prose">{UNSTABLE}</Text>
-          <Text size="sm" mt={8}>Blue or red when it's clear.<br />Grey when it isn't.</Text>
-          <Counts teams={d.teams} />
-          <Text size="xs" c="dimmed" mt={6}>{season(d.xg_season)} regular season shares · games through {niceDate(d.through)}</Text>
-          {!t && (
-            <Group gap="sm" mt="md" wrap="wrap">
-              <Text size="sm" fw={500}>Follow your team:</Text>
-              <TeamPicker teams={d.teams} value={null} />
-              <Text size="xs" c="dimmed">Pins its card to the top of this page, on this device.</Text>
-            </Group>
+          <Text size="sm" mt={6} className="prose">A short history and big roster changes: treat these as first looks. {UNSTABLE}</Text>
+        </div>
+        {(() => {
+          const rated = d.teams.filter((x) => x.share != null);
+          const n = (v: string) => rated.filter((x) => teamCall(x) === v).length;
+          return (
+            <Stack gap={6}>
+              <Answer kicker={`Real or grey? · ${season(d.xg_season)} chances`}
+                title={`${n("good")} ${n("good") === 1 ? "team clearly wins" : "teams clearly win"} the chances; ${n("bad")} clearly ${n("bad") === 1 ? "loses" : "lose"} them.`}
+                sub={`The other ${n("even")} are still in the grey area. Through ${niceDate(d.through, false)}.`} />
+              <Counts teams={d.teams} />
+            </Stack>
+          );
+        })()}
+        {t ? <YourTeam d={d} t={t} /> : (
+          <Group gap="sm" wrap="wrap">
+            <Text size="sm" fw={500}>Follow your team:</Text>
+            <TeamPicker teams={d.teams} value={null} />
+          </Group>
+        )}
+        <div className="home-pair">
+          {night && <Stack gap={6}><Night {...night} more /><GameKey /></Stack>}
+          {d.schedule.length > 0 && (
+            <Stack gap={6}>
+              <Answer small kicker={`Next up · ${niceDate(d.schedule[0].date, false)}`} title={(() => {
+                const next = d.schedule.filter((g) => g.date === d.schedule[0].date);
+                const clear = next.filter((g) => Math.abs(g.home_chance - 0.5) * 100 >= CLEAR_FAVOURITE - 50).length;
+                return clear === 0 ? "No clear favourite." : `${clear} of ${next.length} ${next.length === 1 ? "game has" : "games have"} a clear favourite.`;
+              })()} />
+              <UpcomingRows games={d.schedule.filter((g) => g.date === d.schedule[0].date)} />
+              <SlateKey />
+            </Stack>
           )}
         </div>
-        {t && <YourTeam d={d} t={t} />}
-        <div>
-          <Title order={2}>Games</Title>
-          <Text size="sm" c="dimmed" className="prose">{gamesRule}</Text>
-        </div>
-        <Upcoming games={d.schedule.filter((g) => g.date === d.schedule[0]?.date)} />
-        {night && <Night {...night} more />}
-        <CardKey />
-        <ConfidencePicker />
       </>
     );
   }}</Page>;
@@ -259,13 +283,12 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
           <TextInput placeholder="Player" aria-label="Search players" leftSection={<IconSearch size={16} />}
             value={q} onChange={(e) => set({ q: e.currentTarget.value || null })} w={{ base: "100%", xs: 200 }} />
         </Group>
-        <Group gap="md" wrap="wrap" justify="space-between">
-          <ConfidencePicker />
+        <Group gap="md" wrap="wrap" justify="flex-end">
           <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!rows.length}>CSV</Button>
         </Group>
-        <Text size="sm" className="prose">
-          {rows.length} {goalie ? "goalies" : "skaters"} with {min ? `${min}+ ${unit}` : "any shots"}, {year ? season(year) : "all seasons"}. {clear} clear of average; the rest are in the grey area.
-        </Text>
+        <Answer small kicker={`${rows.length} ${goalie ? "goalies" : "skaters"} · ${min ? `${min}+ ${unit}` : "any shots"} · ${year ? season(year) : "all seasons"}`}
+          title={clear === 0 ? `None clearly ${goalie ? "saves" : "scores"} more or less than expected yet.` : `${clear} clearly ${goalie ? "save" : "score"} more or less than expected; the rest are in the grey area.`}
+          sub={`Rating: goals ${goalie ? "saved" : "scored"} above expected per 100 shots on goal.`} />
         <DataTable<PwhlPlayer>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           records={rows} sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No one matches these filters" minHeight={rows.length ? undefined : 160}
@@ -283,7 +306,7 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
             { accessor: "own", title: "Own record", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{Math.round(r.own * 100)}%</span> },
           ], tipsFrom(guide))}
         />
-        <ColourKey />
+        <KeyLine items={[[<Glyph kind="range" />, `rating, ${getLevel()}% range; centre line = average`]]} />
         <ColumnGuide terms={guide} />
       </>
     );
@@ -304,9 +327,20 @@ export function PwhlTeams() {
     ];
     return (
       <>
-        <Head title="Teams">Ranked by ELO. xG share is from {season(d.xg_season)}, so ELO (results over several seasons) and xG share can disagree.</Head>
+        <Head title="Teams">ELO is results over several seasons; xG share is {season(d.xg_season)} only, so they can disagree.</Head>
         <Note />
-        <ConfidencePicker />
+        {(() => {
+          const byElo = [...d.teams].sort((a, b) => b.elo - a.elo);
+          return (
+            <Stack gap={6}>
+              <Answer kicker="ELO ranking" title={`${byElo[0].name} on top at ${byElo[0].elo}, ${byElo[0].elo - byElo[1].elo} ahead of ${byElo[1].code}.`}
+                sub="No range yet, so the ratings aren't coloured. Roster moves aren't counted." />
+              <EloRows pwhl teams={byElo.map((x, i) => ({ code: x.code, rank: i + 1, elo: x.elo, delta: null, record: x.share != null ? `xG share ${(x.share * 100).toFixed(1)}%` : "new: no xG share", pts: null }))} />
+              <KeyLine items={[["Bar", "ELO from 1500"], ["Small", `${season(d.xg_season)} xG share`]]} />
+            </Stack>
+          );
+        })()}
+        <Title order={3}>xG share and the rest</Title>
         <DataTable<PwhlTeam>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           idAccessor="code" records={rows} sortStatus={sort} onSortStatusChange={setSort}
@@ -318,7 +352,6 @@ export function PwhlTeams() {
             { accessor: "xga", title: "xGA", sortable: true, textAlign: "right" as const, render: (r: PwhlTeam) => <span className="num">{r.xga?.toFixed(1) ?? "–"}</span> },
           ], tipsFrom(guide))}
         />
-        <ColourKey />
         <ColumnGuide terms={guide} />
       </>
     );
@@ -327,12 +360,12 @@ export function PwhlTeams() {
 
 export const PwhlGames = () => <Page>{(d) => (
   <>
-    <Head title="Games">{season(d.current_season)}, through {niceDate(d.through)}. {gamesRule}</Head>
+    <Head title="Games">{season(d.current_season)}, through {niceDate(d.through, false)}.</Head>
     <Note />
-    <FullSchedule games={d.schedule} />
-    {!d.schedule.length && <Text size="sm" c="dimmed">No upcoming schedule: our data source only has played games.</Text>}
-    <CardKey />
+    {d.schedule.length ? <FullSchedule games={d.schedule} /> : <Text size="sm" c="dimmed">No upcoming schedule: our data source only has played games.</Text>}
+    <Title order={2}>Results</Title>
     {nights(d.games).map((n) => <Night key={n.date} {...n} />)}
+    <GameKey />
   </>
 )}</Page>;
 
@@ -340,6 +373,8 @@ export const PwhlAccuracy = () => <Page>{(d) => (
   <>
     <Head title="Model accuracy">How the PWHL models did on games and shots they hadn't seen. Log loss: lower is better.</Head>
     <Note />
+    <Answer title={d.elo_test.elo < d.elo_test.home_only ? "ELO beats home advantage alone, but only just." : "ELO doesn't yet beat home advantage alone."}
+      sub={`Over ${d.elo_test.games} games: ELO ${d.elo_test.elo.toFixed(3)}, home advantage only ${d.elo_test.home_only.toFixed(3)}, coin flip ${d.elo_test.coin.toFixed(3)}. Our xG ${d.xg_test.log_loss.toFixed(3)} against ${d.xg_test.base_log_loss.toFixed(3)} for the league average on every shot.`} />
     <Title order={2}>Win forecasts ({d.elo_test.games} games)</Title>
     <Table withTableBorder fz="sm"><Table.Tbody>
       {[["ELO", d.elo_test.elo], ["Home advantage only", d.elo_test.home_only], ["Coin flip", d.elo_test.coin]].map(([l, v]) =>

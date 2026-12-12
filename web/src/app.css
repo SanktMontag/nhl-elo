@@ -390,3 +390,4 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .chip-link .team-chip { font-size: 14px; padding-top: 0; padding-bottom: 0; }
 .odds-row { grid-template-columns: minmax(104px, auto) 1fr 48px; padding-top: 5px; padding-bottom: 5px; }
 .day-head { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 15px; margin: 6px 0 4px; }
+.slate-row.static:hover { background: none; }
