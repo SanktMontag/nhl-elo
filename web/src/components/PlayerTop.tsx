@@ -29,20 +29,21 @@ export function SkaterTop({ me, rating, through }: { me: Skater; rating: RatingR
   const m = p.se == null ? null : z() * p.se;
   const v = verdictWords(p.pelo, m);
   const partNames: [string, number][] = [["5v5", p.parts.ev], ["the power play", p.parts.pp], ["the penalty kill", p.parts.pk], ["finishing", p.parts.fin]];
-  const main = partNames.filter(([, x]) => Math.sign(x) === Math.sign(p.goals) && Math.abs(x) >= 0.25 * Math.abs(p.goals)).map(([n]) => n);
+  const main = Math.abs(p.goals) < 0.5 ? [] : partNames.filter(([, x]) => Math.sign(x) === Math.sign(p.goals) && Math.abs(x) >= 0.25 * Math.abs(p.goals)).map(([n]) => n);
   const goalsNote = (x: number) => `${sg(x, 1)} goals`;
   const r = rating;
   const per60 = (x: number) => sg(x, 2);
-  const tooFew = (t: number | null | undefined) => (t != null && t < 10 ? "too few minutes" : undefined);
+  // no minutes this season: the export carries last season's estimate (shrunk) with no range, so show no rating
+  const tooFew = (t: number | null | undefined) => (!t ? "no minutes this season" : t < 10 ? "too few minutes" : undefined);
   const groups: { label: string; unit?: string; rows: Part[] }[] = [
     { label: "5v5", unit: "expected goals per 60 vs an average skater", rows: [
-      { label: "Overall", v: r.ev_net, m: r.ev_net_se == null ? null : z() * r.ev_net_se, fmt: per60, note: `${mins(r.ev_toi)} · ${goalsNote(p.parts.ev)}` },
+      { label: "Overall", v: r.ev_net, m: r.ev_net_se == null ? null : z() * r.ev_net_se, fmt: per60, note: r.ev_source === "prior" ? "last season's estimate: no 5v5 minutes yet" : `${mins(r.ev_toi)} · ${goalsNote(p.parts.ev)}` },
       { label: "Offence", v: r.ev_off, m: r.ev_off_se == null ? null : z() * r.ev_off_se, fmt: per60, note: "chances created" },
       { label: "Defence", v: r.ev_def, m: r.ev_def_se == null ? null : z() * r.ev_def_se, fmt: per60, note: "chances prevented" },
     ] },
     { label: "Special teams", unit: "per 60", rows: [
-      { label: "Power play", v: r.pp, m: r.pp_se == null ? null : z() * r.pp_se, fmt: per60, instead: tooFew(r.pp_toi), note: `${mins(r.pp_toi)} · ${goalsNote(p.parts.pp)}` },
-      { label: "Penalty kill", v: r.pk, m: r.pk_se == null ? null : z() * r.pk_se, fmt: per60, instead: tooFew(r.pk_toi), note: `${mins(r.pk_toi)} · ${goalsNote(p.parts.pk)}` },
+      { label: "Power play", v: r.pp, m: r.pp_se == null ? null : z() * r.pp_se, fmt: per60, instead: tooFew(r.pp_toi), note: r.pp_toi ? `${mins(r.pp_toi)} · ${goalsNote(p.parts.pp)}` : "no PP time" },
+      { label: "Penalty kill", v: r.pk, m: r.pk_se == null ? null : z() * r.pk_se, fmt: per60, instead: tooFew(r.pk_toi), note: r.pk_toi ? `${mins(r.pk_toi)} · ${goalsNote(p.parts.pk)}` : "no PK time" },
     ] },
     { label: "Finishing", unit: "goals per expected goal", rows: [
       { label: "Finishing", v: r.fin, m: r.fin_sd == null ? null : z() * r.fin_sd, avg: 1, fmt: (x) => `${x.toFixed(2)}×`,
@@ -72,13 +73,13 @@ export function SkaterTop({ me, rating, through }: { me: Skater; rating: RatingR
     <div className="home-pair wide2">
       <div>
         <Answer kicker={`pELO · ${through}`} title={<>{v.words}: <span className={v.cls === "even" ? "" : v.cls}>{sg(p.pelo)}</span> ELO a game</>}
-          sub={`About ${sg(p.goals, 1)} goals ${p.goals >= 0 ? "above" : "below"} an average player in ${me.gp} games${main.length ? `, mostly from ${and(main)}` : ""}.${m != null ? ` ${level}% range ${sg(p.pelo - m)} to ${sg(p.pelo + m)}.` : ""}`} />
+          sub={`About ${sg(p.goals, 1)} goals ${p.goals >= 0 ? "above" : "below"} an average player in ${me.gp} ${me.gp === 1 ? "game" : "games"}${main.length ? `, mostly from ${and(main)}` : ""}.${m != null ? ` ${level}% range ${sg(p.pelo - m)} to ${sg(p.pelo + m)}.` : ""}`} />
         <PartRows groups={groups} />
         <KeyLine items={[[<Glyph kind="range" />, `his number, ${level}% range; centre line = average`],
           ["Goals", `added this season: ${sg(p.goals, 1)} ÷ ${(Math.round(p.games * 10) / 10).toString()} GP × ${ELO_PER_GOAL.toFixed(0)} = ${sg(p.pelo)} pELO`]]} />
       </div>
       <div>
-        <Answer small kicker="This season · luck included" title={`${pts == null ? `${me.g} goals` : `${pts} points`} in ${me.gp} games`}
+        <Answer small kicker="This season · luck included" title={`${pts == null ? `${me.g} goals` : `${pts} ${pts === 1 ? "point" : "points"}`} in ${me.gp} ${me.gp === 1 ? "game" : "games"}`}
           sub={`${me.g} goals on ${me.ixg.toFixed(1)} expected: ${luck.cls === "even" ? "within normal luck" : luck.words}.`} />
         <PartRows groups={res} />
         <KeyLine items={[[<Glyph kind="range" />, "range = normal luck"]]} />
