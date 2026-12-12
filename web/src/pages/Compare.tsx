@@ -1,20 +1,21 @@
 import { posLabel } from "../lib/position";
 import { ActionIcon, Anchor, Group, Select, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowsLeftRight } from "@tabler/icons-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { HeadTip } from "../components/HeadTip";
 import { Link, useSearchParams } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { mmss, niceDate, useConfidence } from "../format";
 import { strength } from "../lib/confidence";
-import { ColourKey, ColumnGuide, ConfidencePicker } from "../components/Guide";
+import { ColumnGuide } from "../components/Guide";
+import { Answer, KeyLine } from "../components/Answer";
 import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
-import { ContextGuide, ContextPanel } from "../components/ContextPanel";
+import { ContextPanel } from "../components/ContextPanel";
 import {
-  defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, regularWord, typicalEvPerGame, typicalToiPerGame, verdictOf,
+  defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, typicalEvPerGame, typicalToiPerGame, verdictOf,
   type Percentiles, type Skater,
 } from "../lib/skaters";
 
@@ -108,8 +109,6 @@ export default function Compare() {
     setParams(next, { replace: true });
   };
   const perGame = (g: "F" | "D") => typicalToiPerGame(league, g);
-  const games = (r: Skater) => `${gamesWord(minToi, perGame(posGroup(r.pos)))} for a regular ${regularWord(posGroup(r.pos))}`;
-  const evPerGame = typicalEvPerGame(league, A && B && posGroup(A.pos) === posGroup(B.pos) ? posGroup(A.pos) : undefined);
   const pool = (r: Skater) => {
     const g = posGroup(r.pos);
     const n = league.filter((x) => posGroup(x.pos) === g && qualifies(x, minToi)).length;
@@ -121,13 +120,11 @@ export default function Compare() {
     const yrs = age(i?.birth_date, meta.data!.as_of);
     return (
       <div className="panel" style={{ padding: "8px 10px" }}>
-        <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} ff="heading" fz={18}>{r.name}</Anchor>
+        <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} ff="heading" fz={16}>{r.name}</Anchor>
         <Text size="xs" c="dimmed" className="num">
           {r.teams} · {posLabel(r.pos)}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
         </Text>
-        <Text size="xs" c="dimmed">
-          Ranked among {pool(r)} with {minToi}+ min ({games(r)}){!qualifies(r, minToi) && `. He has ${Math.round(r.toi)} minutes in ${r.gp} games: under the minimum, so read his ranks with caution`}
-        </Text>
+        {!qualifies(r, minToi) && <Text size="xs" c="dimmed">Under the {minToi}-minute minimum ({Math.round(r.toi)} min): read his ranks with care.</Text>}
       </div>
     );
   };
@@ -136,12 +133,8 @@ export default function Compare() {
     <Stack gap="md">
       <div>
         <Title order={1}>Compare skaters</Title>
-        <Text c="dimmed" size="sm" className="prose">
-          Regular season {seasonLabel(season)}, through {niceDate(meta.data.last_game)}. Pick two skaters to see where
-          each ranks and whether the gap between them is bigger than the uncertainty.
-        </Text>
+        <Text c="dimmed" size="sm" className="prose">{seasonLabel(season)}, through {niceDate(meta.data.last_game, false)}. Is the gap between two skaters bigger than the uncertainty?</Text>
       </div>
-      <ConfidencePicker />
 
       <Group gap="sm" wrap="wrap" align="flex-end">
         <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={{ base: "100%", xs: 280 }}
@@ -169,75 +162,53 @@ export default function Compare() {
         }
         return (
           <>
-            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
-            <Text size="sm">
-              <b>{strength(level)} better:</b> {names[0]} <span className="num">{tally.a}</span> · {names[1]}{" "}
-              <span className="num">{tally.b}</span>.{level > 68 && <> <b>Probably better:</b> {names[0]} <span className="num">{tally.la}</span>{" "}
-              · {names[1]} <span className="num">{tally.lb}</span>.</>} <b>Can't tell apart:</b>{" "}
-              <span className="num">{tally.even - tally.la - tally.lb}</span>
-              <Text span size="xs" c="dimmed"> (of the {gaps.length} stats with a margin; shot counts aren't judged)</Text>
-            </Text>
+            <SimpleGrid cols={2} spacing="xs">{header(A)}{header(B)}</SimpleGrid>
+            {(() => {
+              const pg = gap(metric("pelo")!, A, B);
+              const close = tally.even - tally.la - tally.lb;
+              const lead = tally.a >= tally.b ? 0 : 1, nLead = Math.max(tally.a, tally.b), nOther = Math.min(tally.a, tally.b);
+              const sg = (v: number | null) => (v == null ? "–" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}`);
+              return (
+                <Answer kicker={`${pool(A) === pool(B) ? `Ranked among ${pool(A)}` : "Each ranked in his own position group"} · ${level}% margins`}
+                  title={nLead === 0 ? `Too close to call: neither is clearly better at anything (${gaps.length} stats).` : `${names[lead]} clearly better in ${nLead} of ${gaps.length}; ${names[1 - lead]} in ${nOther}.`}
+                  sub={`pELO ${names[0]} ${sg(metric("pelo")!.get(A))}, ${names[1]} ${sg(metric("pelo")!.get(B))}: ${!pg || !pg.better ? "no gap to judge" : pg.better === "even" ? (pg.lean ? `${pg.lean === "a" ? names[0] : names[1]} probably ahead, inside the margin` : "can't tell them apart") : `${pg.better === "a" ? names[0] : names[1]} clearly ahead`}. ${close} of ${gaps.length} too close to call${level > 68 && tally.la + tally.lb ? `; ${tally.la + tally.lb} lean one way` : ""}.`} />
+              );
+            })()}
             {posGroup(A.pos) !== posGroup(B.pos) && (
-              <Text size="sm" className="prose">
-                One is a forward and one a defenceman, so each is ranked within his own position group: the bars compare
-                ranks, not like for like.
-              </Text>
+              <Text size="sm" c="dimmed" className="prose">A forward and a defenceman: each is ranked in his own group, so the bars compare ranks, not like for like.</Text>
             )}
-            <div>
-              <Title order={2} mb={6}>Game by game</Title>
-              <GameByGame key={`${A.player_id}-${B.player_id}`} season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
-            </div>
-            <div>
-              <Title order={2} mb={6}>This season, by team</Title>
-              <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
-            </div>
-            <div>
-              <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-                {[A, B].map((p, i) => (
-                  <div key={p.player_id}>
-                    <Text fw={600} mb={4}>{names[i]}</Text>
-                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} evPerGame={typicalEvPerGame(league, posGroup(p.pos))} />
-                  </div>
-                ))}
-              </SimpleGrid>
-              <div style={{ marginTop: 8 }}>
-                <ContextGuide evPerGame={evPerGame} group={posGroup(A.pos) === posGroup(B.pos) ? (posGroup(A.pos) === "D" ? "defencemen" : "forwards") : "players in his position group"} />
-              </div>
-            </div>
             {BAR_GROUPS.map((g) => (
               <div key={g.title}>
-                <Title order={2} mb={6}>{g.title}</Title>
+                <Title order={3} mb={6}>{g.title}</Title>
                 <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="xs">
                   {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} />)}
                 </SimpleGrid>
               </div>
             ))}
-            <div className="panel cmp-howto">
-              <Text fz={13} fw={600} ff="heading" mb={4}>How to read the rating bars</Text>
-              <ul className="cmp-howto-list">
-                <li>
-                  <b>Length = rank.</b> Each bar is the player's percentile among his position group (0 to 100). The tick
-                  in the middle is the 50th: <b>past the tick (to the right) is better</b> than the typical player,{" "}
-                  <b>short of it is worse</b>. Further right is always better, including chances against (xGA/60), where
-                  fewer ranks higher.
-                </li>
-                <li>
-                  <b>Colour = how sure.</b> <span className="good">Blue</span> is {strength(level).toLowerCase()} better than
-                  average, <span className="bad">red</span> {strength(level).toLowerCase()} worse, <span className="even">grey</span>{" "}
-                  can't tell yet at {level}%. A long grey bar means good so far, but not enough evidence to be sure.
-                </li>
-                <li>
-                  <b>Shading = who's better of the two.</b>{" "}
-                  <span className="cmp-key cmp-win">Dark</span> {strength(level).toLowerCase()} better: the gap beats the {level}% margin
-                  (at least a {sure}% chance he's truly better).{" "}
-                  {level > 68 && <><span className="cmp-key cmp-lean">Light</span> probably better (about 84–{sure}%). </>}
-                  No shading: too close to call.
-                </li>
-              </ul>
-              <Text fz={11} c="dimmed" mt={4}>Season totals cover every team each player played for this season.</Text>
+            <KeyLine items={[["Bar", "percentile in his position group; middle tick = 50th, further right is better"],
+              [<span className="cmp-key cmp-win">Dark</span>, `clearly better of the two (${sure}%+ sure)`],
+              ...(level > 68 ? [[<span className="cmp-key cmp-lean">Light</span>, "probably better"] as [ReactNode, string]] : [])]} />
+            <div>
+              <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
+              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                {[A, B].map((p, i) => (
+                  <div key={p.player_id}>
+                    <Text fw={700} ff="heading" mb={2}>{names[i]}</Text>
+                    <ContextPanel id={p.player_id} name={p.name} teams={p.teams} season={season} guide={false} evPerGame={typicalEvPerGame(league, posGroup(p.pos))} answer />
+                  </div>
+                ))}
+              </SimpleGrid>
             </div>
-            <ColourKey />
+            <div>
+              <Title order={2} mb={6}>Game by game</Title>
+              <GameByGame key={`${A.player_id}-${B.player_id}`} season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+            </div>
+            {(A.teams.includes("/") || B.teams.includes("/")) && (
+              <div>
+                <Title order={2} mb={6}>This season, by team</Title>
+                <TeamSplits season={season} who={[{ id: A.player_id, name: names[0], teams: A.teams }, { id: B.player_id, name: names[1], teams: B.teams }]} />
+              </div>
+            )}
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
               { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },

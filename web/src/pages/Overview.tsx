@@ -1,4 +1,4 @@
-import { ActionIcon, Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Group, Select, Stack, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
@@ -17,7 +17,8 @@ import { useUpcomingPreviews } from "../components/UpcomingGames";
 import { FoldSections } from "../components/FoldSections";
 import { TeamWaffle } from "../components/TeamWaffle";
 import { LoadError, Loading } from "../components/States";
-import { Answer, CLEAR_FAVOURITE, KeyLine, PlayerRows, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
+import { Race } from "../components/Race";
+import { Answer, Glyph, CLEAR_FAVOURITE, KeyLine, PlayerRows, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
 
 const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
 const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
@@ -51,7 +52,7 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
         title={clear === 0 ? "No clear favourite anywhere." : `${clear} of ${rows.length} ${rows.length === 1 ? "game has" : "games have"} a clear favourite.`}
         sub={`Closest: ${closest.away} at ${closest.home}, ${Math.round(closest.awayChance * 100)}–${100 - Math.round(closest.awayChance * 100)}. Tap a game for who's in and out.`} />
       <SlateList games={rows} />
-      <KeyLine items={[["Win chance", "from projected lineups."], ["Ink:", `a clear favourite, ${CLEAR_FAVOURITE}% or more. Even then they lose about 1 in 3.`]]} />
+      <KeyLine items={[["Bar", "win chance, from projected lineups"], ["Ink", `clear favourite, ${CLEAR_FAVOURITE}%+ (still loses about 1 in 3)`]]} />
       {failed && <Text size="xs" c="dimmed">Lineup news isn't available right now, so these are the model's own chances.</Text>}
     </Stack>
   );
@@ -63,38 +64,6 @@ function Tonight({ slate, preds, teams, xg, season, c }: {
 // ---------------------------------------------------------------- the race
 
 /** The playoff race for one conference at a time, ELO first, answer first. */
-function Race({ sim, hist, initial }: { sim: Sim[]; hist: SimSnapshot[]; initial: string }) {
-  const confs = [...new Set(sim.map((t) => t.Conference))].sort();
-  const [conf, setConf] = useState(confs.includes(initial) ? initial : confs[0]);
-  const wk = movers(hist, 7, 64);
-  const change = new Map([...wk.up, ...wk.down].map((m) => [m.code, m.eloChange]));
-  const of = (c: string): RaceTeam[] => sim.filter((t) => t.Conference === c).map((t) => ({
-    code: t.Abbrev, elo: t.ELO, eloWeek: change.get(t.Abbrev) ?? null, proj: t["Proj PTS"], p10: t["PTS p10"], p90: t["PTS p90"], playoffs: t.Playoffs,
-  }));
-  const grey = (ts: RaceTeam[]) => ts.filter((t) => t.playoffs < RACE_CLEAR && t.playoffs > 1 - RACE_CLEAR).length;
-  const short = (c: string) => c.replace(/ern$/, "");
-  const parts = confs.map((c) => ({ c, ts: of(c) }));
-  const total = parts.reduce((n, p) => n + grey(p.ts), 0);
-  return (
-    <Stack gap={6}>
-      <Answer kicker="The playoff race · 10,000 simulated seasons" to="/outlook" more="Outlook"
-        title={total === 0 ? "Every team's fate looks settled." : `${parts.map((p) => `${grey(p.ts)} of ${p.ts.length} ${short(p.c)}`).join(" and ")} teams are still in the grey area.`}
-        sub={`Eight in each conference make it. Each season is played out from the teams' ELO ratings; ${RACE_CLEAR * 100}% or more counts as in, ${Math.round((1 - RACE_CLEAR) * 100)}% or less as out.`} />
-      {/* phones: one conference at a time; wide screens: both side by side, no switch */}
-      <SegmentedControl className="narrow-only" size="xs" value={conf} onChange={setConf} color="dark" data={confs.map((c) => ({ value: c, label: c }))} style={{ alignSelf: "flex-start" }} />
-      <div className="race-pair">
-        {parts.map((p) => (
-          <div key={p.c} className={p.c === conf ? "" : "wide-only"}>
-            <Text className="kicker wide-only-block" mb={4}>{p.c}</Text>
-            <RaceRows teams={p.ts} />
-          </div>
-        ))}
-      </div>
-      <KeyLine items={[["Band:", "projected points in 8 of 10 simulated seasons; dot = the middle."], ["Dashed line:", "about where the last spot lands."], ["Solid dot:", "in or out is settled."]]} />
-    </Stack>
-  );
-}
-
 // ---------------------------------------------------------------- leaders
 
 type Leader = { id: number; name: string; team: string; v: number; m?: number };
@@ -274,7 +243,7 @@ export default function Overview() {
                   sub={[close && close < n ? `${close} ${close === 1 ? "was" : "were"} close` : "", against ? `${against} won against the play` : "",
                     upsets ? `${upsets} ${upsets === 1 ? "upset" : "upsets"} by the odds` : "every favourite won"].filter(Boolean).join(" · ") + "."} />
                 <ResultList games={night.games} />
-                <KeyLine items={[["xG:", "expected goals, the chances each side created."], ["Carried play:", `the winner wins ${CLEAR_WORDS} or more replays of those chances.`], ["Close:", "neither side does; most games are."]]} />
+                <KeyLine items={[["xG", "expected goals: the chances each side made"], ["Carried play", `wins ${CLEAR_WORDS}+ replays of those chances`], ["Close", "neither does; most games"]]} />
               </Stack>
             );
           })()}
@@ -299,7 +268,7 @@ export default function Overview() {
           { label: "Better than their record", note: "below-average points, winning the chances", rows: rog.better, empty: "No team's record is short of its play right now." },
           { label: "Record flatters them", note: "above-average points, losing the chances", rows: rog.flattered, empty: "No team's record is ahead of its play right now." },
         ]} />
-        <KeyLine items={[["Bar:", "the team's share of 5v5 expected goals, from 50%."], ["Grey band:", `the ${getLevel()}% margin around 50%; blue or red only past it.`]]} />
+        <KeyLine items={[[<Glyph kind="range" />, `share of 5v5 expected goals, ${getLevel()}% range; centre line = 50%`]]} />
 
       </Stack>
 
@@ -316,7 +285,7 @@ export default function Overview() {
               title={`${clear} ${clear === 1 ? "skater clearly adds" : "skaters clearly add"} to their team.`}
               sub={`pELO: the ELO points a skater adds per game. ${top[0].name} leads at ${top[0].v >= 0 ? "+" : "−"}${Math.abs(top[0].v).toFixed(0)}.`} />
             <PlayerRows unit="pELO: ELO points he adds per game" rows={top.slice(0, 5)} />
-            <KeyLine items={[["Band:", `his ${getLevel()}% range; blue only when it's all above 0.`]]} />
+            <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
           </Stack>
         );
       })()}

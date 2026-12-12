@@ -71,7 +71,7 @@ export function TeamTop({ code, season }: { code: string; season: number }) {
                 return `${w} ${w === 1 ? "win" : "wins"} in ${played.length}. Carried the play in ${carried}, outplayed in ${outplayed}.`;
               })()} />
             <ResultList games={played} />
-            <KeyLine items={[["xG:", "expected goals, the chances each side created."], ["Carried play / Close:", "who'd win 3 in 4 replays of those chances, if anyone."]]} />
+            <KeyLine items={[["xG", "expected goals: the chances each side made"], ["Carried play / Close", "who'd win 3 in 4 replays of those chances, if anyone"]]} />
           </Stack>
         )}
         {next.length > 0 && (

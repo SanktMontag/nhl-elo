@@ -253,7 +253,7 @@ export function PartRows({ groups }: { groups: { label: string; unit?: string; r
  * Tiny pictures for key lines, drawn like the marks they explain, so a key can show instead of describe:
  * range (band, dot, centre line), tick (a typical player's mark), line, faint (a season-average hairline), band (luck band).
  */
-export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" }) {
+export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" | "cut" | "settled" }) {
   const ink = "var(--mantine-color-text)";
   return (
     <svg className="glyph" width={kind === "range" ? 30 : 18} height={12} viewBox={`0 0 ${kind === "range" ? 30 : 18} 12`} aria-hidden>
@@ -267,6 +267,8 @@ export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "b
       {kind === "line" && <path d="M1,9 L6,4 L11,7 L17,2" fill="none" stroke={ink} strokeWidth={2} />}
       {kind === "faint" && <line x1={1} x2={17} y1={6} y2={6} stroke={ink} strokeWidth={1} opacity={0.35} />}
       {kind === "band" && <rect x={1} y={1} width={16} height={10} rx={2} fill={ink} opacity={0.12} />}
+      {kind === "cut" && <line x1={9} x2={9} y1={0} y2={12} stroke={ink} strokeWidth={1.5} strokeDasharray="2 2" />}
+      {kind === "settled" && <circle cx={9} cy={6} r={5} fill="var(--chart-more)" />}
     </svg>
   );
 }
@@ -296,6 +298,30 @@ export function EloRows({ teams }: { teams: EloTeamRow[] }) {
                 <span className="er-fill" style={{ left: at(Math.min(t.elo, 1500)), width: `calc(${at(Math.max(t.elo, 1500))} - ${at(Math.min(t.elo, 1500))})` }} />
               </span>
               <span className="er-elo num"><b>{t.elo}</b><span>{sg(t.delta)}</span></span>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Chances as compact rows: chip, a short note, an ink bar scaled to the biggest chance shown and the chance. Model
+ * outputs, so never blue or red. Each row opens the team page.
+ */
+export function OddsRows({ rows }: { rows: { code: string; p: number; note?: string }[] }) {
+  const top = Math.max(...rows.map((r) => r.p), 1e-9);
+  const pc = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+  return (
+    <div className={`panel rows ${rows.length > 6 ? "group-cols" : ""}`}>
+      {(rows.length > 6 ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))] : [rows]).map((part, i) => (
+        <div key={i}>
+          {part.map((r) => (
+            <Link key={r.code} to={`/teams/${r.code}`} className="row-link odds-row" aria-label={`${r.code}: ${pc(r.p)}`}>
+              <span className="tr-team"><TeamChip code={r.code} home />{r.note && <span className="tr-sub num">{r.note}</span>}</span>
+              <span className="race-bar" aria-hidden><span className="rb-track" /><span className="er-fill" style={{ left: 0, width: `${(r.p / top) * 100}%` }} /></span>
+              <b className="tr-share num">{pc(r.p)}</b>
             </Link>
           ))}
         </div>
