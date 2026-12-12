@@ -340,3 +340,25 @@ export function OddsRows({ rows, pwhl = false }: { rows: { code: string; p: numb
     </div>
   );
 }
+
+/**
+ * How each team gets in: a bar split into 1st, 2nd and 3rd in the division and a wild card, in ink shades (a model
+ * output, never blue or red), adding up to the playoff chance. Each row opens the team page.
+ */
+export interface PathTeam { code: string; first: number; second: number; third: number; wc: number; playoffs: number }
+export function PathRows({ teams, pwhl = false }: { teams: PathTeam[]; pwhl?: boolean }) {
+  const pc = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+  const seg = (k: string, v: number) => (v > 0.002 ? <span key={k} className={`path-${k}`} style={{ width: `${v * 100}%` }} /> : null);
+  return (
+    <div className="rows">
+      {teams.map((t) => (
+        <Link key={t.code} to={`${pwhl ? "/pwhl" : ""}/teams/${t.code}`} className="row-link path-row"
+          aria-label={`${t.code}: playoffs ${pc(t.playoffs)}; 1st ${pc(t.first)}, 2nd ${pc(t.second)}, 3rd ${pc(t.third)}, wild card ${pc(t.wc)}`}>
+          <span className="tr-team"><TeamChip pwhl={pwhl} code={t.code} home /><span className="tr-sub num">3rd {pc(t.third)} · WC {pc(t.wc)}</span></span>
+          <span className="path-bar" aria-hidden>{seg("first", t.first)}{seg("second", t.second)}{seg("third", t.third)}{seg("wc", t.wc)}</span>
+          <b className="tr-share num">{pc(t.playoffs)}</b>
+        </Link>
+      ))}
+    </div>
+  );
+}

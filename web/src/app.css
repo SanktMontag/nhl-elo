@@ -402,3 +402,16 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .odds-row { grid-template-columns: minmax(104px, auto) 1fr 48px; padding-top: 5px; padding-bottom: 5px; }
 .day-head { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 15px; margin: 6px 0 4px; }
 .slate-row.static:hover { background: none; }
+/* path to the playoffs: 1st, 2nd, 3rd in the division, wild card, in ink shades */
+.path-row { grid-template-columns: minmax(104px, auto) 1fr 48px; padding-top: 5px; padding-bottom: 5px; }
+.path-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--mantine-color-default-border); }
+.path-bar span { display: block; height: 100%; }
+.path-first { background: var(--chart-more); }
+.path-second { background: color-mix(in srgb, var(--chart-more) 70%, var(--mantine-color-body)); }
+.path-third { background: color-mix(in srgb, var(--chart-more) 45%, var(--mantine-color-body)); }
+.path-wc { background: repeating-linear-gradient(135deg, var(--chart-less) 0 3px, transparent 3px 6px); }
+.key-sw { display: inline-block; width: 14px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+.path-groups { display: grid; gap: var(--mantine-spacing-md); }
+@media (min-width: 900px) { .path-groups { grid-template-columns: 1fr 1fr; } }
+.path-switch { display: none; }
+@media (max-width: 899px) { .path-switch { display: flex; } .path-other { display: none; } }

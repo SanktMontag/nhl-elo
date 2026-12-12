@@ -12,7 +12,7 @@ import { ColumnGuide, type Term } from "../components/Guide";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
-import { Answer, Glyph, KeyLine, OddsRows } from "../components/Answer";
+import { Answer, Glyph, KeyLine, OddsRows, PathRows } from "../components/Answer";
 import { Race } from "../components/Race";
 import type { SimSnapshot } from "../lib/overview";
 import type { SimTeam } from "../lib/teams";
@@ -155,6 +155,8 @@ export default function Outlook() {
 
       <Race sim={sim} hist={hist as unknown as SimSnapshot[]} initial="Eastern" more={false} />
 
+      {hasPath && <PathToPlayoffs sim={sim} />}
+
       <Stack gap={6}>
         <Group gap="sm" wrap="wrap">
           <Select aria-label="Show" w={200} allowDeselect={false} value={group} data={groups} onChange={(v) => set({ group: v === "NHL" ? null : v })} />
@@ -176,6 +178,46 @@ export default function Outlook() {
 
       <OddsOverTime hist={hist} sim={shown} />
       <FinalPoints sim={sim} pts={pts} cut={sm.playoff_cut} />
+    </Stack>
+  );
+}
+
+/**
+ * Path to the playoffs, division by division: how each team gets in (1st, 2nd or 3rd in the division, or a wild card),
+ * and how many wild cards the division takes in an average season. A division that takes almost none is "3rd or nothing".
+ */
+function PathToPlayoffs({ sim }: { sim: Sim[] }) {
+  const divs = [...new Set(sim.map((t) => t.Division))].sort();
+  const pc = (p: number) => `${Math.round(p * 100)}%`;
+  const parts = divs.map((dv) => {
+    const ts = sim.filter((t) => t.Division === dv).map((t) => ({ code: t.Abbrev, first: t["Div Title"], second: t["Div 2nd"] ?? 0, third: t["Div 3rd"] ?? 0,
+      wc: (t.WC1 ?? 0) + (t.WC2 ?? 0), playoffs: t.Playoffs })).sort((a, b) => b.playoffs - a.playoffs);
+    const wcs = ts.reduce((n, t) => n + t.wc, 0);
+    const third = ts.filter((t) => t.third >= 0.1).sort((a, b) => b.third - a.third);
+    return { dv, ts, wcs, third };
+  });
+  const tight = [...parts].sort((a, b) => a.wcs - b.wcs)[0];
+  const [pick, setPick] = useState<string | null>(null);
+  const shown = pick ?? tight.dv;
+  const n = (x: number) => (x < 0.1 ? x.toFixed(2) : x.toFixed(1));
+  return (
+    <Stack gap={6}>
+      <Answer kicker="Path to the playoffs"
+        title={tight.wcs < 0.35 ? `The ${tight.dv} is 3rd or nothing: it takes ${tight.wcs.toFixed(2)} wild cards in an average season.` : "Every division can still send a wild card."}
+        sub={tight.wcs < 0.35 && tight.third.length ? `For 3rd: ${tight.third.map((t) => `${t.code} ${pc(t.third)}`).join(", ")}. Wild cards in an average season: ${parts.map((p) => `${p.dv} ${n(p.wcs)}`).join(", ")}.`
+          : `Wild cards in an average season: ${parts.map((p) => `${p.dv} ${n(p.wcs)}`).join(", ")}.`} />
+      <SegmentedControl className="path-switch" size="xs" color="dark" value={shown} onChange={setPick} style={{ alignSelf: "flex-start" }}
+        data={[tight, ...parts.filter((p) => p !== tight)].map((p) => ({ value: p.dv, label: p.dv }))} />
+      <div className="path-groups">
+        {[tight, ...parts.filter((p) => p !== tight)].map((p) => (
+          <div key={p.dv} className={`panel rows ${p.dv === shown ? "" : "path-other"}`}>
+            <div className="rows-group"><b>{p.dv}</b> <span>{n(p.wcs)} wild cards in an average season</span></div>
+            <PathRows teams={p.ts.filter((t) => t.playoffs >= 0.005)} />
+          </div>
+        ))}
+      </div>
+      <KeyLine items={[[<span className="key-sw path-first" />, "1st"], [<span className="key-sw path-second" />, "2nd"], [<span className="key-sw path-third" />, "3rd in the division"],
+        [<span className="key-sw path-wc" />, "wild card"], ["Number", "playoff chance (teams under 1% left out)"]]} />
     </Stack>
   );
 }
