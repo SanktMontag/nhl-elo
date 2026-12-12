@@ -1017,3 +1017,9 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-10,REG,Nashville Predators,1497,Vancouver Canucks,1367,Away,64.0795,5,1,W,4.0,1501,,,2026020508,34,20
 2026-12-10,REG,Seattle Kraken,1462,Washington Capitals,1518,Home,46.3349,3,6,L,-4.9,1457,,,2026020509,39,24
 2026-12-10,REG,Washington Capitals,1518,Seattle Kraken,1462,Away,53.6651,6,3,W,4.9,1523,,,2026020509,24,39
+2026-12-11,REG,Detroit Red Wings,1455,New York Rangers,1482,Home,50.552,4,5,OTL,-1.5,1454,,,2026020510,12,10
+2026-12-11,REG,New York Rangers,1482,Detroit Red Wings,1455,Away,49.448,5,4,OTW,1.5,1483,,,2026020510,10,12
+2026-12-11,REG,Philadelphia Flyers,1464,Calgary Flames,1454,Home,55.8008,4,0,W,5.0,1469,,,2026020511,16,21
+2026-12-11,REG,Calgary Flames,1454,Philadelphia Flyers,1464,Away,44.1992,0,4,L,-5.0,1449,,,2026020511,21,16
+2026-12-11,REG,Carolina Hurricanes,1618,New York Islanders,1480,Home,72.4997,3,2,OTW,0.2,1619,,,2026020512,26,22
+2026-12-11,REG,New York Islanders,1480,Carolina Hurricanes,1618,Away,27.5003,2,3,OTL,-0.2,1480,,,2026020512,22,26
