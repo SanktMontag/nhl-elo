@@ -97,6 +97,8 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .pbar-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--mantine-color-dimmed); z-index: 1; }
 
 /* Compare page: one block per stat, a row per player (name, bar, percentile, value) */
+.cmp-head { padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+.cmp-head-meta { font-variant-numeric: tabular-nums; white-space: normal; }
 .cmp-block { padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cmp-row { display: grid; grid-template-columns: minmax(4.5rem, 7rem) 1fr 2.6rem 3.6rem; align-items: center; gap: 8px; }
 .cmp-pct, .cmp-val { text-align: right; }
