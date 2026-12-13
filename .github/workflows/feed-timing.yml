@@ -3,15 +3,20 @@ name: Feed timing
 # Logs how soon after each final the shot and shift feeds are complete (src/nhl_elo/feed_timing.py).
 # Start it by hand before the first game of interest ends: scheduled runs start hours late.
 # Writes nothing to the repo and posts nothing.
+# To check a finished run against the feeds now, give its run id as "compare_run" (looks again, does not poll).
 on:
   workflow_dispatch:
     inputs:
       date:
         description: "Game date YYYY-MM-DD (blank = today, Pacific)"
         default: ""
+      compare_run:
+        description: "Earlier run id to compare against (blank = a normal polling run)"
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   log:
@@ -24,12 +29,21 @@ jobs:
           python-version: "3.14"
       - run: pip install -e .
       - name: Poll the feeds
+        if: ${{ inputs.compare_run == '' }}
         env:
           GAME_DATE: ${{ inputs.date }}
         run: python -m nhl_elo.feed_timing --date "$GAME_DATE" --hours 5.5 --out timing
+      - name: Compare with an earlier run
+        if: ${{ inputs.compare_run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.compare_run }}
+        run: |
+          gh run download "$RUN" -n "feed-timing-$RUN" -D previous
+          python -m nhl_elo.feed_timing --compare previous --out timing
       - name: Summary
         if: always()
-        run: cat timing/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat timing/summary.md timing/recheck.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
