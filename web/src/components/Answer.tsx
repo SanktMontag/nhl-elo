@@ -223,7 +223,7 @@ export function PlayerRows({ rows = [], groups, digits = 0, better = "higher", u
  */
 export type Part = {
   label: string; v: number | null; m?: number | null; avg?: number; fmt: (x: number) => string; note?: string;
-  better?: "higher" | "lower"; /** shown instead of a bar: "too few minutes" */ instead?: string;
+  better?: "higher" | "lower"; /** scale this row on its own, not with the rest of its group (rows in different units) */ ownScale?: boolean; /** shown instead of a bar: "too few minutes" */ instead?: string;
 };
 export function PartRows({ groups }: { groups: { label: string; unit?: string; rows: Part[] }[] }) {
   return (
@@ -235,7 +235,8 @@ export function PartRows({ groups }: { groups: { label: string; unit?: string; r
           <div key={`g-${g.label}`} className="rows-group"><b>{g.label}</b>{g.unit && <span> · {g.unit}</span>}</div>,
           ...g.rows.map((r) => {
             const avg = r.avg ?? 0, has = r.v != null && !r.instead, ranged = has && r.m != null && Number.isFinite(r.m);
-            const at = (x: number) => `${50 + ((x - avg) / span) * 50}%`;
+            const rowSpan = r.ownScale && has ? Math.max(1e-9, Math.abs(r.v! - avg) + (ranged ? r.m! : 0)) : span;
+            const at = (x: number) => `${50 + ((x - avg) / rowSpan) * 50}%`;
             const up = ranged && r.v! - r.m! > avg, down = ranged && r.v! + r.m! < avg;
             const cls = (r.better === "lower" ? down : up) ? "good" : (r.better === "lower" ? up : down) ? "bad" : "even";
             return (
