@@ -1035,9 +1035,19 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-12,REG,Winnipeg Jets,1494,Minnesota Wild,1558,Away,36.8213,1,3,L,-2.8,1492,,,2026020517,35,37
 2026-12-12,REG,Buffalo Sabres,1518,Anaheim Ducks,1472,Home,60.7782,3,2,OTW,0.9,1519,,,2026020518,19,32
 2026-12-12,REG,Anaheim Ducks,1472,Buffalo Sabres,1518,Away,39.2218,2,3,OTL,-0.9,1471,,,2026020518,32,19
+2026-12-12,REG,Toronto Maple Leafs,1453,Vegas Golden Knights,1541,Home,41.6424,4,3,OTW,2.0,1455,,,2026020519,5,38
+2026-12-12,REG,Vegas Golden Knights,1541,Toronto Maple Leafs,1453,Away,58.3576,3,4,OTL,-2.0,1539,,,2026020519,38,5
 2026-12-12,REG,Ottawa Senators,1553,Edmonton Oilers,1550,Home,54.7178,0,1,OTL,-1.8,1551,,,2026020520,30,25
 2026-12-12,REG,Edmonton Oilers,1550,Ottawa Senators,1553,Away,45.2822,1,0,OTW,1.8,1552,,,2026020520,25,30
 2026-12-12,REG,Detroit Red Wings,1454,Florida Panthers,1528,Home,43.6472,4,5,SOL,-1.1,1453,,,2026020521,12,33
 2026-12-12,REG,Florida Panthers,1528,Detroit Red Wings,1454,Away,56.3528,5,4,SOW,1.1,1529,,,2026020521,33,12
 2026-12-12,REG,Chicago Blackhawks,1413,Utah Mammoth,1498,Home,42.1093,1,7,L,-5.4,1407,,,2026020522,11,40
 2026-12-12,REG,Utah Mammoth,1498,Chicago Blackhawks,1413,Away,57.8907,7,1,W,5.4,1503,,,2026020522,40,11
+2026-12-12,REG,Dallas Stars,1543,St. Louis Blues,1516,Home,58.1462,8,4,W,4.7,1548,,,2026020523,15,18
+2026-12-12,REG,St. Louis Blues,1516,Dallas Stars,1543,Away,41.8538,4,8,L,-4.7,1511,,,2026020523,18,15
+2026-12-12,REG,Colorado Avalanche,1589,Washington Capitals,1523,Home,63.4954,0,2,L,-4.8,1584,,,2026020524,27,24
+2026-12-12,REG,Washington Capitals,1523,Colorado Avalanche,1589,Away,36.5046,2,0,W,4.8,1527,,,2026020524,24,27
+2026-12-12,REG,Los Angeles Kings,1477,Vancouver Canucks,1362,Home,69.6649,2,3,L,-4.2,1473,,,2026020525,14,20
+2026-12-12,REG,Vancouver Canucks,1362,Los Angeles Kings,1477,Away,30.3351,3,2,W,4.2,1367,,,2026020525,20,14
+2026-12-12,REG,Seattle Kraken,1457,Nashville Predators,1501,Home,48.0275,2,3,OTL,-1.4,1456,,,2026020526,39,34
+2026-12-12,REG,Nashville Predators,1501,Seattle Kraken,1457,Away,51.9725,3,2,OTW,1.4,1502,,,2026020526,34,39
