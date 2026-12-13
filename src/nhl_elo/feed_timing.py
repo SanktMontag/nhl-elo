@@ -3,6 +3,9 @@
 Polls the NHL APIs for one day's games and records, per game and per poll, what each feed holds. Nothing is
 cached and nothing in data/ or output/ is written. Run: python -m nhl_elo.feed_timing --out timing
 
+Later, to see whether what a post-game card would have used was changed afterwards, fetch the same games again
+and compare with a finished run's folder: python -m nhl_elo.feed_timing --compare timing_old --out recheck
+
 A game is "complete" at a poll when it is final, the play-by-play has a game-end event and its goals match the
 score, and every player's shift total is within a minute of his box-score time on ice. "Settled" is the last
 time the shot events, shifts or time on ice changed.
@@ -73,6 +76,8 @@ def snapshot(gid: int, client: Client) -> dict:
     out = {"state": box.get("gameState", ""), "shots": len(shots),
            "pbp_done": any(p.get("typeDescKey") == "game-end" for p in plays) and goals == score}
     toi = [(r.player_id, r.toi) for r in P.box_players(box).itertuples()] if box.get("playerByGameStats") else []
+    out["shot_list"] = [[p.get("eventId"), p["typeDescKey"], p.get("periodDescriptor", {}).get("number"),
+                         p.get("timeInPeriod"), json.dumps(p.get("details"), sort_keys=True)] for p in shots]
     out["shot_hash"] = _hash([(p.get("eventId"), p["typeDescKey"], p.get("timeInPeriod"), p.get("details")) for p in shots])
     out["toi_hash"] = _hash(sorted((int(a), float(b)) for a, b in toi))
 
@@ -133,6 +138,39 @@ def report(games: dict[int, str], history: dict[int, list]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def recheck(prev: Path, out: Path) -> str:
+    """Fetch each game of an earlier run again and say what changed since its last poll."""
+    import pandas as pd
+
+    polls = pd.read_csv(prev / "polls.csv")
+    polls = polls[polls["state"].isin(FINAL)]
+    last = polls.sort_values("at").groupby("game_id").tail(1)
+    saved = json.loads((prev / "final_shots.json").read_text()) if (prev / "final_shots.json").exists() else {}
+    client = Client()
+    lines = ["| Game | Last poll (PT) | Shots then | Shots now | Shot details | Shifts (HTML) | Time on ice |",
+             "|---|---|---|---|---|---|---|"]
+    detail = []
+    for r in last.itertuples():
+        try:
+            now = snapshot(int(r.game_id), client)
+        except (ApiError, KeyError, ValueError) as e:
+            lines.append(f"| {r.game} | | | | fetch failed ({e}) | | |")
+            continue
+        same = lambda a, b: "same" if a == b else "changed"
+        lines.append(f"| {r.game} | {str(r.at)[11:16]} | {r.shots} | {now['shots']} | {same(r.shot_hash, now['shot_hash'])} | "
+                     f"{same(r.html_hash, now['html_hash'])} | {same(r.toi_hash, now['toi_hash'])} |")
+        old = saved.get(str(r.game_id))
+        if old is not None and r.shot_hash != now["shot_hash"]:
+            a, b = {tuple(x) for x in old}, {tuple(x) for x in now["shot_list"]}
+            detail += [f"- {r.game}: gone {sorted(a - b)}; new {sorted(b - a)}"]
+    text = "\n".join(lines) + "\n"
+    if detail:
+        text += "\nWhat changed:\n" + "\n".join(detail) + "\n"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "recheck.md").write_text(text, encoding="utf-8")
+    return text
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--date", default="", help="NHL game date YYYY-MM-DD (default: today in Pacific time)")
@@ -140,8 +178,12 @@ def main(argv=None) -> None:
     ap.add_argument("--hours", type=float, default=5.5, help="stop after this long")
     ap.add_argument("--watch", type=float, default=60, help="minutes to keep checking a game after it is complete")
     ap.add_argument("--out", default="feed_timing", help="folder for polls.csv and summary.md")
+    ap.add_argument("--compare", default="", help="folder of an earlier run: fetch its games again and compare")
     a = ap.parse_args(argv)
 
+    if a.compare:
+        print(recheck(Path(a.compare), Path(a.out)))
+        return
     date = a.date or datetime.now(PT).date().isoformat()
     client = Client()
     day = client._download(WEB + f"score/{date}")["games"]
@@ -152,6 +194,7 @@ def main(argv=None) -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     history: dict[int, list] = {gid: [] for gid in games}
+    final_shots: dict[int, list] = {}
     done: set[int] = set()
     stop = datetime.now(PT) + timedelta(hours=a.hours)
     writer = None
@@ -168,6 +211,7 @@ def main(argv=None) -> None:
                 except (ApiError, KeyError, ValueError) as e:
                     print(f"{name}: poll failed ({e})", flush=True)
                     continue
+                final_shots[gid] = snap.pop("shot_list")
                 history[gid].append(snap)
                 row = {"game_id": gid, "game": name, **snap, "at": snap["at"].isoformat(timespec="seconds")}
                 if writer is None:
@@ -181,6 +225,7 @@ def main(argv=None) -> None:
                 first = next((h["at"] for h in history[gid] if h["complete"]), None)
                 if first and snap["complete"] and snap["at"] - first >= timedelta(minutes=a.watch):
                     done.add(gid)
+            (out / "final_shots.json").write_text(json.dumps(final_shots), encoding="utf-8")
             (out / "summary.md").write_text(f"Feed timing, {date}\n\n" + report(games, history), encoding="utf-8")
             if len(done) < len(games):
                 time.sleep(max(0, a.every * 60 - (time.time() - began)))
