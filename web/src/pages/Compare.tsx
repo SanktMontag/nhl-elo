@@ -119,9 +119,9 @@ export default function Compare() {
     const i = data.data!.info.get(r.player_id);
     const yrs = age(i?.birth_date, meta.data!.as_of);
     return (
-      <div className="panel" style={{ padding: "8px 10px" }}>
+      <div className="panel cmp-head">
         <Anchor component={Link} to={`/player/${r.player_id}`} fw={600} ff="heading" fz={16}>{r.name}</Anchor>
-        <Text size="xs" c="dimmed" className="num">
+        <Text size="xs" c="dimmed" className="cmp-head-meta">
           {r.teams} · {posLabel(r.pos)}{yrs != null && ` · age ${yrs}`} · {r.gp} GP · {mmss(r.toi / r.gp)} a game
         </Text>
         {!qualifies(r, minToi) && <Text size="xs" c="dimmed">Under the {minToi}-minute minimum ({Math.round(r.toi)} min): read his ranks with care.</Text>}
