@@ -1025,3 +1025,11 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-11,REG,New York Islanders,1480,Carolina Hurricanes,1618,Away,27.5003,2,3,OTL,-0.2,1480,,,2026020512,22,26
 2026-12-11,REG,San Jose Sharks,1421,Los Angeles Kings,1483,Home,45.4223,5,2,W,5.7,1426,,,2026020513,29,14
 2026-12-11,REG,Los Angeles Kings,1483,San Jose Sharks,1421,Away,54.5777,2,5,L,-5.7,1477,,,2026020513,14,29
+2026-12-12,REG,Boston Bruins,1519,New Jersey Devils,1545,Home,50.6605,3,5,L,-3.8,1515,,,2026020514,6,23
+2026-12-12,REG,New Jersey Devils,1545,Boston Bruins,1519,Away,49.3395,5,3,W,3.8,1548,,,2026020514,23,6
+2026-12-12,REG,Columbus Blue Jackets,1489,Montréal Canadiens,1513,Home,50.8871,2,5,L,-5.3,1483,,,2026020515,36,1
+2026-12-12,REG,Montréal Canadiens,1513,Columbus Blue Jackets,1489,Away,49.1129,5,2,W,5.3,1518,,,2026020515,1,36
+2026-12-12,REG,Tampa Bay Lightning,1539,Pittsburgh Penguins,1469,Home,63.923,1,2,SOL,-2.3,1536,,,2026020516,31,17
+2026-12-12,REG,Pittsburgh Penguins,1469,Tampa Bay Lightning,1539,Away,36.077,2,1,SOW,2.3,1472,,,2026020516,17,31
+2026-12-12,REG,Minnesota Wild,1558,Winnipeg Jets,1494,Home,63.1787,3,1,W,2.8,1561,,,2026020517,37,35
+2026-12-12,REG,Winnipeg Jets,1494,Minnesota Wild,1558,Away,36.8213,1,3,L,-2.8,1492,,,2026020517,35,37
