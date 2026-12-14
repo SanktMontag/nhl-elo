@@ -98,13 +98,14 @@ PHI,8484387,Matvei Michkov,R
 PHI,8480015,Owen Tippett,R
 PHI,8481533,Trevor Zegras,C
 PHI,8481122,Simon Benoit,D
+PHI,8484148,Oliver Bonk,D
 PHI,8482142,Jamie Drysdale,D
 PHI,8483460,David Jiricek,D
 PHI,8477499,Rasmus Ristolainen,D
 PHI,8477948,Travis Sanheim,D
 PHI,8476372,Nick Seeler,D
 PHI,8481546,Cam York,D
-PHI,8482783,Aleksei Kolosov,G
+PHI,8481707,Erik Portillo,G
 PHI,8478435,Dan Vladar,G
 PHI,8479361,Joseph Woll,G
 PIT,8479638,Justin Brazeau,R
@@ -259,6 +260,7 @@ TOR,8476853,Morgan Rielly,D
 TOR,8483546,Marshall Rifai,D
 TOR,8479442,Troy Stecher,D
 TOR,8475690,Chris Tanev,D
+TOR,8482515,Artur Akhtyamov,G
 TOR,8475683,Sergei Bobrovsky,G
 TOR,8476932,Anthony Stolarz,G
 CAR,8478427,Sebastian Aho,C
@@ -383,7 +385,6 @@ CHI,8482807,Ethan Del Mastro,D
 CHI,8482176,Wyatt Kaiser,D
 CHI,8483466,Kevin Korchinski,D
 CHI,8484783,Artyom Levshunov,D
-CHI,8482067,Connor Mackey,D
 CHI,8483506,Sam Rinzel,D
 CHI,8481568,Alex Vlasic,D
 CHI,8482123,Drew Commesso,G
@@ -488,7 +489,6 @@ CGY,8480727,Zach Whitecloud,D
 CGY,8482445,Devin Cooley,G
 CGY,8481692,Dustin Wolf,G
 COL,8486171,T.J. Hughes,R
-COL,8484497,Maros Jedlicka,C
 COL,8475172,Nazem Kadri,C
 COL,8480448,Parker Kelly,C
 COL,8482742,Zachary L'Heureux,L
@@ -542,7 +542,6 @@ EDM,8482221,Devon Levi,G
 VAN,8483395,Arshdeep Bains,L
 VAN,8478444,Brock Boeser,R
 VAN,8480078,Filip Chytil,C
-VAN,8485385,Braeden Cootes,C
 VAN,8481032,Paul Cotter,L
 VAN,8478498,Jake DeBrusk,L
 VAN,8475848,Brendan Gallagher,R
@@ -698,7 +697,6 @@ MIN,8479580,Dylan Gambrell,C
 MIN,8477451,Ryan Hartman,R
 MIN,8478864,Kirill Kaprizov,L
 MIN,8477446,Michael McCarron,C
-MIN,8475752,Tyler Pitlick,C
 MIN,8485702,Maxim Shabanov,R
 MIN,8481477,Nico Sturm,C
 MIN,8478508,Yakov Trenin,C

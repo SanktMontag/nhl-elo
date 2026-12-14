@@ -1,6 +1,6 @@
 {
   "season": 20262027,
-  "through": "2026-12-12",
+  "through": "2026-12-13",
   "sims": 10000,
   "seed": 2026,
   "hot": true,
@@ -13,7 +13,7 @@
     "margins": {
       "1": 0.2497,
       "2": 0.2589,
-      "3": 0.296,
+      "3": 0.2961,
       "4": 0.126,
       "5": 0.0444,
       "6": 0.0168,
@@ -23,10 +23,10 @@
       "10": 0.0001
     }
   },
-  "remaining_games": 818,
+  "remaining_games": 817,
   "bracket_from_real_series": false,
   "playoff_cut": {
-    "Eastern": 96.0,
+    "Eastern": 95.0,
     "Western": 97.0
   }
 }
