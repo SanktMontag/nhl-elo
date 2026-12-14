@@ -19,6 +19,10 @@ import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
 import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
 
+/** "last season (2025-26)" while the share still comes from the previous season, else just the season. */
+export const xgWhen = (d: Pwhl) => d.xg_season < d.current_season ? `last season (${season(d.xg_season)})` : `${season(d.xg_season)}`;
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+export const shortSeason = (d: Pwhl) => `The season is only 30 games, so a team gets an expected-goal share after just ${d.min_games} games. That is early: expect wide ranges and plenty of grey.`;
 export const UNSTABLE = "We build on an undocumented API and data that can change or contain errors. The ranges don't show that extra uncertainty.";
 
 export function downloadCsv(name: string, text: string) {
@@ -162,10 +166,10 @@ function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
       </Text>
       {t.share != null ? (
         <div style={{ marginTop: 12 }}>
-          <Text size="sm">{season(d.xg_season)} expected-goal share: {cls === "even" ? "still in the grey area" : cls === "good" ? "clearly above 50%" : "clearly below 50%"}</Text>
+          <Text size="sm">{cap(xgWhen(d))} expected-goal share: {cls === "even" ? "still in the grey area" : cls === "good" ? "clearly above 50%" : "clearly below 50%"}</Text>
           <div style={{ width: "fit-content", marginTop: 4 }}><TeamBar t={t} /></div>
         </div>
-      ) : <Text size="xs" c="dimmed" mt={12}>New this season, so no expected-goal share yet.</Text>}
+      ) : <Text size="xs" c="dimmed" mt={12}>{d.xg_season < d.current_season ? "New this season, so no expected-goal share from last season yet." : "Too few games this season for an expected-goal share yet."}</Text>}
     </div>
   );
 }
@@ -186,10 +190,11 @@ export function PwhlOverview() {
           const n = (v: string) => rated.filter((x) => teamCall(x) === v).length;
           return (
             <Stack gap={6}>
-              <Answer kicker={`Real or grey? · ${season(d.xg_season)} chances`}
+              <Answer kicker={`Real or grey? · ${xgWhen(d)} chances`}
                 title={`${n("good")} ${n("good") === 1 ? "team clearly wins" : "teams clearly win"} the chances; ${n("bad")} clearly ${n("bad") === 1 ? "loses" : "lose"} them.`}
-                sub={`The other ${n("even")} are still in the grey area. Through ${niceDate(d.through, false)}.`} />
+                sub={`The other ${n("even")} are still in the grey area. ${d.xg_season < d.current_season ? `Last season's chances; this season is too young to rate. Games through ${niceDate(d.through, false)}.` : `Through ${niceDate(d.through, false)}.`}`} />
               <Counts teams={d.teams} />
+              <Text size="xs" c="dimmed">{shortSeason(d)}</Text>
             </Stack>
           );
         })()}
@@ -322,12 +327,12 @@ export function PwhlTeams() {
     const rows = [...d.teams].sort((a, b) => { const x = a[k], y = b[k]; return x == null ? 1 : y == null ? -1 : (x < y ? -1 : x > y ? 1 : 0) * dir; });
     const guide: Term[] = [
       { term: "ELO", def: "A running strength rating; 1500 is the starting mark. It moves with results and margins. No range yet, so no colour. Roster moves aren't counted." },
-      { term: "xG%", def: `Share of expected goals, all situations, ${season(d.xg_season)} regular season. Blue or red only when clear of 50% at the chosen confidence level. A dash means the team didn't play that season.` },
+      { term: "xG%", def: `Share of expected goals, all situations, ${season(d.xg_season)} regular season${d.xg_season < d.current_season ? " (last season)" : ""}. Blue or red only when clear of 50% at the chosen confidence level. ${shortSeason(d)} A dash means the team didn't play that season.` },
       { term: "xGF, xGA", def: "Expected goals for and against per game." },
     ];
     return (
       <>
-        <Head title="Teams">ELO is results over several seasons; xG share is {season(d.xg_season)} only, so they can disagree.</Head>
+        <Head title="Teams">ELO is results over several seasons; xG share is {xgWhen(d)} only, so they can disagree.</Head>
         <Note />
         {(() => {
           const byElo = [...d.teams].sort((a, b) => b.elo - a.elo);
@@ -336,7 +341,7 @@ export function PwhlTeams() {
               <Answer kicker="ELO ranking" title={`${byElo[0].name} on top at ${byElo[0].elo}, ${byElo[0].elo - byElo[1].elo} ahead of ${byElo[1].code}.`}
                 sub="No range yet, so the ratings aren't coloured. Roster moves aren't counted." />
               <EloRows pwhl teams={byElo.map((x, i) => ({ code: x.code, rank: i + 1, elo: x.elo, delta: null, record: x.share != null ? `xG share ${(x.share * 100).toFixed(1)}%` : "new: no xG share", pts: null }))} />
-              <KeyLine items={[["Bar", "ELO from 1500"], ["Small", `${season(d.xg_season)} xG share`]]} />
+              <KeyLine items={[["Bar", "ELO from 1500"], ["Small", `${xgWhen(d)} xG share`]]} />
             </Stack>
           );
         })()}

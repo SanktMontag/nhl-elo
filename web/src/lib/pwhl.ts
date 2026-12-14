@@ -20,7 +20,7 @@ export interface PwhlGame {
 }
 type Prior = { mean: number; spread: number };
 export interface Pwhl {
-  through: string; current_season: number; xg_season: number;
+  through: string; current_season: number; xg_season: number; min_games: number;
   teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
   odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
   prior: { skaters: Prior; goalies: Prior };

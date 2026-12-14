@@ -25,6 +25,7 @@ from sklearn.metrics import roc_auc_score
 YEAR = {1: 2024, 3: 2024, 5: 2025, 6: 2025, 8: 2026, 9: 2026, 11: 2027}
 REGULAR = {1, 5, 8, 11}
 SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
+MIN_TEAM_GAMES = 6  # fewest games for a team's xG share range: low on purpose, a PWHL season is only 30 games
 MIN_SHOOTER, MIN_GOALIE = 100, 200  # who sets the average and the spread
 # earlier names, so a search still finds the player (player id -> former surname)
 FORMER = {21: "Heise"}
@@ -327,7 +328,15 @@ def build(raw: str, schedule: str | None = None) -> dict:
     xg_test = score(rows)
     info = [d["game_info"][0] for d in games]
     current = max(YEAR[g["game_season_id"]] for g in info)
-    last_full = current - 1
+    # Team xG share needs a fair range (10+ games). Show the current season once the typical team has that many,
+    # and say plainly it is last season's until then.
+    played = co.Counter()
+    for g in info:
+        if YEAR[g["game_season_id"]] == current and g["game_season_id"] in REGULAR:
+            played[g["home_team_id"]] += 1
+            played[g["away_team_id"]] += 1
+    prior_year = any(YEAR[g["game_season_id"]] == current - 1 and g["game_season_id"] in REGULAR for g in info)
+    xg_year = current if (not prior_year or (played and np.median(list(played.values())) >= MIN_TEAM_GAMES)) else current - 1
     xg_by = co.defaultdict(float)
     for r in rows:
         xg_by[r["game"], r["team"]] += r["xg"]
@@ -338,7 +347,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
             codes_t[g[f"{side}_team_id"]] = g[f"{side}_team_abbr"]
     split = co.defaultdict(list)
     for g in info:
-        if YEAR[g["game_season_id"]] == last_full and g["game_season_id"] in REGULAR:
+        if YEAR[g["game_season_id"]] == xg_year and g["game_season_id"] in REGULAR:
             h, a = g["home_team_id"], g["away_team_id"]
             for t, o_ in ((h, a), (a, h)):
                 split[t].append((xg_by[g["game_id"], t], xg_by[g["game_id"], o_]))
@@ -360,7 +369,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
     def line(v):
         f, a = np.array([x[0] for x in v]), np.array([x[1] for x in v])
         s = f.sum() / (f + a).sum()
-        se = (f - s * (f + a)).std(ddof=1) * len(f) ** 0.5 / (f + a).sum() if len(f) >= 10 else None  # too few games for a fair range: no colour
+        se = (f - s * (f + a)).std(ddof=1) * len(f) ** 0.5 / (f + a).sum() if len(f) >= MIN_TEAM_GAMES else None  # too few games for a fair range: no colour
         rec = [sum(1 for x in v if (x[2] > x[3]) == won and bool(x[4]) == ot) for won, ot in ((True, False), (True, True), (False, True), (False, False))]
         return {"gp": len(v), "record": rec, "gf": sum(x[2] for x in v), "ga": sum(x[3] for x in v),
                 "share": round(float(s), 4), "se": None if se is None else round(float(se), 4),
@@ -370,7 +379,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
     for t, name in names_t.items():
         row = {"code": codes_t[t], "name": name, "elo": round(elo_now.get(t, 1500)), "gp": 0,
                "share": None, "se": None, "xgf": None, "xga": None}
-        if t in split:
+        if len(split.get(t, ())) >= MIN_TEAM_GAMES:
             f, a = np.array([x[0] for x in split[t]]), np.array([x[1] for x in split[t]])
             s = f.sum() / (f + a).sum()
             row.update(gp=len(f), share=round(float(s), 4), xgf=round(float(f.mean()), 2), xga=round(float(a.mean()), 2),
@@ -414,7 +423,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
         "details": details,
         "schedule": coming,
         "odds": odds(coming, results, strength) if current == 2027 else None,
-        "through": max(g["game_date_iso"] for g in info)[:10], "current_season": current, "xg_season": last_full,
+        "through": max(g["game_date_iso"] for g in info)[:10], "current_season": current, "xg_season": xg_year, "min_games": MIN_TEAM_GAMES,
         "teams": sorted(teams, key=lambda t: -t["elo"]),
         "games": [{"id": g["game_id"], "date": g["game_date_iso"][:10], "home": g["home_team_abbr"], "away": g["away_team_abbr"],
                    "home_chance": round(going_in[g["game_id"]], 4), "extra": extra[g["game_id"]],
