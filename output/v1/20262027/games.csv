@@ -527,3 +527,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020526,2026-12-12,REG,Nashville Predators,Seattle Kraken,3,2,OT,False,1501,1457,48.0275,-1.4,,,1502,1456,34,39
 2026020527,2026-12-13,REG,Boston Bruins,Carolina Hurricanes,1,4,REG,False,1515,1619,68.2942,3.3,,,1512,1622,6,26
 2026020528,2026-12-13,REG,Columbus Blue Jackets,New York Rangers,1,2,REG,False,1483,1483,54.2751,2.7,,,1481,1486,36,10
+2026020529,2026-12-13,REG,Anaheim Ducks,Toronto Maple Leafs,4,3,REG,False,1471,1455,51.8923,-3.1,,,1475,1451,32,5
+2026020530,2026-12-13,REG,Tampa Bay Lightning,St. Louis Blues,7,2,REG,False,1536,1511,50.67,-6.1,,,1542,1505,31,18

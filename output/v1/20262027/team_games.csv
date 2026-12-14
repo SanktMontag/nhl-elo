@@ -1055,3 +1055,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-13,REG,Boston Bruins,1515,Carolina Hurricanes,1619,Away,31.7058,1,4,L,-3.3,1512,,,2026020527,6,26
 2026-12-13,REG,New York Rangers,1483,Columbus Blue Jackets,1483,Home,54.2751,2,1,W,2.7,1486,,,2026020528,10,36
 2026-12-13,REG,Columbus Blue Jackets,1483,New York Rangers,1483,Away,45.7249,1,2,L,-2.7,1481,,,2026020528,36,10
+2026-12-13,REG,Toronto Maple Leafs,1455,Anaheim Ducks,1471,Home,51.8923,3,4,L,-3.1,1451,,,2026020529,5,32
+2026-12-13,REG,Anaheim Ducks,1471,Toronto Maple Leafs,1455,Away,48.1077,4,3,W,3.1,1475,,,2026020529,32,5
+2026-12-13,REG,St. Louis Blues,1511,Tampa Bay Lightning,1536,Home,50.67,2,7,L,-6.1,1505,,,2026020530,18,31
+2026-12-13,REG,Tampa Bay Lightning,1536,St. Louis Blues,1511,Away,49.33,7,2,W,6.1,1542,,,2026020530,31,18

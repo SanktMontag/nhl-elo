@@ -62,19 +62,19 @@
     20252026,
     20262027
   ],
-  "games_played": 27694,
-  "games_played_current": 528,
-  "games_upcoming": 816,
+  "games_played": 27696,
+  "games_played_current": 530,
+  "games_upcoming": 814,
   "last_game": "2026-12-13",
   "score": {
-    "games": 26381,
-    "logloss": 0.6714000638358545,
-    "brier": 0.2393658790805799,
-    "pick_pct": 0.5818581554906941,
-    "home_win_pred": 0.54140874112491,
-    "home_win_actual": 0.5423221257723362
+    "games": 26383,
+    "logloss": 0.6714021358851869,
+    "brier": 0.23936690415499248,
+    "pick_pct": 0.5818519501193951,
+    "home_win_pred": 0.5414058487202937,
+    "home_win_actual": 0.5422810142895046
   },
   "score_from": 20062007,
-  "games_sha256": "e1c87a793abc9d65",
-  "generated_at": "2026-12-14T02:38:46"
+  "games_sha256": "94a857fc67cdc00b",
+  "generated_at": "2026-12-14T04:36:16"
 }
