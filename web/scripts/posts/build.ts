@@ -134,7 +134,7 @@ const manifest = {
       const pl = k as Platform;
       if (captionLength(c, pl) > platformInfo(pl).limit) throw new Error(`${p.kind}: ${pl} caption is over the limit`);
     }
-    return { kind: p.kind, title: p.title, due: p.due, why: p.why, images, captions, alt: p.alt };
+    return { kind: p.kind, title: p.title, due: p.due, why: p.why, images, captions, parts: p.parts, alt: p.alt };
   }),
 };
 writeFileSync(join(OUT, "posts.json"), JSON.stringify(manifest, null, 2));
