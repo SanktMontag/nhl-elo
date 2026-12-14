@@ -48,3 +48,8 @@ export function subscribe(f: () => void): () => void {
 export function strength(l: Level = level): "Clearly" | "Likely" | "Leans" {
   return l >= 90 ? "Clearly" : l >= 80 ? "Likely" : "Leans";
 }
+
+/** "is clearly" / "is likely" / "leans": the verb phrase for a sentence about a call ("Winterton leans above average"). */
+export function callVerb(l: Level = level): "is clearly" | "is likely" | "leans" {
+  return l >= 90 ? "is clearly" : l >= 80 ? "is likely" : "leans";
+}

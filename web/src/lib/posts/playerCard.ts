@@ -5,7 +5,7 @@
 
 import { posLabel } from "../position.ts";
 import type { GameRow, PlayerInfo } from "../../data.ts";
-import { strength, z } from "../confidence.ts";
+import { callVerb, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
 import { avgOf, formatValue, metric, ordinal, percentiles, settledRank, posGroup, verdictOf, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
@@ -100,12 +100,12 @@ export function playerCardData(o: { league: Skater[]; id: number; minToi: number
 }
 
 export function playerHeadline(d: PlayerCardData): string {
-  const s = strength(d.level as 90).toLowerCase();
+  const s = callVerb(d.level as 90);
   if (d.n === 0) return `${d.last}: not enough minutes to rate yet.`;
   if (d.good === 0 && d.bad === 0) return `${d.last} is about average on every rating we can judge.`;
-  if (d.bad === 0) return `${d.last} is ${s} above average on ${d.good} of ${d.n} ratings.`;
-  if (d.good === 0) return `${d.last} is ${s} below average on ${d.bad} of ${d.n} ratings.`;
-  return `${d.last} is ${s} above average on ${d.good} ratings and below on ${d.bad}.`;
+  if (d.bad === 0) return `${d.last} ${s} above average on ${d.good} of ${d.n} ratings.`;
+  if (d.good === 0) return `${d.last} ${s} below average on ${d.bad} of ${d.n} ratings.`;
+  return `${d.last} ${s} above average on ${d.good} ratings and below on ${d.bad}.`;
 }
 
 const lc = (s: string) => (s === "pELO" ? s : s === "Finishing" ? "finishing" : s.replace(/^(Offence|Defence|Power|Penalty)/, (w) => w.toLowerCase()));
