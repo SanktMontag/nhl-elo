@@ -17,8 +17,8 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 16,40,Utah Mammoth,UTA,Western,Central,1503,34,18,13,3,39,115,117,0,0,1505,1522,-1
 17,34,Nashville Predators,NSH,Western,Central,1502,33,17,9,7,41,108,97,0,0,1479,1505,24
 18,35,Winnipeg Jets,WPG,Western,Central,1492,35,16,14,5,37,109,113,0,0,1490,1501,1
-19,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1483,30,14,15,1,29,80,93,0,0,1500,1505,-16
-20,10,New York Rangers,NYR,Eastern,Metropolitan,1483,32,16,14,2,34,92,101,0,0,1485,1505,-1
+19,10,New York Rangers,NYR,Eastern,Metropolitan,1486,33,17,14,2,36,94,102,0,0,1485,1505,1
+20,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1481,31,14,16,1,29,81,95,0,0,1500,1505,-19
 21,22,New York Islanders,NYI,Eastern,Metropolitan,1480,32,14,11,7,35,92,92,0,0,1481,1494,-1
 22,14,Los Angeles Kings,LAK,Western,Pacific,1473,30,13,15,2,28,91,98,0,0,1486,1483,-13
 23,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1472,33,13,18,2,28,99,114,0,0,1505,1513,-33

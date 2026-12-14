@@ -1053,3 +1053,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-12,REG,Nashville Predators,1501,Seattle Kraken,1457,Away,51.9725,3,2,OTW,1.4,1502,,,2026020526,34,39
 2026-12-13,REG,Carolina Hurricanes,1619,Boston Bruins,1515,Home,68.2942,4,1,W,3.3,1622,,,2026020527,26,6
 2026-12-13,REG,Boston Bruins,1515,Carolina Hurricanes,1619,Away,31.7058,1,4,L,-3.3,1512,,,2026020527,6,26
+2026-12-13,REG,New York Rangers,1483,Columbus Blue Jackets,1483,Home,54.2751,2,1,W,2.7,1486,,,2026020528,10,36
+2026-12-13,REG,Columbus Blue Jackets,1483,New York Rangers,1483,Away,45.7249,1,2,L,-2.7,1481,,,2026020528,36,10

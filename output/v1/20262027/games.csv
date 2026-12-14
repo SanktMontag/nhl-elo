@@ -526,3 +526,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020525,2026-12-12,REG,Vancouver Canucks,Los Angeles Kings,3,2,REG,False,1362,1477,69.6649,-4.2,,,1367,1473,20,14
 2026020526,2026-12-12,REG,Nashville Predators,Seattle Kraken,3,2,OT,False,1501,1457,48.0275,-1.4,,,1502,1456,34,39
 2026020527,2026-12-13,REG,Boston Bruins,Carolina Hurricanes,1,4,REG,False,1515,1619,68.2942,3.3,,,1512,1622,6,26
+2026020528,2026-12-13,REG,Columbus Blue Jackets,New York Rangers,1,2,REG,False,1483,1483,54.2751,2.7,,,1481,1486,36,10
