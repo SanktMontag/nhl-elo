@@ -34,6 +34,12 @@ export interface CaptionParts {
   league?: "pwhl";
   /** Other teams in the post; X (up to two tags, lead first) and Instagram tag these. */
   teams?: string[];
+  /**
+   * A line the person adds by hand on /posts. It always stays (before the optional lines, and ahead of the tags),
+   * so a platform drops data lines to make room for it, never the other way round. "lead" opens the caption,
+   * "sign" closes it (before the tags). On Discord a lead-in goes under the bold first line.
+   */
+  hook?: { text: string; at: "lead" | "sign" };
 }
 
 /** X's weighted length: most Latin text and common punctuation counts 1, other characters 2, any URL 23. */
@@ -63,17 +69,25 @@ function render(lines: string[], link: string | undefined, tags: string[], p: Pl
 
 export function formatCaption(parts: CaptionParts, p: Platform): string {
   const limit = platformInfo(p).limit;
-  const lines = parts.lines.filter(Boolean);
-  const must = Math.min(parts.must ?? 1, lines.length);
-  const keep = lines.map((_, i) => i < must);
+  const base = parts.lines.filter(Boolean);
+  const must = Math.min(parts.must ?? 1, base.length);
+  const items = base.map((text, i) => ({ text, force: i < must }));
+  const hook = parts.hook?.text.trim();
+  if (hook) {
+    const item = { text: hook, force: true };
+    if (parts.hook!.at === "sign") items.push(item);
+    else items.splice(p === "discord" ? Math.min(1, items.length) : 0, 0, item);
+  }
+  const keep = items.map((it) => it.force);
   const tags = hashtags(p, parts.team, parts.teams, parts.league);
-  const draft = () => render(lines.filter((_, j) => keep[j]), parts.link, tags, p);
+  const draft = () => render(items.filter((_, j) => keep[j]).map((it) => it.text), parts.link, tags, p);
   // Tags take their room first (they are how a post is found), but never push out a line that must stay.
   while (tags.length && captionLength(draft(), p) > limit) tags.pop();
-  for (let i = must; i < lines.length; i++) {
+  items.forEach((it, i) => {
+    if (it.force) return;
     keep[i] = true;
     if (captionLength(draft(), p) > limit) keep[i] = false;
-  }
+  });
   return draft();
 }
 

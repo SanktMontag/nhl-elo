@@ -1,7 +1,8 @@
 import { posLabel } from "../lib/position";
-import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, Title } from "@mantine/core";
+import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Switch, Text, Textarea, TextInput, Title } from "@mantine/core";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { IconShare } from "@tabler/icons-react";
+import { IconChevronDown, IconChevronRight, IconShare } from "@tabler/icons-react";
+import { useMediaQuery } from "@mantine/hooks";
 import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
@@ -22,10 +23,10 @@ import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { RACE_FPS, RACE_H, RACE_W, raceCaption, raceData, raceFrame, raceFrames, type RaceRow } from "../lib/posts/race";
 import { canMakeVideo, makeVideo } from "../lib/posts/video";
-import { PLATFORMS, captionLength, formatCaption, platformInfo, type Format, type Platform } from "../lib/posts/platforms";
+import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
-interface PostItem { kind: string; title: string; due: boolean; why: string; images: Partial<Record<Format, Image>>; captions: Record<Platform, string>; alt: string }
+interface PostItem { kind: string; title: string; due: boolean; why: string; images: Partial<Record<Format, Image>>; captions: Record<Platform, string>; parts?: CaptionParts; alt: string }
 interface Manifest { built: string; through: string; post_day: string; items: PostItem[] }
 
 /** The platform picked on this page, remembered in this browser. */
@@ -42,49 +43,156 @@ function usePlatform(): [Platform, (p: Platform) => void] {
 /** The image a platform gets: its own shape if the post has one, else the only shape there is. */
 const pick = <T,>(images: Partial<Record<Format, T>>, p: Platform): T | undefined => images[platformInfo(p).format] ?? images.portrait ?? images.landscape;
 
-function PostCard({ title, badge, src, width, height, alt, caption, download, platform }: {
+/** A phone: the page lists the cards as rows and pins Share and Copy to the bottom of an open card. */
+const PHONE = "(max-width: 48em)";
+const usePhone = () => useMediaQuery(PHONE, false, { getInitialValueInEffect: false }) ?? false;
+
+/** Lines the person added by hand, newest first, remembered in this browser so one can be reused with a tap. */
+const LKEY = "greyarea:lines";
+function useRecentLines(): [string[], (line: string) => void] {
+  const [lines, setLines] = useState<string[]>(() => {
+    try { const v = JSON.parse(globalThis.localStorage?.getItem(LKEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 4) : []; } catch { return []; }
+  });
+  return [lines, (line) => {
+    const t = line.trim();
+    if (!t) return;
+    const next = [t, ...lines.filter((x) => x !== t)].slice(0, 4);
+    setLines(next);
+    try { globalThis.localStorage?.setItem(LKEY, JSON.stringify(next)); } catch { /* private mode */ }
+  }];
+}
+
+/** One card's image on a phone is a preview: small enough that the caption and the buttons stay on screen. */
+function PostCard({ title, badge, src, width, height, alt, caption, parts, download, platform, onClose }: {
   title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
+  /** The caption's pieces, so a line added here is fitted with the rest; without them the card has no "Your line" box. */
+  parts?: CaptionParts;
+  /** On a phone the card opens from a row; this folds it back. */
+  onClose?: () => void;
 }) {
-  const info = platformInfo(platform), n = captionLength(caption, platform);
+  const phone = usePhone();
+  const info = platformInfo(platform);
+  const [line, setLine] = useState("");
+  const [at, setAt] = useState<"lead" | "sign">("lead");
+  const [recent, remember] = useRecentLines();
+  const text = line.trim();
+  const fitted = parts && text ? formatCaption({ ...parts, hook: { text, at } }, platform) : caption;
+  const n = captionLength(fitted, platform);
   const fmt = width > height ? "landscape" : width === height ? "square" : "portrait";
   const share = useShareFile(src, download);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const onShare = () => {
     if (!share) return;
+    remember(text);
     // Copy the caption too: some apps (Instagram) drop shared text, so it's ready to paste.
-    navigator.clipboard?.writeText(caption).catch(() => {});
-    navigator.share({ files: [share], text: caption, title }).then(
+    navigator.clipboard?.writeText(fitted).catch(() => {});
+    navigator.share({ files: [share], text: fitted, title }).then(
       () => setShareMsg("Shared. The caption is also on your clipboard if the app left it out."),
       (e: Error) => { if (e.name !== "AbortError") setShareMsg(`Couldn't share: ${e.message}`); });
   };
+  const copyCaption = (primary: boolean) => (
+    <CopyButton value={fitted}>
+      {({ copied, copy }) => <Button size={phone ? "md" : "xs"} variant={primary ? "filled" : "light"} style={phone ? { flex: 1 } : undefined}
+        onClick={() => { remember(text); copy(); }}>{copied ? "Caption copied" : "Copy caption"}</Button>}
+    </CopyButton>
+  );
+  const download_ = (primary: boolean) => (
+    <Button component="a" href={src ?? undefined} download={download} size={phone ? "md" : "xs"} variant={primary ? "filled" : "light"} disabled={!src}
+      style={phone ? { flex: 1 } : undefined}>Download image</Button>
+  );
+  const altBox = (
+    <>
+      <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
+      <CopyButton value={alt}>
+        {({ copied, copy }) => <Button size="xs" variant="light" mt="xs" onClick={copy}>{copied ? "Alt text copied" : "Copy alt text"}</Button>}
+      </CopyButton>
+    </>
+  );
   return (
     <div className="panel" style={{ padding: 12 }}>
-      <Group justify="space-between" mb={8} wrap="nowrap">
-        <Text fw={600} ff="heading" size="lg">{title}</Text>
+      <Group justify="space-between" mb={8} wrap="nowrap" onClick={onClose} style={onClose ? { cursor: "pointer" } : undefined}>
+        <Group gap={6} wrap="nowrap">
+          {onClose && <IconChevronDown size={18} aria-hidden />}
+          <Text fw={600} ff="heading" size="lg" component={onClose ? "button" : "div"}
+            style={onClose ? { all: "unset", cursor: "pointer", fontWeight: 600 } : undefined} aria-expanded={onClose ? true : undefined}>{title}</Text>
+        </Group>
         {badge}
       </Group>
       {src ? (
         <Anchor href={src} target="_blank" rel="noopener noreferrer">
           <img src={src} alt={alt} width={width} height={height}
-            style={{ width: "100%", height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
+            style={{ width: "100%", maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined, height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
         </Anchor>
-      ) : <div style={{ aspectRatio: `${width} / ${height}` }}><Loading /></div>}
-      <Text size="xs" c="dimmed" mt={4}>{width} × {height} · {fmt}{fmt !== info.format ? ` (this card only comes ${fmt})` : ""}</Text>
-      <Textarea label={`Caption for ${info.label}`} value={caption} readOnly autosize minRows={3} mt="sm"
+      ) : <div style={{ aspectRatio: `${width} / ${height}`, maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined }}><Loading /></div>}
+      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{fmt !== info.format ? ` (this card only comes ${fmt})` : ""}{phone ? " · tap to enlarge" : ""}</Text>
+      {parts && (
+        <div style={{ marginTop: 12 }}>
+          <Text size="sm" fw={600}>Your line (optional)</Text>
+          <SegmentedControl size="xs" mt={4} value={at} onChange={(v) => setAt(v as "lead" | "sign")} aria-label="Where your line goes"
+            data={[{ value: "lead", label: "Lead-in" }, { value: "sign", label: "Sign-off" }]} />
+          <TextInput mt={6} value={line} onChange={(e) => setLine(e.currentTarget.value)} maxLength={240} aria-label="Your line"
+            placeholder={at === "lead" ? "Opens the caption, e.g. A quiet night." : "Closes the caption, before the tags."}
+            rightSection={line ? <button type="button" aria-label="Clear your line" onClick={() => setLine("")}
+              style={{ all: "unset", cursor: "pointer", padding: "0 8px", fontSize: 18, lineHeight: 1 }}>×</button> : null} />
+          {recent.length > 0 && (
+            <Group gap={6} mt={6}>
+              {recent.map((r) => <Button key={r} size="compact-xs" radius="xl" variant="default" onClick={() => setLine(r)}>{r.length > 32 ? `${r.slice(0, 31)}…` : r}</Button>)}
+            </Group>
+          )}
+        </div>
+      )}
+      <Textarea label={`Caption for ${info.label}`} value={fitted} readOnly autosize minRows={3} mt="sm"
         description={<span style={{ color: n > info.limit ? "var(--mantine-color-red-7)" : undefined }}>{n} / {info.limit}{platform === "x" ? " (X's count)" : ""} · {info.note}</span>} />
-      <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
-      <Group gap="xs" mt="sm">
-        {share && <Button size="xs" variant="filled" leftSection={<IconShare size={14} />} onClick={onShare}>Share to {info.label}…</Button>}
-        <Button component="a" href={src ?? undefined} download={download} size="xs" variant={share ? "light" : "filled"} disabled={!src}>Download image</Button>
-        <CopyButton value={caption}>
-          {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Caption copied" : "Copy caption"}</Button>}
-        </CopyButton>
-        <CopyButton value={alt}>
-          {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Alt text copied" : "Copy alt text"}</Button>}
-        </CopyButton>
-      </Group>
-      {shareMsg && <Text size="xs" c="dimmed" mt={6}>{shareMsg}</Text>}
+      {phone ? (
+        <>
+          <details style={{ marginTop: 10 }}>
+            <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600 }}>Alt text and download</summary>
+            {altBox}
+            <Group gap="xs" mt="xs">{download_(false)}</Group>
+          </details>
+          {shareMsg && <Text size="xs" c="dimmed" mt={6}>{shareMsg}</Text>}
+          <div style={{ position: "sticky", bottom: 0, zIndex: 4, display: "flex", gap: 8, margin: "12px -12px -12px", padding: "10px 12px calc(10px + env(safe-area-inset-bottom))",
+            background: "var(--mantine-color-body)", borderTop: "1px solid var(--mantine-color-default-border)", borderRadius: "0 0 4px 4px" }}>
+            {share
+              ? <><Button size="md" leftSection={<IconShare size={16} />} style={{ flex: 1.4 }} onClick={onShare}>Share to {info.label}…</Button>{copyCaption(false)}</>
+              : <>{download_(true)}{copyCaption(false)}</>}
+          </div>
+        </>
+      ) : (
+        <>
+          <Textarea label="Alt text" value={alt} readOnly autosize minRows={2} mt="xs" />
+          <Group gap="xs" mt="sm">
+            {share && <Button size="xs" variant="filled" leftSection={<IconShare size={14} />} onClick={onShare}>Share to {info.label}…</Button>}
+            {download_(!share)}
+            {copyCaption(false)}
+            <CopyButton value={alt}>
+              {({ copied, copy }) => <Button size="xs" variant="light" onClick={copy}>{copied ? "Alt text copied" : "Copy alt text"}</Button>}
+            </CopyButton>
+          </Group>
+          {shareMsg && <Text size="xs" c="dimmed" mt={6}>{shareMsg}</Text>}
+        </>
+      )}
     </div>
+  );
+}
+
+/** A card as a row on a phone (thumbnail, name, whether its caption fits); tapping it opens the card. */
+function PostRow({ title, badge, src, caption, platform, onOpen }: {
+  title: string; badge: React.ReactNode; src: string; caption: string; platform: Platform; onOpen: () => void;
+}) {
+  const info = platformInfo(platform), n = captionLength(caption, platform), over = n > info.limit;
+  return (
+    <button type="button" onClick={onOpen} aria-expanded={false} className="panel"
+      style={{ all: "unset", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 10, cursor: "pointer",
+        border: "1px solid var(--mantine-color-default-border)", borderRadius: 12 }}>
+      <img src={src} alt="" loading="lazy" width={56} height={70}
+        style={{ width: 56, height: 70, objectFit: "cover", objectPosition: "top", flex: "none", border: "1px solid var(--mantine-color-default-border)", borderRadius: 6 }} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <Group gap={6} wrap="wrap"><Text fw={700} ff="heading" size="lg" lh={1.1}>{title}</Text>{badge}</Group>
+        <Text size="xs" c={over ? "red.7" : "dimmed"} mt={3}>{over ? `Over the ${info.label} limit` : `Fits ${info.label}`} · {n} / {info.limit}</Text>
+      </div>
+      <IconChevronRight size={20} aria-hidden style={{ flex: "none", color: "var(--mantine-color-dimmed)" }} />
+    </button>
   );
 }
 
@@ -248,10 +356,14 @@ function PostMaker({ platform }: { platform: Platform }) {
     <Stack gap="sm">
       <div className="prose" id="make" style={{ scrollMarginTop: 64 }}>
         <Title order={2}>Make a post</Title>
-        <Text size="sm" c="dimmed">Any team, any game this season. <b>Game preview</b>: an upcoming game, with win chances, who's
+        <Text size="sm" c="dimmed">Any team, any game this season.</Text>
+        <details>
+          <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600 }}>What each card is</summary>
+          <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
           so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Player card</b>: one skater's season, with pELO, each rating against average and every game against his usual range. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
+        </details>
       </div>
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
       <Group gap={6} role="radiogroup" aria-label="Card" onKeyDown={(e) => {
@@ -299,7 +411,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
-            alt={post.alt} caption={formatCaption(post.parts, platform)} platform={platform}
+            alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform}
             download={`greyarea-${post.kind}-${post.format}.png`} />
         </div>
       ) : <Loading />}
@@ -385,6 +497,8 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
 /** Not linked from the menu: the day's post cards for review, plus a maker for one-off posts. */
 export default function Posts() {
   const [platform, setPlatform] = usePlatform();
+  const phone = usePhone();
+  const [openKind, setOpenKind] = useState<string | null>(null);   // phone: the one card that is open
   const data = useLoad("posts", () => fetch("/posts/posts.json").then((r) => {
     if (!r.ok) throw new Error("No posts have been built yet.");
     return r.text();
@@ -404,37 +518,53 @@ export default function Posts() {
       <div className="prose">
         <Title order={1}>Posts for review</Title>
         <Text size="sm" c="dimmed">
-          {data.data ? <>Built from games through {niceDate(data.data.through)}, to go out {niceDate(data.data.post_day)}. </> : null}
-          Cards marked "Due today" are on the schedule for that day; the others are ready if you want them. Check each card,
-          then download the image and copy the caption and alt text. Pick where you're posting: X, Bluesky, Threads and
-          Instagram get 4:5 portrait images, Discord gets 16:9 landscape, and each caption is cut to fit that platform's limit
-          (lowest-priority lines go first). On a phone, <b>Share</b> sends the image and caption straight to the X, Threads or Instagram app (posting by hand is free; Bluesky and X post automatically after you approve). This page isn't in the menu or search results.{" "}
+          {data.data ? <>Built from games through {niceDate(data.data.through)}, to go out {niceDate(data.data.post_day)}. {data.data.items.length} cards, {data.data.items.filter((i) => i.due).length} due today. </> : null}
           <Anchor href="#make" size="sm">Make a post for any team's game ↓</Anchor>
         </Text>
+        <details>
+          <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600 }}>How this works</summary>
+          <Text size="sm" c="dimmed" mt={6}>
+            Cards marked "Due today" are on the schedule for that day; the others are ready if you want them. Check each card,
+            then download the image and copy the caption and alt text. Pick where you're posting: X, Bluesky, Threads and
+            Instagram get 4:5 portrait images, Discord gets 16:9 landscape, and each caption is cut to fit that platform's limit
+            (lowest-priority lines go first). "Your line" adds a line of your own that always stays, so a platform drops data lines to make room for it.
+            On a phone, <b>Share</b> sends the image and caption straight to the X, Threads or Instagram app (posting by hand is free; Bluesky and X post automatically after you approve). This page isn't in the menu or search results.
+          </Text>
+        </details>
       </div>
       <div style={{ position: "sticky", top: 52, zIndex: 5, background: "var(--mantine-color-body)", padding: "6px 0" }}>
-        <Group gap="sm" align="center">
-          <Text size="sm" fw={600}>Posting to</Text>
-          <SegmentedControl value={platform} onChange={(v) => setPlatform(v as Platform)} aria-label="Platform"
-            data={PLATFORMS.map((p) => ({ value: p.value, label: p.label }))} />
-          <Text size="xs" c="dimmed">{platformInfo(platform).format === "portrait" ? "4:5 portrait images (1080 × 1350)" : "16:9 landscape images (1200 × 675)"}</Text>
+        <Group gap="sm" align="center" wrap="nowrap">
+          <Text size="sm" fw={600} visibleFrom="sm">Posting to</Text>
+          <SegmentedControl value={platform} onChange={(v) => setPlatform(v as Platform)} aria-label="Platform" fullWidth={phone} size={phone ? "sm" : "md"}
+            style={phone ? { flex: 1 } : undefined} data={PLATFORMS.map((p) => ({ value: p.value, label: p.label }))} />
+          <Text size="xs" c="dimmed" visibleFrom="sm">{platformInfo(platform).format === "portrait" ? "4:5 portrait images (1080 × 1350)" : "16:9 landscape images (1200 × 675)"}</Text>
         </Group>
       </div>
-      {data.error ? <LoadError message={data.error} /> : !data.data ? <Loading /> : (
-        <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">
-          {[...data.data.items].sort((a, b) => Number(b.due) - Number(a.due)).map((p) => {
-            const img = pick(p.images, platform);
-            if (!img) return null;
-            const src = `/posts/${img.file}?v=${encodeURIComponent(data.data!.built)}`;
-            return (
-              <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
-                caption={p.captions[platform]} platform={platform}
-                download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`}
-                badge={p.due ? <Badge variant="filled">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>} />
-            );
-          })}
-        </SimpleGrid>
-      )}
+      {data.error ? <LoadError message={data.error} /> : !data.data ? <Loading /> : (() => {
+        const items = [...data.data.items].sort((a, b) => Number(b.due) - Number(a.due));
+        const card = (p: PostItem, asRow: boolean) => {
+          const img = pick(p.images, platform);
+          if (!img) return null;
+          const src = `/posts/${img.file}?v=${encodeURIComponent(data.data!.built)}`;
+          const badge = p.due ? <Badge variant="filled">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>;
+          if (asRow && openKind !== p.kind) return <PostRow key={p.kind} title={p.title} badge={p.due ? <Badge variant="filled" size="sm">Due</Badge> : null} src={src} caption={p.captions[platform]} platform={platform} onOpen={() => setOpenKind(p.kind)} />;
+          return (
+            <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
+              caption={p.captions[platform]} parts={p.parts} platform={platform} onClose={asRow ? () => setOpenKind(null) : undefined}
+              download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`} badge={badge} />
+          );
+        };
+        if (!phone) return <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">{items.map((p) => card(p, false))}</SimpleGrid>;
+        const due = items.filter((p) => p.due), rest = items.filter((p) => !p.due);
+        return (
+          <Stack gap="xs">
+            {due.length > 0 && <Text size="xs" fw={700} c="dimmed" ff="heading" style={{ letterSpacing: "0.08em" }}>DUE TODAY</Text>}
+            {due.map((p) => card(p, true))}
+            {rest.length > 0 && <Text size="xs" fw={700} c="dimmed" ff="heading" mt="xs" style={{ letterSpacing: "0.08em" }}>{due.length ? "READY IF YOU WANT THEM" : "READY"}</Text>}
+            {rest.map((p) => card(p, true))}
+          </Stack>
+        );
+      })()}
       <PostMaker platform={platform} />
     </Stack>
   );
