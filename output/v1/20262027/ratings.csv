@@ -3,14 +3,14 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 2,27,Colorado Avalanche,COL,Western,Central,1584,32,20,9,3,43,124,88,0,0,1567,1595,17
 3,37,Minnesota Wild,MIN,Western,Central,1561,35,22,7,6,50,123,90,0,0,1526,1574,35
 4,25,Edmonton Oilers,EDM,Western,Pacific,1552,35,24,7,4,52,129,96,0,0,1509,1552,43
-5,30,Ottawa Senators,OTT,Eastern,Atlantic,1551,35,22,9,4,48,113,93,0,0,1525,1553,26
+5,30,Ottawa Senators,OTT,Eastern,Atlantic,1549,36,22,9,5,49,116,97,0,0,1525,1553,24
 6,15,Dallas Stars,DAL,Western,Central,1548,31,20,9,2,42,99,80,0,0,1535,1548,13
 7,23,New Jersey Devils,NJD,Eastern,Metropolitan,1548,33,25,8,0,50,139,94,0,0,1483,1548,65
 8,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1542,32,18,10,4,40,102,95,0,0,1543,1564,0
 9,38,Vegas Golden Knights,VGK,Western,Pacific,1539,34,19,8,7,45,119,103,0,0,1530,1548,9
 10,33,Florida Panthers,FLA,Eastern,Atlantic,1529,33,20,10,3,43,109,93,0,0,1503,1529,27
 11,24,Washington Capitals,WSH,Eastern,Metropolitan,1527,30,17,13,0,34,112,102,0,0,1521,1531,6
-12,19,Buffalo Sabres,BUF,Eastern,Atlantic,1519,32,14,13,5,33,100,107,0,0,1541,1539,-22
+12,19,Buffalo Sabres,BUF,Eastern,Atlantic,1521,33,15,13,5,35,104,110,0,0,1541,1539,-20
 13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1518,34,16,12,6,38,97,103,0,0,1529,1544,-11
 14,6,Boston Bruins,BOS,Eastern,Atlantic,1512,32,18,13,1,37,111,97,0,0,1507,1537,5
 15,18,St. Louis Blues,STL,Western,Central,1505,34,17,14,3,37,112,114,0,0,1505,1519,0

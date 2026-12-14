@@ -3,12 +3,12 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 2,37,Minnesota Wild,MIN,Western,Central,1536,35,22,7,6,50,123,90,0,0,1517,1540,19
 3,27,Colorado Avalanche,COL,Western,Central,1534,32,20,9,3,43,124,88,0,0,1516,1538,18
 4,23,New Jersey Devils,NJD,Eastern,Metropolitan,1533,33,25,8,0,50,139,94,0,0,1498,1533,34
-5,30,Ottawa Senators,OTT,Eastern,Atlantic,1529,35,22,9,4,48,113,93,0,0,1517,1529,12
+5,30,Ottawa Senators,OTT,Eastern,Atlantic,1528,36,22,9,5,49,116,97,0,0,1517,1530,12
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1520,34,19,8,7,45,119,103,0,0,1516,1524,4
 7,25,Edmonton Oilers,EDM,Western,Pacific,1514,35,24,7,4,52,129,96,0,0,1501,1514,13
 8,33,Florida Panthers,FLA,Eastern,Atlantic,1509,33,20,10,3,43,109,93,0,0,1497,1510,12
-9,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1508,32,18,10,4,40,102,95,0,0,1510,1516,-2
-10,19,Buffalo Sabres,BUF,Eastern,Atlantic,1507,32,14,13,5,33,100,107,0,0,1521,1522,-14
+9,19,Buffalo Sabres,BUF,Eastern,Atlantic,1508,33,15,13,5,35,104,110,0,0,1521,1522,-13
+10,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1508,32,18,10,4,40,102,95,0,0,1510,1516,-2
 11,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1507,34,11,17,6,28,88,111,0,0,1517,1512,-9
 12,40,Utah Mammoth,UTA,Western,Central,1505,34,18,13,3,39,115,117,0,0,1497,1510,8
 13,24,Washington Capitals,WSH,Eastern,Metropolitan,1505,30,17,13,0,34,112,102,0,0,1502,1505,3

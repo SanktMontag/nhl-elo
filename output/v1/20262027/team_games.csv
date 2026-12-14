@@ -1059,3 +1059,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-13,REG,Anaheim Ducks,1471,Toronto Maple Leafs,1455,Away,48.1077,4,3,W,3.1,1475,,,2026020529,32,5
 2026-12-13,REG,St. Louis Blues,1511,Tampa Bay Lightning,1536,Home,50.67,2,7,L,-6.1,1505,,,2026020530,18,31
 2026-12-13,REG,Tampa Bay Lightning,1536,St. Louis Blues,1511,Away,49.33,7,2,W,6.1,1542,,,2026020530,31,18
+2026-12-14,REG,Ottawa Senators,1551,Buffalo Sabres,1519,Home,58.8623,3,4,OTL,-2.0,1549,,,2026020531,30,19
+2026-12-14,REG,Buffalo Sabres,1519,Ottawa Senators,1551,Away,41.1377,4,3,OTW,2.0,1521,,,2026020531,19,30
