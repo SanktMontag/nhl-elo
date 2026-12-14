@@ -2,7 +2,6 @@ import { Group, SimpleGrid, Table, Text } from "@mantine/core";
 import { loadCsv, useLoad } from "../data";
 import { z } from "../lib/confidence";
 import { often } from "../lib/posts/breakdown";
-import { signed } from "../lib/posts/svg";
 import { ledger, stLine, type StLine, type StRow } from "../lib/specialTeams";
 import { Bar, KeyPicture, Tag } from "./NightPanel";
 import { TeamChip } from "./TeamStripe";
@@ -10,7 +9,7 @@ import { TeamChip } from "./TeamStripe";
 // A game's special teams: where each side's goals came from (by situation), then each team's power play and penalty
 // kill against its own usual for that much time. Same picture rules as the skater panels: fixed scale, grey band for
 // luck, tick at the usual, colour only outside the band; better is always to the right (the kill is drawn as chances
-// allowed, leftwards).
+// allowed, leftwards, with its own 0–2 numbers and captions so no number looks negative).
 
 const EXT = 2.15, MAX = 2, TICKS = [-2, -1, 0, 1, 2];
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60) % 60).padStart(2, "0")}`;
@@ -38,26 +37,46 @@ function Line({ l }: { l: StLine }) {
         </Text>
         <Text fz={11} c="dimmed" lh={1.2} className="num">{mmss(l.minutes)} · {l.goals} {pp ? (l.goals === 1 ? "goal" : "goals") : "against"}</Text>
       </div>
-      <Bar v={s * l.xg} lo={lo} hi={hi} tick={s * l.typical!} ext={EXT} max={MAX} ticks={TICKS} call={l.call} />
-      <Text size="sm" ta="right" className="num" fw={strong ? 700 : 500}
-        style={{ color: l.call === "above" ? "var(--good)" : l.call === "below" ? "var(--bad)" : undefined }}>{l.xg.toFixed(2)}</Text>
-      <Text fz="xs" ta="right" c="dimmed" className="num">{l.typical!.toFixed(2)}</Text>
+      <div style={{ minWidth: 0 }}>
+        <Bar v={s * l.xg} lo={lo} hi={hi} tick={s * l.typical!} ext={EXT} max={MAX} ticks={TICKS} call={l.call} />
+        <div style={{ position: "relative", height: 13 }} aria-hidden>
+          {[0, 1, 2].map((t) => <Text key={t} fz={10} c="dimmed" className="num" style={{ position: "absolute", left: `${50 + (s * t / EXT) * 50}%`, transform: "translateX(-50%)", lineHeight: "13px" }}>{t}</Text>)}
+        </div>
+        <Group justify="space-between" gap={4} wrap="nowrap" aria-hidden>
+          <Text fz={10} c="dimmed" lh={1.2}>{pp ? "" : "← more allowed"}</Text>
+          <Text fz={10} c="dimmed" lh={1.2}>{pp ? "more made, better →" : "fewer, better →"}</Text>
+        </Group>
+      </div>
+      <div style={{ textAlign: "right" }}>
+        <Text size="sm" className="num" fw={strong ? 700 : 500} lh={1.2}
+          style={{ color: l.call === "above" ? "var(--good)" : l.call === "below" ? "var(--bad)" : undefined }}>{l.xg.toFixed(2)}</Text>
+        <Text fz={9} c="dimmed" lh={1.2}>{pp ? "made" : "allowed"}</Text>
+      </div>
+      <div style={{ textAlign: "right" }}>
+        <Text fz="xs" c="dimmed" className="num" lh={1.2}>{l.typical!.toFixed(2)}</Text>
+        <Text fz={9} c="dimmed" lh={1.2}>usual</Text>
+      </div>
     </div>
   );
 }
 
+/** One plain line: what happened, against the team's usual for that much time. */
+function say(l: StLine) {
+  const pp = l.kind === "pp", t = l.typical!.toFixed(2), higher = l.xg >= l.typical!;
+  const cmp = pp ? (higher ? "above" : "below") : (higher ? "worse than" : "better than");
+  return <><b>{pp ? "Power play" : "Penalty kill"}:</b> {l.xg.toFixed(2)} xG {pp ? "made" : "allowed"} in {mmss(l.minutes)}, {cmp} its usual {t} ({l.call === "usual" ? "a normal night" : "outside a normal night"}).</>;
+}
+
 function TeamPanel({ team, home, pp, pk }: { team: string; home?: boolean; pp: StLine | null; pk: StLine | null }) {
+  const lines = [pp, pk].filter((l): l is StLine => !!l && l.call !== "none");
   return (
     <div className="panel" style={{ padding: "10px 12px" }}>
       <Text fw={700} ff="heading" size="xl"><TeamChip code={team} home={home} to /></Text>
-      <div style={{ ...ROW, padding: "6px 0 0" }}>
-        <span />
-        <div style={{ position: "relative", height: 14 }}>
-          {TICKS.map((t) => <Text key={t} fz={10} c="dimmed" className="num" style={{ position: "absolute", left: `${50 + (t / EXT) * 50}%`, transform: "translateX(-50%)", lineHeight: "14px" }}>{t ? signed(t, 0) : "0"}</Text>)}
-        </div>
-        <Text fz={10} c="dimmed" ta="right">xG</Text>
-        <Text fz={10} c="dimmed" ta="right">Usual</Text>
-      </div>
+      {lines.length > 0 && (
+        <Text component="div" size="sm" lh={1.35} mt={6} mb={4}>
+          {lines.map((l) => <div key={l.kind}>{say(l)}</div>)}
+        </Text>
+      )}
       {pp ? <Line l={pp} /> : <Text size="sm" c="dimmed">Power-play data isn't published for this game.</Text>}
       {pk && <Line l={pk} />}
     </div>
@@ -101,8 +120,8 @@ export function SpecialTeams({ season, gameId, A, H, shots, level }: { season: s
         <KeyPicture kind="tick" />
         <Text size="sm" c="dimmed">
           <b style={{ color: "var(--mantine-color-text)" }}>Grey band:</b> {often(level)} of its ordinary nights land here, for this much time on the power play or kill.{" "}
-          <b style={{ color: "var(--mantine-color-text)" }}>Tick:</b> its usual. <b style={{ color: "var(--mantine-color-text)" }}>Right is better:</b> more chances
-          on the power play, fewer allowed on the kill (drawn leftwards).
+          <b style={{ color: "var(--mantine-color-text)" }}>Tick:</b> its usual. <b style={{ color: "var(--mantine-color-text)" }}>Right is better:</b> each row has its own scale from 0;
+          the kill counts chances allowed, so its bar grows to the left.
         </Text>
       </Group>
       {st.error && <Text size="sm" c="dimmed">Couldn't load the special-teams numbers: {String(st.error)}</Text>}
