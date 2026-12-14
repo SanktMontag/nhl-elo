@@ -5,7 +5,7 @@
 
 import { posLabel } from "../position.ts";
 import type { PlayerInfo } from "../../data.ts";
-import { strength, z } from "../confidence.ts";
+import { callVerb, strength, z } from "../confidence.ts";
 import { skaterPelo } from "../pelo.ts";
 import { avgOf, formatValue, gap, metric, percentiles, posGroup, verdictOf, type Metric, type Skater, type Verdict } from "../skaters.ts";
 import { fullCaption, type Post } from "./cards.ts";
@@ -85,7 +85,7 @@ export function comparePlayers(o: { league: Skater[]; a: number; b: number; minT
 
 /** The one-line takeaway. "Clearly / likely / leans" follows the reader's confidence level. */
 export function headline(c: Comparison): string {
-  const { a, b, tally: t } = c, s = strength(c.level as 90).toLowerCase();
+  const { a, b, tally: t } = c, s = callVerb(c.level as 90);
   if (t.n === 0) return `${a.last} vs ${b.last}: not enough minutes to compare yet.`;
   if (t.a === 0 && t.b === 0) {
     if (t.la === t.lb) return `${a.last} vs ${b.last}: too close to call.`;
@@ -93,7 +93,7 @@ export function headline(c: Comparison): string {
   }
   if (t.a === t.b) return `${a.last} and ${b.last} split it: ${t.a} rating${t.a === 1 ? "" : "s"} each.`;
   const [w, l, cw, cl] = t.a > t.b ? [a, b, t.a, t.b] : [b, a, t.b, t.a];
-  return `${w.last} is ${s} better on ${cw} of ${t.n} ratings${cl ? `, ${l.last} on ${cl}` : ""}.`;
+  return `${w.last} ${s} better on ${cw} of ${t.n} ratings${cl ? `, ${l.last} on ${cl}` : ""}.`;
 }
 
 const rect = (x: number, y: number, w: number, h: number, fill: string, rx: number, extra = "") =>
@@ -174,7 +174,7 @@ export function compareCard(c: Comparison): Post {
   const not = c.rows.filter((r) => !r.judged);
   const ahead = (side: "a" | "b", last: string) => {
     const w = c.rows.filter((r) => r.better === side);
-    return w.length ? ` ${last} is ${strength(c.level as 90).toLowerCase()} better on ${names(w)}.` : "";
+    return w.length ? ` ${last} ${callVerb(c.level as 90)} better on ${names(w)}.` : "";
   };
   const alt = `${head} Bars show ${c.a.last} and ${c.b.last} against an average skater on each rating.${ahead("a", c.a.last)}${ahead("b", c.b.last)}${not.length ? ` Not compared: ${names(not)}.` : ""}`;
   return { kind: `compare-${c.a.id}-${c.b.id}`, title: `${c.a.last} vs ${c.b.last}`, due: false, why: "On demand", svg: svgOf(W, H, body), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
