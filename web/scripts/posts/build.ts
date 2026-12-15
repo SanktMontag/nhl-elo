@@ -25,6 +25,7 @@ import { movers, realOrGrey, recap, type Format, type Post } from "../../src/lib
 import { pwhlPosts } from "../../src/lib/posts/pwhlPosts.ts";
 import type { Pwhl, PwhlDetail } from "../../src/lib/pwhl.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
+import { previewPost } from "./previewData.ts";
 import type { GameShot, ShotRow } from "../../src/lib/posts/teamGame.ts";
 import { aboveCard } from "../../src/lib/posts/above.ts";
 import { matterCard, type LeverageRow } from "../../src/lib/posts/matter.ts";
@@ -90,6 +91,32 @@ if (night.date && night.games.length) {
 if (mv.since && mv.asOf) posts.push(both((f) => movers(mv.since!, mv.asOf!, mv.up, mv.down, weekday === 1, f)));
 posts.push([realOrGrey(asOf, rog.teams, rog.grey, getLevel(), weekday === 3)]);   // portrait only: 32 rows
 
+// Pregame preview: one featured game for the day, approved with the morning's cards but released at 4:30pm ET by
+// social-pregame.yml (never posted by the approval run). Only games starting at 6pm ET or later qualify, so the
+// release is at least 90 minutes ahead; a game of a target team comes first, then the biggest swing in playoff odds.
+const TARGET_TEAMS = ["SEA", "TOR", "PIT"];
+let pregameStart: string | null = null;   // the featured game's start (ET), so the release can refuse to post once it is near
+if (night.date && !midOpener) {
+  try {
+    const day = postDay.toISOString().slice(0, 10);
+    const file = join(here, "../../../data/games.csv");
+    const todays = existsSync(file) ? Papa.parse<{ game_id: number; date: string; start_et: string; away: string; home: string; state: string }>(
+      readFileSync(file, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data.filter((g) => g.date === day && g.state === "scheduled" && String(g.start_et).slice(11, 16) >= "18:00") : [];
+    const swing = new Map((existsSync(join(DATA, "elo_leverage.csv")) ? csv<{ game_id: number; away_win: number; away_lose: number; home_win: number; home_lose: number }>("elo_leverage.csv") : [])
+      .map((l) => [l.game_id, (l.away_win - l.away_lose) + (l.home_win - l.home_lose)] as const));
+    const mine = todays.filter((g) => TARGET_TEAMS.includes(g.away) || TARGET_TEAMS.includes(g.home)).sort((a, b) => String(a.start_et).localeCompare(String(b.start_et)));
+    const pick = mine[0] ?? [...todays].sort((a, b) => (swing.get(b.game_id) ?? 0) - (swing.get(a.game_id) ?? 0))[0];
+    if (pick) {
+      pregameStart = String(pick.start_et);
+      const made = await previewPost(pick.game_id);
+      if (made) posts.push([{ ...made.post, kind: "pregame", due: true,
+        why: `Featured game (${mine[0] ? "a target team plays" : "biggest swing in playoff odds"}). Approving it queues it for 4:30pm ET; it is not posted with the other cards.` }]);
+    }
+  } catch (e) {
+    console.warn(`::warning::Pregame preview skipped: ${(e as Error).message}`);
+  }
+}
+
 // "Above their usual": on trial. Built every day for /posts, never due, so nothing posts it.
 if (night.date && night.games.length) {
   const rows = new Map(night.games.flatMap((g) => [g.away, g.home]).map((c) => {
@@ -134,7 +161,7 @@ const manifest = {
       const pl = k as Platform;
       if (captionLength(c, pl) > platformInfo(pl).limit) throw new Error(`${p.kind}: ${pl} caption is over the limit`);
     }
-    return { kind: p.kind, title: p.title, due: p.due, why: p.why, images, captions, parts: p.parts, alt: p.alt };
+    return { kind: p.kind, title: p.title, due: p.due, why: p.why, images, captions, parts: p.parts, alt: p.alt, ...(p.kind === "pregame" ? { start_et: pregameStart } : {}) };
   }),
 };
 writeFileSync(join(OUT, "posts.json"), JSON.stringify(manifest, null, 2));

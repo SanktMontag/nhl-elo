@@ -1,0 +1,133 @@
+name: Social pregame release
+
+# Posts the day's pregame preview at 4:30pm ET (21:30 UTC in winter), after the owner approved it in the morning
+# (approving the Social posts run queues it: see "Queue the pregame preview" there). Started by the Cloudflare Worker
+# (same cron as the 12:30 UTC auto-post), with a GitHub cron as a backup; per-platform markers stop a repeat.
+#
+# Posts nothing unless: AUTO_POST is 'on'; today's preview was approved; the cards are for today (Pacific);
+# the game starts more than 45 minutes from now; the caption check passes. The approved cards are posted as they
+# were approved, not rebuilt.
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated platforms"
+        default: "bluesky,x"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: social
+    concurrency:
+      group: social-posts
+      cancel-in-progress: false
+    env:
+      PLATFORMS: ${{ inputs.platforms || 'bluesky,x' }}
+    steps:
+      - name: Kill switch
+        id: switch
+        run: |
+          if [ "${{ vars.AUTO_POST }}" != "on" ]; then
+            echo "Auto-posting is off (AUTO_POST is not 'on'): nothing posted." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v6
+        if: steps.switch.outputs.go == 'yes'
+        with:
+          ref: main
+      - name: Today's key
+        id: day
+        if: steps.switch.outputs.go == 'yes'
+        run: echo "today=$(TZ=America/Los_Angeles date +%F)" >> "$GITHUB_OUTPUT"
+      - name: Approved preview?
+        id: queued
+        if: steps.switch.outputs.go == 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: .pregame
+          key: pregame-queued-${{ steps.day.outputs.today }}
+      - name: Which cards
+        id: run
+        if: steps.switch.outputs.go == 'yes'
+        run: |
+          if [ "${{ steps.queued.outputs.cache-hit }}" != "true" ]; then
+            echo "No pregame preview was approved today: nothing posted." | tee -a "$GITHUB_STEP_SUMMARY"; echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; echo "id=$(cat .pregame)" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v5
+        if: steps.run.outputs.go == 'yes'
+        with:
+          name: posts
+          path: posts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Checks
+        id: check
+        if: steps.run.outputs.go == 'yes'
+        run: |
+          day=$(jq -r .post_day posts/posts.json)
+          start=$(jq -r '[.items[] | select(.kind == "pregame" and .due)][0].start_et // empty' posts/posts.json)
+          fail() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; }
+          [ "$day" = "${{ steps.day.outputs.today }}" ] || fail "Approved cards are for $day, not today: not posting."
+          [ -n "$start" ] || fail "The approved preview has no game start time: not posting."
+          start_s=$(TZ=America/New_York date -d "$start" +%s); now_s=$(date +%s)
+          [ $((start_s - now_s)) -gt 2700 ] || fail "The game ($start ET) is less than 45 minutes away or started: not posting."
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - name: Check the captions
+        if: steps.check.outputs.go == 'yes'
+        run: node web/scripts/posts/publish.ts posts --platforms "$PLATFORMS" --only pregame --dry-run
+      - name: Bluesky already posted?
+        id: bluesky_done
+        if: steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',bluesky,')
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-pregame-bluesky-${{ steps.day.outputs.today }}
+          lookup-only: true
+      - name: Post to Bluesky
+        id: bluesky
+        if: steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',bluesky,') && steps.bluesky_done.outputs.cache-hit != 'true'
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: node web/scripts/posts/publish.ts posts --platforms bluesky --only pregame
+      - name: Remember Bluesky
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
+        run: echo "${{ steps.day.outputs.today }}" > .posted
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
+        with:
+          path: .posted
+          key: social-pregame-bluesky-${{ steps.day.outputs.today }}
+      - name: X already posted?
+        id: x_done
+        if: ${{ !cancelled() && steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',x,') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-pregame-x-${{ steps.day.outputs.today }}
+          lookup-only: true
+      - name: Post to X
+        id: x
+        if: ${{ !cancelled() && steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',x,') && steps.x_done.outputs.cache-hit != 'true' }}
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node web/scripts/posts/publish.ts posts --platforms x --only pregame
+      - name: Remember X
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        run: echo "${{ steps.day.outputs.today }}" > .posted
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        with:
+          path: .posted
+          key: social-pregame-x-${{ steps.day.outputs.today }}
