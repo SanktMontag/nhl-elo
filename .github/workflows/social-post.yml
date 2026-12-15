@@ -12,6 +12,7 @@ name: Social posts
 # are still waiting for approval (never one that is posting). Only the "post" jobs queue behind each other.
 # Secrets (environment "social"): BSKY_HANDLE, BSKY_APP_PASSWORD; for X: X_CLIENT_ID, X_CLIENT_SECRET,
 # X_REFRESH_TOKEN, CF_KV_TOKEN, see web/scripts/posts/x.ts (without the three X_ ones X is skipped). Manual run: Actions > Social posts > Run workflow.
+# The pregame preview is never posted here: approving the run queues it, and social-pregame.yml posts it at 4:30pm ET.
 # With the repo variable AUTO_POST = on, the recap and Monday movers cards are left to social-auto.yml (no approval) and
 # are skipped here; every other card still needs approval.
 # Each platform is marked as posted separately, so one failing never blocks or repeats the other: "Re-run failed
@@ -40,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SKIP_AUTO: ${{ vars.AUTO_POST == 'on' && '--skip recap,movers' || '' }}
+      SKIP_AUTO: ${{ vars.AUTO_POST == 'on' && '--skip recap,movers,pregame' || '--skip pregame' }}
     permissions:
       contents: read
       actions: write   # also to cancel older runs still waiting for approval
@@ -87,7 +88,7 @@ jobs:
           fi
           day=$(jq -r .post_day posts/posts.json)
           today=$(TZ=America/Los_Angeles date +%F)
-          skip='[]'; if [ "${{ vars.AUTO_POST }}" = "on" ]; then skip='["recap","movers"]'; fi
+          skip='[]'; if [ "${{ vars.AUTO_POST }}" = "on" ]; then skip='["recap","movers"]'; fi   # the pregame preview stays: approving the run queues it
           due=$(jq --argjson s "$skip" '[.items[] | select(.due and (.kind as $k | $s | index($k) | not))] | length' posts/posts.json)
           echo "post_day=$day" >> "$GITHUB_OUTPUT"
           echo "cards=$(jq -r --argjson s "$skip" '[.items[] | select(.due and (.kind as $k | $s | index($k) | not)) | .title] | join(" + ")' posts/posts.json)" >> "$GITHUB_OUTPUT"
@@ -146,7 +147,7 @@ jobs:
     environment: social
     env:
       PLATFORMS: ${{ inputs.platforms || 'bluesky,x' }}
-      SKIP_AUTO: ${{ vars.AUTO_POST == 'on' && '--skip recap,movers' || '' }}
+      SKIP_AUTO: ${{ vars.AUTO_POST == 'on' && '--skip recap,movers,pregame' || '--skip pregame' }}
     # One post at a time.
     concurrency:
       group: social-posts
@@ -217,3 +218,18 @@ jobs:
         with:
           path: .posted
           key: social-posted-x-${{ needs.prepare.outputs.post_day }}
+      # The pregame preview is not posted above: approving the run queues it for social-pregame.yml (4:30pm ET).
+      - name: Queue the pregame preview
+        id: queue
+        if: ${{ !cancelled() && steps.still.outcome == 'success' }}
+        run: |
+          if [ "$(jq '[.items[] | select(.kind == "pregame" and .due)] | length' posts/posts.json)" = 1 ]; then
+            echo "${{ needs.prepare.outputs.run_id }}" > .pregame
+            echo "queue=yes" >> "$GITHUB_OUTPUT"
+            echo "Pregame preview queued for 4:30pm ET (cards from deploy run ${{ needs.prepare.outputs.run_id }})." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.queue.outputs.queue == 'yes' }}
+        with:
+          path: .pregame
+          key: pregame-queued-${{ needs.prepare.outputs.post_day }}
