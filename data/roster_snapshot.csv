@@ -10,7 +10,6 @@ NJD,8480002,Nico Hischier,C
 NJD,8481559,Jack Hughes,C
 NJD,8483695,Amadeus Lombardi,C
 NJD,8477511,Anthony Mantha,R
-NJD,8483397,Marc McLaughlin,C
 NJD,8478414,Timo Meier,R
 NJD,8476474,Stefan Noesen,R
 NJD,8478542,Evan Rodrigues,C
@@ -105,7 +104,7 @@ PHI,8477499,Rasmus Ristolainen,D
 PHI,8477948,Travis Sanheim,D
 PHI,8476372,Nick Seeler,D
 PHI,8481546,Cam York,D
-PHI,8481707,Erik Portillo,G
+PHI,8482783,Aleksei Kolosov,G
 PHI,8478435,Dan Vladar,G
 PHI,8479361,Joseph Woll,G
 PIT,8479638,Justin Brazeau,R
@@ -312,6 +311,7 @@ FLA,8475179,Dmitry Kulikov,D
 FLA,8478859,Niko Mikkola,D
 FLA,8474593,Jacob Markstrom,G
 FLA,8481033,Akira Schmid,G
+TBL,8481720,Nick Abruzzese,C
 TBL,8478519,Anthony Cirelli,C
 TBL,8483447,Conor Geekie,C
 TBL,8476878,Zemgus Girgensons,C
@@ -320,7 +320,6 @@ TBL,8476826,Yanni Gourde,C
 TBL,8477404,Jake Guentzel,C
 TBL,8479542,Brandon Hagel,L
 TBL,8480995,Pontus Holmberg,R
-TBL,8483752,Dominic James,C
 TBL,8476453,Nikita Kucherov,R
 TBL,8482518,Lucas Mercuri,C
 TBL,8481624,Ilya Mikheyev,R
@@ -453,7 +452,6 @@ STL,8484230,Otto Stenberg,C
 STL,8480459,Pius Suter,C
 STL,8480023,Robert Thomas,C
 STL,8480281,Alexey Toropchenko,R
-STL,8477573,Nathan Walker,L
 STL,8482111,Justin Barron,D
 STL,8481598,Philip Broberg,D
 STL,8478443,Brandon Carlo,D
@@ -747,6 +745,7 @@ VGK,8476448,William Karlsson,C
 VGK,8481534,Raphael Lavoie,C
 VGK,8478483,Mitch Marner,R
 VGK,8478109,Victor Olofsson,L
+VGK,8480007,Jonas Rondbjerg,R
 VGK,8475913,Mark Stone,R
 VGK,8478397,Rasmus Andersson,D
 VGK,8479639,Dylan Coghlan,D
