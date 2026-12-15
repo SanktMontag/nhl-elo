@@ -10,7 +10,7 @@ export const TEAM_TAGS: Record<string, string> = {
   CHI: "Blackhawks", COL: "GoAvsGo", DAL: "TexasHockey", DET: "LGRW", EDM: "LetsGoOilers", FLA: "FlaPanthers",
   LAK: "GoKingsGo", MIN: "mnwild", MTL: "GoHabsGo", NJD: "NJDevils", NSH: "Preds", NYI: "Isles", NYR: "NYR",
   OTT: "GoSensGo", PHI: "LetsGoFlyers", PIT: "LetsGoPens", SEA: "SeaKraken", SJS: "SJSharks", STL: "stlblues",
-  TBL: "GoBolts", TOR: "Leafs", UTA: "TusksUp", VAN: "Canucks", VGK: "VegasBorn", WPG: "GoJetsGo", WSH: "ALLCAPS",
+  TBL: "GoBolts", TOR: "PassionNeverSleeps", UTA: "TusksUp", VAN: "Canucks", VGK: "VegasBorn", WPG: "GoJetsGo", WSH: "ALLCAPS",
 };
 
 // PWHL: the eight established teams as listed for 2025-26 (@TXHT_Hockey on X). The four 2026-27 teams (DET, HAM, SJ,
