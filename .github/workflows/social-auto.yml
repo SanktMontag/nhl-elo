@@ -1,0 +1,128 @@
+name: Social auto-post
+
+# Posts the morning recap and the Monday movers card with no approval, from templates the owner approved once
+# (Dec 14 2026). Every other card still goes through social-post.yml and its approval.
+#
+# OFF by default. The kill switch is the repo variable AUTO_POST: "on" posts, anything else (or unset) does nothing.
+# Settings > Secrets and variables > Actions > Variables. Flip it to pause all auto-posting at once.
+#
+# Needs an environment named "social-auto" with NO required reviewers and the same secrets as "social"
+# (BSKY_HANDLE, BSKY_APP_PASSWORD, X_CLIENT_ID, X_CLIENT_SECRET, X_REFRESH_TOKEN, CF_KV_TOKEN, CLOUDFLARE_ACCOUNT_ID).
+#
+# Runs at 12:30 UTC (7:30am ET, 4:30am PT in winter; moves an hour earlier in ET terms after the March clock change,
+# adjust then), after the 12:17am PT nightly update has built and deployed the cards. Checks, any failing = nothing posts:
+#   kill switch on; cards are for today (Pacific); recap/movers due; not already posted; the cards' captions have no link.
+# Each platform is marked posted separately, so a re-run never repeats one.
+on:
+  schedule:
+    - cron: "30 12 * * *"
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Comma-separated platforms"
+        default: "bluesky,x"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: social-auto
+    concurrency:
+      group: social-posts
+      cancel-in-progress: false
+    env:
+      PLATFORMS: ${{ inputs.platforms || 'bluesky,x' }}
+    steps:
+      - name: Kill switch
+        id: switch
+        run: |
+          if [ "${{ vars.AUTO_POST }}" != "on" ]; then
+            echo "Auto-posting is off (AUTO_POST is not 'on'): nothing posted." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v6
+        if: steps.switch.outputs.go == 'yes'
+        with:
+          ref: main
+      - name: Latest deployed cards
+        id: run
+        if: steps.switch.outputs.go == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/${{ github.repository }}/actions/workflows/deploy-site.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v5
+        if: steps.switch.outputs.go == 'yes'
+        with:
+          name: posts
+          path: posts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - name: Due today?
+        id: check
+        if: steps.switch.outputs.go == 'yes'
+        run: |
+          day=$(jq -r .post_day posts/posts.json)
+          today=$(TZ=America/Los_Angeles date +%F)
+          n=$(jq '[.items[] | select(.due and (.kind == "recap" or .kind == "movers"))] | length' posts/posts.json)
+          echo "post_day=$day" >> "$GITHUB_OUTPUT"
+          if [ "$day" != "$today" ]; then echo "Cards are for $day, today is $today: not posting." | tee -a "$GITHUB_STEP_SUMMARY"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$n" = 0 ]; then echo "No recap or movers card due." | tee -a "$GITHUB_STEP_SUMMARY"; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
+      - name: Check the captions
+        if: steps.check.outputs.go == 'yes'
+        run: node web/scripts/posts/publish.ts posts --platforms "$PLATFORMS" --only recap,movers --dry-run
+      - name: Bluesky already posted?
+        id: bluesky_done
+        if: steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',bluesky,')
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-auto-bluesky-${{ steps.check.outputs.post_day }}
+          lookup-only: true
+      - name: Post to Bluesky
+        id: bluesky
+        if: steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',bluesky,') && steps.bluesky_done.outputs.cache-hit != 'true'
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+        run: node web/scripts/posts/publish.ts posts --platforms bluesky --only recap,movers
+      - name: Remember Bluesky
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
+        run: echo "${{ steps.check.outputs.post_day }}" > .posted
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
+        with:
+          path: .posted
+          key: social-auto-bluesky-${{ steps.check.outputs.post_day }}
+      - name: X already posted?
+        id: x_done
+        if: ${{ !cancelled() && steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',x,') }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .posted
+          key: social-auto-x-${{ steps.check.outputs.post_day }}
+          lookup-only: true
+      - name: Post to X
+        id: x
+        if: ${{ !cancelled() && steps.check.outputs.go == 'yes' && contains(format(',{0},', env.PLATFORMS), ',x,') && steps.x_done.outputs.cache-hit != 'true' }}
+        env:
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node web/scripts/posts/publish.ts posts --platforms x --only recap,movers
+      - name: Remember X
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        run: echo "${{ steps.check.outputs.post_day }}" > .posted
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
+        with:
+          path: .posted
+          key: social-auto-x-${{ steps.check.outputs.post_day }}
