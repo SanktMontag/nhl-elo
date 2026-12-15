@@ -1,18 +1,18 @@
 Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO L,Start ELO,Peak ELO,Season +/-
 1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1570,32,25,4,3,53,130,67,0,0,1539,1570,32
 2,37,Minnesota Wild,MIN,Western,Central,1536,35,22,7,6,50,123,90,0,0,1517,1540,19
-3,27,Colorado Avalanche,COL,Western,Central,1534,32,20,9,3,43,124,88,0,0,1516,1538,18
-4,23,New Jersey Devils,NJD,Eastern,Metropolitan,1533,33,25,8,0,50,139,94,0,0,1498,1533,34
-5,30,Ottawa Senators,OTT,Eastern,Atlantic,1528,36,22,9,5,49,116,97,0,0,1517,1530,12
+3,23,New Jersey Devils,NJD,Eastern,Metropolitan,1533,33,25,8,0,50,139,94,0,0,1498,1533,34
+4,27,Colorado Avalanche,COL,Western,Central,1532,33,20,9,4,44,126,91,0,0,1516,1538,16
+5,30,Ottawa Senators,OTT,Eastern,Atlantic,1528,36,22,9,5,49,116,97,0,0,1517,1529,11
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1520,34,19,8,7,45,119,103,0,0,1516,1524,4
-7,25,Edmonton Oilers,EDM,Western,Pacific,1514,35,24,7,4,52,129,96,0,0,1501,1514,13
-8,33,Florida Panthers,FLA,Eastern,Atlantic,1509,33,20,10,3,43,109,93,0,0,1497,1510,12
+7,25,Edmonton Oilers,EDM,Western,Pacific,1511,36,24,8,4,52,130,100,0,0,1501,1514,10
+8,33,Florida Panthers,FLA,Eastern,Atlantic,1509,34,20,10,4,44,112,97,0,0,1497,1510,13
 9,19,Buffalo Sabres,BUF,Eastern,Atlantic,1508,33,15,13,5,35,104,110,0,0,1521,1522,-13
 10,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1508,32,18,10,4,40,102,95,0,0,1510,1516,-2
-11,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1507,34,11,17,6,28,88,111,0,0,1517,1512,-9
-12,40,Utah Mammoth,UTA,Western,Central,1505,34,18,13,3,39,115,117,0,0,1497,1510,8
-13,24,Washington Capitals,WSH,Eastern,Metropolitan,1505,30,17,13,0,34,112,102,0,0,1502,1505,3
-14,1,Montréal Canadiens,MTL,Eastern,Atlantic,1503,34,16,12,6,38,97,103,0,0,1512,1515,-9
+11,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1507,35,12,17,6,30,92,114,0,0,1517,1512,-10
+12,40,Utah Mammoth,UTA,Western,Central,1507,35,19,13,3,41,118,119,0,0,1497,1509,10
+13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1506,35,17,12,6,40,101,104,0,0,1512,1515,-7
+14,24,Washington Capitals,WSH,Eastern,Metropolitan,1505,30,17,13,0,34,112,102,0,0,1502,1505,3
 15,34,Nashville Predators,NSH,Western,Central,1503,33,17,9,7,41,108,97,0,0,1493,1505,10
 16,15,Dallas Stars,DAL,Western,Central,1500,31,20,9,2,42,99,80,0,0,1502,1506,-2
 17,32,Anaheim Ducks,ANA,Western,Pacific,1498,35,16,16,3,35,129,132,0,0,1506,1509,-8
@@ -23,11 +23,11 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 22,12,Detroit Red Wings,DET,Eastern,Atlantic,1490,32,10,17,5,25,82,105,0,0,1503,1504,-13
 23,35,Winnipeg Jets,WPG,Western,Central,1490,35,16,14,5,37,109,113,0,0,1481,1495,9
 24,14,Los Angeles Kings,LAK,Western,Pacific,1486,30,13,15,2,28,91,98,0,0,1489,1493,-3
-25,29,San Jose Sharks,SJS,Western,Pacific,1483,36,15,18,3,33,101,140,0,0,1495,1494,-12
+25,29,San Jose Sharks,SJS,Western,Pacific,1482,37,16,18,3,35,106,142,0,0,1495,1494,-12
 26,39,Seattle Kraken,SEA,Western,Pacific,1482,31,14,13,4,32,101,112,0,0,1489,1497,-7
 27,10,New York Rangers,NYR,Eastern,Metropolitan,1478,33,17,14,2,36,94,102,0,0,1477,1487,1
 28,21,Calgary Flames,CGY,Western,Pacific,1477,34,14,18,2,30,85,121,0,0,1485,1484,-8
 29,22,New York Islanders,NYI,Eastern,Metropolitan,1476,32,14,11,7,35,92,92,0,0,1491,1492,-15
 30,11,Chicago Blackhawks,CHI,Western,Central,1471,34,12,20,2,26,83,132,0,0,1487,1485,-16
 31,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1469,34,12,17,5,29,101,114,0,0,1472,1481,-3
-32,20,Vancouver Canucks,VAN,Western,Pacific,1448,35,7,26,2,16,92,153,0,0,1468,1471,-20
+32,20,Vancouver Canucks,VAN,Western,Pacific,1449,36,7,27,2,16,94,158,0,0,1468,1471,-19

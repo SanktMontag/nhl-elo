@@ -530,3 +530,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020529,2026-12-13,REG,Anaheim Ducks,Toronto Maple Leafs,4,3,REG,False,1471,1455,51.8923,-3.1,,,1475,1451,32,5
 2026020530,2026-12-13,REG,Tampa Bay Lightning,St. Louis Blues,7,2,REG,False,1536,1511,50.67,-6.1,,,1542,1505,31,18
 2026020531,2026-12-14,REG,Buffalo Sabres,Ottawa Senators,4,3,OT,False,1519,1551,58.8623,-2.0,,,1521,1549,19,30
+2026020532,2026-12-14,REG,Florida Panthers,Philadelphia Flyers,3,4,SO,False,1529,1469,45.6481,1.8,,,1528,1471,33,16
+2026020533,2026-12-14,REG,Edmonton Oilers,Montréal Canadiens,1,4,REG,False,1552,1518,49.3782,5.3,,,1547,1523,25,1
+2026020534,2026-12-14,REG,Utah Mammoth,Colorado Avalanche,3,2,OT,False,1503,1584,65.4134,-2.4,,,1506,1582,40,27
+2026020535,2026-12-14,REG,Vancouver Canucks,San Jose Sharks,2,5,REG,False,1367,1426,62.6443,3.9,,,1363,1430,20,29

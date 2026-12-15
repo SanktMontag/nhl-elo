@@ -1061,3 +1061,11 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-13,REG,Tampa Bay Lightning,1536,St. Louis Blues,1511,Away,49.33,7,2,W,6.1,1542,,,2026020530,31,18
 2026-12-14,REG,Ottawa Senators,1551,Buffalo Sabres,1519,Home,58.8623,3,4,OTL,-2.0,1549,,,2026020531,30,19
 2026-12-14,REG,Buffalo Sabres,1519,Ottawa Senators,1551,Away,41.1377,4,3,OTW,2.0,1521,,,2026020531,19,30
+2026-12-14,REG,Philadelphia Flyers,1469,Florida Panthers,1529,Home,45.6481,4,3,SOW,1.8,1471,,,2026020532,16,33
+2026-12-14,REG,Florida Panthers,1529,Philadelphia Flyers,1469,Away,54.3519,3,4,SOL,-1.8,1528,,,2026020532,33,16
+2026-12-14,REG,Montréal Canadiens,1518,Edmonton Oilers,1552,Home,49.3782,4,1,W,5.3,1523,,,2026020533,1,25
+2026-12-14,REG,Edmonton Oilers,1552,Montréal Canadiens,1518,Away,50.6218,1,4,L,-5.3,1547,,,2026020533,25,1
+2026-12-14,REG,Colorado Avalanche,1584,Utah Mammoth,1503,Home,65.4134,2,3,OTL,-2.4,1582,,,2026020534,27,40
+2026-12-14,REG,Utah Mammoth,1503,Colorado Avalanche,1584,Away,34.5866,3,2,OTW,2.4,1506,,,2026020534,40,27
+2026-12-14,REG,San Jose Sharks,1426,Vancouver Canucks,1367,Home,62.6443,5,2,W,3.9,1430,,,2026020535,29,20
+2026-12-14,REG,Vancouver Canucks,1367,San Jose Sharks,1426,Away,37.3557,2,5,L,-3.9,1363,,,2026020535,20,29
