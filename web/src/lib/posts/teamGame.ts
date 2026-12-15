@@ -2,9 +2,9 @@
 // season). Plain TypeScript: the data comes in as arrays from the published files, the card comes out as SVG.
 
 import type { GameRow } from "../../data.ts";
-import { VERDICT_WORDS, gameVerdict, isUpset, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
+import { VERDICT_WORDS, gameVerdict, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
 import type { EloTeam, TeamXgGame } from "../teams.ts";
-import { fullCaption, type Post } from "./cards.ts";
+import { fullCaption, underdogTag, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 import { GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, highDanger, often, SKATER_EXT, SKATER_MAX, SKATER_TICKS, type Breakdown } from "./breakdown.ts";
 import { BODY, C, HEAD, band, chipWidth, coded, day, footer, header, keyPic, pct, runs, signed, svg, text, width } from "./svg.ts";
@@ -111,7 +111,7 @@ function shotsLine(d: TeamGame): string {
 function verdictTag(d: TeamGame): string {
   if (!d.verdict) return "";
   const winner = d.won ? d.team : d.opp;
-  const upset = isUpset(d.won ? d.chance : 1 - d.chance) ? " · upset" : "";
+  const upset = underdogTag(d.won ? d.chance : 1 - d.chance);   // " · underdog" 35-49%, " · upset" under 35%
   const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "carried the play" : "won against the play"}`;
   return word + upset;
 }
@@ -216,8 +216,13 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
     marks += `<circle cx="${g.cx}" cy="${g.cy}" r="${rad}" fill="${C.white}" stroke="${g.us ? C.ink : C.mid}" stroke-width="${o.line}"/>`;
     const lw = width(g.name, o.label, BODY, 600) * 1.08, lx = Math.max(x0 + lw / 2, Math.min(x1 - lw / 2, g.cx));
     let ly = g.cy - o.label;
-    const hit = () => placed.some((p) => Math.abs(p.x - lx) < (p.w + lw) / 2 + 6 && Math.abs(p.y - ly) < o.label * 1.25)
+    const hit = () => placed.some((p) => Math.abs(p.x - lx) < (p.w + lw) / 2 + 10 && Math.abs(p.y - ly) < o.label * 1.8)
       || dots.some((q) => Math.abs(q.cx - lx) < lw / 2 + rad && Math.abs(q.cy - (ly - o.label * 0.35)) < o.label * 0.85);
+    // above the goal first; when that collides, below it if there is room; else nudge upwards
+    if (hit()) {
+      const above = ly;
+      for (const k of [1.7, 2.6]) { ly = g.cy + o.label * k; if (!hit() && ly < y1 - 2) break; ly = above; }
+    }
     while (hit() && ly > y0 + o.label * 0.7) ly -= 4;
     placed.push({ x: lx, y: ly, w: lw });
     if (g.cy - ly > o.label * 1.4) leads += `<line x1="${g.cx}" x2="${g.cx}" y1="${g.cy - rad - 2}" y2="${ly + 5}" stroke="${C.zone}"/>`;

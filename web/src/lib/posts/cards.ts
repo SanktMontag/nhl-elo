@@ -44,7 +44,7 @@ function scoreLine(x: number, y: number, fs: number, g: NightGame) {
 
 /** A winner under 50% going in is an underdog; under 35% it is an upset. Wording only: the card says which. */
 const bigUpset = (winnerChance: number) => Math.round(winnerChance * 100) < 35;
-const underdogTag = (winnerChance: number) => (isUpset(winnerChance) ? (bigUpset(winnerChance) ? " · upset" : " · underdog") : "");
+export const underdogTag = (winnerChance: number) => (isUpset(winnerChance) ? (bigUpset(winnerChance) ? " · upset" : " · underdog") : "");
 
 export function recap(date: string, games: NightGame[], format: Format = "landscape"): Post {
   const tall = format === "portrait";
