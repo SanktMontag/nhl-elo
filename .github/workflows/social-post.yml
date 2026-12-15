@@ -49,6 +49,7 @@ jobs:
       go: ${{ steps.final.outputs.go }}
       post_day: ${{ steps.check.outputs.post_day }}
       cards: ${{ steps.check.outputs.cards }}
+      posting: ${{ steps.check.outputs.posting }}
       run_id: ${{ steps.run.outputs.id }}
     steps:
       - uses: actions/checkout@v6
@@ -81,7 +82,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             n=$(gh api "repos/${{ github.repository }}/actions/workflows/nightly.yml/runs?per_page=1" --jq '.workflow_runs[0] | "\(.event) \(.created_at)"')
             hour=$(TZ=America/Los_Angeles date -d "${n#* }" +%H)
-            if [ "${n%% *}" = "schedule" ] && [ "$hour" -ge 12 ]; then
+            if { [ "${n%% *}" = "schedule" ] || [ "${n%% *}" = "workflow_dispatch" ]; } && [ "$hour" -ge 12 ]; then   # the Worker starts runs as workflow_dispatch
               echo "Afternoon lineup refresh: social posts come from the morning run." | tee -a "$GITHUB_STEP_SUMMARY"
               echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
             fi
@@ -91,7 +92,8 @@ jobs:
           skip='[]'; if [ "${{ vars.AUTO_POST }}" = "on" ]; then skip='["recap","movers"]'; fi   # the pregame preview stays: approving the run queues it
           due=$(jq --argjson s "$skip" '[.items[] | select(.due and (.kind as $k | $s | index($k) | not))] | length' posts/posts.json)
           echo "post_day=$day" >> "$GITHUB_OUTPUT"
-          echo "cards=$(jq -r --argjson s "$skip" '[.items[] | select(.due and (.kind as $k | $s | index($k) | not)) | .title] | join(" + ")' posts/posts.json)" >> "$GITHUB_OUTPUT"
+          echo "cards=$(jq -r --argjson s "$skip" '[.items[] | select(.due and (.kind as $k | $s | index($k) | not)) | if .kind == "pregame" then .title + " (queued for 4:30pm ET)" else .title end] | join(" + ")' posts/posts.json)" >> "$GITHUB_OUTPUT"
+          echo "posting=$(jq --argjson s "$skip" '[.items[] | select(.due and .kind != "pregame" and (.kind as $k | $s | index($k) | not))] | length' posts/posts.json)" >> "$GITHUB_OUTPUT"
           if [ "$day" != "$today" ]; then echo "Cards are for $day, today is $today: not posting."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$due" = 0 ]; then echo "Nothing due."; echo "go=no" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -130,7 +132,7 @@ jobs:
     # The job's name is what the approval box shows: say what is going out, and where. The "social-approve"
     # environment has the required reviewer and no secrets; the "social" environment (secrets, no reviewer) is
     # used by the post job below and by social-auto.yml.
-    name: "Post ${{ needs.prepare.outputs.cards }} to ${{ inputs.platforms || 'bluesky,x' }}"
+    name: "${{ needs.prepare.outputs.posting != '0' && format('Post {0} to {1}', needs.prepare.outputs.cards, inputs.platforms || 'bluesky,x') || format('Queue {0}', needs.prepare.outputs.cards) }}"
     needs: prepare
     if: needs.prepare.outputs.go == 'yes'
     runs-on: ubuntu-latest
@@ -139,7 +141,7 @@ jobs:
     steps:
       - run: echo "Approved."
   post:
-    name: "Posting ${{ needs.prepare.outputs.cards }}"
+    name: "${{ needs.prepare.outputs.posting != '0' && format('Posting {0}', needs.prepare.outputs.cards) || 'Queueing the pregame preview' }}"
     needs: [prepare, approve]
     if: needs.prepare.outputs.go == 'yes'
     runs-on: ubuntu-latest
