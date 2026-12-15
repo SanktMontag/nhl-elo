@@ -93,7 +93,7 @@ posts.push([realOrGrey(asOf, rog.teams, rog.grey, getLevel(), weekday === 3)]); 
 
 // Pregame preview: one featured game for the day, approved with the morning's cards but released at 4:30pm ET by
 // social-pregame.yml (never posted by the approval run). Only games starting at 6pm ET or later qualify, so the
-// release is at least 90 minutes ahead; a game of a target team comes first, then the biggest swing in playoff odds.
+// release is at least 90 minutes ahead; a game of a target team comes first (the team whose turn it is when several play: SEA, TOR, PIT in rotation by date), then the biggest swing in playoff odds.
 const TARGET_TEAMS = ["SEA", "TOR", "PIT"];
 let pregameStart: string | null = null;   // the featured game's start (ET), so the release can refuse to post once it is near
 if (night.date && !midOpener) {
@@ -105,7 +105,11 @@ if (night.date && !midOpener) {
     const swing = new Map((existsSync(join(DATA, "elo_leverage.csv")) ? csv<{ game_id: number; away_win: number; away_lose: number; home_win: number; home_lose: number }>("elo_leverage.csv") : [])
       .map((l) => [l.game_id, (l.away_win - l.away_lose) + (l.home_win - l.home_lose)] as const));
     const mine = todays.filter((g) => TARGET_TEAMS.includes(g.away) || TARGET_TEAMS.includes(g.home)).sort((a, b) => String(a.start_et).localeCompare(String(b.start_et)));
-    const pick = mine[0] ?? [...todays].sort((a, b) => (swing.get(b.game_id) ?? 0) - (swing.get(a.game_id) ?? 0))[0];
+    // when several target teams play, the day's turn goes round SEA, TOR, PIT (by date, so it needs no saved state)
+    const turn = Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400e3) % TARGET_TEAMS.length;
+    const ordered = TARGET_TEAMS.map((_, k) => TARGET_TEAMS[(turn + k) % TARGET_TEAMS.length]);
+    const theirs = ordered.map((c) => mine.find((g) => g.away === c || g.home === c)).find(Boolean);
+    const pick = theirs ?? [...todays].sort((a, b) => (swing.get(b.game_id) ?? 0) - (swing.get(a.game_id) ?? 0))[0];
     if (pick) {
       pregameStart = String(pick.start_et);
       const made = await previewPost(pick.game_id);
