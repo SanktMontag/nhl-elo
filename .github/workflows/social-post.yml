@@ -3,7 +3,8 @@ name: Social posts
 # Posts the day's due cards (recap, spotlight, Monday movers, Wednesday Real or grey?) after a human approves.
 #   1. "prepare" runs after a nightly-triggered site deploy: it takes the post cards that deploy built, lists what's
 #      due, and skips if today's cards were already posted or if they're from another day.
-#   2. "post" uses the "social" environment, which has a required reviewer: GitHub emails the reviewer (and pushes a
+#   2. "approve" uses the "social-approve" environment, which has a required reviewer (and no secrets); "post" then runs in
+#      "social" (secrets, no reviewer). The reviewer: GitHub emails the reviewer (and pushes a
 #      GitHub Mobile notification). Review the cards at https://greyareahockey.com/posts, then "Approve and deploy"
 #      to post, or "Reject" to skip the day. Unapproved runs expire after 30 days; a run approved on a later day
 #      refuses to post stale cards.
@@ -111,7 +112,7 @@ jobs:
           fi
           node web/scripts/posts/publish.ts posts --platforms "${{ inputs.platforms || 'bluesky,x' }}" --dry-run $SKIP_AUTO
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Review the cards at https://greyareahockey.com/posts, then approve or reject the **post** job." >> "$GITHUB_STEP_SUMMARY"
+          echo "Review the cards at https://greyareahockey.com/posts, then approve or reject the **approve** job." >> "$GITHUB_STEP_SUMMARY"
           echo "go=yes" >> "$GITHUB_OUTPUT"
       - name: Drop older runs still waiting for approval
         if: steps.final.outputs.go == 'yes'
@@ -124,10 +125,21 @@ jobs:
             echo "Cancelling run $old: replaced by this one." | tee -a "$GITHUB_STEP_SUMMARY"
             gh api -X POST "repos/${{ github.repository }}/actions/runs/$old/cancel" || echo "::warning::Couldn't cancel run $old."
           done
-  post:
-    # The job's name is what the approval box shows: say what is going out, and where.
+  approve:
+    # The job's name is what the approval box shows: say what is going out, and where. The "social-approve"
+    # environment has the required reviewer and no secrets; the "social" environment (secrets, no reviewer) is
+    # used by the post job below and by social-auto.yml.
     name: "Post ${{ needs.prepare.outputs.cards }} to ${{ inputs.platforms || 'bluesky,x' }}"
     needs: prepare
+    if: needs.prepare.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: social-approve
+    steps:
+      - run: echo "Approved."
+  post:
+    name: "Posting ${{ needs.prepare.outputs.cards }}"
+    needs: [prepare, approve]
     if: needs.prepare.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 10
