@@ -1,7 +1,7 @@
 // Posts the day's due cards (dist/posts/posts.json + PNGs) to social platforms. Run by .github/workflows/social-post.yml
 // after a human approves the job (GitHub environment "social" with a required reviewer).
 //
-// Usage: node scripts/posts/publish.ts <postsDir> [--platforms bluesky,x] [--dry-run]
+// Usage: node scripts/posts/publish.ts <postsDir> [--platforms bluesky,x] [--dry-run] [--only recap,movers | --skip recap,movers]
 // Secrets come from the environment: BSKY_HANDLE (e.g. greyareahockey.com), BSKY_APP_PASSWORD (an app password,
 // never the account password), optional BSKY_SERVICE (default https://bsky.social); for X see x.ts.
 // In GitHub Actions it writes posted=true to the step output only when a platform really posted.
@@ -23,7 +23,11 @@ const platforms = (pIdx >= 0 ? args[pIdx + 1] : "bluesky").split(",").map((s) =>
 const summary = (s: string) => { if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, s + "\n"); };
 
 const manifest = JSON.parse(readFileSync(join(dir, "posts.json"), "utf8")) as Manifest;
-const due = manifest.items.filter((i) => i.due);
+const list = (flag: string) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1].split(",").map((s) => s.trim()).filter(Boolean) : null; };
+const only = list("--only"), skip = list("--skip");
+const due = manifest.items.filter((i) => i.due && (!only || only.includes(i.kind)) && !(skip && skip.includes(i.kind)));
+/** When a card went out, in UTC and Pacific, for the run summary (timing tests). */
+const stamp = () => { const d = new Date(); return `${d.toISOString().slice(11, 16)} UTC, ${d.toLocaleTimeString("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "2-digit" })} PT`; };
 
 // ---------------------------------------------------------------------------------------------------------- Bluesky
 
@@ -80,7 +84,7 @@ async function postBluesky(items: Item[]) {
     const rkey = res.uri.split("/").pop();
     const url = `https://bsky.app/profile/${handle}/post/${rkey}`;
     console.log(`Bluesky: posted ${it.title}: ${url}`);
-    summary(`- Bluesky: [${it.title}](${url})`);
+    summary(`- Bluesky: [${it.title}](${url}), ${stamp()}`);
   }
 }
 
@@ -103,7 +107,7 @@ async function postX(items: Item[]): Promise<boolean> {
     try {
       const url = await postToX(token, text, bytes, it.alt);
       console.log(`X: posted ${it.title}: ${url}`);
-      summary(`- X: [${it.title}](${url})`);
+      summary(`- X: [${it.title}](${url}), ${stamp()}`);
     } catch (e) {
       const msg = (e as Error).message;
       if (/duplicate content/i.test(msg)) console.log(`X: ${it.title} is already posted.`);
