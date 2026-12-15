@@ -42,6 +42,10 @@ function scoreLine(x: number, y: number, fs: number, g: NightGame) {
 
 // ------------------------------------------------------------------------------------------------ daily recap
 
+/** A winner under 50% going in is an underdog; under 35% it is an upset. Wording only: the card says which. */
+const bigUpset = (winnerChance: number) => Math.round(winnerChance * 100) < 35;
+const underdogTag = (winnerChance: number) => (isUpset(winnerChance) ? (bigUpset(winnerChance) ? " · upset" : " · underdog") : "");
+
 export function recap(date: string, games: NightGame[], format: Format = "landscape"): Post {
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
@@ -49,11 +53,12 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const earned = games.filter((g) => g.verdict === "earned").length;
   const stole = games.filter((g) => g.verdict === "stole").length;
   const coin = games.filter((g) => g.verdict === "coin flip").length;
-  const upsets = games.filter((g) => isUpset(g.winnerChance)).sort((a, b) => a.winnerChance - b.winnerChance);
+  const upsets = games.filter((g) => isUpset(g.winnerChance)).sort((a, b) => a.winnerChance - b.winnerChance);   // underdog wins, biggest first
+  const wordFor = upsets.length && bigUpset(upsets[0].winnerChance) ? "upset by the odds" : "underdog win";
   const headline = n === 1 ? (earned ? "The winner carried the play." : stole ? "The winner won against the play." : "Close on the play.")
     : `${earned} of ${n} winners carried the play.`;
   const upsetText = upsets.length === 0 ? "Every favourite won."
-    : `${upsets.length === 1 ? "The only upset by the odds" : `${upsets.length} upsets by the odds`}: ${upsets.slice(0, 2)
+    : `${upsets.length === 1 ? `The only ${wordFor}` : `${upsets.length} underdog wins${bigUpset(upsets[0].winnerChance) ? ", the biggest an upset by the odds" : ""}`}: ${upsets.slice(0, 2)
       .map((g) => `${g.winner} (${pct(g.winnerChance)} to win going in) won ${winnerLine(g).replace(/^[A-Z]{2,3} /, "")}`).join("; ")}${upsets.length > 2 ? "; and more" : ""}.`;
   const sub = `${stole ? `${stole} won against it` : "None won against it"}, ${coin === 1 ? "1 was close" : `${coin || "none"} were close`}. ${upsetText}`;
 
@@ -72,7 +77,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const one = tall || n <= 7;
   const perCol = one ? n : Math.ceil(n / 2);
   // A light night (a third of game nights have 1–3 games): each game gets a panel with its expected-goals bars.
-  const roomEach = (bottom - top - (tall ? 270 : 0)) / Math.max(n, 1);
+  const roomEach = (bottom - top - (tall ? 195 : 0)) / Math.max(n, 1);
   const rich = roomEach >= (tall ? 190 : 170);
   const rowH = rich ? Math.min(tall ? (n === 1 ? 340 : 250) : 200, roomEach) : Math.min(tall ? 128 : one ? 68 : 56, (bottom - top) / Math.max(perCol, 1));
   const twoLine = !rich && tall && rowH >= 100;         // a lighter night in portrait: a second line per game
@@ -81,21 +86,24 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   const xgX = tall ? 360 : one ? 330 : Math.min(250, colW * 0.47);
   let rows = "";
   const richRow = (g: NightGame, y0: number) => {
-    const x = pad, w = W - 2 * pad, homeWon = g.homeGoals > g.awayGoals;
+    const x = pad, w = W - 2 * pad;
     const sc = tall && n === 1 ? 1.5 : 1;                  // a one-game night in portrait: everything bigger
     const sy = y0 + (tall ? 50 : 44) * sc, big = (tall ? 48 : 40) * sc;
-    const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
+    const v = g.verdict ? VERDICT_WORDS[g.verdict] + underdogTag(g.winnerChance) : "";
     let out = scoreLine(x, sy, big, g)
       + text(x + w, sy, v, { size: (tall ? 30 : 26) * sc, family: HEAD, weight: g.verdict === "coin flip" ? 500 : 700, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
-    const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 64 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
+    // each side's bar is its expected goals (dark for the side that carried the play); the tick is the goals scored
+    const bx = x + (tall ? 70 : 64) * sc, bw = w - (tall ? 70 : 64) * sc - 150 * sc, bh = (tall ? 18 : 16) * sc, gap = (tall ? 32 : 28) * sc;
     const by = sy + (tall ? 30 : 24) * sc;
-    const cols = verdictBarColours(g), gmax = Math.max(g.awayXg ?? 0, g.homeXg ?? 0, 0.1);
-    ([[g.away, g.awayXg, !homeWon], [g.home, g.homeXg, homeWon]] as const).forEach(([code, xg], j) => {
-      const yy = by + j * gap;
+    const cols = verdictBarColours(g), gmax = Math.max(g.awayXg ?? 0, g.homeXg ?? 0, g.awayGoals, g.homeGoals, 1);
+    ([[g.away, g.awayXg, g.awayGoals], [g.home, g.homeXg, g.homeGoals]] as const).forEach(([code, xg, goals], j) => {
+      const yy = by + j * gap, sx = (v: number) => (v / gmax) * bw;
       out += coded(x, yy + bh - 2, code, { size: (tall ? 20 : 18) * sc, home: code === g.home })
         + `<rect x="${bx}" y="${yy}" width="${bw}" height="${bh}" rx="4" fill="${C.line}"/>`
-        + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, (xg / gmax) * bw)}" height="${bh}" rx="4" fill="${cols[j]}"/>` : "")
-        + text(x + w, yy + bh - 2, xg == null ? "–" : xg.toFixed(1), { size: (tall ? 20 : 18) * sc, family: HEAD, weight: 600, anchor: "end" });
+        + (xg != null ? `<rect x="${bx}" y="${yy}" width="${Math.max(3, sx(xg))}" height="${bh}" rx="4" fill="${cols[j]}"/>` : "")
+        + `<rect x="${bx + sx(goals) - 2}" y="${yy - 6 * sc}" width="4" height="${bh + 12 * sc}" fill="${C.ink}"/>`
+        + text(x + w - 80 * sc, yy + bh - 2, String(goals), { size: (tall ? 26 : 22) * sc, family: HEAD, weight: 700, anchor: "end" })
+        + text(x + w, yy + bh - 2, xg == null ? "–" : xg.toFixed(1), { size: (tall ? 21 : 18) * sc, fill: C.text2, anchor: "end" });
     });
     out += text(x, by + 2 * gap + (tall ? 22 : 18) * sc, `Expected goals, all situations · ${g.winner} had a ${pct(g.winnerChance)} chance to win going in`, { size: (tall ? 18 : 15) * (sc > 1 ? 1.2 : 1), fill: C.grey, max: w });
     return out;
@@ -111,26 +119,39 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     const xgs = g.awayXg != null && g.homeXg != null ? `xG ${g.awayXg.toFixed(1)}–${g.homeXg.toFixed(1)}` : "";
     if (twoLine) rows += text(x, y + 38, [xgs, `${g.winner} had a ${pct(g.winnerChance)} chance to win going in`].filter(Boolean).join("  ·  "), { size: 22, fill: C.grey, max: colW });
     else if (xgs) rows += text(x + xgX, y, xgs, { size: Math.min(tall ? 22 : one ? 20 : 16, fs - 4), fill: C.grey });
-    const v = g.verdict ? VERDICT_WORDS[g.verdict] + (isUpset(g.winnerChance) ? " · upset" : "") : "";
+    const v = g.verdict ? VERDICT_WORDS[g.verdict] + underdogTag(g.winnerChance) : "";
     rows += text(x + colW, y, v, { size: twoLine ? 28 : Math.min(tall ? 24 : one ? 22 : 18, fs - 3), weight: g.verdict === "coin flip" ? 400 : 600, fill: g.verdict === "coin flip" ? C.grey : C.ink, anchor: "end" });
     rows += `<line x1="${x}" x2="${x + colW}" y1="${top + (r + 1) * rowH}" y2="${top + (r + 1) * rowH}" stroke="${C.line}"/>`;
   });
-  // portrait with room to spare: say what the three words mean
+  // portrait with room to spare: show how to read it (a light night's bars), or say what the three words mean
   const used = top + (rich ? n : perCol) * rowH;
-  if (tall && bottom - used >= (rich ? 290 : 250)) {
+  if (tall && rich && bottom - used >= 140) {
+    const ky = used + 24, x0 = pad + 28;
+    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="140" rx="10" fill="${C.white}" stroke="${C.line}"/>`
+      + `<rect x="${x0}" y="${ky + 62}" width="300" height="20" rx="4" fill="${C.line}"/>`
+      + `<rect x="${x0}" y="${ky + 62}" width="190" height="20" rx="4" fill="${C.ink}"/>`
+      + `<rect x="${x0 + 248}" y="${ky + 56}" width="4" height="32" fill="${C.ink}"/>`
+      + text(x0 + 190, ky + 112, "expected goals", { size: 18, fill: C.text2, anchor: "middle" })
+      + `<line x1="${x0 + 190}" x2="${x0 + 190}" y1="${ky + 86}" y2="${ky + 96}" stroke="${C.mid}" stroke-width="1.5"/>`
+      + text(x0 + 250, ky + 44, "goals", { size: 18, fill: C.text2, anchor: "middle" })
+      + `<line x1="${x0 + 250}" x2="${x0 + 250}" y1="${ky + 48}" y2="${ky + 54}" stroke="${C.mid}" stroke-width="1.5"/>`
+      + text(x0 + 470, ky + 50, "goals", { size: 17, fill: C.grey, anchor: "end" }) + text(x0 + 560, ky + 50, "xG", { size: 17, fill: C.grey, anchor: "end" })
+      + text(x0 + 470, ky + 86, "4", { size: 26, family: HEAD, weight: 700, anchor: "end" }) + text(x0 + 560, ky + 86, "3.3", { size: 21, fill: C.text2, anchor: "end" })
+      + ([[C.ink, "carried the play"], [C.greyMark, "close"], [C.zone, "the other side"]] as const).map(([c, l], i) =>
+        `<rect x="${x0 + 640}" y="${ky + 40 + i * 30}" width="46" height="16" rx="4" fill="${c}"/>` + text(x0 + 702, ky + 54 + i * 30, l, { size: 19, fill: C.text2 })).join("");
+  } else if (tall && !rich && bottom - used >= 250) {
     const ky = used + 56;
     const key: [string, string][] = [
       ["Carried play", `replaying the same chances, the winner wins ${CLEAR_WORDS} or more`],
       ["Against the play", `replaying them, the loser wins ${CLEAR_WORDS} or more`],
       ["Close", `neither side wins ${CLEAR_WORDS} replays`],
-      ...(rich ? [["Dark bar", `the side that carried the play`] as [string, string]] : []),
     ];
-    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="${190 + (rich ? 38 : 0)}" rx="10" fill="${C.white}" stroke="${C.line}"/>`
+    rows += `<rect x="${pad}" y="${ky}" width="${W - 2 * pad}" height="190" rx="10" fill="${C.white}" stroke="${C.line}"/>`
       + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
   const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
-    + footer(W, H, pad, rich ? `Dark bar: carried the play (wins ${CLEAR_WORDS} replays or more of the same chances). Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: the winner / loser wins ${CLEAR_WORDS} replays or more of the same chances. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
+    + footer(W, H, pad, rich ? `Bar: expected goals, dark for the side that carried the play (wins ${CLEAR_WORDS} replays or more of the same chances). Tick: goals scored. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: the winner / loser wins ${CLEAR_WORDS} replays or more of the same chances. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
     lines: [
@@ -159,6 +180,7 @@ function verdictBarColours(g: NightGame): [string, string] {
 // ------------------------------------------------------------------------------------------------ weekly movers
 
 const SIMS = 10_000;
+const MOVER_TRACK = "#E7ECF0", MOVER_BASE = "#A3ACB5";   // portrait bars: the empty track, and the part up to last week or now
 /** The change that re-running 10,000 simulations alone could give (90%), as a share. */
 const simMargin = (m: Mover) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
 /** Is a change in playoff chance bigger than the simulations' own noise? */
@@ -187,7 +209,35 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
   let body = header(W, pad, `Weekly · ${day(since)} – ${day(asOf)}`)
     + text(pad, z.hy, headline, { size: z.head, family: HEAD, weight: 700, max: W - 2 * pad })
     + text(pad, z.sy, subText, { size: z.sub, fill: C.text2 });
-  if (n) body += bandKey(pad, z.ky, z.key, "a change this small could just be chance in the simulations", { max: W - 2 * pad });
+  if (n && !tall) body += bandKey(pad, z.ky, z.key, "a change this small could just be chance in the simulations", { max: W - 2 * pad });
+  // portrait: bars on a 0 to 100% scale; a picture key shows last week's tick and where it is now
+  if (n && tall) body += `<rect x="${pad}" y="${z.ky - 14}" width="270" height="20" rx="4" fill="${MOVER_TRACK}"/><rect x="${pad}" y="${z.ky - 14}" width="110" height="20" rx="4" fill="${MOVER_BASE}"/>`
+    + `<rect x="${pad + 110}" y="${z.ky - 14}" width="80" height="20" rx="3" fill="${C.blue}"/><rect x="${pad + 108}" y="${z.ky - 20}" width="4" height="32" fill="${C.ink}"/>`
+    + text(pad + 110, z.ky + 24, "last week", { size: 16, fill: C.text2, anchor: "middle" }) + text(pad + 190, z.ky + 24, "now", { size: 16, fill: C.text2, anchor: "middle" })
+    + `<line x1="${pad + 110}" x2="${pad + 110}" y1="${z.ky + 12}" y2="${z.ky + 14}" stroke="${C.mid}"/>`
+    + runs(pad + 320, z.ky - 2, [{ s: "Playoff odds, 0 to 100%. ", weight: 700 }, { s: "Blue or red when the change beats the simulations' own noise.", fill: C.text2 }], 17);
+  if (tall) {
+    const cz = 44, chipW = chipWidth(cz), tx = pad + chipW + 24, tw = W - pad - 250 - tx, topY = z.ky + 44;
+    const rhM = Math.min(100, (bottom - topY - groups.length * 44) / Math.max(n, 1));
+    if (n) body += text(W - pad - 140, topY - 8, "Change", { size: 14, fill: C.grey, anchor: "end" }) + text(W - pad, topY - 8, "Now", { size: 14, fill: C.grey, anchor: "end" });
+    let yy = topY;
+    for (const g of groups) {
+      body += text(pad, yy + 30, g.label.toUpperCase(), { size: 24, weight: 700, fill: g.rows.every(clearMove) ? g.col : C.grey });
+      yy += 44;
+      for (const m of g.rows) {
+        const cy = yy + rhM / 2, clear = clearMove(m), col = clear ? g.col : C.greyMark, bh = 28;
+        const px = (v: number) => tx + v * tw, lo = Math.min(m.before, m.after), hi = Math.max(m.before, m.after);
+        body += coded(pad, cy + cz * 0.34, m.code, { size: cz })
+          + `<rect x="${tx}" y="${cy - bh / 2}" width="${tw}" height="${bh}" rx="5" fill="${MOVER_TRACK}"/>`
+          + `<rect x="${tx}" y="${cy - bh / 2}" width="${Math.max(2, px(lo) - tx)}" height="${bh}" rx="5" fill="${MOVER_BASE}"/>`
+          + `<rect x="${px(lo)}" y="${cy - bh / 2}" width="${Math.max(3, px(hi) - px(lo))}" height="${bh}" rx="3" fill="${col}"/>`
+          + `<rect x="${px(m.before) - 2}" y="${cy - bh / 2 - 6}" width="4" height="${bh + 12}" fill="${C.ink}"/>`
+          + text(W - pad - 140, cy + z.change * 0.34, `${m.change > 0 ? "+" : "−"}${pts(m)}`, { size: z.change, family: HEAD, weight: 700, fill: clear ? col : C.grey, anchor: "end" })
+          + text(W - pad, cy + 14, pct(m.after), { size: 34, family: HEAD, weight: 700, anchor: "end" });
+        yy += rhM;
+      }
+    }
+  } else {
   if (n) body += [-scale, 0, scale].map((v) => text(X(v), z.axis - 4, v === 0 ? "No change" : `${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}`,
     { size: 13, fill: v === 0 ? C.ink : C.grey, weight: v === 0 ? 600 : 400, anchor: "middle" })).join("")
     + text(cx, z.axis - 4, "Points", { size: 13, fill: C.grey, anchor: "end" })
@@ -208,7 +258,8 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
     }
     body += `<line x1="${mid}" x2="${mid}" y1="${start}" y2="${y}" stroke="${C.mid}" stroke-width="2"/>`;
   }
-  body += footer(W, H, pad, `Blue or red: the bar goes past the grey band, what re-running the simulations alone could change (90%). Not affiliated with the NHL.`, tall);
+  }
+  body += footer(W, H, pad, tall ? `Blue or red: the change is bigger than re-running the simulations alone could give (90%). Not affiliated with the NHL.` : `Blue or red: the bar goes past the grey band, what re-running the simulations alone could change (90%). Not affiliated with the NHL.`, tall);
   const parts: CaptionParts = {
     lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
     must: 2, link: `${SITE}/outlook`,
