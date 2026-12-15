@@ -3,7 +3,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 2,37,Minnesota Wild,MIN,Western,Central,1536,35,22,7,6,50,123,90,0,0,1517,1540,19
 3,23,New Jersey Devils,NJD,Eastern,Metropolitan,1533,33,25,8,0,50,139,94,0,0,1498,1533,34
 4,27,Colorado Avalanche,COL,Western,Central,1532,33,20,9,4,44,126,91,0,0,1516,1538,16
-5,30,Ottawa Senators,OTT,Eastern,Atlantic,1528,36,22,9,5,49,116,97,0,0,1517,1529,11
+5,30,Ottawa Senators,OTT,Eastern,Atlantic,1528,36,22,9,5,49,116,97,0,0,1517,1529,12
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1520,34,19,8,7,45,119,103,0,0,1516,1524,4
 7,25,Edmonton Oilers,EDM,Western,Pacific,1511,36,24,8,4,52,130,100,0,0,1501,1514,10
 8,33,Florida Panthers,FLA,Eastern,Atlantic,1509,34,20,10,4,44,112,97,0,0,1497,1510,13
