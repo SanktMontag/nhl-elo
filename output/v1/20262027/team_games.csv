@@ -1069,3 +1069,21 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-14,REG,Utah Mammoth,1503,Colorado Avalanche,1584,Away,34.5866,3,2,OTW,2.4,1506,,,2026020534,40,27
 2026-12-14,REG,San Jose Sharks,1426,Vancouver Canucks,1367,Home,62.6443,5,2,W,3.9,1430,,,2026020535,29,20
 2026-12-14,REG,Vancouver Canucks,1367,San Jose Sharks,1426,Away,37.3557,2,5,L,-3.9,1363,,,2026020535,20,29
+2026-12-15,REG,Boston Bruins,1512,Florida Panthers,1528,Home,52.066,4,3,OTW,1.4,1513,,,2026020536,6,33
+2026-12-15,REG,Florida Panthers,1528,Boston Bruins,1512,Away,47.934,3,4,OTL,-1.4,1526,,,2026020536,33,6
+2026-12-15,REG,Buffalo Sabres,1521,Calgary Flames,1449,Home,64.3573,4,3,OTW,0.6,1522,,,2026020537,19,21
+2026-12-15,REG,Calgary Flames,1449,Buffalo Sabres,1521,Away,35.6427,3,4,OTL,-0.6,1448,,,2026020537,21,19
+2026-12-15,REG,New Jersey Devils,1548,New York Rangers,1486,Home,63.0019,2,3,L,-3.8,1545,,,2026020539,23,10
+2026-12-15,REG,New York Rangers,1486,New Jersey Devils,1548,Away,36.9981,3,2,W,3.8,1490,,,2026020539,10,23
+2026-12-15,REG,Pittsburgh Penguins,1472,Tampa Bay Lightning,1542,Home,44.1581,6,2,W,6.3,1478,,,2026020540,17,31
+2026-12-15,REG,Tampa Bay Lightning,1542,Pittsburgh Penguins,1472,Away,55.8419,2,6,L,-6.3,1536,,,2026020540,31,17
+2026-12-15,REG,Columbus Blue Jackets,1481,Carolina Hurricanes,1622,Home,34.5019,2,8,L,-4.4,1476,,,2026020541,36,26
+2026-12-15,REG,Carolina Hurricanes,1622,Columbus Blue Jackets,1481,Away,65.4981,8,2,W,4.4,1626,,,2026020541,26,36
+2026-12-15,REG,Detroit Red Wings,1453,Los Angeles Kings,1473,Home,51.4423,3,0,W,5.1,1458,,,2026020538,12,14
+2026-12-15,REG,Los Angeles Kings,1473,Detroit Red Wings,1453,Away,48.5577,0,3,L,-5.1,1468,,,2026020538,14,12
+2026-12-15,REG,St. Louis Blues,1505,Winnipeg Jets,1492,Home,56.2088,1,2,SOL,-1.9,1503,,,2026020542,18,35
+2026-12-15,REG,Winnipeg Jets,1492,St. Louis Blues,1505,Away,43.7912,2,1,SOW,1.9,1493,,,2026020542,35,18
+2026-12-15,REG,Nashville Predators,1502,Seattle Kraken,1456,Home,60.8315,2,8,L,-7.8,1495,,,2026020543,34,39
+2026-12-15,REG,Seattle Kraken,1456,Nashville Predators,1502,Away,39.1685,8,2,W,7.8,1464,,,2026020543,39,34
+2026-12-15,REG,Minnesota Wild,1561,Toronto Maple Leafs,1451,Home,69.0503,3,2,OTW,0.4,1561,,,2026020544,37,5
+2026-12-15,REG,Toronto Maple Leafs,1451,Minnesota Wild,1561,Away,30.9497,2,3,OTL,-0.4,1451,,,2026020544,5,37

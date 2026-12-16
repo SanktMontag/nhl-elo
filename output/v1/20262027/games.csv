@@ -534,3 +534,12 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020533,2026-12-14,REG,Edmonton Oilers,Montréal Canadiens,1,4,REG,False,1552,1518,49.3782,5.3,,,1547,1523,25,1
 2026020534,2026-12-14,REG,Utah Mammoth,Colorado Avalanche,3,2,OT,False,1503,1584,65.4134,-2.4,,,1506,1582,40,27
 2026020535,2026-12-14,REG,Vancouver Canucks,San Jose Sharks,2,5,REG,False,1367,1426,62.6443,3.9,,,1363,1430,20,29
+2026020536,2026-12-15,REG,Florida Panthers,Boston Bruins,3,4,OT,False,1528,1512,52.066,1.4,,,1526,1513,33,6
+2026020537,2026-12-15,REG,Calgary Flames,Buffalo Sabres,3,4,OT,False,1449,1521,64.3573,0.6,,,1448,1522,21,19
+2026020539,2026-12-15,REG,New York Rangers,New Jersey Devils,3,2,REG,False,1486,1548,63.0019,-3.8,,,1490,1545,10,23
+2026020540,2026-12-15,REG,Tampa Bay Lightning,Pittsburgh Penguins,2,6,REG,False,1542,1472,44.1581,6.3,,,1536,1478,31,17
+2026020541,2026-12-15,REG,Carolina Hurricanes,Columbus Blue Jackets,8,2,REG,False,1622,1481,34.5019,-4.4,,,1626,1476,26,36
+2026020538,2026-12-15,REG,Los Angeles Kings,Detroit Red Wings,0,3,REG,False,1473,1453,51.4423,5.1,,,1468,1458,14,12
+2026020542,2026-12-15,REG,Winnipeg Jets,St. Louis Blues,2,1,SO,False,1492,1505,56.2088,-1.9,,,1493,1503,35,18
+2026020543,2026-12-15,REG,Seattle Kraken,Nashville Predators,8,2,REG,False,1456,1502,60.8315,-7.8,,,1464,1495,39,34
+2026020544,2026-12-15,REG,Toronto Maple Leafs,Minnesota Wild,2,3,OT,False,1451,1561,69.0503,0.4,,,1451,1561,5,37
