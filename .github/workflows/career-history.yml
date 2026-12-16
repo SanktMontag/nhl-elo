@@ -1,0 +1,76 @@
+name: Yearly career history
+
+# Once the new season has started, adds the finished one to the player pages' age and games-played
+# comparisons (`nhl xg history`) and opens a pull request. Nothing changes on the site until it is merged.
+# The command only counts a season once the next one has final games, so this can't run in the summer.
+on:
+  schedule:
+    - cron: "17 16 20 10 *"   # October 20
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: career-history
+  cancel-in-progress: false
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      # Read the nightly job's download cache to save time; don't save one, so the nightly cache stays as it is.
+      - uses: actions/cache/restore@v5
+        with:
+          path: data/cache
+          key: nhl-api-${{ github.run_id }}
+          restore-keys: nhl-api-
+
+      - run: pip install -e .[xg]
+
+      - run: nhl xg history
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files="output/players/career.json output/players/career_d.json output/players/career_history.csv"
+          if git diff --quiet -- $files; then
+            echo "Nothing new: the comparison groups are already up to date."
+            exit 0
+          fi
+          through=$(python -c "import json; s=str(json.load(open('output/players/career.json'))['through']); print(s[:4]+'-'+s[6:])")
+          branch="career-history-${through}-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add $files              # the command also touches data/ and output/xg; those stay as they were
+          git commit -m "Age and experience: comparison groups through ${through}"
+          git push origin "$branch"
+          title="Age and experience: add ${through}"
+          body="The yearly run of \`nhl xg history\`. Merge to add ${through} to the player pages' comparison groups."
+          # Repos can stop Actions from opening pull requests; then an issue with a one-click link does the job.
+          gh pr create --base main --head "$branch" --title "$title" --body "$body" ||
+            gh issue create --title "$title" --body "$body Open the pull request here: ${{ github.server_url }}/${{ github.repository }}/compare/main...${branch}?expand=1"
+
+      # So a failed run isn't missed: it happens once a year.
+      - name: Report a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Yearly career history run failed" \
+            --body "Player pages are missing last season until this runs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

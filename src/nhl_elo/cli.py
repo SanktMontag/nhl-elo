@@ -255,7 +255,7 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export", "history"],
                    help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2; "
                         "export: write player tables and ratings to output/players/ (after lineups); "
-                        "history: earlier seasons and age / games comparison groups (once a summer)")
+                        "history: earlier seasons and age / games comparison groups (yearly, once the next season starts)")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
 
