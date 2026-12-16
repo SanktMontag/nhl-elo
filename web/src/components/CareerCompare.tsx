@@ -53,6 +53,10 @@ function Chart({ pts, by }: { pts: Point[]; by: "games" | "age" }) {
   const line = (get: (p: Point) => number) => pts.map((p) => `${X(p.x).toFixed(1)},${Y(get(p)).toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1];
   const step = top > 6 ? 2 : 1;
+  // at most about eight x labels, evenly spaced, so long careers don't crowd the axis
+  const span = x1 - x0;
+  const gap = [1, 2, 5, 10, 20, 50, 100, 200, 250].find((g) => span / g <= 7) ?? 500;
+  const ticks = span === 0 ? [x0] : Array.from({ length: Math.floor(x1 / gap) - Math.ceil(x0 / gap) + 1 }, (_, i) => (Math.ceil(x0 / gap) + i) * gap);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: 480, fontSize: 11 }} role="img"
       aria-label={`Points per 60 by ${by === "games" ? "career games" : "age"}, against the middle half of forwards`}>
@@ -65,9 +69,9 @@ function Chart({ pts, by }: { pts: Point[]; by: "games" | "age" }) {
       <polygon points={`${line((p) => p.high)} ${[...pts].reverse().map((p) => `${X(p.x).toFixed(1)},${Y(p.low).toFixed(1)}`).join(" ")}`} fill="var(--zone)" opacity={0.55} />
       <polyline points={line((p) => p.mid)} fill="none" stroke="var(--mantine-color-dimmed)" strokeDasharray="4 3" strokeWidth={1.5} />
       <polyline points={line((p) => p.mine)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2.5} />
-      {pts.map((p) => <circle key={p.x} cx={X(p.x)} cy={Y(p.mine)} r={3.5} fill="var(--mantine-color-text)" />)}
+      {pts.map((p) => <circle key={p.x} cx={X(p.x)} cy={Y(p.mine)} r={pts.length > 16 ? 2 : 3.5} fill="var(--mantine-color-text)" />)}
       <text x={Math.min(X(last.x), W - R)} y={Y(last.mine) - 9} textAnchor={pts.length > 1 ? "end" : "middle"} fontWeight={700} fill="var(--mantine-color-text)">{last.mine.toFixed(2)}</text>
-      {pts.map((p, i) => (pts.length <= 10 || i % 2 === 0) && <text key={p.x} x={X(p.x)} y={H - 6} textAnchor="middle" fill="var(--mantine-color-dimmed)">{p.x}</text>)}
+      {ticks.map((t) => <text key={t} x={X(t)} y={H - 6} textAnchor="middle" fill="var(--mantine-color-dimmed)">{t}</text>)}
     </svg>
   );
 }
@@ -101,7 +105,7 @@ export function CareerCompare({ id, birth, season, teams }: { id: number; birth:
           )}
           <Chart pts={pts} by={shown} />
           <Text size="xs" c="dimmed" className="prose">
-            Grey: middle half of forwards. Dashed: the typical one. {shown === "games" ? "His career rate after every 10 games, up to 90." : `His seasons of ${file.min_gp}+ games, by age on Sept 15.`}
+            Grey: middle half of forwards. Dashed: the typical one. {shown === "games" ? `His career rate as games add up, out to ${pts[pts.length - 1].x}. Only players who lasted that long are in each group, so it gets tougher further out.` : `His seasons of ${file.min_gp}+ games, by age on Sept 15.`}
           </Text>
         </>
       )}

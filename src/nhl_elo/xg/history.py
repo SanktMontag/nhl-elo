@@ -5,8 +5,9 @@ Run once a summer, after a season ends (it is not part of the nightly job). Writ
     career_history.csv  one row per skater per season, 2010-11 to the season before the site's season tables:
                         games, goals, assists, minutes and ixG (raw, as in skaters_<season>.csv)
     career.json         forwards only. `age`: points and ixG per 60 of every forward season (20+ games) by age on
-                        Sept 15. `games`: the same through each forward's first 10, 20 ... 90 career games, for
-                        debuts from 2010-11. `players`: each forward's own earlier seasons and checkpoints.
+                        Sept 15. `games`: the same through each forward's first N career games (every 10 games to
+                        100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each forward's
+                        own earlier seasons, checkpoints and career totals.
                         ixG here is scaled so league ixG equals league goals in every season.
 
 Totals come from the NHL stats API (all situations, regular season); ixG from our own shot models.
@@ -30,7 +31,6 @@ from .pbp import fetch_pbp, final_games
 from .pipeline import _seasons, scored_shots
 
 FIRST_SEASON = 20102011
-CHECKPOINTS = range(10, 91, 10)
 MIN_GP = 20                      # a season needs this many games to join an age group
 STATS = "https://api.nhle.com/stats/rest/en/skater/"
 CACHE = CACHE_DIR / "career"
@@ -46,17 +46,22 @@ def season_age(birth: str, season: int) -> int:
     return season // 10000 - b.year - ((9, 15) < (b.month, b.day))
 
 
+def is_checkpoint(n: int) -> bool:
+    """The career-game marks, spaced further apart as careers get long (same rule in web/src/lib/career.ts)."""
+    return n > 0 and n % (10 if n <= 100 else 25 if n <= 300 else 50) == 0
+
+
 def checkpoints(rows: list[tuple], birth: str) -> dict[int, list[float]]:
     """rows: (date, seconds, points, ixg) per game in order -> {games: [age, points/60, ixg/60]}."""
     out, secs, pts, x = {}, 0.0, 0.0, 0.0
     for n, (day, s, p, ixg) in enumerate(rows, 1):
         secs, pts, x = secs + s, pts + p, x + ixg
-        if n in CHECKPOINTS and secs:
+        if is_checkpoint(n) and secs:
             out[n] = [round(age_on(birth, day), 2), round(pts * 3600 / secs, 3), round(x * 3600 / secs, 3)]
     return out
 
 
-def _paged(client, report: str, expr: str, pages: int | None = None, per_game: bool = False) -> list[dict]:
+def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]:
     sort = '[{"property":"gameDate"},{"property":"gameId"}]' if per_game else '[{"property":"playerId"}]'
     out, start = [], 0
     while True:
@@ -66,7 +71,7 @@ def _paged(client, report: str, expr: str, pages: int | None = None, per_game: b
         r = client._download(url)
         out += r["data"]
         start += 100
-        if start >= r["total"] or (pages and start >= pages * 100):
+        if start >= r["total"]:
             return out
 
 
@@ -121,8 +126,8 @@ def build_history(workers: int = 3) -> None:
     local = threading.local()
     CACHE.mkdir(parents=True, exist_ok=True)
 
-    def first_games(pid: int) -> tuple[int, list[tuple]]:
-        path = CACHE / f"{pid}_{last}.json.gz"
+    def career_games(pid: int) -> tuple[int, list[tuple]]:
+        path = CACHE / f"{pid}_{last}_all.json.gz"
         if path.exists():
             with gzip.open(path, "rt") as f:
                 rows = json.load(f)
@@ -130,25 +135,24 @@ def build_history(workers: int = 3) -> None:
             if not hasattr(local, "c"):
                 local.c = Client()
             expr = f"playerId={pid} and gameTypeId=2 and seasonId<={last}"
-            secs = _paged(local.c, "timeonice", expr, pages=1, per_game=True)
-            pts = {r["gameId"]: r["points"] for r in _paged(local.c, "summary", expr, pages=1, per_game=True)}
+            secs = _paged(local.c, "timeonice", expr, per_game=True)
+            pts = {r["gameId"]: r["points"] for r in _paged(local.c, "summary", expr, per_game=True)}
             rows = [(r["gameDate"], r["gameId"], r["timeOnIce"], pts[r["gameId"]]) for r in secs if r["gameId"] in pts]
             with gzip.open(path, "wt") as f:
                 json.dump(rows, f)
         return pid, [(day, s, p, float(game_x.get((pid, gid), 0.0))) for day, gid, s, p in rows]
 
-    pools: dict[int, list] = {n: [] for n in CHECKPOINTS}
+    pools: dict[int, list] = {}
     todo = [p for p, d in debut.items() if d >= FIRST_SEASON]
     with ThreadPoolExecutor(workers) as ex:
-        for pid, rows in ex.map(first_games, todo):
+        for pid, rows in ex.map(career_games, todo):
             cp = checkpoints(rows, born[pid])
             for n, v in cp.items():
-                pools[n].append([pid, *v])
+                pools.setdefault(n, []).append([pid, *v])
             me = players[pid]
             me["cp"] = cp
-            if len(rows) < max(CHECKPOINTS):      # still early: the page adds this season's games to these totals
-                me["t"] = [len(rows), round(sum(r[1] for r in rows)), sum(r[2] for r in rows),
-                           round(sum(r[3] for r in rows), 3)]
+            me["t"] = [len(rows), round(sum(r[1] for r in rows)), sum(r[2] for r in rows),   # this season's
+                       round(sum(r[3] for r in rows), 3)]                                    # games add to these
 
     OUT.mkdir(parents=True, exist_ok=True)
     cols = ["season", "player_id", "team", "pos", "gp", "g", "a", "toi", "ixg"]

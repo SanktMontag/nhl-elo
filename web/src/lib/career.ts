@@ -1,10 +1,9 @@
 /** The player page's "for his age and experience" numbers: career.json (`nhl xg history`) plus this season. */
 import { ageOn } from "./age.ts";
 
-export const CHECKPOINTS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+/** The career-game marks, spaced further apart as careers get long (same rule as xg/history.py). */
+export const isCheckpoint = (n: number) => n > 0 && n % (n <= 100 ? 10 : n <= 300 ? 25 : 50) === 0;
 const MIN_POOL = 30;   // fewer players than this is not a comparison group
-/** Past this many career games, "his first 90" is old news: only the age comparison is shown. */
-export const EARLY_CAREER = 200;
 
 export interface CareerFile {
   through: number;                                    // last finished season in the comparison groups
@@ -14,7 +13,7 @@ export interface CareerFile {
   players: Record<string, {
     s: [number, number, number, number, number][];    // season, age, GP, points/60, ixG/60
     cp?: Record<string, [number, number, number]>;    // games -> age, points/60, ixG/60 (debut 2010-11 or later)
-    t?: [number, number, number, number];             // under 90 games at `through`: games, seconds, points, ixG
+    t?: [number, number, number, number];             // career at `through`: games, seconds, points, ixG
   }>;
 }
 
@@ -50,19 +49,11 @@ export function marksOf(file: CareerFile, id: number, birth: string, now: Now | 
     let [n, secs, pts, x] = before;
     for (const g of [...now.games].sort((a, b) => a.date.localeCompare(b.date))) {
       n += 1; secs += g.minutes * 60; pts += g.pts; x += g.x;
-      if (CHECKPOINTS.includes(n) && secs > 0) out.push({ n, age: exactAge(birth, g.date), p60: pts * 3600 / secs, x60: x * 3600 / secs });
+      if (isCheckpoint(n) && secs > 0) out.push({ n, age: exactAge(birth, g.date), p60: pts * 3600 / secs, x60: x * 3600 / secs });
     }
   }
   return out.sort((a, b) => a.n - b.n);
 }
-
-/** NHL regular-season games since 2010-11, this season included. */
-export const careerGames = (file: CareerFile, id: number, now: Now | null) =>
-  (file.players[id]?.s ?? []).reduce((n, s) => n + s[2], 0) + (now && now.season > file.through ? now.gp : 0);
-
-/** His games marks while he's still early in his career, otherwise none. */
-const earlyMarks = (file: CareerFile, id: number, birth: string, now: Now | null) =>
-  careerGames(file, id, now) > EARLY_CAREER ? [] : marksOf(file, id, birth, now);
 
 /** Share of `pool` below `v` (ties count half), 0-100. */
 export function percentile(pool: number[], v: number): number {
@@ -91,7 +82,8 @@ export function comparisons(file: CareerFile, id: number, birth: string, now: No
     const pool = (file.age[s.age] ?? []).filter((r) => r[0] !== id).map((r) => [r[1], r[2]] as [number, number]);
     out.push(compare(`Age ${s.age} season`, (n) => `${n} forward seasons at age ${s.age}`, pool, s.p60, s.x60));
   }
-  const m = earlyMarks(file, id, birth, now).filter((x) => x.n >= 20).at(-1);
+  // the furthest mark that still has a comparison group: very few players last 1,000 games
+  const m = marksOf(file, id, birth, now).filter((x) => x.n >= 20 && (file.games[x.n]?.length ?? 0) > MIN_POOL).at(-1);
   if (m) {
     const all = (file.games[m.n] ?? []).filter((r) => r[0] !== id);
     const pairs = (rows: typeof all) => rows.map((r) => [r[2], r[3]] as [number, number]);
@@ -109,7 +101,7 @@ export function curve(file: CareerFile, id: number, birth: string, now: Now | nu
   const point = (x: number, mine: number, pool: number[]): Point | null =>
     pool.length < MIN_POOL ? null : { x, mine, low: quantile(pool, 0.25), mid: quantile(pool, 0.5), high: quantile(pool, 0.75) };
   const pts = by === "games"
-    ? earlyMarks(file, id, birth, now).map((m) => point(m.n, m.p60, (file.games[m.n] ?? []).map((r) => r[2])))
+    ? marksOf(file, id, birth, now).map((m) => point(m.n, m.p60, (file.games[m.n] ?? []).map((r) => r[2])))
     : seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).map((s) => point(s.age, s.p60, (file.age[s.age] ?? []).map((r) => r[1])));
   return pts.filter((p): p is Point => p !== null);
 }
