@@ -130,6 +130,7 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
     <Stack gap="md">
       {rows.map((c) => <Row key={c.title} c={c} />)}
       {latest && <ImpactRow s={latest} one={word.one} />}
+      {!rows.length && !latest && <Text size="sm" c="dimmed">Too few {word.many} have played at his age or this long to compare his latest season. The chart shows where he could be compared.</Text>}
       <Text size="xs" c="dimmed" className="prose">
         Percentile among {word.many} since 2010-11; middle line = 50th. Per 60 minutes, all situations, regular season. ixG is the chances from his own shots, so it misses his passing;
         here it's scaled so league ixG equals league goals, so it can differ a little from the ixG elsewhere on this page. 5v5 Impact adjusts on-ice chances for teammates and opponents; earlier seasons are rebuilt from 2011-12.
