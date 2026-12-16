@@ -28,6 +28,8 @@ const GOALIE: Series[] = [
 
 interface Pt { t: number; date: string; season: number; v: number; lo: number | null; hi: number | null; i: number; past?: boolean }
 
+const PER60 = new Set(["ev_net", "ev_off", "ev_def", "pp", "pk"]);   // expected goals per 60 minutes
+
 /** Where career.json keeps each rating and its standard error in a season's row. */
 const PAST: Record<string, [number, number]> = { ev_net: [2, 3], ev_off: [5, 6], ev_def: [7, 8] };
 const PAST_STEP = 3;   // room a one-a-season point takes, against 1 for a dated snapshot
@@ -133,7 +135,7 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
       <SegmentedControl size="xs" value={s.key} onChange={setKey} data={series.map((x) => ({ value: x.key, label: x.label }))}
         aria-label="Which rating" style={{ alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto" }} />
       {lastPt && (
-        <Answer small title={<>{s.label} {s.fmt(lastPt.v)} now: <span className={nowSide > 0 ? "good" : nowSide < 0 ? "bad" : ""}>{nowWords}</span></>}
+        <Answer small title={<>{s.label} {s.fmt(lastPt.v)}{PER60.has(s.key) ? " xG/60" : ""} now: <span className={nowSide > 0 ? "good" : nowSide < 0 ? "bad" : ""}>{nowWords}</span></>}
           sub={`${run.length > 1 ? (run[0].past ? `${s.fmt(run[0].v)} in ${seasonLabel(run[0].season)}.` : `${s.fmt(run[0].v)} at his first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).`) : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
       )}
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
