@@ -3,8 +3,9 @@ import { useState, type ReactNode } from "react";
 import { loadCsv, loadJson, useLoad } from "../data";
 import { gameFiles } from "../lib/games";
 import { LoadError, Loading } from "./States";
-import { curve, DEFENCEMEN, FORWARDS, impactCurve, marksOf, nearAge, seasonsOf, type By, type CareerFile, type ImpactKind, type Metric, type Now, type Point } from "../lib/career";
+import { bandAt, curve, DEFENCEMEN, FORWARDS, impactCurve, nextSeason, marksOf, nearAge, seasonsOf, type By, type CareerFile, type ImpactKind, type Metric, type Next, type Now, type Point } from "../lib/career";
 import { z } from "../format";
+import { getLevel } from "../lib/confidence";
 import { ordinal } from "../lib/skaters";
 
 type SkaterLine = { player_id: number; gp: number; g: number; a: number; toi: number; ixg: number };
@@ -35,16 +36,19 @@ interface ChartProps {
   end?: number;                        // where the typical career ends, in x units
   range?: [number, number];            // set for Impact, which runs either side of zero
   margin?: number;                     // margin of error on the last point
+  next?: Next | null;                  // expected next season, drawn past the last point
+  band?: Point | null;                 // the middle half at next season's age
 }
 
 /** His line against the middle half at his position, with the last and best points labelled. */
-function Chart({ pts, label, fmt, end, range, margin }: ChartProps) {
-  const W = 358, H = 150, L = 8, R = 10, T = 18, B = 20;
-  const [bottom, top] = range ?? [0, Math.max(...pts.flatMap((p) => [p.mine, p.high])) * 1.15];
-  const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
+function Chart({ pts, label, fmt, end, range, margin, next, band }: ChartProps) {
+  const W = 358, H = 150, L = 8, R = next ? 40 : 10, T = 18, B = 20;
+  const [bottom, top] = range ?? [0, Math.max(...pts.flatMap((p) => [p.mine, p.high]), next?.high ?? 0) * 1.15];
+  const x0 = pts[0].x, x1 = next ? next.age : pts[pts.length - 1].x;
+  const zone = next && band ? [...pts, band] : pts;   // the grey band runs on to next season when there are enough players
   const X = (v: number) => x1 === x0 ? (L + W - R) / 2 : L + (v - x0) / (x1 - x0) * (W - L - R);
   const Y = (v: number) => T + (top - v) / (top - bottom) * (H - T - B);
-  const line = (get: (p: Point) => number) => pts.map((p) => `${X(p.x).toFixed(1)},${Y(get(p)).toFixed(1)}`).join(" ");
+  const line = (get: (p: Point) => number, along: Point[] = pts) => along.map((p) => `${X(p.x).toFixed(1)},${Y(get(p)).toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1];
   const best = pts.reduce((a, b) => b.mine > a.mine ? b : a);
   const mark = end !== undefined && end > x0 && end < x1;
@@ -56,8 +60,8 @@ function Chart({ pts, label, fmt, end, range, margin }: ChartProps) {
   const lastBelow = last.mine < last.mid;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: 480, fontSize: 10, display: "block" }} role="img"
-      aria-label={`${label}; latest ${fmt(last.mine)}, best ${fmt(best.mine)}`}>
-      <polygon points={`${line((p) => p.high)} ${[...pts].reverse().map((p) => `${X(p.x).toFixed(1)},${Y(p.low).toFixed(1)}`).join(" ")}`} fill="var(--zone)" opacity={0.55} />
+      aria-label={`${label}; latest ${fmt(last.mine)}, best ${fmt(best.mine)}${next ? `; expected at ${next.age}: ${fmt(next.expected)}, range ${fmt(next.low)} to ${fmt(next.high)}` : ""}`}>
+      <polygon points={`${line((p) => p.high, zone)} ${[...zone].reverse().map((p) => `${X(p.x).toFixed(1)},${Y(p.low).toFixed(1)}`).join(" ")}`} fill="var(--zone)" opacity={0.55} />
       {pts.length === 1 && (   // a first season: one column of the band, so there is still something to read him against
         <g>
           <rect x={X(x0) - 22} width={44} y={Y(last.high)} height={Y(last.low) - Y(last.high)} fill="var(--zone)" opacity={0.55} />
@@ -65,11 +69,20 @@ function Chart({ pts, label, fmt, end, range, margin }: ChartProps) {
         </g>
       )}
       {range && <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke={dim} opacity={0.6} />}
-      <polyline points={line((p) => p.mid)} fill="none" stroke={dim} strokeDasharray="4 3" strokeWidth={1.2} />
+      <polyline points={line((p) => p.mid, zone)} fill="none" stroke={dim} strokeDasharray="4 3" strokeWidth={1.2} />
       {mark && (
         <g>
           <line x1={X(end)} x2={X(end)} y1={4} y2={H - B} stroke={dim} strokeDasharray="1 3" strokeWidth={1.5} />
           <text x={X(end) + (X(end) > W / 2 ? -4 : 4)} y={10} textAnchor={X(end) > W / 2 ? "end" : "start"} fill={dim}>typical career ends</text>
+        </g>
+      )}
+      {next && (
+        <g>
+          <polygon points={`${X(last.x)},${Y(last.mine)} ${X(next.age)},${Y(next.high)} ${X(next.age)},${Y(next.low)}`} fill={dim} opacity={0.18} />
+          <line x1={X(next.age)} x2={X(next.age)} y1={Y(next.high)} y2={Y(next.low)} stroke={dim} strokeWidth={2} />
+          <line x1={X(last.x)} y1={Y(last.mine)} x2={X(next.age)} y2={Y(next.expected)} stroke={ink} strokeWidth={2} strokeDasharray="3 3" />
+          <circle cx={X(next.age)} cy={Y(next.expected)} r={4} fill="var(--mantine-color-body)" stroke={ink} strokeWidth={2} />
+          <text x={X(next.age) + 7} y={Y(next.expected) + 4} fontSize={12} fill={ink}>{fmt(next.expected)}</text>
         </g>
       )}
       <polyline points={line((p) => p.mine)} fill="none" stroke={ink} strokeWidth={2.5} />
@@ -139,13 +152,17 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
             // too few others that old or that far along: say the line stops short rather than pass it off as now
             const latest = shown === "age" ? seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).at(-1)?.age : marksOf(file, id, birth, now).at(-1)?.n;
             const stale = latest !== last.x ? " (as far as there are enough players to compare)" : "";
+            // only off an up-to-date line: an older player's chart can stop short of this season
+            const next = shown === "age" && !stale ? nextSeason(file, id, birth, now, metric, getLevel()) : null;
             const near = shown === "games" ? nearAge(file, id, birth, now, last.x, metric) : null;
             return (
               <Panel key={metric} title={title} note={shown === "age"
                 ? <><b>{rank(last.pct)} percentile</b> of {last.pool} {word.one} seasons at age {last.x}{stale}</>
                 : <><b>{rank(last.pct)} percentile</b> of {last.pool} with {last.x}+ games{stale}{near && <> · <b>{rank(near.pct)}</b> of the {near.pool} who got there near his age</>}</>}>
                 <Chart pts={pts} label={`${title} by ${shown === "age" ? "age" : "career games"}`} fmt={(v) => v.toFixed(2)}
-                  end={shown === "age" ? file.typical?.age : file.typical?.games} />
+                  end={shown === "age" ? file.typical?.age : file.typical?.games}
+                  next={next} band={next && bandAt(file, id, next.age, metric)} />
+                {next && <Text size="xs">Expected at {next.age}: <b>{next.expected.toFixed(2)}</b> · {getLevel()}% range {next.low.toFixed(2)} to {next.high.toFixed(2)}</Text>}
               </Panel>
             );
           })}
@@ -166,6 +183,7 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
       <Text size="xs" c="dimmed" className="prose">
         Scoring is all situations, regular season. ixG misses passing; here it's scaled so league ixG equals league goals, so it can differ a little from the ixG elsewhere on this page.
         {" "}By age counts seasons of {file.min_gp}+ games, age on Sept 15. By career games, only players who lasted that long are in each group, so it gets tougher further out.
+        {shown === "age" && " Expected next season: his last three seasons, pulled toward average, then adjusted for age. The range is how far players have landed from that. It only learns from players who played the next season, so it's kind to declines."}
       </Text>
       {shown === "age" && (
         <Text size="xs" c="dimmed" className="prose">

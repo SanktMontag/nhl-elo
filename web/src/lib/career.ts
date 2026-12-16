@@ -5,8 +5,15 @@ import { ageOn } from "./age.ts";
 export const isCheckpoint = (n: number) => n > 0 && n % (n <= 100 ? 10 : n <= 300 ? 25 : 50) === 0;
 const MIN_POOL = 30;   // fewer players than this is not a comparison group
 
+export interface Projection {
+  mean: number; k: number; floor: number;
+  curve: Record<string, number>;                 // age in his latest season -> usual change from his recent average
+  range: Record<string, [number, number]>;       // level -> range ends, times sqrt(expected)
+}
+
 export interface CareerFile {
   typical: { games: number; age: number; n: number };   // the median career at the position
+  projection: Record<Metric, Projection>;           // what the next season usually looks like
   through: number;                                    // last finished season in the comparison groups
   min_gp: number;
   age: Record<string, [number, number, number][]>;    // age -> [player_id, points/60, ixG/60]
@@ -102,6 +109,36 @@ export function curve(file: CareerFile, id: number, birth: string, now: Now | nu
   }
   return seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp)
     .map((s) => point(s.age, s[metric], (file.age[s.age] ?? []).filter((r) => r[0] !== id).map((r) => r[1 + k]))).filter(present);
+}
+
+/** A figure and range for the season after his latest one (xg/history.py `projection`). Only for someone who has
+ *  played this season: otherwise "next season" may already be over, or he may have stopped. */
+export interface Next { age: number; expected: number; low: number; high: number }
+
+export function nextSeason(file: CareerFile, id: number, birth: string, now: Now | null, metric: Metric, level: number): Next | null {
+  const model = file.projection?.[metric];
+  if (!model || !now || now.season <= file.through) return null;
+  const seasons = new Map(seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).map((s) => [Math.floor(s.season / 10000), s]));
+  const year = Math.floor(now.season / 10000);
+  const last = seasons.get(year) ?? seasons.get(year - 1);   // early in a season, go from the one before
+  if (!last) return null;
+  const from = Math.floor(last.season / 10000);
+  let sum = 0, weight = 0;
+  [5, 4, 3].forEach((w, i) => {
+    const s = seasons.get(from - i);
+    if (s) { sum += s[metric] * w * s.gp / 82; weight += w * s.gp / 82; }
+  });
+  if (!weight) return null;
+  const age = Math.min(Math.max(last.age, 19), 37);
+  const expected = (sum + model.mean * model.k) / (weight + model.k) + (model.curve[age] ?? 0);
+  const spread = Math.sqrt(Math.max(expected, model.floor)), [lo, hi] = model.range[level];
+  return { age: last.age + 1, expected, low: Math.max(expected + lo * spread, 0), high: expected + hi * spread };
+}
+
+/** The middle half at one age, for carrying the grey band on to next season. */
+export function bandAt(file: CareerFile, id: number, age: number, metric: Metric): Point | null {
+  const k = metric === "p60" ? 1 : 2;
+  return point(age, 0, (file.age[age] ?? []).filter((r) => r[0] !== id).map((r) => r[k]));
 }
 
 /** At his latest career-games mark: the same percentile among only those who got there within a year of his age. */

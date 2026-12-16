@@ -12,6 +12,7 @@ Runs once a year, after the next season has started (.github/workflows/career-hi
                         ixG here is scaled so league ixG equals league goals in every season.
                         `impact`: 5v5 Impact (combined, offence, defence) of every season (200+ minutes) by age, from a rating chain
                         run from 2010-11 (the first season has no prior, so it is left out).
+                        `projection`: what the next season usually looks like (see `projection` below).
                         `typical`: the median career at the position (games, age in the last season), from
                         players of 10+ games who debuted 2000-01 or later and at least 12 seasons ago.
 
@@ -149,6 +150,42 @@ def typical_career(rows: list[tuple], positions: tuple, last: int) -> dict:
             "age": round(float(pd.Series([c["age"] for c in done]).median())), "n": len(done)} if done else {}
 
 
+def projection(players: dict) -> dict:
+    """What the season after a season usually looks like, per metric, fitted on every pair of back-to-back seasons
+    (MIN_GP+ games each) of one position group. Expected = his last three seasons (weighted 5/4/3 by share of 82
+    games), mixed with `k` seasons of the `mean`, plus `curve[age]` (age in the latest season). The range is
+    expected + q * sqrt(expected), q from `range[level]`. Tested walk-forward: see
+    claude/age-curve-prediction-test.md."""
+    out = {}
+    for col, name in ((3, "p60"), (4, "x60")):
+        rows = []
+        for v in players.values():
+            h = {r[0] // 10000: (r[1], r[col], r[2] / 82) for r in v["s"] if r[2] >= MIN_GP}
+            for y in h:
+                if y + 1 not in h:
+                    continue
+                past = [(h[y - i][1], h[y - i][2] * w) for i, w in enumerate((5, 4, 3)) if y - i in h]
+                den = sum(w for _, w in past)
+                rows.append((min(max(h[y][0], 19), 37), sum(x * w for x, w in past) / den, den, h[y + 1][1], h[y + 1][2]))
+        if not rows:
+            return {}
+        d = pd.DataFrame(rows, columns=["age", "wavg", "den", "y", "wt"])
+        mean = float((d["y"] * d["wt"]).sum() / d["wt"].sum())
+        k = min((0.25, 0.5, 1, 2, 3, 5, 8, 12),
+                key=lambda k: (d["y"] - (d["wavg"] * d["den"] + mean * k) / (d["den"] + k)).abs().mean())
+        base = (d["wavg"] * d["den"] + mean * k) / (d["den"] + k)
+        curve = (d["y"] - base).groupby(d["age"]).mean().rolling(3, center=True, min_periods=1).mean()
+        expected = base + d["age"].map(curve)
+        floor = float(expected.quantile(0.05))
+        rel = (d["y"] - expected) / expected.clip(lower=floor) ** 0.5
+        out[name] = {"mean": round(mean, 4), "k": k, "floor": round(floor, 4),
+                     "curve": {int(a): round(float(v), 4) for a, v in curve.items()},
+                     "range": {str(level): [round(float(rel.quantile(0.5 - level / 200)), 3),
+                                            round(float(rel.quantile(0.5 + level / 200)), 3)]
+                               for level in (50, 68, 80, 90, 95)}}
+    return out
+
+
 def build_history(workers: int = 3) -> None:
     from ..api import Client
 
@@ -274,5 +311,5 @@ def build_history(workers: int = 3) -> None:
 
         write_json({"through": last, "min_gp": MIN_GP, "min_5v5": MIN_5V5,
                     "typical": typical_career(span, GROUPS[name], last), "age": group["age"],
-                    "impact": impact_groups, "games": pools, "players": players}, OUT / name)
+                    "impact": impact_groups, "projection": projection(players), "games": pools, "players": players}, OUT / name)
         print(f"{name}: {len(players)} players, typical career {typical_career(span, GROUPS[name], last)}")
