@@ -1,6 +1,6 @@
 """`nhl xg history`: earlier seasons and the age / games-played comparison groups for the player pages.
 
-Run once a summer, after a season ends (it is not part of the nightly job). Writes to output/players/:
+Runs once a year, after the next season has started (.github/workflows/career-history.yml, not the nightly job). Writes to output/players/:
 
     career_history.csv  one row per skater per season, 2010-11 to the season before the site's season tables:
                         games, goals, assists, minutes and ixG (raw, as in skaters_<season>.csv)
