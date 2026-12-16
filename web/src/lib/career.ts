@@ -3,6 +3,8 @@ import { ageOn } from "./age.ts";
 
 export const CHECKPOINTS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
 const MIN_POOL = 30;   // fewer players than this is not a comparison group
+/** Past this many career games, "his first 90" is old news: only the age comparison is shown. */
+export const EARLY_CAREER = 200;
 
 export interface CareerFile {
   through: number;                                    // last finished season in the comparison groups
@@ -54,6 +56,14 @@ export function marksOf(file: CareerFile, id: number, birth: string, now: Now | 
   return out.sort((a, b) => a.n - b.n);
 }
 
+/** NHL regular-season games since 2010-11, this season included. */
+export const careerGames = (file: CareerFile, id: number, now: Now | null) =>
+  (file.players[id]?.s ?? []).reduce((n, s) => n + s[2], 0) + (now && now.season > file.through ? now.gp : 0);
+
+/** His games marks while he's still early in his career, otherwise none. */
+const earlyMarks = (file: CareerFile, id: number, birth: string, now: Now | null) =>
+  careerGames(file, id, now) > EARLY_CAREER ? [] : marksOf(file, id, birth, now);
+
 /** Share of `pool` below `v` (ties count half), 0-100. */
 export function percentile(pool: number[], v: number): number {
   let below = 0;
@@ -81,7 +91,7 @@ export function comparisons(file: CareerFile, id: number, birth: string, now: No
     const pool = (file.age[s.age] ?? []).filter((r) => r[0] !== id).map((r) => [r[1], r[2]] as [number, number]);
     out.push(compare(`Age ${s.age} season`, (n) => `${n} forward seasons at age ${s.age}`, pool, s.p60, s.x60));
   }
-  const m = marksOf(file, id, birth, now).filter((x) => x.n >= 20).at(-1);
+  const m = earlyMarks(file, id, birth, now).filter((x) => x.n >= 20).at(-1);
   if (m) {
     const all = (file.games[m.n] ?? []).filter((r) => r[0] !== id);
     const pairs = (rows: typeof all) => rows.map((r) => [r[2], r[3]] as [number, number]);
@@ -99,7 +109,7 @@ export function curve(file: CareerFile, id: number, birth: string, now: Now | nu
   const point = (x: number, mine: number, pool: number[]): Point | null =>
     pool.length < MIN_POOL ? null : { x, mine, low: quantile(pool, 0.25), mid: quantile(pool, 0.5), high: quantile(pool, 0.75) };
   const pts = by === "games"
-    ? marksOf(file, id, birth, now).map((m) => point(m.n, m.p60, (file.games[m.n] ?? []).map((r) => r[2])))
+    ? earlyMarks(file, id, birth, now).map((m) => point(m.n, m.p60, (file.games[m.n] ?? []).map((r) => r[2])))
     : seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).map((s) => point(s.age, s.p60, (file.age[s.age] ?? []).map((r) => r[1])));
   return pts.filter((p): p is Point => p !== null);
 }
