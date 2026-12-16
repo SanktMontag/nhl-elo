@@ -1087,3 +1087,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-15,REG,Seattle Kraken,1456,Nashville Predators,1502,Away,39.1685,8,2,W,7.8,1464,,,2026020543,39,34
 2026-12-15,REG,Minnesota Wild,1561,Toronto Maple Leafs,1451,Home,69.0503,3,2,OTW,0.4,1561,,,2026020544,37,5
 2026-12-15,REG,Toronto Maple Leafs,1451,Minnesota Wild,1561,Away,30.9497,2,3,OTL,-0.4,1451,,,2026020544,5,37
+2026-12-15,REG,Utah Mammoth,1506,New York Islanders,1480,Home,57.9698,2,3,OTL,-2.0,1504,,,2026020545,40,22
+2026-12-15,REG,New York Islanders,1480,Utah Mammoth,1506,Away,42.0302,3,2,OTW,2.0,1482,,,2026020545,22,40

@@ -653,7 +653,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,33,Florida Panthers,Florida Panthers,8,1497,1510,1510,35,20,10,5,45,0,0
 20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,9,1521,1509,1522,34,16,13,5,37,0,0
 20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,10,1517,1507,1512,35,12,17,6,30,0,0
-20262027,2026-27,40,Utah Mammoth,Utah Mammoth,11,1497,1507,1510,35,19,13,3,41,0,0
+20262027,2026-27,40,Utah Mammoth,Utah Mammoth,11,1497,1507,1509,36,19,13,4,42,0,0
 20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,12,1512,1506,1515,35,17,12,6,40,0,0
 20262027,2026-27,24,Washington Capitals,Washington Capitals,13,1502,1505,1505,30,17,13,0,34,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,14,1510,1504,1516,33,18,11,4,40,0,0
@@ -670,8 +670,8 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,25,1489,1484,1493,31,13,16,2,28,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,26,1495,1483,1494,37,16,18,3,35,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,27,1477,1481,1487,34,18,14,2,38,0,0
-20262027,2026-27,22,New York Islanders,New York Islanders,28,1491,1476,1492,32,14,11,7,35,0,0
+20262027,2026-27,22,New York Islanders,New York Islanders,28,1491,1476,1492,33,15,11,7,37,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,29,1485,1475,1484,35,14,18,3,31,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,30,1487,1471,1485,34,12,20,2,26,0,0
-20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1472,1467,1481,35,12,17,6,30,0,0
+20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1472,1468,1481,35,12,17,6,30,0,0
 20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1468,1449,1471,36,7,27,2,16,0,0

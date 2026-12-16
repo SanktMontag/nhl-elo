@@ -543,3 +543,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020542,2026-12-15,REG,Winnipeg Jets,St. Louis Blues,2,1,SO,False,1492,1505,56.2088,-1.9,,,1493,1503,35,18
 2026020543,2026-12-15,REG,Seattle Kraken,Nashville Predators,8,2,REG,False,1456,1502,60.8315,-7.8,,,1464,1495,39,34
 2026020544,2026-12-15,REG,Toronto Maple Leafs,Minnesota Wild,2,3,OT,False,1451,1561,69.0503,0.4,,,1451,1561,5,37
+2026020545,2026-12-15,REG,New York Islanders,Utah Mammoth,3,2,OT,False,1480,1506,57.9698,-2.0,,,1482,1504,22,40
