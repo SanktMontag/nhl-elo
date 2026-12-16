@@ -267,7 +267,8 @@ export default function Player() {
         })()}
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
-      {rating && !goalie && me && <SkaterTop me={me} rating={rating} through={`${seasonLabel(rating.season)}, through ${niceDate(meta.data.last_game, false)}`} />}
+      {rating && !goalie && me && <SkaterTop me={me} rating={rating} pct={ranks.get(id)}
+        pool={`${poolN} ${groupWord} (${minToi}+ min)${under ? `; he has only ${Math.round(me.toi)} minutes, so read ranks with care` : ""}`} through={`${seasonLabel(rating.season)}, through ${niceDate(meta.data.last_game, false)}`} />}
       {goalie && (rating || gkNow) && <GoalieTop rating={rating} row={gkNow} through={`through ${niceDate(meta.data.last_game, false)}`} />}
 
       <FoldSections key={id} items={folds} />
