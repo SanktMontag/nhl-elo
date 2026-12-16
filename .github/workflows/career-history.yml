@@ -48,6 +48,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           files="output/players/career.json output/players/career_d.json output/players/career_history.csv"
+          # The run takes hours and main can move meanwhile. GitHub refuses a branch from the old main if a workflow
+          # file changed since, so carry the new files over to the latest one.
+          mkdir "$RUNNER_TEMP/career" && cp $files "$RUNNER_TEMP/career/"
+          git fetch -q --depth=1 origin main
+          if ! git diff --quiet HEAD origin/main -- src/nhl_elo/xg; then
+            echo "::error::The history code changed on main during the run. Run the workflow again."
+            exit 1
+          fi
+          git checkout -q -f --detach origin/main   # -f drops the old run's edits; the new files are saved above
+          cp "$RUNNER_TEMP"/career/* output/players/
           if git diff --quiet -- $files; then
             echo "Nothing new: the comparison groups are already up to date."
             exit 0
@@ -57,7 +67,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          git add $files              # the command also touches data/ and output/xg; those stay as they were
+          git add $files
           git commit -m "Age and experience: comparison groups through ${through}"
           git push origin "$branch"
           title="Age and experience: add ${through}"
