@@ -508,6 +508,7 @@ Evolving-Hockey's RAPM), and states that the xG model, player ratings, v2 and th
 
 ## Earlier seasons and age comparisons
 
-`nhl xg history` writes `output/players/career_history.csv` and `career.json` (forwards) and `career_d.json` (defencemen), with 5v5 Impact (combined, offence, defence) back to 2011-12 (the player pages' "By season" rows before
+`nhl xg history` writes `output/players/career_history.csv` and `career.json` (forwards) and `career_d.json` (defencemen), with 5v5 Impact (combined, offence, defence) back to 2011-12
+and on-ice 5v5 xG shares back to 2010-11 (the player pages' "By season" rows before
 2024-25 and "For his age and experience"). A season only counts once the next one has final games, so the
 "Yearly career history" workflow runs it on October 20 and opens a pull request; the nightly job doesn't run it.

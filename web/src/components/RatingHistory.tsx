@@ -3,9 +3,10 @@ import { ZoomBar } from "./ZoomControls";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useId, useMemo, useState } from "react";
-import { loadCsv, seasonLabel, useLoad, type HistoryRow, type Num } from "../data";
+import { loadCsv, loadJson, seasonLabel, useLoad, type HistoryRow, type Num } from "../data";
 import { niceDate } from "../format";
 import { getLevel, z } from "../lib/confidence";
+import type { CareerFile } from "../lib/career";
 import { LoadError, Loading } from "./States";
 import { Answer, Glyph, KeyLine } from "./Answer";
 
@@ -25,10 +26,16 @@ const GOALIE: Series[] = [
     se: (h) => (h.gk_q_sd == null ? null : h.gk_q_sd * 100), avg: 0, fmt: sgn(1) },
 ];
 
-interface Pt { t: number; date: string; season: number; v: number; lo: number | null; hi: number | null; i: number }
+interface Pt { t: number; date: string; season: number; v: number; lo: number | null; hi: number | null; i: number; past?: boolean }
 
-/** Rating over time: one line per snapshot date with its range as a band. Loads the 3.4 MB history file lazily. */
-export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: boolean }) {
+/** Where career.json keeps each rating and its standard error in a season's row. */
+const PAST: Record<string, [number, number]> = { ev_net: [2, 3], ev_off: [5, 6], ev_def: [7, 8] };
+const PAST_STEP = 3;   // room a one-a-season point takes, against 1 for a dated snapshot
+const when = (p: Pt) => (p.past ? `${seasonLabel(p.season)} season` : niceDate(p.date));
+
+/** Rating over time: one line per snapshot date with its range as a band. Loads the 3.4 MB history file lazily.
+ *  Skaters' 5v5 ratings also get one point for each earlier season, from the rebuilt ratings in `past`. */
+export function RatingHistory({ playerId, goalie, past }: { playerId: number; goalie: boolean; past?: "career.json" | "career_d.json" }) {
   const hist = useLoad("ratings_history", () => loadCsv<HistoryRow>("ratings_history.csv"));
   const series = goalie ? GOALIE : SKATER;
   const [key, setKey] = useState(series[0].key);
@@ -36,21 +43,30 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);
   const level = getLevel();
+  const earlier = useLoad(`rating-past-${past}`, () => (past ? loadJson<CareerFile>(past) : Promise.resolve(null)));
 
   const pts: Pt[] = useMemo(() => {
     if (!hist.data) return [];
     const zz = z();
-    return hist.data.filter((h) => h.player_id === playerId).flatMap((h) => {
+    const dated = hist.data.filter((h) => h.player_id === playerId).flatMap((h) => {
       const v = s.get(h);
       if (v == null || Number.isNaN(v)) return [];
       const se = s.se(h);
       const ok = se != null && !Number.isNaN(se);
       return [{ t: Date.parse(`${h.date}T12:00:00Z`), date: h.date, season: h.season, v,
-        lo: ok ? v - zz * se! : null, hi: ok ? v + zz * se! : null, i: 0 }];
-    }).sort((a, b) => a.t - b.t);
+        lo: ok ? v - zz * se! : null, hi: ok ? v + zz * se! : null, i: 0 } as Pt];
+    });
+    // earlier seasons, only up to where the dated snapshots of this rating begin
+    const at = PAST[s.key];
+    const firstDated = Math.min(20252026, ...dated.map((p) => p.season));
+    const old = (at ? earlier.data?.players[playerId]?.i ?? [] : []).filter((r) => r[0] > 20102011 && r[0] < firstDated).map((r): Pt => {
+      const date = `${r[0] % 10000}-04-15`, v = r[at![0]], se = r[at![1]];
+      return { t: Date.parse(`${date}T12:00:00Z`), date, season: r[0], v, lo: v - zz * se, hi: v + zz * se, i: 0, past: true };
+    });
+    return [...old, ...dated].sort((a, b) => a.t - b.t);
     // level is read through z(); re-run when it changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hist.data, playerId, s, level]);
+  }, [hist.data, earlier.data, playerId, s, level]);
 
   // break the line where there's a long gap (off-season, or a season he didn't play); points are spaced by snapshot,
   // not by calendar date, so the summer doesn't take a third of the width
@@ -58,11 +74,15 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
   let slot = 0;
   for (const p of pts) {
     const last = runs[runs.length - 1];
-    if (!last || p.t - last[last.length - 1].t > 60 * 86400e3 || p.season !== last[last.length - 1].season) {
+    const prev = last?.[last.length - 1];
+    const joined = prev && (p.past ? prev.past && p.season - prev.season === 10001
+      : !prev.past && p.t - prev.t <= 60 * 86400e3 && p.season === prev.season);
+    if (!joined) {
       if (last) slot += 2;
       runs.push([p]);
     } else last.push(p);
-    p.i = slot++;
+    p.i = slot;
+    slot += p.past ? PAST_STEP : 1;
   }
   const W = Math.max(width, 280), H = 200, padL = 44, padR = 46, padT = 12, padB = 28;
   const t0 = 0, t1 = Math.max(slot - 1, 1);
@@ -91,10 +111,12 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
       + [...b].reverse().map((p) => `L${X(p.i).toFixed(1)},${Y(p.lo!).toFixed(1)}`).join("") + "Z";
   };
   const ticks = niceTicks(y0, y1, 3);
-  const seasons = [...new Set(pts.map((p) => p.season))].map((se) => {
-    const first = pts.find((p) => p.season === se)!;
-    return { se, x: X(first.i) };
-  });
+  // label from the newest back, skipping seasons too close to the last one labelled
+  const seasons = [...new Set(pts.map((p) => p.season))].reverse().reduce<{ se: number; x: number }[]>((out, se) => {
+    const x = X(pts.find((p) => p.season === se)!.i);
+    if (!out.length || out[out.length - 1].x - x >= 48) out.push({ se, x });
+    return out;
+  }, []);
   const h = hover != null ? pts[hover] : null;
   const lastPt = pts[pts.length - 1];
   // the answer: where he is now, where this season's line started, and since when it has cleared average
@@ -112,7 +134,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
         aria-label="Which rating" style={{ alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto" }} />
       {lastPt && (
         <Answer small title={<>{s.label} {s.fmt(lastPt.v)} now: <span className={nowSide > 0 ? "good" : nowSide < 0 ? "bad" : ""}>{nowWords}</span></>}
-          sub={`${run.length > 1 ? `${s.fmt(run[0].v)} at his first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).` : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
+          sub={`${run.length > 1 ? (run[0].past ? `${s.fmt(run[0].v)} in ${seasonLabel(run[0].season)}.` : `${s.fmt(run[0].v)} at his first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).`) : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
       )}
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
         {!hist.data ? <Loading /> : !pts.length ? (
@@ -120,7 +142,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
         ) : (
           <>
             <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
-              aria-label={`${s.label} over time: ${s.fmt(pts[0].v)} on ${niceDate(pts[0].date)}, ${s.fmt(lastPt.v)} on ${niceDate(lastPt.date)}`}
+              aria-label={`${s.label} over time: ${s.fmt(pts[0].v)} ${pts[0].past ? "in the " : "on "}${when(pts[0])}, ${s.fmt(lastPt.v)} on ${niceDate(lastPt.date)}`}
               style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
               <defs><clipPath id={zoomId}><rect x={padL} y={0} width={W - padL - padR} height={H} /></clipPath></defs>
               {ticks.map((tk) => (
@@ -139,6 +161,9 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
               ))}
               {runs.map((r, i) => <path key={`b${i}`} d={band(r)} fill="var(--mantine-color-text)" opacity={0.1} clipPath={`url(#${zoomId})`} />)}
               {runs.map((r, i) => <path key={`l${i}`} d={line(r)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" clipPath={`url(#${zoomId})`} />)}
+              {pts.filter((p) => p.past && inView(X(p.i))).map((p) => (
+                <circle key={p.season} cx={X(p.i)} cy={Y(p.v)} r={3} fill="var(--mantine-color-body)" stroke="var(--mantine-color-text)" strokeWidth={1.5} />
+              ))}
               <circle cx={X(lastPt.i)} cy={Y(lastPt.v)} r={4} fill="var(--mantine-color-text)" stroke="var(--mantine-color-body)" strokeWidth={2} clipPath={`url(#${zoomId})`} />
               {inView(X(lastPt.i)) && <text x={X(lastPt.i) + 7} y={Y(lastPt.v) + 4} fontSize={12} fontWeight={700} fill="var(--mantine-color-text)" className="num">{s.fmt(lastPt.v)}</text>}
               {h && inView(X(h.i)) && (
@@ -150,7 +175,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
             </svg>
             <Text size="xs" mih={18} lh={1.35} aria-live="polite">
               {h && inView(X(h.i))
-                ? <><b>{niceDate(h.date)}</b> · <b className="num">{s.fmt(h.v)}</b>{h.lo != null && <span className="num"> · {level}% range {s.fmt(h.lo)} to {s.fmt(h.hi!)}</span>}</>
+                ? <><b>{when(h)}</b> · <b className="num">{s.fmt(h.v)}</b>{h.lo != null && <span className="num"> · {level}% range {s.fmt(h.lo)} to {s.fmt(h.hi!)}</span>}</>
                 : <Text span size="xs" c="dimmed">Tap the line to read a date.</Text>}
             </Text>
           </>
@@ -158,6 +183,7 @@ export function RatingHistory({ playerId, goalie }: { playerId: number; goalie: 
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
       <KeyLine items={[[<Glyph kind="line" />, "his number by date"], [<Glyph kind="band" />, `${level}% range`],
+        ...(pts.some((p) => p.past) ? [["Open dots", "one rating per season, rebuilt for the years before 2025-26"] as [string, string]] : []),
         ...(s.key === "fin" ? [["Finishing", "pools every season since 2021-22, so it moves slowly"] as [string, string]] : [])]} />
     </Stack>
   );

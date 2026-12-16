@@ -3,7 +3,8 @@
 Runs once a year, after the next season has started (.github/workflows/career-history.yml, not the nightly job). Writes to output/players/:
 
     career_history.csv  one row per skater per season, 2010-11 to the season before the site's season tables:
-                        games, goals, assists, minutes and ixG (raw, as in skaters_<season>.csv)
+                        games, goals, assists, minutes, ixG (raw), 5v5 xGF% and Rel xGF%, all as in
+                        skaters_<season>.csv
     career.json         forwards; career_d.json is the same for defencemen. `age`: points and ixG per 60 of every season (20+ games) by age on
                         Sept 15. `games`: the same through each player's first N career games (every 10 games to
                         100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each player's
@@ -29,6 +30,7 @@ from urllib.parse import quote
 import pandas as pd
 
 from ..config import CACHE_DIR
+from . import player as P
 from . import rapm as R
 from .export import FIRST_TABLE_SEASON, OUT
 from .io import write_csv, write_json
@@ -100,6 +102,37 @@ def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]
             return out
 
 
+def on_ice(game_shots: pd.DataFrame, shifts: pd.DataFrame) -> list[tuple]:
+    """(player id, on-ice 5v5 xGF, xGA, his team's xGF, xGA) for everyone in one game's shift chart, counted as
+    player.game_players does: flurry-adjusted xG of unblocked shots, a shot counting for those on at its second."""
+    five = game_shots[(game_shots["state"] == "EV") & (game_shots["own_sk"] == 5) & (game_shots["opp_sk"] == 5)]
+    t, x, team = five["t"].to_numpy(), five["xg_flurry"].fillna(0).to_numpy(float), five["team"].to_numpy()
+    on = (shifts["start"].to_numpy()[:, None] < t[None, :]) & (t[None, :] <= shifts["end"].to_numpy()[:, None])
+    who, sides = shifts["player_id"].to_numpy(), shifts["team"].to_numpy()
+    out = []
+    for pid in pd.unique(who):
+        mine = who == pid
+        here, own = on[mine].any(axis=0), team == sides[mine][0]
+        out.append((int(pid), float(x[here & own].sum()), float(x[here & ~own].sum()),
+                    float(x[own].sum()), float(x[~own].sum())))
+    return out
+
+
+def season_on_ice(season: int, shots: pd.DataFrame) -> dict[int, tuple[float, float]]:
+    """player id -> (5v5 xGF%, Rel xGF%) for one season, from the games that have a shift chart."""
+    by_game = dict(tuple(shots[shots["season"] == season].groupby("game_id")))
+    rows = []
+    for gid, s in by_game.items():
+        if (P.SHIFTS_DIR / f"{int(gid)}.json.gz").exists():
+            shifts = P.load_shifts(int(gid))
+            if not shifts.empty:
+                rows += on_ice(s, shifts)
+    d = pd.DataFrame(rows, columns=["player_id", "f", "a", "tf", "ta"]).groupby("player_id").sum()
+    share = d["f"] / (d["f"] + d["a"])
+    off = (d["tf"] - d["f"]) / (d["tf"] - d["f"] + d["ta"] - d["a"])
+    return {int(p): (round(float(v), 4), round(float(v - o), 4)) for p, v, o in zip(d.index, share, off) if pd.notna(v)}
+
+
 def typical_career(rows: list[tuple], positions: tuple, last: int) -> dict:
     """rows: (season, player_id, pos, gp, birth, debut season) -> the median career of players at `positions`
     (the position he played most): total games and age in the latest season."""
@@ -136,6 +169,7 @@ def build_history(workers: int = 3) -> None:
     impact = impact_ratings(seasons, shots, current, workers)
     totals = shots.groupby("season")[["goal", "xg"]].sum()
     scale = (totals["goal"] / totals["xg"]).to_dict()
+    onice_shots = shots                            # every shot, for on-ice shares
     shots = shots.dropna(subset=["shooter"]).astype({"shooter": "int64"})
     season_x = shots.groupby(["season", "shooter"])["xg"].sum().to_dict()
     shots["x_scaled"] = shots["xg"] * shots["season"].map(scale)
@@ -203,7 +237,11 @@ def build_history(workers: int = 3) -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     cols = ["season", "player_id", "team", "pos", "gp", "g", "a", "toi", "ixg"]
-    write_csv(pd.DataFrame(history, columns=cols).sort_values(["season", "player_id"]), OUT / "career_history.csv")
+    table = pd.DataFrame(history, columns=cols)
+    onice = {s: season_on_ice(s, onice_shots) for s in table["season"].unique()}
+    for k, col in enumerate(("oi_xgf_pct_5v5", "rel_xgf_pct_5v5")):
+        table[col] = [onice[s].get(p, (None, None))[k] for s, p in zip(table["season"], table["player_id"])]
+    write_csv(table.sort_values(["season", "player_id"]), OUT / "career_history.csv")
     print(f"career_history.csv: {len(history)} rows")
 
     for name, group in groups.items():

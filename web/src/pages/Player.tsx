@@ -119,7 +119,7 @@ export default function Player() {
         <Text size="xs" c="dimmed" className="prose">
           {goalie
             ? "Raw results, luck included. Seasons before 2024-25 are combined in one row."
-            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Seasons before 2024-25 (back to 2010-11) have no on-ice numbers yet."}
+            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Seasons go back to 2010-11."}
         </Text>
     </>
   );
@@ -238,7 +238,7 @@ export default function Player() {
     ) }] : []),
     ...(careerFold ? [careerFold] : []),
     ...(rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
-      body: <RatingHistory playerId={id} goalie={false} /> }] : []),
+      body: <RatingHistory playerId={id} goalie={false} past={posGroup(info?.position ?? latest?.sk?.pos ?? "") === "D" ? "career_d.json" : "career.json"} /> }] : []),
     ...(me && who ? [
       { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
         <>
@@ -291,13 +291,13 @@ export default function Player() {
 }
 
 
-type Earlier = { season: number; player_id: number; team: string; gp: number; g: number; a: number; toi: number; ixg: number };
+type Earlier = { season: number; player_id: number; team: string; gp: number; g: number; a: number; toi: number; ixg: number; oi_xgf_pct_5v5: number | null; rel_xgf_pct_5v5: number | null };
 
-/** "By season" rows from before the site's season tables: raw results and ixG only. */
+/** "By season" rows from before the site's season tables, from career_history.csv. */
 function EarlierSeasons({ id, seasonAge }: { id: number; seasonAge: (s: string) => number | string }) {
   const all = useLoad("career-history", () => loadCsv<Earlier>("career_history.csv"));
   return (all.data ?? []).filter((r) => r.player_id === id).reverse().map((r) => (
-    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a}</Table.Td><Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg, 1)}</Table.Td><Table.Td ta="right">–</Table.Td><Table.Td ta="right">–</Table.Td></Table.Tr>
+    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a}</Table.Td><Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(r.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
   ));
 }
 

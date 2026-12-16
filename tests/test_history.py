@@ -1,8 +1,9 @@
+import pandas as pd
 import pytest
 
 pytest.importorskip("lightgbm")
 
-from nhl_elo.xg.history import checkpoints, is_checkpoint, season_age, typical_career  # noqa: E402
+from nhl_elo.xg.history import checkpoints, is_checkpoint, on_ice, season_age, typical_career  # noqa: E402
 
 
 def test_season_age_is_taken_on_sept_15():
@@ -31,3 +32,12 @@ def test_typical_career_counts_finished_cohorts_by_main_position():
             (20222023, 4, "C", 80, "2000-01-01", 20222023)]   # too recent to have run its course
     assert typical_career(rows, ("C", "L", "R"), 20232024) == {"games": 100, "age": 25, "n": 1}
     assert typical_career(rows, ("D",), 20232024)["games"] == 300
+
+
+def test_on_ice_counts_a_shot_for_those_on_at_its_second():
+    shots = pd.DataFrame({"state": ["EV", "EV", "PP"], "own_sk": [5, 5, 5], "opp_sk": [5, 5, 4],
+                          "t": [10, 40, 50], "team": [1, 2, 1], "xg_flurry": [0.2, 0.3, 0.9]})
+    shifts = pd.DataFrame({"player_id": [7, 8, 7], "team": [1, 2, 1], "start": [0, 30, 45], "end": [10, 60, 60]})
+    rows = {r[0]: r[1:] for r in on_ice(shots, shifts)}
+    assert rows[7] == pytest.approx((0.2, 0.0, 0.2, 0.3))   # on for the shot at 10, not at 40; power play left out
+    assert rows[8] == pytest.approx((0.3, 0.0, 0.3, 0.2))
