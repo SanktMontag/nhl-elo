@@ -2,7 +2,7 @@ import pytest
 
 pytest.importorskip("lightgbm")
 
-from nhl_elo.xg.history import checkpoints, is_checkpoint, season_age  # noqa: E402
+from nhl_elo.xg.history import checkpoints, is_checkpoint, season_age, typical_career  # noqa: E402
 
 
 def test_season_age_is_taken_on_sept_15():
@@ -23,3 +23,11 @@ def test_checkpoints_every_ten_games():
     cp = checkpoints(rows, "2006-10-01")
     assert sorted(cp) == [10, 20]
     assert cp[10] == [20.0, 6.0, 3.0]
+
+
+def test_typical_career_counts_finished_cohorts_by_main_position():
+    rows = [(20002001, 1, "C", 40, "1980-01-01", 20002001), (20052006, 1, "C", 60, "1980-01-01", 20002001),
+            (20102011, 2, "D", 300, "1985-01-01", 20102011), (20102011, 3, "L", 5, "1985-01-01", 20102011),
+            (20222023, 4, "C", 80, "2000-01-01", 20222023)]   # too recent to have run its course
+    assert typical_career(rows, ("C", "L", "R"), 20232024) == {"games": 100, "age": 25, "n": 1}
+    assert typical_career(rows, ("D",), 20232024)["games"] == 300

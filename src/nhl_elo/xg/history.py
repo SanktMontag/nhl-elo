@@ -4,11 +4,15 @@ Run once a summer, after a season ends (it is not part of the nightly job). Writ
 
     career_history.csv  one row per skater per season, 2010-11 to the season before the site's season tables:
                         games, goals, assists, minutes and ixG (raw, as in skaters_<season>.csv)
-    career.json         forwards only. `age`: points and ixG per 60 of every forward season (20+ games) by age on
-                        Sept 15. `games`: the same through each forward's first N career games (every 10 games to
-                        100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each forward's
+    career.json         forwards; career_d.json is the same for defencemen. `age`: points and ixG per 60 of every season (20+ games) by age on
+                        Sept 15. `games`: the same through each player's first N career games (every 10 games to
+                        100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each player's
                         own earlier seasons, checkpoints and career totals.
                         ixG here is scaled so league ixG equals league goals in every season.
+                        `impact`: 5v5 Impact of every season (200+ minutes) by age, from a rating chain
+                        run from 2010-11 (the first season has no prior, so it is left out).
+                        `typical`: the median career at the position (games, age in the last season), from
+                        players of 10+ games who debuted 2000-01 or later and at least 12 seasons ago.
 
 Totals come from the NHL stats API (all situations, regular season); ixG from our own shot models.
 """
@@ -25,15 +29,21 @@ from urllib.parse import quote
 import pandas as pd
 
 from ..config import CACHE_DIR
+from . import rapm as R
 from .export import FIRST_TABLE_SEASON, OUT
 from .io import write_csv, write_json
 from .pbp import fetch_pbp, final_games
-from .pipeline import _seasons, scored_shots
+from .pipeline import _seasons, fetch_shifts, scored_shots, season_stints
 
 FIRST_SEASON = 20102011
 MIN_GP = 20                      # a season needs this many games to join an age group
+MIN_5V5 = 200                    # and this many 5v5 minutes to join an Impact group
 STATS = "https://api.nhle.com/stats/rest/en/skater/"
 CACHE = CACHE_DIR / "career"
+GROUPS = {"career.json": ("C", "L", "R"), "career_d.json": ("D",)}
+SPAN_FROM = 20002001             # typical careers: debuts from here ...
+SPAN_SEASONS = 12                # ... that have had this many seasons to run
+SPAN_MIN_GP = 10                 # ... leaving out short call-ups
 
 
 def age_on(birth: str, day: str) -> float:
@@ -61,6 +71,21 @@ def checkpoints(rows: list[tuple], birth: str) -> dict[int, list[float]]:
     return out
 
 
+def impact_ratings(seasons: list[int], shots: pd.DataFrame, current: int, workers: int = 4) -> dict[int, pd.DataFrame]:
+    """season -> end-of-season 5v5 ratings, each season's fit starting from the one before (rapm.fit_chain)."""
+    reg = final_games(seasons[0])
+    reg = reg[(reg["game_type"] == 2) & reg["season"].isin(seasons)]
+    print(f"  shift charts: {fetch_shifts(reg, workers)} games without one", flush=True)
+    out, prior = {}, None
+    for s in seasons:
+        rows, _ = season_stints(s, current, shots)
+        fit = R.fit_ridge(rows, R.LAMBDA_FIRST if prior is None else R.LAMBDA_PRIOR, prior=prior)
+        prior = R.as_prior(fit, R.PRIOR_SHRINK)
+        out[s] = R.ratings(fit).set_index("player_id")
+        print(f"  ratings {s}", flush=True)
+    return out
+
+
 def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]:
     sort = '[{"property":"gameDate"},{"property":"gameId"}]' if per_game else '[{"property":"playerId"}]'
     out, start = [], 0
@@ -75,6 +100,22 @@ def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]
             return out
 
 
+def typical_career(rows: list[tuple], positions: tuple, last: int) -> dict:
+    """rows: (season, player_id, pos, gp, birth, debut season) -> the median career of players at `positions`
+    (the position he played most): total games and age in the latest season."""
+    careers: dict[int, dict] = {}
+    for season, pid, pos, gp, birth, debut in rows:
+        if not birth or not debut or debut < SPAN_FROM or debut > last - SPAN_SEASONS * 10001:
+            continue
+        c = careers.setdefault(pid, {"gp": 0, "pos": {}, "age": 0})
+        c["gp"] += gp
+        c["pos"][pos] = c["pos"].get(pos, 0) + gp
+        c["age"] = max(c["age"], season_age(birth, season))
+    done = [c for c in careers.values() if c["gp"] >= SPAN_MIN_GP and max(c["pos"], key=c["pos"].get) in positions]
+    return {"games": round(float(pd.Series([c["gp"] for c in done]).median())),
+            "age": round(float(pd.Series([c["age"] for c in done]).median())), "n": len(done)} if done else {}
+
+
 def build_history(workers: int = 3) -> None:
     from ..api import Client
 
@@ -87,10 +128,12 @@ def build_history(workers: int = 3) -> None:
     shots = []
     for s in seasons:
         u = scored_shots(s, current)
-        u = u.loc[(u["game_type"] == 2) & u["xg"].notna(), ["season", "game_id", "shooter", "goal", "xg"]]
+        u = u.loc[(u["game_type"] == 2) & u["xg"].notna()]
         shots.append(u)
         print(f"  shots {s}", flush=True)
     shots = pd.concat(shots, ignore_index=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    impact = impact_ratings(seasons, shots, current, workers)
     totals = shots.groupby("season")[["goal", "xg"]].sum()
     scale = (totals["goal"] / totals["xg"]).to_dict()
     shots = shots.dropna(subset=["shooter"]).astype({"shooter": "int64"})
@@ -99,7 +142,17 @@ def build_history(workers: int = 3) -> None:
     game_x = shots.groupby(["shooter", "game_id"])["x_scaled"].sum().to_dict()
 
     client = Client()
-    history, born, debut, age_groups, players = [], {}, {}, {}, {}
+    span = []                                     # every career since 2000-01, for the typical length
+    for s in _seasons(SPAN_FROM, last):
+        if s == 20042005:
+            continue
+        expr = f"seasonId={s} and gameTypeId=2"
+        bios = {r["playerId"]: r for r in _paged(client, "bios", expr)}
+        span += [(s, r["playerId"], r["positionCode"], r["gamesPlayed"], bios.get(r["playerId"], {}).get("birthDate"),
+                  bios.get(r["playerId"], {}).get("firstSeasonForGameType")) for r in _paged(client, "summary", expr)]
+
+    history, born = [], {}
+    groups = {name: {"debut": {}, "age": {}, "players": {}} for name in GROUPS}
     for s in seasons:
         expr = f"seasonId={s} and gameTypeId=2"
         bios = {r["playerId"]: r for r in _paged(client, "bios", expr)}
@@ -113,14 +166,16 @@ def build_history(workers: int = 3) -> None:
             if s < FIRST_TABLE_SEASON:
                 history.append((s, pid, (r.get("teamAbbrevs") or "").replace(",", "/"), r["positionCode"],
                                 r["gamesPlayed"], r["goals"], r["assists"], round(secs / 60, 1), round(raw, 3)))
-            if r["positionCode"] not in ("C", "L", "R") or not bio.get("birthDate"):
+            group = next((g for name, g in groups.items() if r["positionCode"] in GROUPS[name]), None)
+            if group is None or not bio.get("birthDate"):
                 continue
-            born[pid], debut[pid] = bio["birthDate"], bio.get("firstSeasonForGameType") or 0
+            born[pid] = bio["birthDate"]
+            group["debut"][pid] = bio.get("firstSeasonForGameType") or 0
             p60, x60 = round(r["points"] * 3600 / secs, 3), round(raw * scale[s] * 3600 / secs, 3)
-            players.setdefault(pid, {"s": []})["s"].append([s, season_age(born[pid], s), r["gamesPlayed"], p60, x60])
+            group["players"].setdefault(pid, {"s": []})["s"].append(
+                [s, season_age(born[pid], s), r["gamesPlayed"], p60, x60])
             if r["gamesPlayed"] >= MIN_GP:
-                g = age_groups.setdefault(season_age(born[pid], s), [])
-                g.append([pid, p60, x60])
+                group["age"].setdefault(season_age(born[pid], s), []).append([pid, p60, x60])
         print(f"  totals {s}", flush=True)
 
     local = threading.local()
@@ -142,10 +197,34 @@ def build_history(workers: int = 3) -> None:
                 json.dump(rows, f)
         return pid, [(day, s, p, float(game_x.get((pid, gid), 0.0))) for day, gid, s, p in rows]
 
-    pools: dict[int, list] = {}
-    todo = [p for p, d in debut.items() if d >= FIRST_SEASON]
+    todo = sorted({p for g in groups.values() for p, d in g["debut"].items() if d >= FIRST_SEASON})
     with ThreadPoolExecutor(workers) as ex:
-        for pid, rows in ex.map(career_games, todo):
+        games_of = dict(ex.map(career_games, todo))
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    cols = ["season", "player_id", "team", "pos", "gp", "g", "a", "toi", "ixg"]
+    write_csv(pd.DataFrame(history, columns=cols).sort_values(["season", "player_id"]), OUT / "career_history.csv")
+    print(f"career_history.csv: {len(history)} rows")
+
+    for name, group in groups.items():
+        players = group["players"]
+        impact_groups: dict[int, list] = {}
+        for s, r in impact.items():
+            for pid, v, se, mins in zip(r.index, r["net_xg60"], r["net_se"], r["toi_5v5"]):
+                pid = int(pid)
+                if pid not in players or mins < MIN_5V5:
+                    continue
+                age = season_age(born[pid], s)
+                players[pid].setdefault("i", []).append(
+                    [s, age, round(float(v), 3), round(float(se), 3), round(float(mins))])
+                if s > seasons[0]:
+                    impact_groups.setdefault(age, []).append([pid, round(float(v), 3)])
+
+        pools: dict[int, list] = {}
+        for pid, debut in group["debut"].items():
+            if debut < FIRST_SEASON:
+                continue
+            rows = games_of[pid]
             cp = checkpoints(rows, born[pid])
             for n, v in cp.items():
                 pools.setdefault(n, []).append([pid, *v])
@@ -154,9 +233,7 @@ def build_history(workers: int = 3) -> None:
             me["t"] = [len(rows), round(sum(r[1] for r in rows)), sum(r[2] for r in rows),   # this season's
                        round(sum(r[3] for r in rows), 3)]                                    # games add to these
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    cols = ["season", "player_id", "team", "pos", "gp", "g", "a", "toi", "ixg"]
-    write_csv(pd.DataFrame(history, columns=cols).sort_values(["season", "player_id"]), OUT / "career_history.csv")
-    write_json({"through": last, "min_gp": MIN_GP, "age": age_groups, "games": pools, "players": players},
-               OUT / "career.json")
-    print(f"career_history.csv: {len(history)} rows; career.json: {len(players)} forwards")
+        write_json({"through": last, "min_gp": MIN_GP, "min_5v5": MIN_5V5,
+                    "typical": typical_career(span, GROUPS[name], last), "age": group["age"],
+                    "impact": impact_groups, "games": pools, "players": players}, OUT / name)
+        print(f"{name}: {len(players)} players, typical career {typical_career(span, GROUPS[name], last)}")
