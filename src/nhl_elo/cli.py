@@ -177,6 +177,11 @@ def cmd_xg(a) -> int:
 
         export_players(workers=a.workers)
         return 0
+    if a.action == "history":
+        from .xg.history import build_history
+
+        build_history(workers=a.workers)
+        return 0
     from .xg import build as B
     from .xg.evaluate import predictive_table
     from .xg.pbp import fetch_pbp
@@ -247,9 +252,10 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     x = sub.add_parser("xg", help="expected goals: download play-by-play, build shot models, evaluate")
-    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export"],
+    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export", "history"],
                    help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2; "
-                        "export: write player tables and ratings to output/players/ (after lineups)")
+                        "export: write player tables and ratings to output/players/ (after lineups); "
+                        "history: earlier seasons and age / games comparison groups (once a summer)")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
 
