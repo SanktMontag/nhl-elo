@@ -76,7 +76,13 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          DEPLOY_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
         run: |
+          # Only the deploy of a nightly update asks for approval: a code deploy (any merged PR) must not ask again.
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${DEPLOY_MESSAGE#Nightly update}" = "$DEPLOY_MESSAGE" ]; then
+            echo "A code deploy, not a nightly update: no approval request." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           # The afternoon Nightly update (22:37 UTC) only refreshes lineup news; it must not replace a morning approval
           # request or ask again after one was rejected. Manual runs and the morning runs post as before.
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
@@ -147,6 +153,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: social
+    permissions:
+      contents: read
+      actions: write
     env:
       PLATFORMS: ${{ inputs.platforms || 'bluesky,x' }}
       SKIP_AUTO: ${{ vars.AUTO_POST == 'on' && '--skip recap,movers,pregame' || '--skip pregame' }}
@@ -186,14 +195,11 @@ jobs:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
         run: node web/scripts/posts/publish.ts posts --platforms bluesky $SKIP_AUTO
-      - name: Remember Bluesky for the day
+      - name: Record Bluesky for the day
         if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
-        run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
-      - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.bluesky.outputs.posted == 'true' }}
-        with:
-          path: .posted
-          key: social-posted-${{ needs.prepare.outputs.post_day }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run social-mark.yml --repo "${{ github.repository }}" -f key="social-posted-${{ needs.prepare.outputs.post_day }}" -f path=.posted -f value="${{ needs.prepare.outputs.post_day }}"
       - name: X posted meanwhile?
         id: x_done
         if: ${{ !cancelled() && steps.still.outcome == 'success' && contains(format(',{0},', env.PLATFORMS), ',x,') }}
@@ -212,26 +218,22 @@ jobs:
           CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node web/scripts/posts/publish.ts posts --platforms x $SKIP_AUTO
-      - name: Remember X for the day
+      - name: Record X for the day
         if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
-        run: echo "${{ needs.prepare.outputs.post_day }}" > .posted
-      - uses: actions/cache/save@v4
-        if: ${{ !cancelled() && steps.x.outputs.posted == 'true' }}
-        with:
-          path: .posted
-          key: social-posted-x-${{ needs.prepare.outputs.post_day }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run social-mark.yml --repo "${{ github.repository }}" -f key="social-posted-x-${{ needs.prepare.outputs.post_day }}" -f path=.posted -f value="${{ needs.prepare.outputs.post_day }}"
       # The pregame preview is not posted above: approving the run queues it for social-pregame.yml (4:30pm ET).
       - name: Queue the pregame preview
         id: queue
         if: ${{ !cancelled() && steps.still.outcome == 'success' }}
         run: |
           if [ "$(jq '[.items[] | select(.kind == "pregame" and .due)] | length' posts/posts.json)" = 1 ]; then
-            echo "${{ needs.prepare.outputs.run_id }}" > .pregame
             echo "queue=yes" >> "$GITHUB_OUTPUT"
             echo "Pregame preview queued for 4:30pm ET (cards from deploy run ${{ needs.prepare.outputs.run_id }})." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/cache/save@v4
+      - name: Record the queued preview
         if: ${{ !cancelled() && steps.queue.outputs.queue == 'yes' }}
-        with:
-          path: .pregame
-          key: pregame-queued-${{ needs.prepare.outputs.post_day }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run social-mark.yml --repo "${{ github.repository }}" -f key="pregame-queued-${{ needs.prepare.outputs.post_day }}" -f path=.pregame -f value="${{ needs.prepare.outputs.run_id }}"
