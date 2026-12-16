@@ -23,6 +23,7 @@ import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { Th } from "../components/HeadTip";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
 import { Answer, PartRows } from "../components/Answer";
+import { CareerCompare } from "../components/CareerCompare";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -97,6 +98,7 @@ export default function Player() {
               ) : sk ? (
                 <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
               ) : null)}
+              {!goalie && <EarlierSeasons id={id} seasonAge={seasonAge} />}
               {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
                 // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
                 // earlier seasons are shown combined: talent's totals minus the seasons listed.
@@ -117,7 +119,7 @@ export default function Player() {
         <Text size="xs" c="dimmed" className="prose">
           {goalie
             ? "Raw results, luck included. Seasons before 2024-25 are combined in one row."
-            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points."}
+            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Seasons before 2024-25 (back to 2010-11) have no on-ice numbers yet."}
         </Text>
     </>
   );
@@ -196,6 +198,11 @@ export default function Player() {
       );
     })(),
   } : null;
+  // forwards only: defencemen's points need their own comparison groups
+  const careerFold: Fold | null = !goalie && info?.birth_date && posGroup(info.position ?? latest?.sk?.pos ?? "") !== "D" ? {
+    id: "career", title: "For his age and experience", hint: "Points and ixG against forwards the same age, or as far into their careers",
+    body: <CareerCompare id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} />,
+  } : null;
   const folds: Fold[] = goalie ? [
     ...(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
@@ -227,6 +234,7 @@ export default function Player() {
         })} />
       </>
     ) }] : []),
+    ...(careerFold ? [careerFold] : []),
     ...(rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
       body: <RatingHistory playerId={id} goalie={false} /> }] : []),
     ...(me && who ? [
@@ -280,6 +288,16 @@ export default function Player() {
   );
 }
 
+
+type Earlier = { season: number; player_id: number; team: string; gp: number; g: number; a: number; toi: number; ixg: number };
+
+/** "By season" rows from before the site's season tables: raw results and ixG only. */
+function EarlierSeasons({ id, seasonAge }: { id: number; seasonAge: (s: string) => number | string }) {
+  const all = useLoad("career-history", () => loadCsv<Earlier>("career_history.csv"));
+  return (all.data ?? []).filter((r) => r.player_id === id).reverse().map((r) => (
+    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a}</Table.Td><Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg, 1)}</Table.Td><Table.Td ta="right">–</Table.Td><Table.Td ta="right">–</Table.Td></Table.Tr>
+  ));
+}
 
 type Mine = { id: number; name: string; teams: string; season: string };
 

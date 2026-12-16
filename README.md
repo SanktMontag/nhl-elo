@@ -506,3 +506,7 @@ margin-of-victory multiplier, MoneyPuck's flurry adjustment, Schuckers & Curro's
 Evolving-Hockey's RAPM), and states that the xG model, player ratings, v2 and the site were built with AI assistance
 (Claude) from the original ELO model. Keep it current when the method changes.
 
+## Earlier seasons and age comparisons
+
+`nhl xg history` writes `output/players/career_history.csv` and `career.json` (the player pages' "By season" rows before
+2024-25 and "For his age and experience"). Run it once a summer, after the season ends; the nightly job doesn't.
