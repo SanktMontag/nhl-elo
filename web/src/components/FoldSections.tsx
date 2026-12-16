@@ -1,7 +1,7 @@
 import { Accordion, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useState, type ReactNode } from "react";
 
-export interface Fold { id: string; title: string; hint: string; body: ReactNode }
+export interface Fold { id: string; title: string; hint: string; body: ReactNode; group?: string }   // rows next to each other with the same group share a heading
 
 /** Page sections as fold-open rows, closed unless named in `initial`; any number can be open. A body is built when its row is first
  *  opened (charts need a visible width, and closed rows then load no files), and kept after that. */
@@ -15,19 +15,31 @@ export function FoldSections({ items, initial = [] }: { items: Fold[]; initial?:
     setOpen((o) => [...new Set([...o, ...ids])]);
     setSeen((s) => new Set([...s, ...ids]));
   }, [target]);
+  const groups: { name?: string; rows: Fold[] }[] = [];
+  for (const f of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.name === f.group) last.rows.push(f); else groups.push({ name: f.group, rows: [f] });
+  }
   return (
-    <Accordion multiple variant="contained" radius="sm" order={2} value={open}
-      onChange={(v) => { setOpen(v); setSeen((s) => new Set([...s, ...v])); }}
-      styles={{ content: { paddingInline: "var(--mantine-spacing-xs)" } }}>
-      {items.map((f) => (
-        <Accordion.Item key={f.id} value={f.id} id={`fold-${f.id}`} style={{ scrollMarginTop: 72 }}>
-          <Accordion.Control>
-            <Title component="span" order={3} display="block">{f.title}</Title>
-            <Text component="span" size="xs" c="dimmed" display="block">{f.hint}</Text>
-          </Accordion.Control>
-          <Accordion.Panel>{seen.has(f.id) && <Stack gap="sm">{f.body}</Stack>}</Accordion.Panel>
-        </Accordion.Item>
+    <Stack gap="lg">
+      {groups.map((g) => (
+        <div key={g.name ?? g.rows[0].id}>
+          {g.name && <Title order={2} mb="xs">{g.name}</Title>}
+          <Accordion multiple variant="contained" radius="sm" order={g.name ? 3 : 2} value={open}
+            onChange={(v) => { setOpen(v); setSeen((s) => new Set([...s, ...v])); }}
+            styles={{ content: { paddingInline: "var(--mantine-spacing-xs)" } }}>
+            {g.rows.map((f) => (
+              <Accordion.Item key={f.id} value={f.id} id={`fold-${f.id}`} style={{ scrollMarginTop: 72 }}>
+                <Accordion.Control>
+                  <Title component="span" order={g.name ? 4 : 3} display="block">{f.title}</Title>
+                  <Text component="span" size="xs" c="dimmed" display="block">{f.hint}</Text>
+                </Accordion.Control>
+                <Accordion.Panel>{seen.has(f.id) && <Stack gap="sm">{f.body}</Stack>}</Accordion.Panel>
+              </Accordion.Item>
+            ))}
+          </Accordion>
+        </div>
       ))}
-    </Accordion>
+    </Stack>
   );
 }

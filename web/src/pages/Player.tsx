@@ -205,59 +205,63 @@ export default function Player() {
       impact={rating && rating.ev_net != null && rating.ev_net_se != null && rating.ev_off != null && rating.ev_off_se != null && rating.ev_def != null && rating.ev_def_se != null
         ? { net: { v: rating.ev_net, se: rating.ev_net_se }, off: { v: rating.ev_off, se: rating.ev_off_se }, def: { v: rating.ev_def, se: rating.ev_def_se }, minutes: rating.ev_toi ?? 0 } : null} />,
   } : null;
+  // two groups, so the page doesn't jump between this season and the long view
+  const thisSeason = (list: Fold[]) => list.map((f) => ({ ...f, group: `This season, ${seasonLabel(cur)}` }));
+  const longView = (list: Fold[]) => list.map((f) => ({ ...f, group: "Career" }));
+  const history: Fold[] = rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
+    body: <RatingHistory playerId={id} goalie={false} past={onDefence ? "career_d.json" : "career.json"} /> }] : [];
   const folds: Fold[] = goalie ? [
-    ...(gkWho ? [
+    ...thisSeason(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
       { id: "shots", title: "Shot map", hint: "Where the shots he faced came from, and where he saves or allows more than expected", body: <GoalieShotMaps {...gkWho} /> },
       { id: "games", title: "Last 10 games", hint: "Game-by-game results", body: <GoalieLast10 {...gkWho} /> },
     ] : []),
-    ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : []),
-    seasonsFold,
+    ...longView([seasonsFold,
+      ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : [])]),
   ] : [
-    ...(shootingFold ? [shootingFold] : []),
-    ...(onIceFold ? [onIceFold] : []),
-    ...(penaltiesFold ? [penaltiesFold] : []),
-    ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
-      <>
-        {(() => {
-          const mine = ranks.get(id) ?? {};
-          const keys = BAR_GROUPS.flatMap((g) => g.keys);
-          const top = keys.filter((k) => (mine[k] ?? 0) >= 90 && verdictOf(metric(k)!, me) === "good").map((k) => metric(k)!.label);
-          const low = keys.filter((k) => (mine[k] ?? 100) <= 10 && verdictOf(metric(k)!, me) === "bad").map((k) => metric(k)!.label);
-          return (
-            <Answer small title={top.length ? `Clearly top 10% of ${groupWord} in ${top.length} of ${keys.length} measures` : `No clear top-10% ranks among ${groupWord}`}
-              sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Rank among {poolN} {groupWord} ({minToi}+ min). Outlined box: rank settled. {under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
-          );
-        })()}
-        <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
-        <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
-          const m = metric(k)!;
-          return { term: m.label, def: m.def };
-        })} />
-      </>
-    ) }] : []),
-    ...(careerFold ? [careerFold] : []),
-    ...(rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
-      body: <RatingHistory playerId={id} goalie={false} past={posGroup(info?.position ?? latest?.sk?.pos ?? "") === "D" ? "career_d.json" : "career.json"} /> }] : []),
-    ...(me && who ? [
-      { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
+    ...thisSeason([
+      ...(shootingFold ? [shootingFold] : []),
+      ...(onIceFold ? [onIceFold] : []),
+      ...(penaltiesFold ? [penaltiesFold] : []),
+      ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
         <>
-          <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
-          {me.teams.includes("/") && <><Title order={3}>This season, by team</Title><TeamSplits season={cur} who={[who]} /></>}
-          <SkaterUsage {...who} pos={me.pos} season={cur} />
+          {(() => {
+            const mine = ranks.get(id) ?? {};
+            const keys = BAR_GROUPS.flatMap((g) => g.keys);
+            const top = keys.filter((k) => (mine[k] ?? 0) >= 90 && verdictOf(metric(k)!, me) === "good").map((k) => metric(k)!.label);
+            const low = keys.filter((k) => (mine[k] ?? 100) <= 10 && verdictOf(metric(k)!, me) === "bad").map((k) => metric(k)!.label);
+            return (
+              <Answer small title={top.length ? `Clearly top 10% of ${groupWord} in ${top.length} of ${keys.length} measures` : `No clear top-10% ranks among ${groupWord}`}
+                sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Rank among {poolN} {groupWord} ({minToi}+ min). Outlined box: rank settled. {under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
+            );
+          })()}
+          <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
+          <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
+            const m = metric(k)!;
+            return { term: m.label, def: m.def };
+          })} />
         </>
-      ) },
-      { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", body: (
-        <>
-          <SkaterForm {...who} season={cur} />
-          <Title order={3}>Game by game</Title>
-          <GameByGame key={id} season={cur} who={[who]} />
-          <Title order={3}>Last 10 games</Title>
-          <GameLog season={cur} who={who} />
-        </>
-      ) },
-    ] : []),
-    seasonsFold,
+      ) }] : []),
+      ...(me && who ? [
+        { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
+          <>
+            <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
+            {me.teams.includes("/") && <><Title order={3}>This season, by team</Title><TeamSplits season={cur} who={[who]} /></>}
+            <SkaterUsage {...who} pos={me.pos} season={cur} />
+          </>
+        ) },
+        { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", body: (
+          <>
+            <SkaterForm {...who} season={cur} />
+            <Title order={3}>Game by game</Title>
+            <GameByGame key={id} season={cur} who={[who]} />
+            <Title order={3}>Last 10 games</Title>
+            <GameLog season={cur} who={who} />
+          </>
+        ) },
+      ] : []),
+    ]),
+    ...longView([seasonsFold, ...(careerFold ? [careerFold] : []), ...history]),
   ];
 
   return (
