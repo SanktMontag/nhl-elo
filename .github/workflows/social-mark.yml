@@ -1,0 +1,39 @@
+name: Social marker
+
+# Saves one small cache entry (a marker such as "posted today" or "pregame queued"). social-post.yml starts this because
+# runs it starts from another workflow's completion (workflow_run) cannot write the Actions cache ("token has no
+# writable scopes"), so its markers were never saved and a second approval would have reposted. A dispatched run can.
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: "Cache key, e.g. social-posted-2026-12-16"
+        required: true
+      path:
+        description: "File the marker is stored in (.posted or .pregame): must match what reads it"
+        required: true
+      value:
+        description: "Text stored in the file"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Only known markers
+        run: |
+          case "${{ inputs.key }}" in
+            social-posted-*|social-posted-x-*|pregame-queued-*|social-auto-*|social-pregame-*) ;;
+            *) echo "::error::Unknown marker key"; exit 1 ;;
+          esac
+          case "${{ inputs.path }}" in .posted|.pregame) ;; *) echo "::error::Unknown path"; exit 1 ;; esac
+      - name: Write it
+        run: echo "${{ inputs.value }}" > "${{ inputs.path }}"
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ inputs.path }}
+          key: ${{ inputs.key }}
