@@ -9,6 +9,8 @@ Run once a summer, after a season ends (it is not part of the nightly job). Writ
                         100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each forward's
                         own earlier seasons, checkpoints and career totals.
                         ixG here is scaled so league ixG equals league goals in every season.
+                        `impact`: 5v5 Impact of every forward season (200+ minutes) by age, from a rating chain
+                        run from 2010-11 (the first season has no prior, so it is left out).
 
 Totals come from the NHL stats API (all situations, regular season); ixG from our own shot models.
 """
@@ -25,13 +27,15 @@ from urllib.parse import quote
 import pandas as pd
 
 from ..config import CACHE_DIR
+from . import rapm as R
 from .export import FIRST_TABLE_SEASON, OUT
 from .io import write_csv, write_json
 from .pbp import fetch_pbp, final_games
-from .pipeline import _seasons, scored_shots
+from .pipeline import _seasons, fetch_shifts, scored_shots, season_stints
 
 FIRST_SEASON = 20102011
 MIN_GP = 20                      # a season needs this many games to join an age group
+MIN_5V5 = 200                    # and this many 5v5 minutes to join an Impact group
 STATS = "https://api.nhle.com/stats/rest/en/skater/"
 CACHE = CACHE_DIR / "career"
 
@@ -61,6 +65,21 @@ def checkpoints(rows: list[tuple], birth: str) -> dict[int, list[float]]:
     return out
 
 
+def impact_ratings(seasons: list[int], shots: pd.DataFrame, current: int, workers: int = 4) -> dict[int, pd.DataFrame]:
+    """season -> end-of-season 5v5 ratings, each season's fit starting from the one before (rapm.fit_chain)."""
+    reg = final_games(seasons[0])
+    reg = reg[(reg["game_type"] == 2) & reg["season"].isin(seasons)]
+    print(f"  shift charts: {fetch_shifts(reg, workers)} games without one", flush=True)
+    out, prior = {}, None
+    for s in seasons:
+        rows, _ = season_stints(s, current, shots)
+        fit = R.fit_ridge(rows, R.LAMBDA_FIRST if prior is None else R.LAMBDA_PRIOR, prior=prior)
+        prior = R.as_prior(fit, R.PRIOR_SHRINK)
+        out[s] = R.ratings(fit).set_index("player_id")
+        print(f"  ratings {s}", flush=True)
+    return out
+
+
 def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]:
     sort = '[{"property":"gameDate"},{"property":"gameId"}]' if per_game else '[{"property":"playerId"}]'
     out, start = [], 0
@@ -87,10 +106,12 @@ def build_history(workers: int = 3) -> None:
     shots = []
     for s in seasons:
         u = scored_shots(s, current)
-        u = u.loc[(u["game_type"] == 2) & u["xg"].notna(), ["season", "game_id", "shooter", "goal", "xg"]]
+        u = u.loc[(u["game_type"] == 2) & u["xg"].notna()]
         shots.append(u)
         print(f"  shots {s}", flush=True)
     shots = pd.concat(shots, ignore_index=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    impact = impact_ratings(seasons, shots, current, workers)
     totals = shots.groupby("season")[["goal", "xg"]].sum()
     scale = (totals["goal"] / totals["xg"]).to_dict()
     shots = shots.dropna(subset=["shooter"]).astype({"shooter": "int64"})
@@ -142,6 +163,17 @@ def build_history(workers: int = 3) -> None:
                 json.dump(rows, f)
         return pid, [(day, s, p, float(game_x.get((pid, gid), 0.0))) for day, gid, s, p in rows]
 
+    impact_groups: dict[int, list] = {}
+    for s, r in impact.items():
+        for pid, v, se, mins in zip(r.index, r["net_xg60"], r["net_se"], r["toi_5v5"]):
+            pid = int(pid)
+            if pid not in born or mins < MIN_5V5:     # born: forwards only
+                continue
+            age = season_age(born[pid], s)
+            players[pid].setdefault("i", []).append([s, age, round(float(v), 3), round(float(se), 3), round(float(mins))])
+            if s > seasons[0]:
+                impact_groups.setdefault(age, []).append([pid, round(float(v), 3)])
+
     pools: dict[int, list] = {}
     todo = [p for p, d in debut.items() if d >= FIRST_SEASON]
     with ThreadPoolExecutor(workers) as ex:
@@ -157,6 +189,7 @@ def build_history(workers: int = 3) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     cols = ["season", "player_id", "team", "pos", "gp", "g", "a", "toi", "ixg"]
     write_csv(pd.DataFrame(history, columns=cols).sort_values(["season", "player_id"]), OUT / "career_history.csv")
-    write_json({"through": last, "min_gp": MIN_GP, "age": age_groups, "games": pools, "players": players},
+    write_json({"through": last, "min_gp": MIN_GP, "min_5v5": MIN_5V5, "age": age_groups, "impact": impact_groups,
+                "games": pools, "players": players},
                OUT / "career.json")
     print(f"career_history.csv: {len(history)} rows; career.json: {len(players)} forwards")

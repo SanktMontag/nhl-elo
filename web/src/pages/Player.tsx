@@ -200,8 +200,9 @@ export default function Player() {
   } : null;
   // forwards only: defencemen's points need their own comparison groups
   const careerFold: Fold | null = !goalie && info?.birth_date && posGroup(info.position ?? latest?.sk?.pos ?? "") !== "D" ? {
-    id: "career", title: "For his age and experience", hint: "Points and ixG against forwards the same age, or as far into their careers",
-    body: <CareerCompare id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} />,
+    id: "career", title: "For his age and experience", hint: "Points, ixG and 5v5 Impact against forwards the same age, or as far into their careers",
+    body: <CareerCompare id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null}
+      impact={rating && rating.ev_net != null && rating.ev_net_se != null ? { v: rating.ev_net, se: rating.ev_net_se, minutes: rating.ev_toi ?? 0 } : null} />,
   } : null;
   const folds: Fold[] = goalie ? [
     ...(gkWho ? [

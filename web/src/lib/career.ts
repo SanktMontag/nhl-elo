@@ -9,11 +9,14 @@ export interface CareerFile {
   through: number;                                    // last finished season in the comparison groups
   min_gp: number;
   age: Record<string, [number, number, number][]>;    // age -> [player_id, points/60, ixG/60]
+  min_5v5: number;
+  impact: Record<string, [number, number][]>;         // age -> [player_id, 5v5 Impact], forwards with min_5v5 minutes
   games: Record<string, [number, number, number, number][]>;   // games -> [player_id, age then, points/60, ixG/60]
   players: Record<string, {
     s: [number, number, number, number, number][];    // season, age, GP, points/60, ixG/60
     cp?: Record<string, [number, number, number]>;    // games -> age, points/60, ixG/60 (debut 2010-11 or later)
     t?: [number, number, number, number];             // career at `through`: games, seconds, points, ixG
+    i?: [number, number, number, number, number][];   // season, age, 5v5 Impact, its standard error, 5v5 minutes
   }>;
 }
 
@@ -21,6 +24,7 @@ export interface CareerFile {
 export interface Now {
   season: number; gp: number; pts: number; minutes: number; x: number;
   games: { date: string; minutes: number; pts: number; x: number }[];
+  impact: { v: number; se: number; minutes: number } | null;   // the site's 5v5 Impact this season
 }
 
 export interface Seasonal { season: number; age: number; gp: number; p60: number; x60: number; current: boolean }
@@ -94,12 +98,30 @@ export function comparisons(file: CareerFile, id: number, birth: string, now: No
   return out.filter((x): x is Comparison => x !== null);
 }
 
+export interface Impact { season: number; age: number; v: number; se: number; pct: number; pool: number }
+
+/** His 5v5 Impact seasons, oldest first: rebuilt ones from the file, then the site's own figure for this season. */
+export function impactsOf(file: CareerFile, id: number, birth: string, now: Now | null): Impact[] {
+  const rows: [number, number, number, number][] = (file.players[id]?.i ?? []).filter((r) => r[0] > 20102011).map((r) => [r[0], r[1], r[2], r[3]]);
+  if (now?.impact && now.season > file.through && now.impact.minutes >= file.min_5v5) {
+    rows.push([now.season, seasonAge(birth, now.season), now.impact.v, now.impact.se]);
+  }
+  return rows.flatMap(([season, age, v, se]) => {
+    const pool = (file.impact[age] ?? []).filter((r) => r[0] !== id).map((r) => r[1]);
+    return pool.length < MIN_POOL ? [] : [{ season, age, v, se, pct: percentile(pool, v), pool: pool.length }];
+  });
+}
+
 export interface Point { x: number; mine: number; low: number; mid: number; high: number }
 
 /** The chart: his line against the middle half of forwards, by career games or by age. */
-export function curve(file: CareerFile, id: number, birth: string, now: Now | null, by: "games" | "age"): Point[] {
+export function curve(file: CareerFile, id: number, birth: string, now: Now | null, by: "games" | "age" | "impact"): Point[] {
   const point = (x: number, mine: number, pool: number[]): Point | null =>
     pool.length < MIN_POOL ? null : { x, mine, low: quantile(pool, 0.25), mid: quantile(pool, 0.5), high: quantile(pool, 0.75) };
+  if (by === "impact") {
+    return impactsOf(file, id, birth, now).map((s) => point(s.age, s.v, (file.impact[s.age] ?? []).map((r) => r[1])))
+      .filter((p): p is Point => p !== null);
+  }
   const pts = by === "games"
     ? marksOf(file, id, birth, now).map((m) => point(m.n, m.p60, (file.games[m.n] ?? []).map((r) => r[2])))
     : seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).map((s) => point(s.age, s.p60, (file.age[s.age] ?? []).map((r) => r[1])));
