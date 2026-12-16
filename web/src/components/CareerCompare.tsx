@@ -1,9 +1,9 @@
-import { SegmentedControl, Stack, Text, Title } from "@mantine/core";
-import { useState } from "react";
+import { SegmentedControl, Stack, Text } from "@mantine/core";
+import { useState, type ReactNode } from "react";
 import { loadCsv, loadJson, useLoad } from "../data";
 import { gameFiles } from "../lib/games";
 import { LoadError, Loading } from "./States";
-import { comparisons, curve, DEFENCEMEN, FORWARDS, latestImpact, type CareerFile, type Comparison, type Impact, type Now, type Point } from "../lib/career";
+import { curve, DEFENCEMEN, FORWARDS, impactCurve, marksOf, nearAge, seasonsOf, type By, type CareerFile, type ImpactKind, type Metric, type Now, type Point } from "../lib/career";
 import { z } from "../format";
 import { ordinal } from "../lib/skaters";
 
@@ -26,90 +26,85 @@ async function loadNow(id: number, season: number, teams: string | null, impact:
 }
 
 const rank = (p: number) => ordinal(Math.min(Math.max(p, 1), 99));
-
-/** One group: a track with both percentiles on it, and a key listed in the order the dots appear. */
-function Row({ c }: { c: Comparison }) {
-  const points = <Text key="p" fz={12}>● Points {c.p60.toFixed(2)} · <b>{rank(c.pPct)}</b></Text>;
-  const ixg = <Text key="x" fz={12}><span className="career-ring">○</span> ixG {c.x60.toFixed(2)} · <b>{rank(c.xPct)}</b></Text>;
-  return (
-    <div className="career-row" role="img" aria-label={`${c.title}, against ${c.who}: points per 60 ${c.p60.toFixed(2)}, ${rank(c.pPct)} percentile; ixG per 60 ${c.x60.toFixed(2)}, ${rank(c.xPct)} percentile`}>
-      <Text size="sm" fw={600} ff="heading">{c.title}</Text>
-      <Text size="xs" c="dimmed">vs {c.who}</Text>
-      <div className="career-track" aria-hidden>
-        <div className="career-mid" />
-        <div className="career-dot ixg" style={{ left: `${c.xPct}%` }} />
-        <div className="career-dot" style={{ left: `${c.pPct}%` }} />
-      </div>
-      <div className="career-key">{c.xPct <= c.pPct ? [ixg, points] : [points, ixg]}</div>
-    </div>
-  );
-}
-
 const signed = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`;
 
-/** 5v5 Impact against his age: one dot, with words for whether it can be told from average at all. */
-function ImpactRow({ s, one }: { s: Impact; one: string }) {
-  const m = z() * s.se;
-  const verdict = s.v - m > 0 ? "clearly above average" : s.v + m < 0 ? "clearly below average" : "can't tell from average";
-  return (
-    <div className="career-row">
-      <Text size="sm" fw={600} ff="heading">Age {s.age} season, 5v5 Impact</Text>
-      <Text size="xs" c="dimmed">vs {s.pool} {one} seasons at age {s.age}</Text>
-      <div className="career-track" aria-hidden>
-        <div className="career-mid" />
-        <div className="career-dot" style={{ left: `${s.pct}%` }} />
-      </div>
-      <Text fz={12}>{signed(s.v)} ± {m.toFixed(2)} goals per 60 · <b>{rank(s.pct)}</b> · {verdict}</Text>
-    </div>
-  );
+interface ChartProps {
+  pts: Point[];
+  label: string;                       // for screen readers
+  fmt: (v: number) => string;
+  end?: number;                        // where the typical career ends, in x units
+  range?: [number, number];            // set for Impact, which runs either side of zero
+  margin?: number;                     // margin of error on the last point
 }
 
-function Chart({ pts, by, end, many }: { pts: Point[]; by: "games" | "age" | "impact"; end: number | undefined; many: string }) {
-  const W = 350, H = 230, L = 26, R = 14, B = 24;
-  const values = pts.flatMap((p) => [p.mine, p.high, p.low]);
-  const impact = by === "impact";   // Impact runs either side of zero, in tenths
-  const top = impact ? Math.ceil(Math.max(0.2, ...values) * 5 + 0.25) / 5 : Math.max(1.5, Math.ceil(Math.max(...values) * 1.1 * 2) / 2);
-  const bottom = impact ? Math.floor(Math.min(-0.2, ...values) * 5 - 0.25) / 5 : 0;
+/** His line against the middle half at his position, with the last and best points labelled. */
+function Chart({ pts, label, fmt, end, range, margin }: ChartProps) {
+  const W = 358, H = 150, L = 8, R = 10, T = 18, B = 20;
+  const [bottom, top] = range ?? [0, Math.max(...pts.flatMap((p) => [p.mine, p.high])) * 1.15];
   const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
   const X = (v: number) => x1 === x0 ? (L + W - R) / 2 : L + (v - x0) / (x1 - x0) * (W - L - R);
-  const Y = (v: number) => 10 + (top - v) / (top - bottom) * (H - 10 - B);
-  const mark = end !== undefined && end > x0 && end < x1;   // where the typical career ends, if the chart spans it
+  const Y = (v: number) => T + (top - v) / (top - bottom) * (H - T - B);
   const line = (get: (p: Point) => number) => pts.map((p) => `${X(p.x).toFixed(1)},${Y(get(p)).toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1];
-  const step = impact ? 0.2 : top > 6 ? 2 : top > 3 ? 1 : 0.5;
-  const grid = Array.from({ length: Math.round((top - bottom) / step) + 1 }, (_, i) => Math.round((bottom + i * step) * 10) / 10);
+  const best = pts.reduce((a, b) => b.mine > a.mine ? b : a);
+  const mark = end !== undefined && end > x0 && end < x1;
   // at most about eight x labels, evenly spaced, so long careers don't crowd the axis
   const span = x1 - x0;
   const gap = [1, 2, 5, 10, 20, 50, 100, 200, 250].find((g) => span / g <= 7) ?? 500;
   const ticks = span === 0 ? [x0] : Array.from({ length: Math.floor(x1 / gap) - Math.ceil(x0 / gap) + 1 }, (_, i) => (Math.ceil(x0 / gap) + i) * gap);
+  const dim = "var(--mantine-color-dimmed)", ink = "var(--mantine-color-text)";
+  const lastBelow = last.mine < last.mid;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: 480, fontSize: 11 }} role="img"
-      aria-label={`${impact ? "5v5 Impact by age" : `Points per 60 by ${by === "games" ? "career games" : "age"}`}, against the middle half of ${many}${mark ? `; the typical career ends at ${by === "games" ? `game ${end}` : `age ${end}`}` : ""}`}>
-      {grid.filter((v) => v <= top).map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="var(--mantine-color-default-border)" />
-          <text x={2} y={Y(v) + 4} fill="var(--mantine-color-dimmed)">{impact ? v.toFixed(1) : v}</text>
-        </g>
-      ))}
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: 480, fontSize: 10, display: "block" }} role="img"
+      aria-label={`${label}; latest ${fmt(last.mine)}, best ${fmt(best.mine)}`}>
       <polygon points={`${line((p) => p.high)} ${[...pts].reverse().map((p) => `${X(p.x).toFixed(1)},${Y(p.low).toFixed(1)}`).join(" ")}`} fill="var(--zone)" opacity={0.55} />
-      {mark && (
+      {pts.length === 1 && (   // a first season: one column of the band, so there is still something to read him against
         <g>
-          <line x1={X(end)} x2={X(end)} y1={10} y2={H - B} stroke="var(--mantine-color-dimmed)" strokeDasharray="1 3" strokeWidth={1.5} />
-          <text x={X(end) + (X(end) > W / 2 ? -4 : 4)} y={H - B - 5} textAnchor={X(end) > W / 2 ? "end" : "start"} fontSize={10} fill="var(--mantine-color-dimmed)">typical career ends</text>
+          <rect x={X(x0) - 22} width={44} y={Y(last.high)} height={Y(last.low) - Y(last.high)} fill="var(--zone)" opacity={0.55} />
+          <line x1={X(x0) - 22} x2={X(x0) + 22} y1={Y(last.mid)} y2={Y(last.mid)} stroke={dim} strokeDasharray="4 3" strokeWidth={1.2} />
         </g>
       )}
-      <polyline points={line((p) => p.mid)} fill="none" stroke="var(--mantine-color-dimmed)" strokeDasharray="4 3" strokeWidth={1.5} />
-      <polyline points={line((p) => p.mine)} fill="none" stroke="var(--mantine-color-text)" strokeWidth={2.5} />
-      {pts.map((p) => <circle key={p.x} cx={X(p.x)} cy={Y(p.mine)} r={pts.length > 16 ? 2 : 3.5} fill="var(--mantine-color-text)" />)}
-      <text x={Math.min(X(last.x), W - R)} y={Y(last.mine) - 9} textAnchor={pts.length > 1 ? "end" : "middle"} fontWeight={700} fill="var(--mantine-color-text)">{impact ? signed(last.mine) : last.mine.toFixed(2)}</text>
-      {ticks.map((t) => <text key={t} x={X(t)} y={H - 6} textAnchor="middle" fill="var(--mantine-color-dimmed)">{t}</text>)}
+      {range && <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke={dim} opacity={0.6} />}
+      <polyline points={line((p) => p.mid)} fill="none" stroke={dim} strokeDasharray="4 3" strokeWidth={1.2} />
+      {mark && (
+        <g>
+          <line x1={X(end)} x2={X(end)} y1={4} y2={H - B} stroke={dim} strokeDasharray="1 3" strokeWidth={1.5} />
+          <text x={X(end) + (X(end) > W / 2 ? -4 : 4)} y={10} textAnchor={X(end) > W / 2 ? "end" : "start"} fill={dim}>typical career ends</text>
+        </g>
+      )}
+      <polyline points={line((p) => p.mine)} fill="none" stroke={ink} strokeWidth={2.5} />
+      {pts.map((p) => <circle key={p.x} cx={X(p.x)} cy={Y(p.mine)} r={pts.length > 16 ? 2 : 3} fill={ink} />)}
+      {margin !== undefined && <line x1={X(last.x)} x2={X(last.x)} y1={Y(Math.min(top, last.mine + margin))} y2={Y(Math.max(bottom, last.mine - margin))} stroke={ink} strokeWidth={1.5} opacity={0.55} />}
+      {best !== last && (
+        <text x={Math.min(Math.max(X(best.x), 28), W - 60)} y={Y(best.mine) - 7} textAnchor="middle" fill={dim}>best {fmt(best.mine)}</text>
+      )}
+      <text x={pts.length > 1 ? X(last.x) - 7 : X(last.x) + 28} y={pts.length > 1 ? Math.min(Y(last.mine) + (lastBelow ? 17 : -9), H - B - 2) : Y(last.mine) + 4} textAnchor={pts.length > 1 ? "end" : "start"}
+        fontSize={13} fontWeight={700} fill={ink}>{fmt(last.mine)}</text>
+      {ticks.map((t) => <text key={t} x={X(t)} y={H - 5} textAnchor="middle" fill={dim}>{t}</text>)}
     </svg>
   );
 }
 
+function Panel({ title, note, children }: { title: string; note: ReactNode; children?: ReactNode }) {
+  return (
+    <div>
+      <Text size="sm" fw={600} ff="heading">{title}</Text>
+      <Text size="xs" c="dimmed">{note}</Text>
+      {children}
+    </div>
+  );
+}
+
+const SCORING: { metric: Metric; title: string }[] = [
+  { metric: "p60", title: "Points per 60" }, { metric: "x60", title: "ixG per 60 (chances from his own shots)" },
+];
+const ENDS: { kind: ImpactKind; title: string }[] = [
+  { kind: "net", title: "5v5 Impact, both ends" }, { kind: "off", title: "Offence: chances created" }, { kind: "def", title: "Defence: chances prevented" },
+];
+
 export function CareerCompare({ id, birth, season, teams, impact, defence }: { id: number; birth: string; season: number; teams: string | null; impact: Now["impact"]; defence: boolean }) {
   const word = defence ? DEFENCEMEN : FORWARDS, path = defence ? "career_d.json" : "career.json";
-  const [by, setBy] = useState<"games" | "age" | "impact">("games");
+  const [by, setBy] = useState<By>("age");
   const data = useLoad(`career-${id}-${season}-${teams}-${path}`, async () => {
     const [file, now] = await Promise.all([loadJson<CareerFile>(path), loadNow(id, season, teams, impact)]);
     return { file, now };
@@ -117,40 +112,68 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
   if (data.error) return <LoadError message={data.error} />;
   if (!data.data) return <Loading />;
   const { file, now } = data.data;
-  const rows = comparisons(file, id, birth, now, word);
-  const games = curve(file, id, birth, now, "games"), ages = curve(file, id, birth, now, "age");
-  const impacts = curve(file, id, birth, now, "impact"), latest = latestImpact(file, id, birth, now);
-  const choices = [{ value: "games", label: "By games", pts: games }, { value: "age", label: "By age", pts: ages }, { value: "impact", label: "Impact by age", pts: impacts }]
-    .filter((c) => c.pts.length > 0);
-  const chosen = choices.find((c) => c.value === by) ?? choices[0];
-  const shown = (chosen?.value ?? "age") as "games" | "age" | "impact";
-  const pts = chosen?.pts ?? [];
-  if (!rows.length && !pts.length) return <Text size="sm" c="dimmed">Not enough games yet: this needs a season of {file.min_gp}.</Text>;
+  // by games needs a debut since 2010-11 and 10+ games
+  const hasGames = curve(file, id, birth, now, "games", "p60").length > 0, hasAges = curve(file, id, birth, now, "age", "p60").length > 0;
+  const shown: By = by === "games" && hasGames ? "games" : hasAges ? "age" : "games";
+  const impacts = ENDS.map((e) => ({ ...e, ...impactCurve(file, id, birth, now, e.kind) }));
+  if (!hasGames && !hasAges && !impacts[0].pts.length) return <Text size="sm" c="dimmed">Not enough games to compare yet: this needs a season of {file.min_gp}.</Text>;
+  // offence and defence share a scale, so their sizes can be compared
+  const range = (kinds: ImpactKind[]): [number, number] => {
+    const v = impacts.filter((e) => kinds.includes(e.kind)).flatMap((e) => e.pts.flatMap((p) => [p.mine, p.low, p.high]));
+    return [Math.min(-0.1, ...v) - 0.11, Math.max(0.1, ...v) + 0.08];
+  };
   return (
     <Stack gap="md">
-      {rows.map((c) => <Row key={c.title} c={c} />)}
-      {latest && <ImpactRow s={latest} one={word.one} />}
-      {!rows.length && !latest && <Text size="sm" c="dimmed">Too few {word.many} have played at his age or this long to compare his latest season. The chart shows where he could be compared.</Text>}
       <Text size="xs" c="dimmed" className="prose">
-        Percentile among {word.many} since 2010-11; middle line = 50th. Per 60 minutes, all situations, regular season. ixG is the chances from his own shots, so it misses his passing;
-        here it's scaled so league ixG equals league goals, so it can differ a little from the ixG elsewhere on this page. 5v5 Impact adjusts on-ice chances for teammates and opponents; earlier seasons are rebuilt from 2011-12.
+        Black: him. Dashed: the typical {word.one}. Grey: the middle half. All against {word.many} since 2010-11.
+      </Text>
+      {(hasGames || hasAges) && (
+        <>
+          {hasGames && hasAges && (
+            <SegmentedControl value={shown} onChange={(v) => setBy(v as By)} data={[{ value: "age", label: "By age" }, { value: "games", label: "By career games" }]} />
+          )}
+          {SCORING.map(({ metric, title }) => {
+            const pts = curve(file, id, birth, now, shown, metric);
+            if (!pts.length) return null;
+            const last = pts[pts.length - 1];
+            // too few others that old or that far along: say the line stops short rather than pass it off as now
+            const latest = shown === "age" ? seasonsOf(file, id, birth, now).filter((s) => s.gp >= file.min_gp).at(-1)?.age : marksOf(file, id, birth, now).at(-1)?.n;
+            const stale = latest !== last.x ? " (as far as there are enough players to compare)" : "";
+            const near = shown === "games" ? nearAge(file, id, birth, now, last.x, metric) : null;
+            return (
+              <Panel key={metric} title={title} note={shown === "age"
+                ? <><b>{rank(last.pct)} percentile</b> of {last.pool} {word.one} seasons at age {last.x}{stale}</>
+                : <><b>{rank(last.pct)} percentile</b> of {last.pool} with {last.x}+ games{stale}{near && <> · <b>{rank(near.pct)}</b> of the {near.pool} who got there near his age</>}</>}>
+                <Chart pts={pts} label={`${title} by ${shown === "age" ? "age" : "career games"}`} fmt={(v) => v.toFixed(2)}
+                  end={shown === "age" ? file.typical?.age : file.typical?.games} />
+              </Panel>
+            );
+          })}
+        </>
+      )}
+      {impacts.map((e) => {
+        if (!e.pts.length) return null;
+        const last = e.pts[e.pts.length - 1], m = z() * last.se!;
+        const verdict = last.mine - m > 0 ? "clearly above average" : last.mine + m < 0 ? "clearly below average" : "can't tell from average";
+        return (
+          <Panel key={e.kind} title={e.title} note={<><b>{rank(last.pct)} percentile</b> at age {last.x}{e.stale ? " (his latest season with enough players to compare)" : ""} · {verdict}</>}>
+            <Chart pts={e.pts} label={`${e.title}, by age`} fmt={signed} end={file.typical?.age} margin={m}
+              range={e.kind === "net" ? range(["net"]) : range(["off", "def"])} />
+          </Panel>
+        );
+      })}
+      <Text size="xs" c="dimmed" className="prose">
+        Scoring is all situations, regular season. ixG misses passing; here it's scaled so league ixG equals league goals, so it can differ a little from the ixG elsewhere on this page.
+        {" "}By age counts seasons of {file.min_gp}+ games, age on Sept 15. By career games, only players who lasted that long are in each group, so it gets tougher further out.
+      </Text>
+      <Text size="xs" c="dimmed" className="prose">
+        5v5 Impact adjusts on-ice chances for teammates and opponents, in expected goals per 60; above zero is good at both ends. Seasons of {file.min_5v5}+ minutes, rebuilt from 2011-12.
+        The line on the last point is its margin of error. One season is rough, defence most of all: read the shape.
       </Text>
       {file.typical?.games && (
         <Text size="xs" c="dimmed" className="prose">
-          A typical {word.one} career is {file.typical.games} games, with the last season at age {file.typical.age} (half are shorter). Groups well past that, or at 18 and 19, are mostly the better players, so ranking in the middle of them is harder.
+          A typical {word.one} career is {file.typical.games} games, with the last season at age {file.typical.age} (half are shorter). Groups well past that, or at 18 and 19, are mostly the better players.
         </Text>
-      )}
-      {pts.length > 0 && (
-        <>
-          <Title order={3}>Against the usual path</Title>
-          {choices.length > 1 && (
-            <SegmentedControl value={shown} onChange={(v) => setBy(v as "games" | "age" | "impact")} data={choices.map(({ value, label }) => ({ value, label }))} />
-          )}
-          <Chart pts={pts} by={shown} many={word.many} end={shown === "games" ? file.typical?.games : file.typical?.age} />
-          <Text size="xs" c="dimmed" className="prose">
-            Grey: middle half of {word.many}. Dashed: the typical one. {shown === "games" ? `His career rate as games add up, out to ${pts[pts.length - 1].x}. Only players who lasted that long are in each group, so it gets tougher further out.` : shown === "age" ? `Points per 60 in his seasons of ${file.min_gp}+ games, by age on Sept 15.` : `5v5 Impact in his seasons of ${file.min_5v5}+ minutes at 5v5, by age. One season's figure is rough: read the shape, not one point.`}
-          </Text>
-        </>
       )}
     </Stack>
   );
