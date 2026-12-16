@@ -418,11 +418,3 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .path-switch { display: none; }
 @media (max-width: 899px) { .path-switch { display: flex; } .path-other { display: none; } }
 
-/* Player page, "for his age and experience": filled ink dot = points, grey ring = ixG. Never blue or red: a percentile alone isn't a verdict. */
-.career-row { border-top: 1px solid var(--mantine-color-default-border); padding-top: 8px; }
-.career-track { position: relative; height: 8px; margin: 10px 8px 8px; border-radius: 4px; background: var(--mantine-color-default-border); }
-.career-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--mantine-color-dimmed); }
-.career-dot { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--mantine-color-text); }
-.career-dot.ixg { background: var(--mantine-color-body); border: 3px solid var(--chart-less); }
-.career-ring { color: var(--chart-less); font-weight: 700; }
-.career-key { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

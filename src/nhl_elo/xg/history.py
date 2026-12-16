@@ -9,7 +9,7 @@ Runs once a year, after the next season has started (.github/workflows/career-hi
                         100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each player's
                         own earlier seasons, checkpoints and career totals.
                         ixG here is scaled so league ixG equals league goals in every season.
-                        `impact`: 5v5 Impact of every season (200+ minutes) by age, from a rating chain
+                        `impact`: 5v5 Impact (combined, offence, defence) of every season (200+ minutes) by age, from a rating chain
                         run from 2010-11 (the first season has no prior, so it is left out).
                         `typical`: the median career at the position (games, age in the last season), from
                         players of 10+ games who debuted 2000-01 or later and at least 12 seasons ago.
@@ -209,16 +209,17 @@ def build_history(workers: int = 3) -> None:
     for name, group in groups.items():
         players = group["players"]
         impact_groups: dict[int, list] = {}
+        cols_i = ["net_xg60", "net_se", "off_xgf60", "off_se", "def_xga60", "def_se", "toi_5v5"]
         for s, r in impact.items():
-            for pid, v, se, mins in zip(r.index, r["net_xg60"], r["net_se"], r["toi_5v5"]):
-                pid = int(pid)
+            for pid, *vals in r[cols_i].itertuples():
+                pid, mins = int(pid), vals[-1]
                 if pid not in players or mins < MIN_5V5:
                     continue
                 age = season_age(born[pid], s)
-                players[pid].setdefault("i", []).append(
-                    [s, age, round(float(v), 3), round(float(se), 3), round(float(mins))])
+                net, se, off, off_se, dfn, def_se = (round(float(v), 3) for v in vals[:-1])
+                players[pid].setdefault("i", []).append([s, age, net, se, round(float(mins)), off, off_se, dfn, def_se])
                 if s > seasons[0]:
-                    impact_groups.setdefault(age, []).append([pid, round(float(v), 3)])
+                    impact_groups.setdefault(age, []).append([pid, net, off, dfn])
 
         pools: dict[int, list] = {}
         for pid, debut in group["debut"].items():
