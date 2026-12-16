@@ -6,6 +6,7 @@ export const isCheckpoint = (n: number) => n > 0 && n % (n <= 100 ? 10 : n <= 30
 const MIN_POOL = 30;   // fewer players than this is not a comparison group
 
 export interface CareerFile {
+  typical: { games: number; age: number; n: number };   // the median career at the position
   through: number;                                    // last finished season in the comparison groups
   min_gp: number;
   age: Record<string, [number, number, number][]>;    // age -> [player_id, points/60, ixG/60]
@@ -78,20 +79,23 @@ function compare(title: string, who: (n: number) => string, pool: [number, numbe
   return { title, who: who(pool.length), p60, x60, pPct: percentile(pool.map((r) => r[0]), p60), xPct: percentile(pool.map((r) => r[1]), x60) };
 }
 
+export const FORWARDS = { one: "forward", many: "forwards" };
+export const DEFENCEMEN = { one: "defenceman", many: "defencemen" };
+
 /** The rows of the card: his latest full-enough season by age, then his career so far by games and by games and age. */
-export function comparisons(file: CareerFile, id: number, birth: string, now: Now | null): Comparison[] {
+export function comparisons(file: CareerFile, id: number, birth: string, now: Now | null, word = FORWARDS): Comparison[] {
   const out: (Comparison | null)[] = [];
   const s = seasonsOf(file, id, birth, now).filter((x) => x.gp >= file.min_gp).at(-1);
   if (s) {
     const pool = (file.age[s.age] ?? []).filter((r) => r[0] !== id).map((r) => [r[1], r[2]] as [number, number]);
-    out.push(compare(`Age ${s.age} season`, (n) => `${n} forward seasons at age ${s.age}`, pool, s.p60, s.x60));
+    out.push(compare(`Age ${s.age} season`, (n) => `${n} ${word.one} seasons at age ${s.age}`, pool, s.p60, s.x60));
   }
   // the furthest mark that still has a comparison group: very few players last 1,000 games
   const m = marksOf(file, id, birth, now).filter((x) => x.n >= 20 && (file.games[x.n]?.length ?? 0) > MIN_POOL).at(-1);
   if (m) {
     const all = (file.games[m.n] ?? []).filter((r) => r[0] !== id);
     const pairs = (rows: typeof all) => rows.map((r) => [r[2], r[3]] as [number, number]);
-    out.push(compare(`First ${m.n} games`, (n) => `${n} forwards with ${m.n}+ games`, pairs(all), m.p60, m.x60));
+    out.push(compare(`First ${m.n} games`, (n) => `${n} ${word.many} with ${m.n}+ games`, pairs(all), m.p60, m.x60));
     out.push(compare(`First ${m.n} games, same age`, (n) => `${n} who got there within a year of his age`,
       pairs(all.filter((r) => Math.abs(r[1] - m.age) <= 1)), m.p60, m.x60));
   }
@@ -112,9 +116,16 @@ export function impactsOf(file: CareerFile, id: number, birth: string, now: Now 
   });
 }
 
+/** The Impact row: only his most recent rated season, never an older one when too few players are his age. */
+export function latestImpact(file: CareerFile, id: number, birth: string, now: Now | null): Impact | null {
+  const current = now?.impact && now.season > file.through && now.impact.minutes >= file.min_5v5 ? now.season : null;
+  const season = current ?? file.players[id]?.i?.at(-1)?.[0];
+  return impactsOf(file, id, birth, now).find((s) => s.season === season) ?? null;
+}
+
 export interface Point { x: number; mine: number; low: number; mid: number; high: number }
 
-/** The chart: his line against the middle half of forwards, by career games or by age. */
+/** The chart: his line against the middle half at his position, by career games or by age. */
 export function curve(file: CareerFile, id: number, birth: string, now: Now | null, by: "games" | "age" | "impact"): Point[] {
   const point = (x: number, mine: number, pool: number[]): Point | null =>
     pool.length < MIN_POOL ? null : { x, mine, low: quantile(pool, 0.25), mid: quantile(pool, 0.5), high: quantile(pool, 0.75) };
