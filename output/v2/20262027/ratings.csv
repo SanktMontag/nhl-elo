@@ -11,10 +11,10 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 10,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1507,35,12,17,6,30,92,114,0,0,1517,1512,-10
 11,40,Utah Mammoth,UTA,Western,Central,1507,36,19,13,4,42,120,122,0,0,1497,1509,10
 12,1,Montréal Canadiens,MTL,Eastern,Atlantic,1506,35,17,12,6,40,101,104,0,0,1512,1515,-7
-13,24,Washington Capitals,WSH,Eastern,Metropolitan,1505,30,17,13,0,34,112,102,0,0,1502,1505,3
+13,24,Washington Capitals,WSH,Eastern,Metropolitan,1506,31,18,13,0,36,115,103,0,0,1502,1506,4
 14,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1504,33,18,11,4,40,104,101,0,0,1510,1516,-6
-15,15,Dallas Stars,DAL,Western,Central,1500,31,20,9,2,42,99,80,0,0,1502,1506,-2
-16,34,Nashville Predators,NSH,Western,Central,1500,34,17,10,7,41,110,105,0,0,1493,1505,7
+15,34,Nashville Predators,NSH,Western,Central,1500,34,17,10,7,41,110,105,0,0,1493,1505,7
+16,15,Dallas Stars,DAL,Western,Central,1499,32,20,10,2,42,100,83,0,0,1502,1506,-3
 17,32,Anaheim Ducks,ANA,Western,Pacific,1498,35,16,16,3,35,129,132,0,0,1506,1509,-8
 18,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1497,34,14,18,2,30,105,116,0,0,1510,1515,-13
 19,18,St. Louis Blues,STL,Western,Central,1493,35,17,14,4,38,113,116,0,0,1494,1501,-2
@@ -22,7 +22,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 21,12,Detroit Red Wings,DET,Eastern,Atlantic,1491,33,11,17,5,27,85,105,0,0,1503,1504,-12
 22,6,Boston Bruins,BOS,Eastern,Atlantic,1490,33,19,13,1,39,115,100,0,0,1496,1508,-5
 23,35,Winnipeg Jets,WPG,Western,Central,1490,36,17,14,5,39,111,114,0,0,1481,1495,9
-24,39,Seattle Kraken,SEA,Western,Pacific,1485,32,15,13,4,34,109,114,0,0,1489,1497,-3
+24,39,Seattle Kraken,SEA,Western,Pacific,1485,32,15,13,4,34,109,114,0,0,1489,1497,-4
 25,14,Los Angeles Kings,LAK,Western,Pacific,1484,31,13,16,2,28,91,101,0,0,1489,1493,-4
 26,29,San Jose Sharks,SJS,Western,Pacific,1483,37,16,18,3,35,106,142,0,0,1495,1494,-12
 27,10,New York Rangers,NYR,Eastern,Metropolitan,1481,34,18,14,2,38,97,104,0,0,1477,1487,5

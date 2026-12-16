@@ -1089,3 +1089,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-15,REG,Toronto Maple Leafs,1451,Minnesota Wild,1561,Away,30.9497,2,3,OTL,-0.4,1451,,,2026020544,5,37
 2026-12-15,REG,Utah Mammoth,1506,New York Islanders,1480,Home,57.9698,2,3,OTL,-2.0,1504,,,2026020545,40,22
 2026-12-15,REG,New York Islanders,1480,Utah Mammoth,1506,Away,42.0302,3,2,OTW,2.0,1482,,,2026020545,22,40
+2026-12-15,REG,Dallas Stars,1548,Washington Capitals,1527,Home,57.1679,1,3,L,-4.3,1543,,,2026020546,15,24
+2026-12-15,REG,Washington Capitals,1527,Dallas Stars,1548,Away,42.8321,3,1,W,4.3,1532,,,2026020546,24,15
