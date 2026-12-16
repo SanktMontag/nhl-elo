@@ -133,7 +133,7 @@ export default function Player() {
   const bars = (group: string) => (
     <>
       <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} />
-      <Text size="xs" c="dimmed">Rank among {poolN} {groupWord} ({minToi}+ min). Middle line = 50th.</Text>
+      <Text size="xs" c="dimmed">Rank among {poolN} {groupWord} ({minToi}+ min). Middle line = 50th.{under && me ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</Text>
       <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === group)!.keys.map((k) => {
         const m = metric(k)!;
         return { term: m.label, def: m.def };
@@ -223,25 +223,6 @@ export default function Player() {
       ...(shootingFold ? [shootingFold] : []),
       ...(onIceFold ? [onIceFold] : []),
       ...(penaltiesFold ? [penaltiesFold] : []),
-      ...(me ? [{ id: "percentiles", title: `Percentiles, ${seasonLabel(cur)}`, hint: `Where he ranks among ${groupWord}`, body: (
-        <>
-          {(() => {
-            const mine = ranks.get(id) ?? {};
-            const keys = BAR_GROUPS.flatMap((g) => g.keys);
-            const top = keys.filter((k) => (mine[k] ?? 0) >= 90 && verdictOf(metric(k)!, me) === "good").map((k) => metric(k)!.label);
-            const low = keys.filter((k) => (mine[k] ?? 100) <= 10 && verdictOf(metric(k)!, me) === "bad").map((k) => metric(k)!.label);
-            return (
-              <Answer small title={top.length ? `Clearly top 10% of ${groupWord} in ${top.length} of ${keys.length} measures` : `No clear top-10% ranks among ${groupWord}`}
-                sub={<>{top.length ? `${top.join(", ")}.` : ""}{low.length ? ` Bottom 10%: ${low.join(", ")}.` : ""} Rank among {poolN} {groupWord} ({minToi}+ min). Outlined box: rank settled. {under ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</>} />
-            );
-          })()}
-          <PercentileBars r={me} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent />
-          <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.flatMap((g) => g.keys).map((k) => {
-            const m = metric(k)!;
-            return { term: m.label, def: m.def };
-          })} />
-        </>
-      ) }] : []),
       ...(me && who ? [
         { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
           <>
