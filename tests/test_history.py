@@ -3,7 +3,7 @@ import pytest
 
 pytest.importorskip("lightgbm")
 
-from nhl_elo.xg.history import checkpoints, is_checkpoint, on_ice, season_age, typical_career  # noqa: E402
+from nhl_elo.xg.history import checkpoints, is_checkpoint, on_ice, projection, season_age, typical_career  # noqa: E402
 
 
 def test_season_age_is_taken_on_sept_15():
@@ -41,3 +41,11 @@ def test_on_ice_counts_a_shot_for_those_on_at_its_second():
     rows = {r[0]: r[1:] for r in on_ice(shots, shifts)}
     assert rows[7] == pytest.approx((0.2, 0.0, 0.2, 0.3))   # on for the shot at 10, not at 40; power play left out
     assert rows[8] == pytest.approx((0.3, 0.0, 0.3, 0.2))
+
+
+def test_projection_fits_a_range_that_widens_with_the_level():
+    players = {p: {"s": [[y * 10000 + y + 1, 22 + y - 2015, 82, 1.0 + (p % 5) * 0.2 + (y + p) % 3 * 0.1, 0.5 + (p % 4) * 0.1]
+                         for y in range(2015, 2020)]} for p in range(40)}
+    m = projection(players)["p60"]
+    assert m["range"]["95"][0] <= m["range"]["50"][0] < 0 < m["range"]["50"][1] <= m["range"]["95"][1]
+    assert set(m["curve"]) == {22, 23, 24, 25}   # ages with a following season
