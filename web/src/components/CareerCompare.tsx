@@ -99,7 +99,7 @@ const SCORING: { metric: Metric; title: string }[] = [
   { metric: "p60", title: "Points per 60" }, { metric: "x60", title: "ixG per 60 (chances from his own shots)" },
 ];
 const ENDS: { kind: ImpactKind; title: string }[] = [
-  { kind: "net", title: "5v5 Impact, both ends" }, { kind: "off", title: "Offence: chances created" }, { kind: "def", title: "Defence: chances prevented" },
+  { kind: "net", title: "5v5 Impact, both ends (xG per 60)" }, { kind: "off", title: "Offence: chances created (xG per 60)" }, { kind: "def", title: "Defence: chances prevented (xG per 60)" },
 ];
 
 export function CareerCompare({ id, birth, season, teams, impact, defence }: { id: number; birth: string; season: number; teams: string | null; impact: Now["impact"]; defence: boolean }) {
@@ -151,7 +151,8 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
           })}
         </>
       )}
-      {impacts.map((e) => {
+      {shown === "games" && <Text size="xs" c="dimmed">5v5 Impact has one figure a season, so it's shown by age only.</Text>}
+      {shown === "age" && impacts.map((e) => {
         if (!e.pts.length) return null;
         const last = e.pts[e.pts.length - 1], m = z() * last.se!;
         const verdict = last.mine - m > 0 ? "clearly above average" : last.mine + m < 0 ? "clearly below average" : "can't tell from average";
@@ -166,10 +167,12 @@ export function CareerCompare({ id, birth, season, teams, impact, defence }: { i
         Scoring is all situations, regular season. ixG misses passing; here it's scaled so league ixG equals league goals, so it can differ a little from the ixG elsewhere on this page.
         {" "}By age counts seasons of {file.min_gp}+ games, age on Sept 15. By career games, only players who lasted that long are in each group, so it gets tougher further out.
       </Text>
-      <Text size="xs" c="dimmed" className="prose">
-        5v5 Impact adjusts on-ice chances for teammates and opponents, in expected goals per 60; above zero is good at both ends. Seasons of {file.min_5v5}+ minutes, rebuilt from 2011-12.
-        The line on the last point is its margin of error. One season is rough, defence most of all: read the shape.
-      </Text>
+      {shown === "age" && (
+        <Text size="xs" c="dimmed" className="prose">
+          5v5 Impact adjusts on-ice chances for teammates and opponents, in expected goals (xG) per 60 minutes against an average skater; above zero is good at both ends. Seasons of {file.min_5v5}+ minutes, rebuilt from 2011-12.
+          The line on the last point is its margin of error. One season is rough, defence most of all: read the shape.
+        </Text>
+      )}
       {file.typical?.games && (
         <Text size="xs" c="dimmed" className="prose">
           A typical {word.one} career is {file.typical.games} games, with the last season at age {file.typical.age} (half are shorter). Groups well past that, or at 18 and 19, are mostly the better players.
