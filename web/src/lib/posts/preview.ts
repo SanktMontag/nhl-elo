@@ -50,7 +50,9 @@ export function lineupChanges(rows: GameRow[], team: string, current: Map<number
     const before = dressed.size;
     const name = rs[rs.length - 1].name, pos = rs[rs.length - 1].pos;
     const toiPerGame = rs.reduce((s, r) => s + (r.toi ?? 0), 0) / Math.max(1, rs.length);
-    if (streak >= 2 && before >= 8 && before / Math.max(1, n - streak) >= 0.6 && (current.get(id) ?? team) === team) {
+    // Goalies are left out: a backup sits for stretches by design, so a missed-games streak says nothing about injury.
+    // Injured goalies still show via ESPN notes, and who starts comes from the start model.
+    if (pos !== "G" && streak >= 2 && before >= 8 &&before / Math.max(1, n - streak) >= 0.6 && (current.get(id) ?? team) === team) {
       const status: OutStatus = live?.scratched.has(id) ? "scratch" : live && !live.rosterIds.has(id) ? "off roster" : "out";
       // without a game sheet we can't tell the two apart
       missing.push({ id, name, pos, missed: streak, dressed: before, toiPerGame, status: live ? status : "out" });
