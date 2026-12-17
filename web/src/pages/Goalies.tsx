@@ -17,6 +17,7 @@ import { PELO_SPAN, VerdictBar } from "../components/VerdictBar";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
+import { BestByTeam } from "../components/BestByTeam";
 
 type Row = GoalieRow & { age?: number | null; saved_per100?: number | null; saved_sd?: number | null; pelo?: number | null; pelo_se?: number | null };
 
@@ -90,20 +91,24 @@ export default function Goalies() {
         <Text c="dimmed" size="sm" className="prose">Regular season, {seasonLabel(season)}. Tap a goalie for his page.</Text>
       </div>
       {isCurrent && rows.data && (() => {
-        const rated = rows.data.filter((r) => r.saved_per100 != null && r.saved_sd != null)
-          .map((r) => ({ id: r.player_id, name: r.name, team: r.team, v: r.saved_per100!, m: z() * r.saved_sd! }));
+        const rated = rows.data.filter((r) => r.pelo != null)
+          .map((r) => ({ id: r.player_id, name: r.name, team: r.team, gp: r.gp, v: r.pelo!, m: r.pelo_se != null ? z() * r.pelo_se : Infinity }));
         const up = rated.filter((r) => r.v - r.m > 0).sort((a, b) => b.v - a.v), down = rated.filter((r) => r.v + r.m < 0).sort((a, b) => a.v - b.v);
         return (
-          <Stack gap={6}>
-            <Answer kicker="Talent · since 2021-22"
-              title={`${up.length} ${up.length === 1 ? "goalie is" : "goalies are"} clearly above average; ${down.length ? `${down.length} clearly below` : "none clearly below"}.`}
-              sub={`The other ${rated.length - up.length - down.length} can't be told from average yet. Talent pools every season since 2021-22, so a hot month counts for little.`} />
-            <PlayerRows digits={1} unit="Talent: goals saved per 100 expected" groups={[
-              { label: "Clearly above average", rows: up },
-              ...(down.length ? [{ label: "Clearly below average", rows: down }] : []),
-            ]} />
-            <KeyLine items={[[<Glyph kind="range" />, `talent, ${getLevel()}% range; centre line = average`]]} />
-          </Stack>
+          <>
+            <Stack gap={6}>
+              <Answer kicker={`pELO · ${getLevel()}% ranges`}
+                title={`${up.length} ${up.length === 1 ? "goalie clearly adds" : "goalies clearly add"} to their team; ${down.length ? `${down.length} clearly ${down.length === 1 ? "costs" : "cost"} it` : "none clearly costs it"}.`}
+                sub={`The other ${rated.length - up.length - down.length} can't be told from average yet. pELO uses talent pooled since 2021-22 and this season's shots faced, so a hot month counts for little.`} />
+              <PlayerRows unit="pELO: ELO points he adds per game" groups={[
+                { label: "Clearly adds", rows: up },
+                ...(down.length ? [{ label: "Clearly costs", rows: down }] : []),
+              ]} />
+              <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
+            </Stack>
+            <BestByTeam hint="The top-rated goalie for every team, by pELO" note="Goalies with 5+ games. Top-rated on his team doesn't mean good."
+              rows={rated.filter((r) => r.gp >= 5)} />
+          </>
         );
       })()}
       <Title order={2}>All goalies</Title>

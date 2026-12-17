@@ -16,6 +16,7 @@ import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
 import { SeasonPicker } from "../components/SeasonPicker";
+import { BestByTeam } from "../components/BestByTeam";
 import {
   DEFAULT_SORT, TOI_STEPS, VIEWS, defaultMinToi, filterSkaters, gamesWord, typicalToiPerGame, mergeRatings,
   percentiles, posGroup, viewFrom, qualifies, sortSkaters, toCsv,
@@ -144,6 +145,12 @@ export default function Skaters() {
           </Stack>
         );
       })()}
+      {isCurrent && rows.data && (
+        <BestByTeam hint={`The top-rated ${pos === "D" ? "defenceman" : pos === "F" ? "forward" : "skater"} for every team, by pELO`} note="Skaters with 150+ 5v5 minutes."
+          rows={all.filter((r) => (pos === "all" || posGroup(r.pos) === pos) && (r.rating?.ev_toi ?? 0) >= 150)
+            .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
+            .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: r.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))} />
+      )}
       <Title order={2}>All skaters</Title>
 
       <Group gap="sm" wrap="wrap">
