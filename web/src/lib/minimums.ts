@@ -9,8 +9,8 @@ export function leaderMinimums(leagueGames: number) {
   return {
     /** 5v5 minutes for pELO and Impact lists: 5 a team game, in tens. */
     ev: clamp(Math.floor((5 * teamGames) / 10) * 10, 50, 400),
-    /** Games for a team's top goalie: one in six. */
-    goalieGp: clamp(Math.floor(teamGames / 6), 3, 14),
+    /** Games for a team's top goalie: one in three. */
+    goalieGp: clamp(Math.floor(teamGames / 3), 3, 27),
     /** Expected goals on his own shots before a skater can run hot or cold, in halves. */
     ixg: clamp(Math.floor(0.13 * teamGames * 2) / 2, 1.5, 10),
   };
