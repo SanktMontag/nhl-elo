@@ -12,6 +12,7 @@ import {
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
 import { skaterPelo } from "../lib/pelo";
+import { leaderMinimums } from "../lib/minimums";
 import { leagueRuns } from "../lib/goalieForm";
 import { useUpcomingPreviews } from "../components/UpcomingGames";
 import { FoldSections } from "../components/FoldSections";
@@ -20,8 +21,6 @@ import { LoadError, Loading } from "../components/States";
 import { Race } from "../components/Race";
 import { Answer, Glyph, CLEAR_FAVOURITE, KeyLine, PlayerRows, RACE_CLEAR, RaceRows, ResultList, SlateList, TeamRows, type RaceTeam } from "../components/Answer";
 
-const MIN_5V5 = 150;   // minutes before 5v5 Impact is listed among the leaders
-const MIN_IXG = 4;     // expected goals on his own shots before a skater can run hot or cold
 
 
 
@@ -180,6 +179,7 @@ export default function Overview() {
   const slate = nextSlate(preds, code);
   const rog = realOrGrey(teams, xg);
   const sc = scorecard(acc, cal, season!);
+  const min = leaderMinimums(meta.data.seasons[String(season)]?.games ?? 0);
   const snap = myTeam ? teamSnapshot(myTeam, teams, tg, preds, rog, sim, hist) : null;
 
   const info = new Map(sk.map((s) => [s.player_id, s]));
@@ -189,14 +189,14 @@ export default function Overview() {
       .sort((a, b) => pick(b)! - pick(a)!).slice(0, n)
       .map((x) => ({ id: x.player_id, name: info.get(x.player_id)!.name, team: info.get(x.player_id)!.team, v: pick(x)!, m: margin(x) }));
   const ev = (pos: (p: string) => boolean) => top((x) => x.ev_net, (x) => z() * (x.ev_net_se ?? Infinity),
-    (x) => (x.ev_toi ?? 0) >= MIN_5V5 && pos(info.get(x.player_id)?.pos ?? ""));
+    (x) => (x.ev_toi ?? 0) >= min.ev && pos(info.get(x.player_id)?.pos ?? ""));
   // Running hot / cold: goals minus expected goals this season; the range is Poisson luck on his expected goals
-  const shooters = sk.filter((x) => x.ixg >= MIN_IXG).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
+  const shooters = sk.filter((x) => x.ixg >= min.ixg).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
   const hot = [...shooters].sort((a, b) => b.v - a.v).slice(0, 3), cold = [...shooters].sort((a, b) => a.v - b.v).slice(0, 3);
   // pELO risers / fallers: the same season's ice time, rated with today's ratings vs the snapshot two-plus weeks back
   const thenBy = new Map(then.map((x) => [x.player_id, x]));
   const thenDate = then[0]?.date ?? null;
-  const moves = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5 && thenBy.has(x.player_id)).flatMap((x) => {
+  const moves = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= min.ev && thenBy.has(x.player_id)).flatMap((x) => {
     const now = byId.get(x.player_id)!, t = thenBy.get(x.player_id)!;
     const a = skaterPelo(x, now), b = skaterPelo(x, { ...now, ev_net: t.ev_net, ev_net_se: t.ev_net_se ?? null, pp: t.pp, pp_se: t.pp_se ?? null, pk: t.pk, pk_se: t.pk_se ?? null, fin: t.fin, fin_sd: t.fin_sd ?? null });
     return a && b ? [{ id: x.player_id, name: x.name, team: x.team, v: a.pelo - b.pelo, from: b.pelo, to: a.pelo }] : [];
@@ -277,7 +277,7 @@ export default function Overview() {
       </Stack>
 
       {(() => {
-        const top = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= MIN_5V5)
+        const top = sk.filter((x) => (byId.get(x.player_id)?.ev_toi ?? 0) >= min.ev)
           .map((x) => ({ x, p: skaterPelo(x, byId.get(x.player_id)) })).filter((o) => o.p)
           .map(({ x, p }) => ({ id: x.player_id, name: x.name, team: x.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
           .sort((a, b) => b.v - a.v);
@@ -287,7 +287,7 @@ export default function Overview() {
           <Stack gap={6}>
             <Answer kicker={`Player leaders · pELO · ${getLevel()}% ranges`} to="/skaters?sort=pelo" more="All skaters"
               title={`${clear} ${clear === 1 ? "skater clearly adds" : "skaters clearly add"} to their team.`}
-              sub={`pELO: the ELO points a skater adds per game. ${top[0].name} leads at ${top[0].v >= 0 ? "+" : "−"}${Math.abs(top[0].v).toFixed(0)}.`} />
+              sub={`pELO: the ELO points a skater adds per game, ${min.ev}+ 5v5 minutes. ${top[0].name} leads at ${top[0].v >= 0 ? "+" : "−"}${Math.abs(top[0].v).toFixed(0)}.`} />
             <PlayerRows unit="pELO: ELO points he adds per game" rows={top.slice(0, 5)} />
             <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
           </Stack>
@@ -315,7 +315,7 @@ export default function Overview() {
                 <Stack gap={6}>
                   <Answer small kicker="5v5 Impact · net xG per 60 vs average" to="/skaters?view=impact" more="All"
                     title={`${last(fw[0].name)} leads the forwards, ${last(df[0]?.name ?? "")} the defence.`}
-                    sub="Adjusted for linemates, opponents, score and zone starts." />
+                    sub={`Adjusted for linemates, opponents, score and zone starts. ${min.ev}+ 5v5 minutes.`} />
                   <PlayerRows unit="Net expected goals per 60 at 5v5" digits={2} groups={[{ label: "Forwards", rows: fw.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Defence", rows: df.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
                 </Stack>
               )}
@@ -323,7 +323,7 @@ export default function Overview() {
                 <Stack gap={6}>
                   <Answer small kicker="Finishing · goals minus expected, own shots" to="/skaters" more="All"
                     title={clearHot + clearCold === 0 ? "Nobody's hot or cold beyond luck yet." : `${clearHot} hot and ${clearCold} cold beyond luck.`}
-                    sub={`Band: what luck alone gives on that many chances. ${MIN_IXG}+ expected goals to qualify.`} />
+                    sub={`Band: what luck alone gives on that many chances. ${min.ixg}+ expected goals to qualify.`} />
                   <PlayerRows unit="Goals minus expected goals" digits={1} groups={[{ label: "Above expected", rows: hot.map((x) => ({ ...x, m: x.m ?? Infinity })) }, { label: "Below expected", rows: cold.map((x) => ({ ...x, m: x.m ?? Infinity })) }]} />
                 </Stack>
               )}
@@ -331,7 +331,7 @@ export default function Overview() {
                 <Stack gap={6}>
                   <Answer small kicker={`pELO movers · since ${niceDate(thenDate, false)}`} to="/skaters?sort=pelo" more="All"
                     title={`${last(risers[0].name)} up ${Math.round(risers[0].v)}, ${last(fallers[0].name)} down ${Math.round(-fallers[0].v)}.`}
-                    sub="How far his ratings moved over two weeks, at this season's ice time. No range, so never coloured." />
+                    sub={`How far his ratings moved over two weeks, at this season's ice time. ${min.ev}+ 5v5 minutes. No range, so never coloured.`} />
                   <PlayerRows unit="Change in pELO (ELO points per game)" groups={[{ label: "Rising", rows: risers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) },
                     { label: "Falling", rows: fallers.map((x) => ({ ...x, m: Infinity, note: `${Math.round(x.from!)} → ${Math.round(x.to!)}` })) }]} />
                 </Stack>

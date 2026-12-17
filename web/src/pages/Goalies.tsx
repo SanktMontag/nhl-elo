@@ -12,6 +12,7 @@ import { ColumnGuide, type Term } from "../components/Guide";
 import { Answer, Glyph, KeyLine, PlayerRows } from "../components/Answer";
 import { getLevel } from "../lib/confidence";
 import { PELO_HELP, goaliePelo } from "../lib/pelo";
+import { leaderMinimums } from "../lib/minimums";
 import { HeadTip, withTips } from "../components/HeadTip";
 import { PELO_SPAN, VerdictBar } from "../components/VerdictBar";
 import { tipsFrom } from "../lib/glossary";
@@ -74,6 +75,7 @@ export default function Goalies() {
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
+  const minGoalie = leaderMinimums(meta.data.seasons[season]?.games ?? 0).goalieGp;
   const guide: Term[] = [
         { term: "R tag, Rookies", def: ROOKIE_HELP },
         { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
@@ -106,8 +108,8 @@ export default function Goalies() {
               ]} />
               <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
             </Stack>
-            <BestByTeam hint="The top-rated goalie for every team, by pELO" note="Goalies with 5+ games. Top-rated on his team doesn't mean good."
-              rows={rated.filter((r) => r.gp >= 5)} />
+            <BestByTeam hint="The top-rated goalie for every team, by pELO" note={`Goalies with ${minGoalie}+ games. Top-rated on his team doesn't mean good.`}
+              rows={rated.filter((r) => r.gp >= minGoalie)} />
           </>
         );
       })()}

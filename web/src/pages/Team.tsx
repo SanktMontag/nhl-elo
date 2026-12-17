@@ -18,6 +18,7 @@ import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term } from "../components/Guide";
 import { goaliePelo, skaterPelo } from "../lib/pelo";
+import { leaderMinimums } from "../lib/minimums";
 import { getLevel } from "../lib/confidence";
 import { Answer, PlayerRows } from "../components/Answer";
 import { withTips } from "../components/HeadTip";
@@ -106,6 +107,7 @@ export default function Team() {
   if (!team && !data.data.merged.some((r) => r.team === code)) {
     return <Stack><PageTitle name="Team not found" /><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
   }
+  const minEv = leaderMinimums(meta.data.seasons[String(season)]?.games ?? 0).ev;
   // same two-part layout as the player page
   const thisSeason = `This season, ${seasonLabel(season!)}`, history = "Over the years";
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
@@ -137,7 +139,7 @@ export default function Team() {
         { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
         { id: "skaters", group: thisSeason, title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
       {(() => {
-        const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= 150)
+        const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= minEv)
           .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
           .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: code, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
           .sort((a, b) => b.v - a.v);
@@ -146,7 +148,7 @@ export default function Team() {
         return rated.length ? (
           <Stack gap={6}>
             <Answer small title={`${up.length} ${up.length === 1 ? "skater clearly adds" : "skaters clearly add"} to the team; ${down.length} clearly ${down.length === 1 ? "costs" : "cost"} it.`}
-              sub={`${grey} more ${grey === 1 ? "is" : "are"} too close to average to call. Bands are ${getLevel()}% ranges; skaters with 150+ 5v5 minutes.`} />
+              sub={`${grey} more ${grey === 1 ? "is" : "are"} too close to average to call. Bands are ${getLevel()}% ranges; skaters with ${minEv}+ 5v5 minutes.`} />
             <PlayerRows noTeam unit="pELO: ELO points he adds per game" groups={[
               ...(up.length ? [{ label: "Clearly adds", rows: up }] : []),
               ...(down.length ? [{ label: "Clearly costs", rows: down }] : []),
