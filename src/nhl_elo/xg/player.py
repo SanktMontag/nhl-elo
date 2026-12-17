@@ -289,7 +289,8 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
     # goalie
     faced = s.loc[s["goalie"].notna()]
-    gk = faced.groupby("goalie").agg(sa_unblocked=("goal", "size"), ga=("goal", "sum"), xga_faced=("xg", "sum"))
+    gk = faced.groupby("goalie").agg(sa_unblocked=("goal", "size"), ga=("goal", "sum"), xga_faced=("xg", "sum"),
+                                     sog_faced=("event", lambda e: int(e.isin(["shot-on-goal", "goal"]).sum())))
     out = out.merge(gk, left_on="player_id", right_index=True, how="left")
     night = pd.DataFrame.from_dict(
         {pid: {"hd_sa": int((x["xg"] >= HIGH_DANGER_XG).sum()), "hd_ga": int(x.loc[x["xg"] >= HIGH_DANGER_XG, "goal"].sum()),
@@ -335,7 +336,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
     is_g = out["pos"] == "G"
     out.loc[is_g, fill0] = np.nan
     out.loc[is_g & out["gk_dist"].isna(), "gk_dist"] = "1"    # no shots faced: zero goals for certain
-    for c in ("sa_unblocked", "ga", "xga_faced", "hd_sa", "hd_ga"):
+    for c in ("sa_unblocked", "sog_faced", "ga", "xga_faced", "hd_sa", "hd_ga"):
         out.loc[is_g, c] = out.loc[is_g, c].fillna(0)
         out.loc[~is_g, c] = np.nan
     out["gsax"] = out["xga_faced"] - out["ga"]
@@ -353,7 +354,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
 SUM = ["toi", "toi_5v5", "iff", "isog", "a", "a1", "a2", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
        "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
-       "sa_unblocked", "ga", "xga_faced", "gsax"]
+       "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax"]
 
 
 def season_players(pg: pd.DataFrame) -> pd.DataFrame:

@@ -17,14 +17,14 @@ def _game_rows():
                          oi_gf=1 if has_shifts else np.nan, oi_ga=0 if has_shifts else np.nan,
                          oi_xgf_5v5=0.8 if has_shifts else np.nan, oi_xga_5v5=0.4 if has_shifts else np.nan,
                          oi_gf_5v5=1 if has_shifts else np.nan, oi_ga_5v5=0 if has_shifts else np.nan,
-                         team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=np.nan, ga=np.nan, xga_faced=np.nan,
+                         team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=np.nan, sog_faced=np.nan, ga=np.nan, xga_faced=np.nan,
                          gsax=np.nan))
     rows.append(dict(rows[0], player_id=5, name="E. Five", pos="D", toi=0.0))
     rows.append(dict(player_id=9, name="G. Nine", pos="G", team_abbrev="AAA", game_id=1, date="2025-10-10",
                      has_shifts=True, toi=60.0, toi_5v5=np.nan, iff=np.nan, isog=np.nan, g=np.nan, ixg=np.nan,
                      g_5v5=np.nan, ixg_5v5=np.nan, oi_xgf=np.nan, oi_xga=np.nan, oi_gf=np.nan, oi_ga=np.nan,
                      oi_xgf_5v5=np.nan, oi_xga_5v5=np.nan, oi_gf_5v5=np.nan, oi_ga_5v5=np.nan,
-                     team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=40, ga=2, xga_faced=3.0, gsax=1.0))
+                     team_xgf_5v5=2.0, team_xga_5v5=2.0, sa_unblocked=40, sog_faced=30, ga=2, xga_faced=3.0, gsax=1.0))
     return pd.DataFrame(rows)
 
 
@@ -39,7 +39,7 @@ def test_season_tables_combine_teams_and_split_goalies():
     assert np.isclose(p["oi_xgf_pct_5v5"], 0.8 / 1.2)
     g = gk.iloc[0]
     assert g["player_id"] == 9 and g["name"] == "G. Nine"     # no full name: box-score name kept
-    assert np.isclose(g["gsax_per100"], 100 / 3) and np.isclose(g["sv_pct_unblocked"], 1 - 2 / 40)
+    assert np.isclose(g["gsax_per100"], 100 / 3) and np.isclose(g["sv_pct"], 1 - 2 / 30)
     assert list(sk.columns) == E.SKATER_COLS and list(gk.columns) == E.GOALIE_COLS
 
 

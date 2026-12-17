@@ -3,6 +3,7 @@ import pytest
 
 pytest.importorskip("lightgbm")
 
+from nhl_elo.xg import history  # noqa: E402
 from nhl_elo.xg.history import checkpoints, is_checkpoint, on_ice, projection, season_age, typical_career  # noqa: E402
 
 
@@ -49,3 +50,13 @@ def test_projection_fits_a_range_that_widens_with_the_level():
     m = projection(players)["p60"]
     assert m["range"]["95"][0] <= m["range"]["50"][0] < 0 < m["range"]["50"][1] <= m["range"]["95"][1]
     assert set(m["curve"]) == {22, 23, 24, 25}   # ages with a following season
+
+
+def test_goalie_history_counts_the_shots_each_goalie_faced():
+    games = pd.DataFrame({"game_id": [1], "away_team_id": [10], "away": ["AAA"], "home_team_id": [20], "home": ["BBB"]})
+    shots = pd.DataFrame({"game_id": [1, 1, 1], "season": [20232024] * 3, "goalie": [7.0, 7.0, 8.0], "opp": [20, 20, 10],
+                          "state": ["EV", "EN", "EV"], "goal": [1, 1, 0], "xg": [0.2, 0.9, 0.1], "shooter": [1.0, 1.0, 2.0], "event": ["goal", "goal", "missed-shot"]})
+    out = history.goalie_history(shots, games).set_index("player_id")
+    assert out.loc[7, ["team", "gp", "sog", "ga"]].tolist() == ["BBB", 1, 1, 1]      # the empty-net shot isn't his
+    assert out.loc[8, "team"] == "AAA" and out.loc[8, "sog"] == 0        # a miss isn't a shot on goal
+    assert out.loc[7, "talent"] < 0 < out.loc[8, "talent"]

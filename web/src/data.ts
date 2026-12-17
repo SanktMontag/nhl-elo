@@ -35,7 +35,7 @@ export interface GameRow {
   game_id: number; date: string; player_id: number; name: string; pos: string; team: string; opp: string;
   has_shifts: number; toi: number; toi_5v5: Num; toi_pp?: Num; toi_pk?: Num; iff: Num; isog: Num; g: Num; a?: Num; ixg: Num; g_5v5: Num; ixg_5v5: Num;
   oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num; team_xgf_5v5: Num; team_xga_5v5: Num;
-  sa_unblocked: Num; ga: Num; xga_faced: Num; gsax: Num;
+  sa_unblocked: Num; sog_faced: Num; ga: Num; xga_faced: Num; gsax: Num;
   /** Goalies: high-danger shots and goals, and ";"-joined chances of 0, 1, 2 ... goals (absent in older exports). */
   hd_sa?: Num; hd_ga?: Num; gk_dist?: string | number | null;
 }
@@ -49,8 +49,8 @@ export interface HistoryRow {
 
 export interface GoalieRow {
   player_id: number; name: string; pos: string; team: string; teams: string; gp: number; toi: number;
-  sa_unblocked: number; ga: number; xga_faced: number; gsax: number; gsax_per100: Num;
-  sv_pct_unblocked: Num; xsv_pct_unblocked: Num;
+  sa_unblocked: number; sog_faced: number; ga: number; xga_faced: number; gsax: number; gsax_per100: Num;
+  sv_pct: Num; xsv_pct: Num;
 }
 
 export interface RatingRow {
@@ -145,3 +145,6 @@ export async function loadTeams(season: number): Promise<Map<string, { code: str
   }
   return out;
 }
+
+/** goalie_history.csv: one goalie's season from 2010-11 on, with his talent at the end of it. */
+export type GoalieSeasonRow = { season: number; player_id: number; team: string; gp: number; sog: number; ga: number; xga: number; talent: number; talent_se: number };

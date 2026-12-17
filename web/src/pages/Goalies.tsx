@@ -76,11 +76,11 @@ export default function Goalies() {
 
   const guide: Term[] = [
         { term: "R tag, Rookies", def: ROOKIE_HELP },
-        { term: "Shots faced", def: "Unblocked shot attempts on him: shots on goal plus misses (empty-net shots left out)." },
+        { term: "Shots faced", def: "Shots on goal against him (empty-net shots left out)." },
         { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
         { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
         { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
-        { term: "Sv%, xSv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's), and the save percentage an average goalie would post on the same shots." },
+        { term: "Sv%, xSv%", def: "Save percentage (saves divided by shots on goal), and what it would be if he had allowed exactly his expected goals on those shots. Expected goals also count the chance of attempts that missed the net." },
         ...(isCurrent ? [{ term: "pELO", def: PELO_HELP }] : []),
         ...(isCurrent ? [{ term: "Talent", def: "Our estimate of his true skill, in goals saved per 100 expected goals, using every season since 2021-22 and pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." }] : []),
       ];
@@ -143,13 +143,13 @@ export default function Goalies() {
             { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },
             { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
             { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
-            { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
+            { accessor: "sv_pct", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct)}</span> },
             { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
             ...(isCurrent ? [{ accessor: "saved_per100" as const, title: "Talent", sortable: true, textAlign: "right" as const,
               render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
             { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
-            { accessor: "xsv_pct_unblocked", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct_unblocked)}</span> },
-            { accessor: "sa_unblocked", title: "Shots faced", sortable: true, textAlign: "right" },
+            { accessor: "xsv_pct", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct)}</span> },
+            { accessor: "sog_faced", title: "Shots faced", sortable: true, textAlign: "right" },
             { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? z() * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
           ], tipsFrom(guide))}
         />

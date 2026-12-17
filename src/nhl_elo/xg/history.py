@@ -5,6 +5,8 @@ Runs once a year, after the next season has started (.github/workflows/career-hi
     career_history.csv  one row per skater per season, 2010-11 to the season before the site's season tables:
                         games, goals, assists, minutes, ixG (raw), 5v5 xGF% and Rel xGF%, all as in
                         skaters_<season>.csv
+    goalie_history.csv  one row per goalie per season, 2010-11 on: games, shots on goal faced, GA, xGA and talent at
+                        season's end (see goalie_history)
     career.json         forwards; career_d.json is the same for defencemen. `age`: points and ixG per 60 of every season (20+ games) by age on
                         Sept 15. `games`: the same through each player's first N career games (every 10 games to
                         100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each player's
@@ -31,6 +33,7 @@ from urllib.parse import quote
 import pandas as pd
 
 from ..config import CACHE_DIR
+from . import goalies as GL
 from . import player as P
 from . import rapm as R
 from .export import FIRST_TABLE_SEASON, OUT
@@ -47,6 +50,7 @@ GROUPS = {"career.json": ("C", "L", "R"), "career_d.json": ("D",)}
 SPAN_FROM = 20002001             # typical careers: debuts from here ...
 SPAN_SEASONS = 12                # ... that have had this many seasons to run
 SPAN_MIN_GP = 10                 # ... leaving out short call-ups
+TALENT_SEASONS = 5               # seasons pooled for a goalie's talent in an earlier season
 
 
 def age_on(birth: str, day: str) -> float:
@@ -134,6 +138,34 @@ def season_on_ice(season: int, shots: pd.DataFrame) -> dict[int, tuple[float, fl
     return {int(p): (round(float(v), 4), round(float(v - o), 4)) for p, v, o in zip(d.index, share, off) if pd.notna(v)}
 
 
+def goalie_history(shots: pd.DataFrame, games: pd.DataFrame, window: int = TALENT_SEASONS) -> pd.DataFrame:
+    """One row per goalie per season from the shots alone (regular season): games, shots on goal faced, GA, xGA
+    (as in goalies_<season>.csv) and talent at the end of that season, pooled over the last `window` seasons as the
+    site's talent pools the seasons since 2021-22. talent = goals saved per 100 xG vs average."""
+    teams = pd.concat([games[["game_id", "away_team_id", "away"]].set_axis(["game_id", "opp", "team"], axis=1),
+                       games[["game_id", "home_team_id", "home"]].set_axis(["game_id", "opp", "team"], axis=1)])
+    u = shots.loc[(shots["state"] != "EN") & shots["goalie"].notna()].merge(teams, on=["game_id", "opp"], how="left",
+                                                                           suffixes=("_id", ""))
+    u = u.sort_values(["season", "game_id"])
+    out = (u.groupby(["season", "goalie"])
+            .agg(team=("team", lambda x: "/".join(dict.fromkeys(x.dropna()))), gp=("game_id", "nunique"),
+                 sog=("event", lambda e: int(e.isin(["shot-on-goal", "goal"]).sum())),
+                 ga=("goal", "sum"), xga=("xg", "sum"))
+            .reset_index().rename(columns={"goalie": "player_id"}))
+    out["player_id"] = out["player_id"].astype(int)
+    seasons = GL.goalie_seasons(shots)
+    talent = []
+    for s in sorted(out["season"].unique()):
+        recent = seasons[seasons["season"] > s - window * 10001]
+        q = GL.estimate(recent, s, GL.K, GL.DECAY).set_index("player_id")
+        ids = out.loc[out["season"] == s, "player_id"]
+        talent.append(pd.DataFrame({"season": s, "player_id": ids, "talent": ((1 - q["f"].reindex(ids)) * 100).round(2).to_numpy(),
+                                    "talent_se": (q["f_sd"].reindex(ids) * 100).round(2).to_numpy()}))
+    out = out.merge(pd.concat(talent), on=["season", "player_id"])
+    out["xga"] = out["xga"].round(3)
+    return out.sort_values(["season", "player_id"]).reset_index(drop=True)
+
+
 def typical_career(rows: list[tuple], positions: tuple, last: int) -> dict:
     """rows: (season, player_id, pos, gp, birth, debut season) -> the median career of players at `positions`
     (the position he played most): total games and age in the latest season."""
@@ -204,6 +236,7 @@ def build_history(workers: int = 3) -> None:
     shots = pd.concat(shots, ignore_index=True)
     CACHE.mkdir(parents=True, exist_ok=True)
     impact = impact_ratings(seasons, shots, current, workers)
+    write_csv(goalie_history(shots, games), OUT / "goalie_history.csv")
     totals = shots.groupby("season")[["goal", "xg"]].sum()
     scale = (totals["goal"] / totals["xg"]).to_dict()
     onice_shots = shots                            # every shot, for on-ice shares

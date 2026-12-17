@@ -124,7 +124,7 @@ export function GoalieTop({ rating, row, through }: { rating: RatingRow | null; 
         sub={row && season ? `This season ${sg(row.gsax, 1)} saved above expected in ${row.gp} games: ${season.cls === "even" ? "within normal luck" : season.words}. Talent pools every season since 2021-22, so the two can disagree.` : undefined} />
       {groups.length > 0 && <PartRows groups={groups} />}
       <KeyLine items={[[<Glyph kind="range" />, `his number, ${level}% range; centre line = average`],
-        ...(row ? [["Save %", `${svp(row.sv_pct_unblocked)}, ${svp(row.xsv_pct_unblocked)} expected (unblocked shots)`] as [string, string]] : [])]} />
+        ...(row ? [["Save %", `${svp(row.sv_pct)}, ${svp(row.xsv_pct)} expected`] as [string, string]] : [])]} />
     </div>
   );
 }

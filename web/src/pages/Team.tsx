@@ -114,7 +114,7 @@ export default function Team() {
         { term: "GP", def: "Games played." },
         ...metrics.map((x) => ({ term: x.label, def: x.def })),
         { term: "Percentile", def: "Turn on \"Percentiles\" to see where each value ranks among all NHL skaters of the same position group, 0 to 100, higher = better. It ranks over the ice-time filter, or about 8 minutes per team game when set to any ice time. Raw percentiles say nothing about luck: a high one can still be grey." },
-        { term: "Sv%", def: "Save percentage on unblocked shots (misses count as saves, so it runs lower than the NHL's)." },
+        { term: "Sv%", def: "Save percentage: saves divided by shots on goal." },
         { term: "GSAx, Talent", def: "Goals saved above expected this season (xGA − GA), and his estimated skill in goals saved per 100 expected goals faced since 2021-22." },
         { term: "Colours", def: "Blue or red only when the range at the chosen confidence level (90% by default) excludes average (for GSAx: when it's bigger than luck alone usually produces). Grey numbers are best guesses that can't yet be told apart from average." },
       ];
@@ -214,7 +214,7 @@ export default function Team() {
           { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
           { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
           { accessor: "ga", title: "GA", sortable: true, textAlign: "right" },
-          { accessor: "sv_pct_unblocked", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct_unblocked)}</span> },
+          { accessor: "sv_pct", title: "Sv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.sv_pct)}</span> },
           { accessor: "pelo", title: "pELO", sortable: true, textAlign: "right", render: (r) => <Signed v={r.pelo} digits={0} margin={m(r.pelo_se)} /> },
           { accessor: "gsax", title: "GSAx", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax} digits={1} margin={z() * Math.sqrt(r.xga_faced)} /> },
           { accessor: "saved", title: "Talent", sortable: true, textAlign: "right", render: (r) => <Signed v={r.saved} digits={1} margin={m(r.saved_sd)} /> },

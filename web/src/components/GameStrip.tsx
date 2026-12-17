@@ -20,8 +20,8 @@ const month = (date: string) => niceDate(date, false).split(" ")[0];
  * One player's bars. `slots` is the width in games, shared by strips drawn together; a player with fewer games is
  * pushed right, so the latest games line up.
  */
-function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }: {
-  log: GameLine[]; slots: number; ext: number; h: number; label: string; picked: number | null; onPick: (id: number) => void;
+export function Strip({ log, slots, ext, max = SKATER_MAX, h, label, picked, onPick, scroller, onScroll }: {
+  log: GameLine[]; slots: number; ext: number; max?: number; h: number; label: string; picked: number | null; onPick: (id: number) => void;
   scroller: (el: HTMLDivElement | null) => void; onScroll: (left: number) => void;
 }) {
   const { ref: sizeRef, width } = useElementSize<HTMLDivElement>();
@@ -30,7 +30,7 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
   const step = Math.max(MIN_STEP, Math.min(MAX_STEP, width / Math.max(slots, 1)));
   const w = slots * step, offset = slots - log.length;
   // fixed scale (the same for every player): bars stop at the outer tick and end in an arrow past it
-  const Y = (v: number) => h / 2 - (Math.max(-SKATER_MAX, Math.min(SKATER_MAX, v)) / ext) * (h / 2 - 5);
+  const Y = (v: number) => h / 2 - (Math.max(-max, Math.min(max, v)) / ext) * (h / 2 - 5);
   const ticks = Array.from({ length: 2 * Math.floor(ext) + 1 }, (_, i) => i - Math.floor(ext));
   // open on the latest games; after that, a resize only follows them if the reader was still there
   const atEnd = useRef(true);
@@ -80,7 +80,7 @@ function Strip({ log, slots, ext, h, label, picked, onPick, scroller, onScroll }
                   <rect x={x} y={0} width={step} height={h} fill="var(--mantine-color-text)" opacity={picked === l.id ? 0.12 : 0} />
                   {l.lo != null && l.hi != null && <rect x={x + step * 0.1} y={Y(l.hi)} width={step * 0.8} height={Y(l.lo) - Y(l.hi)} rx={2} fill="var(--mantine-color-default-border)" opacity={0.65} />}
                   <rect x={x + step * 0.27} y={Math.min(Y(0), Y(l.net))} width={step * 0.46} height={Math.max(1.5, Math.abs(Y(l.net) - Y(0)))} fill={colour(l.call)} />
-                  {Math.abs(l.net) > SKATER_MAX && <path d={`M${x + step * 0.2} ${Y(l.net)} l${step * 0.3} ${l.net > 0 ? -6 : 6} l${step * 0.3} ${l.net > 0 ? 6 : -6} z`} fill={colour(l.call)} />}
+                  {Math.abs(l.net) > max && <path d={`M${x + step * 0.2} ${Y(l.net)} l${step * 0.3} ${l.net > 0 ? -6 : 6} l${step * 0.3} ${l.net > 0 ? 6 : -6} z`} fill={colour(l.call)} />}
                   {/* his usual range is worked out per team, so mark where the team changes */}
                   {moved && <>
                     <line x1={x} x2={x} y1={0} y2={h} stroke="var(--mantine-color-text)" strokeDasharray="3 3" />
