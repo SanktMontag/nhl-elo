@@ -133,10 +133,14 @@ function YourTeam({ snap, teams, sim, hist, games, xg, code }: {
       </div>
       {race.length > 0 && <><div className="rows-group"><b>Playoff race</b> <span>projected points, 8 in 10 seasons</span></div><RaceRows teams={race} only={snap.code} bare /></>}
       {play && <><div className="rows-group"><b>Record vs 5v5 chances</b></div><TeamRows bare groups={[{ rows: [play], empty: "" }]} /></>}
-      {lastGame && <><div className="rows-group"><b>Last game</b></div><ResultList bare games={[nightGame(lastGame, xg, code)]} /></>}
-      {next && <><div className="rows-group"><b>Next game</b> <span>{niceDate(next.date, false)}</span></div>
-        <SlateList bare games={[{ id: next.id, away: next.home ? next.opp : snap.code, home: next.home ? snap.code : next.opp,
-          awayChance: next.home ? 1 - next.chance : next.chance, projected: false }]} /></>}
+      {(lastGame || next) && (
+        <div className="last-next">
+          {lastGame && <div><div className="rows-group"><b>Last game</b></div><ResultList bare games={[nightGame(lastGame, xg, code)]} /></div>}
+          {next && <div><div className="rows-group"><b>Next game</b> <span>{niceDate(next.date, false)}</span></div>
+            <SlateList bare games={[{ id: next.id, away: next.home ? next.opp : snap.code, home: next.home ? snap.code : next.opp,
+              awayChance: next.home ? 1 - next.chance : next.chance, projected: false }]} /></div>}
+        </div>
+      )}
     </div>
   );
 }

@@ -418,3 +418,15 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .path-switch { display: none; }
 @media (max-width: 899px) { .path-switch { display: flex; } .path-other { display: none; } }
 
+
+/* player pages: name bar that stays put under the site header */
+.sticky-name { position: sticky; top: var(--app-shell-header-offset, 52px); z-index: 90; height: 0; margin-bottom: calc(-1 * var(--mantine-spacing-lg)); }
+.sticky-name-bar { position: absolute; top: 0; height: 40px; padding: 0 var(--app-shell-padding, 16px); cursor: pointer;
+  left: calc(-1 * var(--app-shell-padding, 16px)); right: calc(-1 * var(--app-shell-padding, 16px));
+  background: var(--mantine-color-body); border-bottom: 1px solid var(--mantine-color-default-border); }
+
+/* home page, your team: last and next game side by side when there's room */
+@media (min-width: 768px) {
+  .last-next { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .last-next > div + div { border-left: 1px solid var(--mantine-color-default-border); }
+}

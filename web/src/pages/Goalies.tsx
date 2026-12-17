@@ -1,5 +1,6 @@
 import { ageDate, ageOn } from "../lib/age";
-import { Anchor, Group, Stack, Switch, Text, Title } from "@mantine/core";
+import { Anchor, Group, Select, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
+import { IconSearch } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -46,17 +47,28 @@ export default function Goalies() {
   const info = useLoad("player-info", () => loadCsv<PlayerInfo>("player_info.csv"));
   const rookies = useMemo(() => new Set((info.data ?? []).filter((p) => isRookie(p.birth_date, p.nhl_gp, season)).map((p) => p.player_id)), [info.data, season]);
   const rookieOnly = params.get("rookie") === "1";
+  const team = params.get("team");
+  const q = params.get("q") ?? "";
+  const minGp = Number(params.get("gp")) || 0;
+  const set = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) (v == null || v === "" ? next.delete(k) : next.set(k, v));
+    setParams(next, { replace: true });
+  };
+  const teams = useMemo(() => [...new Set((rows.data ?? []).map((r) => r.team))].filter(Boolean).sort(), [rows.data]);
   const born = useMemo(() => new Map((info.data ?? []).map((p) => [p.player_id, p.birth_date])), [info.data]);
   const sorted = useMemo(() => {
     const k = sort.columnAccessor as keyof Row, dir = sort.direction === "asc" ? 1 : -1;
     const on = meta.data ? ageDate(season, meta.data.current_season, meta.data.as_of) : "";
-    return (rows.data ?? []).map((r): Row => ({ ...r, age: ageOn(born.get(r.player_id), on) })).filter((r) => !rookieOnly || rookies.has(r.player_id)).sort((a, b) => {
+    return (rows.data ?? []).map((r): Row => ({ ...r, age: ageOn(born.get(r.player_id), on) })).filter((r) => (!rookieOnly || rookies.has(r.player_id)) &&
+      (!team || r.team === team) && r.gp >= minGp &&   // a traded goalie is listed under his current team only, as skaters are
+      (!q.trim() || r.name?.toLowerCase().includes(q.trim().toLowerCase()))).sort((a, b) => {
       const x = a[k], y = b[k];
       if (x == null) return 1;
       if (y == null) return -1;
       return (x < y ? -1 : x > y ? 1 : 0) * dir;
     });
-  }, [rows.data, sort.columnAccessor, sort.direction, rookieOnly, rookies, born, meta.data, season]);
+  }, [rows.data, sort.columnAccessor, sort.direction, rookieOnly, rookies, born, meta.data, season, team, q, minGp]);
 
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
@@ -98,14 +110,20 @@ export default function Goalies() {
       <Group gap="sm" align="center">
         <SeasonPicker seasons={Object.keys(meta.data.seasons)} value={season}
           onChange={(s) => setParams(s === String(meta.data!.current_season) ? {} : { season: s }, { replace: true })} />
-        <Switch size="sm" label="Rookies" checked={rookieOnly}
-          onChange={(e) => { const next = new URLSearchParams(params); if (e.currentTarget.checked) next.set("rookie", "1"); else next.delete("rookie"); setParams(next, { replace: true }); }} />
+        <Switch size="sm" label="Rookies" checked={rookieOnly} onChange={(e) => set({ rookie: e.currentTarget.checked ? "1" : null })} />
+        <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
+          data={teams} onChange={(v) => set({ team: v })} />
+        <Select aria-label="Minimum games played" w={140} allowDeselect={false} value={String(minGp)}
+          data={(isCurrent ? [0, 3, 5, 10, 15, 20] : [0, 5, 10, 20, 30, 40]).map((n) => ({ value: String(n), label: n ? `${n}+ games` : "Any games" }))}
+          onChange={(v) => set({ gp: v === "0" ? null : v })} />
+        <TextInput placeholder="Player" aria-label="Search goalies" leftSection={<IconSearch size={16} />}
+          value={q} onChange={(e) => set({ q: e.currentTarget.value })} w={{ base: "100%", xs: 200 }} />
       </Group>
       {rows.error ? <LoadError message={rows.error} /> : (
         <DataTable<Row>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           minHeight={200} idAccessor="player_id" fetching={!rows.data} records={sorted}
-          sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No goalies this season yet"
+          sortStatus={sort} onSortStatusChange={setSort} noRecordsText={team || q || minGp || rookieOnly ? "No goalies match these filters" : "No goalies this season yet"}
           columns={withTips([
             { accessor: "name", title: "Goalie", sortable: true, width: 140,
               render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies.has(r.player_id) && <RookieTag />}</> },
