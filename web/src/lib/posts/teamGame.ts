@@ -2,7 +2,7 @@
 // season). Plain TypeScript: the data comes in as arrays from the published files, the card comes out as SVG.
 
 import type { GameRow } from "../../data.ts";
-import { VERDICT_WORDS, gameVerdict, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
+import { VERDICT_WORDS, gameVerdict, verdictFromShare, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, underdogTag, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
@@ -44,6 +44,38 @@ export interface TeamGame {
   record: string; play: RecordVsPlay | null; playoffs: number | null; playoffsBefore: number | null; playoffsSince: string | null;
   /** Dates of the two snapshots when they aren't the ones right around this game (another game falls in between). */
   playoffsDates: { before: string; after: string } | null;
+  /** Post-game card, drawn minutes after the final from data that can still move a little: see `preliminary`. */
+  prelim?: boolean;
+  /** Preliminary card whose verdict was held back because a small data edit could change it. */
+  verdictHeld?: boolean;
+}
+
+/**
+ * The largest xG move a single feed edit has made to one team's total in the timing recheck (Dec 10-16: mean 0.05,
+ * max 0.18; edits are one shot a game, none were goals). The guard below assumes one edit of this size, either way.
+ */
+export const EDIT_XG = 0.18;
+
+/**
+ * Would one late feed edit change the verdict? Replays the game with one extra shot of EDIT_XG for either side, and
+ * with each non-goal shot of up to EDIT_XG taken away in turn (goals are never edited), and asks whether the verdict
+ * words stay the same. No shot list means no check, so no verdict.
+ */
+export function verdictStable(d: TeamGame): boolean {
+  if (!d.verdict || !d.shots.length) return false;
+  const winner = d.won ? d.team : d.opp;
+  const word = (shots: GameShot[]) => verdictFromShare(replayShare(shots, winner));
+  const base = word(d.shots);
+  if (base !== d.verdict) return false;                  // the shot list and the stored share disagree: don't trust either
+  const extra = (c: string): GameShot => ({ team: c, t: 0, goal: false, xg: EDIT_XG, name: "" });
+  if ([d.team, d.opp].some((c) => word([...d.shots, extra(c)]) !== base)) return false;
+  return d.shots.every((q, i) => q.goal || q.xg > EDIT_XG || word(d.shots.filter((_, k) => k !== i)) === base);
+}
+
+/** The card as it can be drawn right after the game: marked preliminary, verdict kept only if the guard passes. */
+export function preliminary(d: TeamGame): TeamGame {
+  const stable = verdictStable(d);
+  return { ...d, prelim: true, verdict: stable ? d.verdict : null, verdictHeld: !stable };
 }
 
 /** Snapshots are nightly but some nights are missing: true when no other game of the team falls between them. */
@@ -129,7 +161,7 @@ const sides = (d: TeamGame): [string, string] => (d.home ? [d.opp, d.team] : [d.
 function replayWords(d: TeamGame): { away: number; awayText: string; homeText: string; team: string } | null {
   if (!d.shots.length) return null;
   const [A] = sides(d), away = replayShare(d.shots, A);
-  const shown = away > 0.995 && away < 1 ? 0.999 : away > 0 && away < 0.005 ? 0.001 : Math.round(away * 100) / 100;
+  const shown = away > 0.995 && away < 1 ? 0.999 : away > 0 && away < 0.005 ? 0.001 : d.prelim ? Math.round(away * 20) / 20 : Math.round(away * 100) / 100;   // preliminary: nearest 5%
   const awayText = odd(shown), homeText = odd(1 - shown);
   return { away, awayText, homeText, team: A === d.team ? awayText : homeText };
 }
@@ -267,13 +299,14 @@ function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max
 }
 
 /** The skaters furthest outside their usual range, and every goalie the team used, as bar rows with their scales. */
-function playerRows(b: Breakdown | null | undefined) {
+function playerRows(b: Breakdown | null | undefined, prelim = false) {
+  const dp = prelim ? 1 : 2;   // preliminary cards show xG to one decimal at most
   const all = b ? [...b.forwards, ...b.defence] : [];
   const outside = all.filter((l) => l.call === "above" || l.call === "below")
     .sort((a, c) => Math.abs(c.net - c.typical!) - Math.abs(a.net - a.typical!));
   const shown = outside.slice(0, 3);
-  const skaters: BarRow[] = shown.map((l) => ({ name: shortName(l.name), sub: `${mmss(l.toi5)} 5v5 · ${l.g} G, ${l.ixg.toFixed(2)} ixG`,
-    v: l.net, lo: l.lo, hi: l.hi, tick: l.typical, call: l.call, value: signed(l.net, 2) }));
+  const skaters: BarRow[] = shown.map((l) => ({ name: shortName(l.name), sub: `${mmss(l.toi5)} 5v5 · ${l.g} G, ${l.ixg.toFixed(dp)} ixG`,
+    v: l.net, lo: l.lo, hi: l.hi, tick: l.typical, call: l.call, value: signed(l.net, dp) }));
   const goalies: BarRow[] = (b?.goalies ?? []).map((g) => ({ name: shortName(g.name), sub: `${g.ga} GA on ${g.xga.toFixed(1)} xGA`,
     v: g.gsax, lo: g.lo, hi: g.hi, sub2: highDanger(g), tick: g.expected, call: g.call, value: signed(g.gsax, 1) }));
   const none = !all.length ? "Player ranges unavailable." : all.every((l) => l.call === "few games") ? "Too few games yet to know each skater's usual range."
@@ -311,12 +344,13 @@ function seasonParts(d: TeamGame) {
 }
 
 export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | null, format: Format = "landscape"): Post {
+  const prelim = !!d.prelim;
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
   const full = W - 2 * pad;
   const [A, Hm] = sides(d);
   const headline = `${d.team} ${d.won ? "beat" : "lost to"} ${d.opp} ${d.gf}–${d.ga}${extraWord(d.extra)}.`;
-  const p = playerRows(notable);
+  const p = playerRows(notable, prelim);
   const season = seasonParts(d);
   const replay = replayWords(d);
   const title = (x: number, y: number, w: number, s: string, size: number, note = "") =>
@@ -324,7 +358,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const outsideTitle = `Outside their usual for ${d.team}`;
   const share = season.share == null ? [] : [{ s: " · season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }];
 
-  let body = header(W, pad, `${d.team} game · ${day(d.date)}`) + band(pad, pad + 40, full, d.team);
+  let body = header(W, pad, `${d.team} game · ${day(d.date)}${prelim ? " · preliminary" : ""}`) + band(pad, pad + 40, full, d.team);
   /** Goalie rows are taller when they carry the high-danger line. */
   const goalieRow = (R: RowSize): RowSize => (p.goalies.some((r) => r.sub2) ? { ...R, h: Math.round(R.sub * 4.3) } : R);
   if (tall) {
@@ -371,8 +405,8 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + panelLines.map((s, i) => text(rx + 16, panelY + 80 + i * 24, s, { size: 16, fill: C.text2, max: rw - 32 })).join("");
   }
   const note = tall
-    ? `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
-    : `${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band ${often(level)} ordinary nights, tick his usual. Goalies: band luck, tick talent. Not affiliated with the NHL.`;
+    ? `${prelim ? "Preliminary: numbers may shift slightly. " : ""}${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
+    : `${prelim ? "Preliminary: numbers may move slightly. " : ""}${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band ${often(level)} ordinary nights, tick his usual. Goalies: band luck, tick talent. Not affiliated with the NHL.`;
   body += footer(W, H, pad, note, tall);
 
   const lastName = (name: string) => last(name);
@@ -381,6 +415,8 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const parts: CaptionParts = {
     lines: [
       headline,
+      prelim ? "Preliminary: drawn right after the game; the numbers can still shift a little." : "",
+      prelim && d.verdictHeld ? "Too close to call on the play yet." : "",
       shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance to win going in.` : ""}` : "",
       replay ? `Play the same shots again and ${d.team} wins ${replay.team} of the time.` : "",
       list("above") ? `Above their usual: ${list("above")}.` : "",
@@ -396,5 +432,5 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
     + (replay ? ` Replaying the same shots, ${A} wins ${replay.awayText} and ${Hm} ${replay.homeText}.` : "")
     + (d.xgf != null && d.xga != null ? ` Expected goals: ${A} ${(d.home ? d.xga : d.xgf).toFixed(1)}, ${Hm} ${(d.home ? d.xgf : d.xga).toFixed(1)}${d.shots.length ? ", charted through the game with goals marked" : ""}.` : "")
     + ` Bars for ${d.team} players outside their usual range and for the goalie${p.goalies.length > 1 ? "s" : ""}, and the season so far.`;
-  return { kind: `team-game-${d.team}-${d.id}`, title: `${d.team} game`, due: false, why: "On demand", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
+  return { kind: `${prelim ? "postgame" : "team-game"}-${d.team}-${d.id}`, title: `${d.team} ${prelim ? "post-game" : "game"}`, due: false, why: prelim ? "Post-game, preliminary" : "On demand", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
