@@ -545,3 +545,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020544,2026-12-15,REG,Toronto Maple Leafs,Minnesota Wild,2,3,OT,False,1451,1561,69.0503,0.4,,,1451,1561,5,37
 2026020545,2026-12-15,REG,New York Islanders,Utah Mammoth,3,2,OT,False,1480,1506,57.9698,-2.0,,,1482,1504,22,40
 2026020546,2026-12-15,REG,Washington Capitals,Dallas Stars,3,1,REG,False,1527,1548,57.1679,-4.3,,,1532,1543,24,15
+2026020547,2026-12-16,REG,New York Rangers,Philadelphia Flyers,2,4,REG,False,1490,1471,51.6101,3.6,,,1486,1474,10,16
+2026020548,2026-12-16,REG,New York Islanders,Colorado Avalanche,3,5,REG,False,1482,1582,67.8481,2.4,,,1479,1584,22,27
+2026020549,2026-12-16,REG,Vancouver Canucks,Anaheim Ducks,2,4,REG,False,1363,1475,69.3469,2.3,,,1360,1477,20,32
+2026020550,2026-12-16,REG,San Jose Sharks,Vegas Golden Knights,4,3,SO,False,1430,1539,68.9797,-2.6,,,1433,1537,29,38

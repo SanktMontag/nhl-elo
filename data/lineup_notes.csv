@@ -1,4 +1,5 @@
 team,player_id,name,pos,status,note,as_of
+ANA,8482408,Jeff Malott,LW,day-to-day,day-to-day,2026-12-17
 ANA,8485512,Tim Washe,C,injured,injured reserve; ir,2026-12-17
 ANA,8478873,Troy Terry,RW,injured,out,2026-12-17
 ANA,8484238,Anton Wahlberg,C,recalled,added to the roster,2026-12-10
@@ -106,11 +107,12 @@ TOR,8484805,Ben Danford,D,recalled,added to the roster,2026-12-13
 UTA,8483472,Maveric Lamoureux,D,injured,injured reserve; ir,2026-12-17
 UTA,8479619,Michael Carcone,LW,injured,injured reserve; ir,2026-12-17
 UTA,8479410,Mikhail Sergachev,D,injured,injured reserve; Sergachev was already listed as week-to-week with a lower body injury that he suffered in Saturday's 7-,2026-12-17
+VAN,8483678,Elias Pettersson,C,day-to-day,day-to-day,2026-12-17
 VAN,8480078,Filip Chytil,C,injured,injured reserve; It's just the latest injury blow for Chytil; who has already missed 15 games this year in addition to h,2026-12-17
 VAN,8478465,Guillaume Brisebois,D,injured,injured reserve; ir,2026-12-17
 VAN,8478498,Jake DeBrusk,LW,injured,injured reserve; DeBrusk has nine goals and 17 points in 29 appearances with Vancouver in 2026-27. He hasn't played sinc,2026-12-17
 VAN,8477967,Thatcher Demko,G,injured,injured reserve; Demko missed the second half of the 2025-26 season after undergoing hip surgery in January; and he was ,2026-12-17
-VAN,8484240,Tom Willander,D,injured,out,2026-12-17
+VAN,8484240,Tom Willander,D,injured,out; Willander was initially injured against the Sharks on Monday. The day-to-day label is moderately encouraging. The 2,2026-12-17
 VAN,8484798,Zeev Buium,D,injured,injured reserve; Buium was placed on injured reserve by the Canucks on Monday after missing the last three games due to ,2026-12-17
 VGK,8479353,Brett Howden,C,injured,injured reserve; ir,2026-12-17
 VGK,8478109,Victor Olofsson,LW,injured,out,2026-12-17
