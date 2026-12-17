@@ -12,6 +12,7 @@ import { ColumnGuide, type Term } from "../components/Guide";
 import { Answer, Glyph, KeyLine, PlayerRows } from "../components/Answer";
 import { getLevel, z } from "../lib/confidence";
 import { skaterPelo } from "../lib/pelo";
+import { leaderMinimums } from "../lib/minimums";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { LoadError, Loading } from "../components/States";
@@ -95,6 +96,7 @@ export default function Skaters() {
   if (meta.error) return <LoadError message={meta.error} />;
   if (!meta.data) return <Loading />;
 
+  const minEv = leaderMinimums(meta.data.seasons[season]?.games ?? 0).ev;
   const shown = filtered.slice((page - 1) * PAGE, page * PAGE);
   const viewInfo = VIEWS.find((v) => v.value === view)!;
 
@@ -146,8 +148,8 @@ export default function Skaters() {
         );
       })()}
       {isCurrent && rows.data && (
-        <BestByTeam hint={`The top-rated ${pos === "D" ? "defenceman" : pos === "F" ? "forward" : "skater"} for every team, by pELO`} note="Skaters with 150+ 5v5 minutes."
-          rows={all.filter((r) => (pos === "all" || posGroup(r.pos) === pos) && (r.rating?.ev_toi ?? 0) >= 150)
+        <BestByTeam hint={`The top-rated ${pos === "D" ? "defenceman" : pos === "F" ? "forward" : "skater"} for every team, by pELO`} note={`Skaters with ${minEv}+ 5v5 minutes.`}
+          rows={all.filter((r) => (pos === "all" || posGroup(r.pos) === pos) && (r.rating?.ev_toi ?? 0) >= minEv)
             .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
             .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: r.team, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))} />
       )}
