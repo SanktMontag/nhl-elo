@@ -3,7 +3,7 @@ import { ZoomBar } from "./ZoomControls";
 import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useId, useMemo, useState } from "react";
-import { loadCsv, loadJson, seasonLabel, useLoad, type HistoryRow, type Num } from "../data";
+import { loadCsv, loadJson, seasonLabel, useLoad, type GoalieSeasonRow, type HistoryRow, type Num } from "../data";
 import { niceDate } from "../format";
 import { getLevel, z } from "../lib/confidence";
 import type { CareerFile } from "../lib/career";
@@ -46,6 +46,7 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
   const [hover, setHover] = useState<number | null>(null);
   const level = getLevel();
   const earlier = useLoad(`rating-past-${past}`, () => (past ? loadJson<CareerFile>(past) : Promise.resolve(null)));
+  const goalieYears = useLoad(`rating-past-goalie-${goalie}`, () => (goalie ? loadCsv<GoalieSeasonRow>("goalie_history.csv") : Promise.resolve([] as GoalieSeasonRow[])));
 
   const pts: Pt[] = useMemo(() => {
     if (!hist.data) return [];
@@ -65,10 +66,14 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
       const date = `${r[0] % 10000}-04-15`, v = r[at![0]], se = r[at![1]];
       return { t: Date.parse(`${date}T12:00:00Z`), date, season: r[0], v, lo: v - zz * se, hi: v + zz * se, i: 0, past: true };
     });
-    return [...old, ...dated].sort((a, b) => a.t - b.t);
+    const years = (goalieYears.data ?? []).filter((r) => r.player_id === playerId && r.season < firstDated).map((r): Pt => {
+      const date = `${r.season % 10000}-04-15`;
+      return { t: Date.parse(`${date}T12:00:00Z`), date, season: r.season, v: r.talent, lo: r.talent - zz * r.talent_se, hi: r.talent + zz * r.talent_se, i: 0, past: true };
+    });
+    return [...old, ...years, ...dated].sort((a, b) => a.t - b.t);
     // level is read through z(); re-run when it changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hist.data, earlier.data, playerId, s, level]);
+  }, [hist.data, earlier.data, goalieYears.data, playerId, s, level]);
 
   // break the line where there's a long gap (off-season, or a season he didn't play); points are spaced by snapshot,
   // not by calendar date, so the summer doesn't take a third of the width
@@ -185,7 +190,7 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
       <KeyLine items={[[<Glyph kind="line" />, "his number by date"], [<Glyph kind="band" />, `${level}% range`],
-        ...(pts.some((p) => p.past) ? [["Open dots", "one rating per season, rebuilt for the years before 2025-26"] as [string, string]] : []),
+        ...(pts.some((p) => p.past) ? [["Open dots", goalie ? "talent at the end of each season, from the last five seasons" : "one rating per season, rebuilt for the years before 2025-26"] as [string, string]] : []),
         ...(s.key === "fin" ? [["Finishing", "pools every season since 2021-22, so it moves slowly"] as [string, string]] : [])]} />
     </Stack>
   );

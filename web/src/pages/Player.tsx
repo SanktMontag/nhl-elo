@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { StickyName } from "../components/StickyName";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
-import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type GoalieSeasonRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
@@ -15,7 +15,7 @@ import { GameLog, TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
 import { ShotHeat } from "../components/ShotHeat";
-import { GoalieLast10, GoalieShotMaps, GoalieTrend } from "../components/GoalieSeason";
+import { GoalieByGame, GoalieLast10, GoalieShotMaps, GoalieTrend } from "../components/GoalieSeason";
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColumnGuide } from "../components/Guide";
@@ -97,31 +97,18 @@ export default function Player() {
             </Table.Thead>
             <Table.Tbody>
               {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
-                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct_unblocked)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
+                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
               ) : sk ? (
                 <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
               ) : null)}
               {!goalie && <EarlierSeasons id={id} seasonAge={seasonAge} />}
-              {goalie && rating?.gk_xga != null && rating.gk_ga != null && (() => {
-                // Talent pools every season since 2021-22; the site has season files only from FIRST_FILE on, so the
-                // earlier seasons are shown combined: talent's totals minus the seasons listed.
-                const listed = rows.filter((x) => x.gk && Number(x.season) >= 20212022);
-                const xga = rating.gk_xga! - listed.reduce((t, x) => t + (x.gk!.xga_faced ?? 0), 0);
-                const ga = rating.gk_ga! - listed.reduce((t, x) => t + (x.gk!.ga ?? 0), 0);
-                const first = Math.min(...rows.map((x) => Number(x.season)));
-                if (!(xga > 1) || first <= 20212022) return null;
-                const label = `${seasonLabel(20212022)} to ${seasonLabel(first - 10001)}`;
-                return (
-                  <Table.Tr key="earlier"><Table.Td>{label}</Table.Td><Table.Td /><Table.Td c="dimmed">combined</Table.Td><Table.Td /><Table.Td ta="right">{Math.round(ga)}</Table.Td><Table.Td />
-                    <Table.Td ta="right"><Signed v={xga - ga} digits={1} margin={z() * Math.sqrt(xga)} /></Table.Td><Table.Td ta="right" className="num">{fmt(xga, 1)}</Table.Td></Table.Tr>
-                );
-              })()}
+              {goalie && <EarlierGoalieSeasons id={id} seasonAge={seasonAge} />}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
         <Text size="xs" c="dimmed" className="prose">
           {goalie
-            ? "Raw results, luck included. Seasons before 2024-25 are combined in one row."
+            ? "Raw results, luck included. Sv% is saves over shots on goal. Seasons go back to 2010-11."
             : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Seasons go back to 2010-11."}
         </Text>
     </>
@@ -217,7 +204,13 @@ export default function Player() {
     ...thisSeason(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
       { id: "shots", title: "Shot map", hint: "Where the shots he faced came from, and where he saves or allows more than expected", body: <GoalieShotMaps {...gkWho} /> },
-      { id: "games", title: "Last 10 games", hint: "Game-by-game results", body: <GoalieLast10 {...gkWho} /> },
+      { id: "games", title: "Game by game", hint: "Every game against normal luck, and the last 10", body: (
+        <>
+          <GoalieByGame {...gkWho} />
+          <Title order={3}>Last 10 games</Title>
+          <GoalieLast10 {...gkWho} />
+        </>
+      ) },
     ] : []),
     ...longView([seasonsFold,
       ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : [])]),
@@ -265,7 +258,7 @@ export default function Player() {
         </Text>
         {(() => {
           const now = rows.find((x) => x.season === cur);
-          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct_unblocked)} unblocked saves · ${now.gk.ga} goals allowed` : null)
+          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct)} save % · ${now.gk.ga} goals allowed` : null)
             : now?.sk ? `${now.sk.gp} GP · ${now.sk.g} G · ${now.sk.a ?? "–"} A · ${now.sk.a == null ? "–" : now.sk.g + now.sk.a} PTS · ${mmss(now.sk.toi / Math.max(now.sk.gp, 1))} a game` : null;
           return line ? <Text className="player-head-line num" mt={2}>{seasonLabel(cur)}: {line}</Text> : null;
         })()}
@@ -281,6 +274,8 @@ export default function Player() {
 }
 
 
+const FIRST_TABLE = 20242025;   // the site's own season tables start here
+
 type Earlier = { season: number; player_id: number; team: string; gp: number; g: number; a: number; toi: number; ixg: number; oi_xgf_pct_5v5: number | null; rel_xgf_pct_5v5: number | null };
 
 /** "By season" rows from before the site's season tables, from career_history.csv. */
@@ -292,6 +287,14 @@ function EarlierSeasons({ id, seasonAge }: { id: number; seasonAge: (s: string) 
 }
 
 type Mine = { id: number; name: string; teams: string; season: string };
+
+/** A goalie's "By season" rows from before the site's season tables, from goalie_history.csv. */
+function EarlierGoalieSeasons({ id, seasonAge }: { id: number; seasonAge: (s: string) => number | string }) {
+  const all = useLoad("goalie-history", () => loadCsv<GoalieSeasonRow>("goalie_history.csv"));
+  return (all.data ?? []).filter((r) => r.player_id === id && r.season < FIRST_TABLE).reverse().map((r) => (
+    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.ga}</Table.Td><Table.Td ta="right" className="num">{pct(1 - r.ga / r.sog)}</Table.Td><Table.Td ta="right"><Signed v={r.xga - r.ga} digits={1} margin={z() * Math.sqrt(r.xga)} /></Table.Td><Table.Td ta="right" className="num">{fmt(r.xga, 1)}</Table.Td></Table.Tr>
+  ));
+}
 
 /** His rows from the per-game files. */
 function useMine({ id, name, teams, season }: Mine) {

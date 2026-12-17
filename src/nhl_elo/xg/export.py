@@ -7,7 +7,7 @@ games it hasn't seen.
     skaters_<season>.csv    regular-season totals per skater: TOI, individual (iFF, iSOG, G, ixG), on-ice xG and
                             goals (all situations and 5v5), relative 5v5 xGF%, per-60 rates; gp_shifts = games with
                             a shift chart (on-ice numbers cover only those)
-    goalies_<season>.csv    regular-season totals per goalie: unblocked shots faced, GA, xGA, GSAx
+    goalies_<season>.csv    regular-season totals per goalie: shots on goal and unblocked shots faced, GA, xGA, GSAx, save %
     ratings.csv             current adjusted ratings per skater dressed and goalie who played this season, with
                             standard errors and the minutes behind them: 5v5 offence/defence (RAPM), PP and PK,
                             finishing, goaltending
@@ -105,7 +105,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
           + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
-          + "|cols:c")   # a column added to the rows rebuilds finished seasons
+          + "|cols:d")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
@@ -129,10 +129,10 @@ SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
 GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5", "toi_pp", "toi_pk",
              "iff", "isog", "g", "a", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
-             "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "ga", "xga_faced", "gsax", "hd_sa", "hd_ga", "gk_dist"]
+             "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax", "hd_sa", "hd_ga", "gk_dist"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
-GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "ga", "xga_faced", "gsax",
-               "gsax_per100", "sv_pct_unblocked", "xsv_pct_unblocked"]
+GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax",
+               "gsax_per100", "sv_pct", "xsv_pct"]
 
 
 def onice_se(pg: pd.DataFrame, min_games: int = MIN_GAMES_FOR_SE) -> pd.DataFrame:
@@ -209,8 +209,9 @@ def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[p
     is_g = d["pos"] == "G"
     sk, gk = d.loc[~is_g].copy(), d.loc[is_g].copy()
     gk["gsax_per100"] = 100 * gk["gsax"] / gk["xga_faced"]
-    gk["sv_pct_unblocked"] = 1 - gk["ga"] / gk["sa_unblocked"]
-    gk["xsv_pct_unblocked"] = 1 - gk["xga_faced"] / gk["sa_unblocked"]
+    # the usual save percentage: saves over shots on goal (a miss isn't his save); "expected" holds those shots fixed
+    gk["sv_pct"] = 1 - gk["ga"] / gk["sog_faced"]
+    gk["xsv_pct"] = 1 - gk["xga_faced"] / gk["sog_faced"]
     sk = sk.merge(onice_se(pg), on="player_id", how="left")
     sk = sk[SKATER_COLS].sort_values("ixg", ascending=False)
     gk = gk[GOALIE_COLS].sort_values("gsax", ascending=False)
