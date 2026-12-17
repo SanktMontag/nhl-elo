@@ -430,3 +430,6 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
   .last-next { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .last-next > div + div { border-left: 1px solid var(--mantine-color-default-border); }
 }
+
+/* best on each team: inside a fold there is less width, so on a phone the names get more of it */
+@media (max-width: 575px) { #fold-teams .player-row { grid-template-columns: minmax(0, 2fr) 1fr 40px; } }
