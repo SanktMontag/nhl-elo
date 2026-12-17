@@ -106,6 +106,8 @@ export default function Team() {
   if (!team && !data.data.merged.some((r) => r.team === code)) {
     return <Stack><PageTitle name="Team not found" /><Title order={1}>Team not found</Title><Text>There's no team "{code}" this season. <Anchor component={Link} to="/teams">See all teams</Anchor>.</Text></Stack>;
   }
+  // same two-part layout as the player page
+  const thisSeason = `This season, ${seasonLabel(season!)}`, history = "Over the years";
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
 
   const guide: Term[] = [
@@ -130,10 +132,10 @@ export default function Team() {
       <TeamTop code={code} season={season!} />
 
       <FoldSections key={code} initial={initial} items={[
-        { id: "elo", title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
-        { id: "odds", title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
-        { id: "recent", title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
-        { id: "skaters", title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
+        { id: "elo", group: thisSeason, title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
+        { id: "recent", group: thisSeason, title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
+        { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
+        { id: "skaters", group: thisSeason, title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
       {(() => {
         const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= 150)
           .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
@@ -184,7 +186,7 @@ export default function Team() {
       <ColumnGuide terms={guide} />
       </>)}
         </>) },
-        { id: "goalies", title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", body: (<>
+        { id: "goalies", group: thisSeason, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", body: (<>
       {goalies.length > 0 && (() => {
         const rows = [...goalies].filter((g) => g.pelo != null).sort((a, b) => b.gp - a.gp)
           .map((g) => ({ id: g.player_id, name: g.name, team: code, v: g.pelo!, m: m(g.pelo_se) ?? Infinity, note: `${g.gp} GP` }));
@@ -224,9 +226,9 @@ export default function Team() {
       <ColumnGuide terms={guide} />
       </>)}
         </>) },
-        { id: "shots", title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
-        { id: "predictions", title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
-        { id: "franchise", title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
+        { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
+        { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
+        { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
       ]} />
     </Stack>
   );

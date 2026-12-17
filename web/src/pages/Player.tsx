@@ -2,7 +2,9 @@ import { posLabel } from "../lib/position";
 import { ageDate, ageOn } from "../lib/age";
 import { Anchor, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
+import { StickyName } from "../components/StickyName";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
 import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
@@ -37,6 +39,7 @@ export default function Player() {
   const id = Number(useParams().id);
   const meta = useMeta();
   const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
+  const [title, setTitle] = useState<HTMLHeadingElement | null>(null);
   const data = useLoad(`player-${id}-${seasons.join()}`, async () => {
     if (!seasons.length) return null;
     const [info, ratings, ...tables] = await Promise.all([
@@ -247,13 +250,14 @@ export default function Player() {
 
   return (
     <Stack gap="lg">
+      <StickyName watch={title} name={name} team={team} sub={[posLabel(info?.position), info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`].filter(Boolean).join(", ")} />
       <Anchor component={Link} to={goalie ? "/goalies" : "/skaters"} size="sm">
         <Group gap={4}><IconArrowLeft size={14} />{goalie ? "Goalies" : "Skaters"}</Group>
       </Anchor>
       <div>
         {team && <div style={{ marginBottom: 12 }}><TeamBand code={team} /></div>}
         <PageTitle name={name} />
-        <Title order={1}>{name}</Title>
+        <Title order={1} ref={setTitle}>{name}</Title>
         <Text c="dimmed" size="sm">
           {team && <><TeamChip code={team} to />{", "}</>}
           {[posLabel(info?.position), info?.shoots && `shoots ${info.shoots}`, info?.birth_date && `age ${age(info.birth_date, meta.data.as_of)}`]
