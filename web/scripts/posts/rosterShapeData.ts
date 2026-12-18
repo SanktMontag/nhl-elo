@@ -72,12 +72,12 @@ const lastGames = (rows: GameRow[], n: number) => [...new Map(rows.map((r) => [r
   .sort((a, b) => b[1].localeCompare(a[1]) || b[0] - a[0]).slice(0, n).map(([id, date]) => ({ id, date }));
 
 interface Published { team: string; game_id: number; group: string; slot: string; player_id: number }
-/** The team's own lineup graphic, typed into data/published_lineups.csv, if it is for the team's last game (else null). */
-function published(code: string, lastGameId: number): Lines | null {
+/** Lines typed into data/published_lineups.csv for one game (the team's graphic for its last game, or morning-skate reports for tonight's), else null. */
+function published(code: string, gameId: number): Lines | null {
   const file = join(REPO_DATA, "published_lineups.csv");
   if (!existsSync(file)) return null;
   const rows = Papa.parse<Published>(readFileSync(file, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data
-    .filter((r) => r.team === code && r.game_id === lastGameId);
+    .filter((r) => r.team === code && r.game_id === gameId);
   if (!rows.length) return null;
   const group = (g: string) => rows.filter((r) => r.group === g);
   const lines = ["F1", "F2", "F3", "F4"].map((g) => ({ ids: group(g).map((r) => r.player_id), c: group(g).find((r) => r.slot === "C")?.player_id ?? null })).filter((l) => l.ids.length);
@@ -126,14 +126,17 @@ export async function rosterShapePosts(gameId: number, start: string | null = nu
     const mine = logs.get(t.code) ?? [];
     const recent = lastGames(mine, FACEOFF_GAMES);
     if (!recent.length) continue;
-    let lines = published(t.code, recent[0].id), from: "published" | "shifts" = "published";
+    // morning-skate lines keyed to this game win, and they also set who dresses; else the team's graphic for its last game
+    const morning = published(t.code, gameId);
+    let lines = morning ?? published(t.code, recent[0].id), from: "morning" | "published" | "shifts" = morning ? "morning" : "published";
     if (!lines) {
       const fo = weightedFaceoffs(await Promise.all(recent.map((x) => faceoffsIn(x.id))));
       lines = linesFromSheet(await sheetFor(recent[0].id, t.code), fo);
       from = "shifts";
     }
-    const players = t.skaterIds.map((id) => rated.get(id)).filter((p): p is ShapePlayer => !!p);
-    const unrated = t.skaterIds.filter((id) => !rated.has(id) && names.has(id)).map((id) => lastOf(names.get(id)!));
+    const dressing = morning ? [...morning.lines.flatMap((l) => l.ids), ...morning.pairs.flatMap((p) => p.ids)] : t.skaterIds;
+    const players = dressing.map((id) => rated.get(id)).filter((p): p is ShapePlayer => !!p);
+    const unrated = dressing.filter((id) => !rated.has(id) && names.has(id)).map((id) => lastOf(names.get(id)!));
     const out: ShapeOut[] = t.absences.filter((a) => a.status !== "day-to-day" && rated.has(a.id)).map((a) => ({ player: rated.get(a.id)!, status: a.status }));
     const dayToDay = t.absences.filter((a) => a.status === "day-to-day").map((a) => lastOf(a.name));
     posts.push(rosterShapeCard({

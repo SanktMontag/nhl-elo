@@ -39,7 +39,7 @@ export interface RosterShapeInput {
   /** Rated players who are out, as the preview sees it. */
   out: ShapeOut[];
   /** Lines and pairs, and where they came from. */
-  lines: Lines; linesFrom: "published" | "shifts";
+  lines: Lines; linesFrom: "published" | "morning" | "shifts";
   /** Every rated skater in the league with enough ice time (the grey outline). */
   league: ShapePlayer[];
   /** Typical Impact of a league 1st-4th line forward and 1st-3rd pair defenceman; null leaves the marker rows out. */
@@ -173,7 +173,9 @@ export function rosterShapeCard(o: RosterShapeInput): Post {
         { family: HEAD, weight: 700, size: 28, anchor: "end", fill: sec.isOut ? C.grey : clear ? (p.v > 0 ? C.blue : C.red) : C.ink });
     }
   }
-  const linesNote = o.linesFrom === "published"
+  const linesNote = o.linesFrom === "morning"
+    ? "Lines and pairs: morning skate reports for this game."
+    : o.linesFrom === "published"
     ? "Lines and pairs: the team's published lineup."
     : "Lines and pairs: as used in the last game (shared ice time, first shifts); C = clear faceoff taker over recent games, F = unclear.";
   const note = `Expected lineup (last game minus those out, plus call-ups), ${o.madeOn}, not confirmed.`
