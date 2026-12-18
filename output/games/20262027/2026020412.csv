@@ -84,4 +84,4 @@ period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
 3,3535,NYI,8477407,8479973,S,backhand,81,-7,PP,0.0189,0.0185
 3,3540,WPG,8477504,,M,snap,-81,36,EN,0.049,0.049
 3,3547,NYI,8477407,8479973,M,tip-in,68,0,PP,0.0636,0.0636
-3,3558,WPG,8480289,,M,snap,18,-39,EN,0.4528,0.4528
+3,3558,WPG,8480289,,M,snap,18,-39,EN,0.4965,0.4965

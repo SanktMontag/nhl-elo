@@ -1099,3 +1099,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-16,REG,Vancouver Canucks,1363,Anaheim Ducks,1475,Away,30.6531,2,4,L,-2.3,1360,,,2026020549,20,32
 2026-12-16,REG,Vegas Golden Knights,1539,San Jose Sharks,1430,Home,68.9797,3,4,SOL,-2.6,1537,,,2026020550,38,29
 2026-12-16,REG,San Jose Sharks,1430,Vegas Golden Knights,1539,Away,31.0203,4,3,SOW,2.6,1433,,,2026020550,29,38
+2026-12-17,REG,Boston Bruins,1513,St. Louis Blues,1503,Home,55.7708,3,5,L,-4.2,1509,,,2026020551,6,18
+2026-12-17,REG,St. Louis Blues,1503,Boston Bruins,1513,Away,44.2292,5,3,W,4.2,1507,,,2026020551,18,6
+2026-12-17,REG,Tampa Bay Lightning,1536,Calgary Flames,1448,Home,66.3814,4,3,OTW,0.5,1537,,,2026020552,31,21
+2026-12-17,REG,Calgary Flames,1448,Tampa Bay Lightning,1536,Away,33.6186,3,4,OTL,-0.5,1447,,,2026020552,21,31
+2026-12-17,REG,Pittsburgh Penguins,1478,Los Angeles Kings,1468,Home,55.7772,2,3,OTL,-1.8,1476,,,2026020554,17,14
+2026-12-17,REG,Los Angeles Kings,1468,Pittsburgh Penguins,1478,Away,44.2228,3,2,OTW,1.8,1469,,,2026020554,14,17
+2026-12-17,REG,Washington Capitals,1532,Detroit Red Wings,1458,Home,64.5144,1,4,L,-6.8,1525,,,2026020555,24,12
+2026-12-17,REG,Detroit Red Wings,1458,Washington Capitals,1532,Away,35.4856,4,1,W,6.8,1465,,,2026020555,12,24
+2026-12-17,REG,Columbus Blue Jackets,1476,Seattle Kraken,1464,Home,56.0725,4,3,OTW,1.1,1477,,,2026020556,36,39
+2026-12-17,REG,Seattle Kraken,1464,Columbus Blue Jackets,1476,Away,43.9275,3,4,OTL,-1.1,1463,,,2026020556,39,36
