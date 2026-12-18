@@ -12,12 +12,12 @@ import { gamePreview, gamePreviewCard, type GoalieProj, type LiveLineups, type L
 import type { Post } from "../../src/lib/posts/cards.ts";
 
 const here = new URL(".", import.meta.url).pathname;
-const DATA = join(here, "../../public/data");
-const csv = <T>(f: string): T[] =>
+export const DATA = join(here, "../../public/data");
+export const csv = <T>(f: string): T[] =>
   Papa.parse<T>(readFileSync(join(DATA, f), "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data;
 
-/** The preview card for an upcoming game (null when the game isn't in the predictions). */
-export async function previewPost(gameId: number, start: string | null = null): Promise<{ post: Post; detail: unknown } | null> {
+/** The preview data for an upcoming game (null when the game isn't in the predictions), with the files it was built from. */
+export async function buildPreview(gameId: number, start: string | null = null) {
   const meta = JSON.parse(readFileSync(join(DATA, "meta.json"), "utf8")) as { current_season: number };
   const teams = csv<EloTeam & { W: number; L: number; OTL: number }>("elo_ratings.csv");
   const xg = csv<TeamXgGame>(`team_xg_${meta.current_season}.csv`);
@@ -55,5 +55,13 @@ export async function previewPost(gameId: number, start: string | null = null): 
     ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), logs,
   });
   if (!g) return null;
+  return { g, meta, logs, skaters: csv<SkaterRow>(`skaters_${meta.current_season}.csv`), ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season) };
+}
+
+/** The preview card for an upcoming game (null when the game isn't in the predictions). */
+export async function previewPost(gameId: number, start: string | null = null): Promise<{ post: Post; detail: unknown } | null> {
+  const built = await buildPreview(gameId, start);
+  if (!built) return null;
+  const { g } = built;
   return { post: gamePreviewCard(g, getLevel()), detail: { away: g.away.effect, home: g.home.effect, adjHome: g.adjHome, replacement: g.replacement } };
 }

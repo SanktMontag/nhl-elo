@@ -17,7 +17,7 @@ interface SideOdds { code: string; now: number; win: number; lose: number }
 interface BigGame { date: string; away: SideOdds; home: SideOdds; total: number }
 
 const LONG_NICKNAMES = ["Maple Leafs", "Red Wings", "Blue Jackets", "Golden Knights"];
-const nickname = (full: string) => LONG_NICKNAMES.find((n) => full.endsWith(n)) ?? full.split(" ").pop()!;
+export const nickname = (full: string) => LONG_NICKNAMES.find((n) => full.endsWith(n)) ?? full.split(" ").pop()!;
 /** The swing as the card prints it: the difference of the two rounded figures, so the three numbers agree. */
 const swing = (t: SideOdds) => Math.round(t.win * 100) - Math.round(t.lose * 100);
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
