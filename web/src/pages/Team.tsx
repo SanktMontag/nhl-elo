@@ -14,6 +14,7 @@ import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
+import { TeamRoster } from "../components/TeamRoster";
 import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term } from "../components/Guide";
@@ -229,6 +230,7 @@ export default function Team() {
       </>)}
         </>) },
         { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
+        { id: "roster", group: thisSeason, title: "Roster make-up and territory", hint: "How the lineup is built by role, and where the team plays", body: <TeamRoster code={code} season={season!} /> },
         { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
         { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
       ]} />
