@@ -15,8 +15,8 @@ export function roleMix(rows: RoleRow[], team: string, season: number, group: "F
   return {
     total, players: mine.length,
     shares: names.map((role) => {
-      const m = mine.filter((r) => r.role === role);
-      return { role, share: total > 0 ? m.reduce((s, r) => s + Number(r.toi5), 0) / total : 0, n: m.length };
+      const m = mine.filter((r) => r.role === role).sort((a, b) => Number(b.toi5) - Number(a.toi5));
+      return { role, share: total > 0 ? m.reduce((s, r) => s + Number(r.toi5), 0) / total : 0, n: m.length, ids: m.map((r) => Number(r.player_id)) };
     }),
   };
 }
