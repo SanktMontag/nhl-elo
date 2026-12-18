@@ -57,5 +57,5 @@ period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
 3,3482,VAN,8483476,8480313,S,snap,85,6,PP,0.1834,0.1736
 3,3494,VAN,8478498,8480313,S,deflected,82,-1,PP,0.0802,0.0802
 3,3495,VAN,8478498,8480313,S,backhand,83,-4,PP,0.0319,0.0293
-3,3512,WSH,8476432,,G,backhand,4,-36,EN,0.3179,0.3179
+3,3512,WSH,8476432,,G,backhand,4,-36,EN,0.3115,0.3115
 3,3561,WSH,8481656,,G,snap,44,36,EN,0.5415,0.5415

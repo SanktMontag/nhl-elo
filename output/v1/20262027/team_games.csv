@@ -1115,3 +1115,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-17,REG,Dallas Stars,1543,Edmonton Oilers,1547,Away,45.1827,1,5,L,-5.1,1538,,,2026020557,15,25
 2026-12-17,REG,Utah Mammoth,1504,Carolina Hurricanes,1626,Home,36.9874,1,0,W,3.8,1508,,,2026020558,40,26
 2026-12-17,REG,Carolina Hurricanes,1626,Utah Mammoth,1504,Away,63.0126,0,1,L,-3.8,1623,,,2026020558,26,40
+2026-12-18,REG,Ottawa Senators,1549,Chicago Blackhawks,1407,Home,72.9271,1,5,L,-8.2,1541,,,2026020560,30,11
+2026-12-18,REG,Chicago Blackhawks,1407,Ottawa Senators,1549,Away,27.0729,5,1,W,8.2,1416,,,2026020560,11,30

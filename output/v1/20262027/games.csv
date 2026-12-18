@@ -557,3 +557,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020553,2026-12-17,REG,Toronto Maple Leafs,New Jersey Devils,1,2,REG,False,1451,1545,67.0483,2.0,,,1449,1547,5,23
 2026020557,2026-12-17,REG,Dallas Stars,Edmonton Oilers,1,5,REG,False,1543,1547,54.8173,5.1,,,1538,1552,15,25
 2026020558,2026-12-17,REG,Carolina Hurricanes,Utah Mammoth,0,1,REG,False,1626,1504,36.9874,3.8,,,1623,1508,26,40
+2026020560,2026-12-18,REG,Chicago Blackhawks,Ottawa Senators,5,1,REG,False,1407,1549,72.9271,-8.2,,,1416,1541,11,30
