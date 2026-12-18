@@ -18,7 +18,7 @@ For every skater with enough ice time (400 five-on-five minutes in a season, 150
 - faceoffs taken, hits, blocked shots, giveaways, takeaways, penalties taken and drawn;
 - shot volume per 60 minutes, how close to the net the shots come from, points per 60.
 
-Each measure is compared with other skaters the same season, so a quiet year for scoring across the league doesn't move anyone. Forwards and defencemen are grouped separately. Then a standard grouping method (k-means) sorts players into the number of groups we ask for. We tried several and settled on six for forwards and five for defence, where the groups stopped splitting into near copies of each other. The names are ours, picked from what each group does most.
+Each measure is compared with other skaters the same season, so a quiet year for scoring across the league doesn't move anyone. Forwards and defencemen are grouped separately. Then a standard grouping method (k-means) sorts players into the number of groups we ask for. We asked for six groups of forwards and five of defence. The names are ours, picked from what each group does most.
 
 ## The six forward roles
 
@@ -41,13 +41,13 @@ Each measure is compared with other skaters the same season, so a quiet year for
 | Puck-moving 2nd pair | 110 | 13.7 | 0.5 | 0.4 | Starts in the offensive zone, moderate scoring |
 | Physical stay-at-home | 40 | 13.5 | 0.1 | 1.1 | Most hits (7.4 per 60) and penalties taken |
 
-Nobody told the method that a power-play specialist is a thing, or that a fourth-liner who hits a lot is a thing. It found them, which suggests the labels in the broadcast booth are tracking something real in how players are used.
+Nobody told the method that a power-play specialist is a thing, or that a fourth-liner who hits a lot is a thing. It found them. Several of the groups line up with labels people already use, though that is our reading of the groups, not something the method proves.
 
 ## What the roles are not
 
 A role says how a player is used. It does not say how good he is. There are strong and weak players in every group, and a star scorer on a bad team is still a star scorer.
 
-The edges are soft. The groups blend into each other, so a player near a border could fit a neighbouring role. About two in three players land in the same role the next season, so about one in three change. Most of that is real: players get new linemates, new coaches and new minutes. When we changed which measures go into the grouping, 93 to 94 percent of players stayed in the same role, so the groups are not an accident of the exact recipe.
+The edges are soft. The groups blend into each other, so a player near a border could fit a neighbouring role. About two in three players land in the same role the next season, so about one in three change. Players get new linemates, new coaches and new minutes, so some change is expected. When we changed which measures go into the grouping, 93 to 94 percent of players stayed in the same role, so the groups are not an accident of the exact recipe.
 
 That is why we show the label on a player's page as a "best fit" with a note on how it is decided, and not as a fact about him.
 
