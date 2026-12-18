@@ -10,7 +10,7 @@ import { atLevel, getLevel, POST_LEVEL, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
-import { teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
+import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 import { formCard, teamForm } from "../lib/posts/formCard";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
@@ -280,6 +280,7 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
   const [withDeploy, setWithDeploy] = useState(false);
+  const [withPrelim, setWithPrelim] = useState(false);   // game card: mark it preliminary and guard the verdict (a game that just finished)
   const ctx = useLoad(`postmaker-context-${base.data?.season}`, () =>
     base.data ? loadCsv<ContextRow>(`context_${base.data.season}.csv`) : Promise.resolve([] as ContextRow[]));
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
@@ -326,8 +327,8 @@ function PostMaker({ platform }: { platform: Platform }) {
     const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
-    return kind === "game" ? teamGameCard(d, getLevel(), b, fmt) : breakdownCard(b);
-  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, ctx.data, pickedGames.data, shotData.data, roster.data]);
+    return kind === "game" ? teamGameCard(withPrelim ? preliminary(d) : d, getLevel(), b, fmt) : breakdownCard(b);
+  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, ctx.data, pickedGames.data, shotData.data, roster.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -403,6 +404,7 @@ function PostMaker({ platform }: { platform: Platform }) {
               onChange={setPreviewId} nothingFoundMessage="No upcoming games" />
           : <Select label="Game" w={300} searchable allowDeselect={false} value={gid != null ? String(gid) : null} data={gameOptions}
               onChange={setGameId} nothingFoundMessage="No games yet" />}
+        {kind === "game" && <Switch label="Preliminary (game just finished)" checked={withPrelim} onChange={(e) => setWithPrelim(e.currentTarget.checked)} mt={28} />}
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
