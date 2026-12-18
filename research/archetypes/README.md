@@ -14,3 +14,6 @@ fetch2.py (rate-limited NHL download) -> xg_run.py (project xG) -> extract.py / 
 
 ## Caveats
 Associations, not causes; 2026-27 partial; pre-2021 xG weaker; talent score is points-based; scripts use absolute paths from the research session and need tidying before any reuse.
+
+## Data coverage warning
+The NHL stats-API shift chart is empty for 235 of 558 regular-season games in 2026-27 (42%) and 57 of 1,312 in 2024-25. The repo falls back to NHL.com HTML reports, which were unreachable in the research workspace. 2026-27 player minutes, roles, on-ice rates and team effects therefore use 50-65% of each team's games and are noisier than they look. Rerun from the repo environment (with the HTML fallback) before using 2026-27 values publicly. Team results/xGD from `game_xg`, the frozen predictions and seasons before 2024-25 are unaffected.
