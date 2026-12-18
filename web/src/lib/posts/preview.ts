@@ -96,7 +96,7 @@ export interface GoalieProj { game_id: number; team: string; player_id: number; 
 /** One matchup row: a team's per-game average, with its game-to-game standard error (null under 10 games). */
 export interface MatchupStat { label: string; value: number; se: number | null; league: number; higherIsBetter: boolean }
 /** A player who is out, with his pELO (null when he has no rating). */
-export interface MissingValue { name: string; pos: string; status: OutStatus; pelo: number | null; se: number | null }
+export interface MissingValue { id: number; name: string; pos: string; status: OutStatus; pelo: number | null; se: number | null }
 
 const MATCHUP: { label: string; key: "xgf_5v5" | "xga_5v5" | "gf" | "ga"; higherIsBetter: boolean }[] = [
   { label: "5V5 XG FOR PER GAME", key: "xgf_5v5", higherIsBetter: true },
@@ -123,6 +123,8 @@ export interface PreviewTeam {
   matchup: MatchupStat[];
   /** Everyone out (healthy scratches aside), highest pELO first. */
   absences: MissingValue[];
+  /** The skaters expected to dress (last game's, minus those out, plus call-ups; day-to-day counted in). */
+  skaterIds: number[];
   /** Projected starters, most likely first (only those above 10%), or [] when there is no projection. */
   likely: { name: string; p: number }[];
   effect: LineupEffect;
@@ -228,7 +230,7 @@ export function gamePreview(o: {
     const likely = (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev && x.p >= 0.1)
       .sort((a, b) => b.p - a.p).slice(0, 2).map((x) => ({ name: x.name, p: x.p }));
     const absences: MissingValue[] = ch.missing.filter((m) => m.status !== "scratch")
-      .map((m) => ({ name: m.name, pos: m.pos, status: m.status, pelo: peloOf.get(m.id)?.pelo ?? null, se: peloOf.get(m.id)?.se ?? null }))
+      .map((m) => ({ id: m.id, name: m.name, pos: m.pos, status: m.status, pelo: peloOf.get(m.id)?.pelo ?? null, se: peloOf.get(m.id)?.se ?? null }))
       .sort((a, b) => (b.pelo ?? -Infinity) - (a.pelo ?? -Infinity));
     const effect = lineupEffect(rows, out, modelOut, fresh.map((f) => ({ id: f.id, pos: f.pos, gp: f.gp })), lastGame, peloOf, repl);
     // range for the total: the pELO ranges of tonight's skaters, plus the likely goalies' weighted by their start chances
@@ -239,7 +241,7 @@ export function gamePreview(o: {
     for (const x of (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev)) variance += (x.p * (peloOf.get(x.player_id)?.se ?? 0)) ** 2;
     const total = typeof lineup === "number" ? { elo: lineup * ELO_PER_GOAL + effect.elo, se: variance > 0 ? Math.sqrt(variance) : null } : null;
     return {
-      total, matchup: matchupStats(o.teamGames, t.Abbrev), absences,
+      total, matchup: matchupStats(o.teamGames, t.Abbrev), absences, skaterIds: [...dressing],
       likely, code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: fresh.slice(0, 3), pieces,
