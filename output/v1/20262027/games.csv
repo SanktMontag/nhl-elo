@@ -554,3 +554,6 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020554,2026-12-17,REG,Los Angeles Kings,Pittsburgh Penguins,3,2,OT,False,1468,1478,55.7772,-1.8,,,1469,1476,14,17
 2026020555,2026-12-17,REG,Detroit Red Wings,Washington Capitals,4,1,REG,False,1458,1532,64.5144,-6.8,,,1465,1525,12,24
 2026020556,2026-12-17,REG,Seattle Kraken,Columbus Blue Jackets,3,4,OT,False,1464,1476,56.0725,1.1,,,1463,1477,39,36
+2026020553,2026-12-17,REG,Toronto Maple Leafs,New Jersey Devils,1,2,REG,False,1451,1545,67.0483,2.0,,,1449,1547,5,23
+2026020557,2026-12-17,REG,Dallas Stars,Edmonton Oilers,1,5,REG,False,1543,1547,54.8173,5.1,,,1538,1552,15,25
+2026020558,2026-12-17,REG,Carolina Hurricanes,Utah Mammoth,0,1,REG,False,1626,1504,36.9874,3.8,,,1623,1508,26,40

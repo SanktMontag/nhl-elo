@@ -1109,3 +1109,9 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-17,REG,Detroit Red Wings,1458,Washington Capitals,1532,Away,35.4856,4,1,W,6.8,1465,,,2026020555,12,24
 2026-12-17,REG,Columbus Blue Jackets,1476,Seattle Kraken,1464,Home,56.0725,4,3,OTW,1.1,1477,,,2026020556,36,39
 2026-12-17,REG,Seattle Kraken,1464,Columbus Blue Jackets,1476,Away,43.9275,3,4,OTL,-1.1,1463,,,2026020556,39,36
+2026-12-17,REG,New Jersey Devils,1545,Toronto Maple Leafs,1451,Home,67.0483,2,1,W,2.0,1547,,,2026020553,23,5
+2026-12-17,REG,Toronto Maple Leafs,1451,New Jersey Devils,1545,Away,32.9517,1,2,L,-2.0,1449,,,2026020553,5,23
+2026-12-17,REG,Edmonton Oilers,1547,Dallas Stars,1543,Home,54.8173,5,1,W,5.1,1552,,,2026020557,25,15
+2026-12-17,REG,Dallas Stars,1543,Edmonton Oilers,1547,Away,45.1827,1,5,L,-5.1,1538,,,2026020557,15,25
+2026-12-17,REG,Utah Mammoth,1504,Carolina Hurricanes,1626,Home,36.9874,1,0,W,3.8,1508,,,2026020558,40,26
+2026-12-17,REG,Carolina Hurricanes,1626,Utah Mammoth,1504,Away,63.0126,0,1,L,-3.8,1623,,,2026020558,26,40
