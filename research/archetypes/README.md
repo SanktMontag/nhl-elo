@@ -23,5 +23,8 @@ The NHL stats-API shift chart was empty for 235 of 558 regular-season games in 2
 ## Known weakness
 The six team types are not stable: re-running after small data changes relabelled 26% of 2016-26 team-seasons (ARI .49). Player archetypes are stable (93-94% label agreement). Prefer the continuous team columns (talent, gap, scoring/two-way/checking shares) over `team_type`.
 
-## Kept off this import (still on branch `research/archetypes-team-effects`)
-NHL EDGE zone-time pull and table (waits on the data-terms check), rush-shot proxy, RAPM team-term comparison, charts. Roles and team features only here.
+## NHL EDGE zone time
+`output/team_edge_zone_time.csv`: 5v5 offensive/neutral/defensive-zone share per team-season, 2023-24 on, minutes-weighted from NHL EDGE skater zone time (`scripts/edge_fetch.py`, needs a pairs CSV of season, player_id). Use approved 2026-12-18 for non-commercial publication of aggregated rates (no raw feed text); revisit if the site ever takes money.
+
+## Kept off main (still on branch `research/archetypes-team-effects`)
+Rush-shot proxy, RAPM team-term comparison, charts.
