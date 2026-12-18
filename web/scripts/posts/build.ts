@@ -7,7 +7,7 @@
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
 //   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri
-//   above their usual, games that matter   built daily, never due (on trial; look at them on /posts)
+//   above their usual, games that matter, roster shape, territory   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
@@ -27,6 +27,7 @@ import type { Pwhl, PwhlDetail } from "../../src/lib/pwhl.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
 import { previewPost } from "./previewData.ts";
 import { rosterShapePosts } from "./rosterShapeData.ts";
+import { territoryPost } from "./territoryData.ts";
 import type { GameShot, ShotRow } from "../../src/lib/posts/teamGame.ts";
 import { aboveCard } from "../../src/lib/posts/above.ts";
 import { matterCard, type LeverageRow } from "../../src/lib/posts/matter.ts";
@@ -121,6 +122,12 @@ if (night.date && !midOpener) {
         for (const card of (await rosterShapePosts(pick.game_id)) ?? []) posts.push([{ ...card, why: "On trial: the featured game's expected lineups as a shape. Not posted; look at it on /posts." }]);
       } catch (e) {
         console.warn(`::warning::Roster shape skipped: ${(e as Error).message}`);
+      }
+      // Territory (EDGE zone time) for the featured game's two teams: on trial, built for /posts only, never due
+      try {
+        for (const c of [pick.away, pick.home]) { const t = territoryPost(c); if (t) posts.push([{ ...t, why: "On trial: zone time against the league. Not posted; look at it on /posts." }]); }
+      } catch (e) {
+        console.warn(`::warning::Territory skipped: ${(e as Error).message}`);
       }
     }
   } catch (e) {
