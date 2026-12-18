@@ -22,7 +22,7 @@ def name_types(cen):
     take('Skill + offensive D',cen.F_scoring+cen.D_off-cen.F_checking)
     take('Star-led, thin support',cen.star_prem+cen.F_gap-cen.F_talent*0.5-cen.D_talent)
     take('Checking-heavy',cen.F_checking+cen.D_def)
-    for c in left: names[c]='Balanced, centre-driven'
+    for c in left: names[c]='Balanced, two-way-led'
     return names
 if __name__=='__main__':
     m,full,cen,km,sc=run(); names=name_types(cen); print(names)

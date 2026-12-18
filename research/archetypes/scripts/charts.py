@@ -5,8 +5,8 @@ plt.rcParams.update({'font.family':'DejaVu Sans','axes.edgecolor':'#cccccc','axe
 ps=pd.read_parquet('feat/ps_arch.parquet'); reg=ps[(ps.toi_5v5>=400)&(ps.season<20262027)]
 # 1 forward archetypes: usage vs production, each archetype labelled
 fig,ax=plt.subplots(figsize=(8,5.2),dpi=150)
-f=reg[reg.grp=='F']; OFF={'Defensive checker':(8,-14),'4th-line grinder':(-100,10),'Two-way centre':(8,-10)}
-order=['Star scorer','Slot scorer','Two-way centre','Perimeter depth forward','Defensive checker','4th-line grinder']
+f=reg[reg.grp=='F']; OFF={'Defensive checker':(8,-14),'4th-line grinder':(-100,10),'Two-way forward':(8,-10)}
+order=['Star scorer','Slot scorer','Two-way forward','Perimeter depth forward','Defensive checker','4th-line grinder']
 for i,a in enumerate(order):
     g=f[f.arch==a]; ax.scatter(g.toi5_gp,g.pts60,s=7,color=C[i],alpha=.25,linewidths=0)
     ax.scatter(g.toi5_gp.mean(),g.pts60.mean(),s=90,color=C[i],edgecolor='white',linewidth=2,zorder=3)

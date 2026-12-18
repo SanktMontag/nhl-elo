@@ -42,7 +42,7 @@ def name_clusters(cent, grp):
     if grp == 'F':
         take('4th-line grinder', cent['hits60'])
         take('Star scorer', cent['att60'] + cent['pts60'] - 0.5 * cent['slot'])
-        take('Two-way centre', cent['fo60'] + cent['pp_gp'] - 0.0 * cent['slot'])
+        take('Two-way forward', cent['fo60'] + cent['pp_gp'] - 0.0 * cent['slot'])
         take('Defensive checker', cent['pk_gp'] - cent['oz_start'] + cent['fo60'] * 0.5)
         take('Slot scorer', cent['close_sh'] + cent['ixg60'])
         for c in list(left): names[c] = 'Perimeter depth forward'

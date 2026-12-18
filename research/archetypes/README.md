@@ -4,7 +4,7 @@ Overnight exploratory work, 2026-12-18. Nothing here is wired into the pipeline,
 Full write-up: project doc `claude/archetypes-and-team-types.md`.
 
 ## Outputs (`output/`)
-- `player_archetypes.csv`: regular player-seasons (5v5 minutes 250+), 2016-17 to 2026-27 (2020-21 excluded), with archetype and key rates.
+- `player_archetypes.csv`: regular player-seasons (5v5 minutes 400+, or 150+ in partial 2026-27), 2016-17 to 2026-27 (2020-21 excluded), with archetype and key rates.
 - `team_types.csv`: team-seasons with team type, forward shape, composition and results.
 - `team_system_effect.csv`: team-season effect on skaters' on-ice CF%, xGD/60, attempts against/60 (player fixed effects, shrunk).
 - Four charts (PNG).

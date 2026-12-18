@@ -34,7 +34,7 @@ def build():
     for sfx in ('','_pr'):
         tf['star_prem'+sfx]=tf['F_top2'+sfx]-tf['F_talent'+sfx]
     tf['F_scoring']=tf['F_sh_Star scorer']+tf['F_sh_Slot scorer']; tf['F_checking']=tf['F_sh_4th-line grinder']+tf['F_sh_Defensive checker']
-    tf['F_depth']=tf['F_sh_Perimeter depth forward']; tf['F_c2w']=tf['F_sh_Two-way centre']; tf['F_grind']=tf['F_sh_4th-line grinder']
+    tf['F_depth']=tf['F_sh_Perimeter depth forward']; tf['F_c2w']=tf['F_sh_Two-way forward']; tf['F_grind']=tf['F_sh_4th-line grinder']
     tf['D_off']=tf['D_sh_Offensive star D']+tf['D_sh_Puck-moving 2nd pair']; tf['D_def']=tf['D_sh_Shutdown D']+tf['D_sh_Physical stay-at-home']
     import outcomes as O
     o=O.team_outcomes()
