@@ -16,4 +16,4 @@ export const ROLE_TIPS: Record<string, string> = {
   "Physical stay-at-home": "Defenceman with the most hits, the most penalties taken and no power-play time.",
 };
 
-export const ROLE_NOTE = "Roles come from usage and style over a season for players with enough ice time, and about two in three keep the same role next season. They describe how a player is used; they do not rank him or show that a team built from them wins more.";
+export const ROLE_HOW = "A best-fit label from a statistical grouping, not a fact about the player. Skaters with enough ice time are compared with others that season on hits, faceoffs, penalties, power-play and penalty-kill time, line slot, shot volume and shot location, and grouped by similarity. The groups blend into each other, so a player near a border could fit a neighbouring role, and about one in three players lands in a different role the next season. Roles describe how a player is used; they do not rank him or show that a team built from them wins more.";
