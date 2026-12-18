@@ -23,6 +23,9 @@ The NHL stats-API shift chart was empty for 235 of 558 regular-season games in 2
 ## Known weakness
 The six team types are not stable: re-running after small data changes relabelled 26% of 2016-26 team-seasons (ARI .49). Player archetypes are stable (93-94% label agreement). Prefer the continuous team columns (talent, gap, scoring/two-way/checking shares) over `team_type`.
 
+## Weekly refresh (one command)
+`python research/archetypes/scripts/refresh_roles.py` rebuilds `data/player_roles.csv` and `data/team_zone_time.csv` for the site (add `--write`; without it, it is a dry run that reports what would change). It fetches new games, fills empty shift charts from the NHL HTML reports, checks that every final game has a shift chart (stops if not), re-projects xG for the season, rebuilds player features and roles, re-pulls EDGE zone time for the season's regulars and writes the two files, then prints how many players changed role. Role centres are fit on seasons before 2026-27 only, so a refresh moves only current-season labels. Takes about 4 minutes. It still needs the research workspace layout (older scripts hard-code `/home/claude/...` paths); moving it into the repo's own job is the next step. Season-specific constants live in `stage2.py` and must be updated for 2027-28 (the script stops if asked for another season).
+
 ## NHL EDGE zone time
 `output/team_edge_zone_time.csv`: 5v5 offensive/neutral/defensive-zone share per team-season, 2023-24 on, minutes-weighted from NHL EDGE skater zone time (`scripts/edge_fetch.py`, needs a pairs CSV of season, player_id). Use approved 2026-12-18 for non-commercial publication of aggregated rates (no raw feed text); revisit if the site ever takes money.
 

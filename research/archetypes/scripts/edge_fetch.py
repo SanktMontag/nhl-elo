@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 R = '/home/claude/work/raw/edge'; os.makedirs(R, exist_ok=True)
 pairs = pd.read_csv(sys.argv[1])  # season, player_id
 URL = {'zt': 'https://api-web.nhle.com/v1/edge/skater-zone-time/{p}/{s}/2', 'cmp': 'https://api-web.nhle.com/v1/edge/skater-comparison/{p}/{s}/2'}
-jobs = [(k, int(r.season), int(r.player_id)) for r in pairs.itertuples() for k in ('zt', 'cmp')
+KINDS = sys.argv[2].split(',') if len(sys.argv) > 2 else ['zt', 'cmp']   # e.g. `edge_fetch.py pairs.csv zt` pulls zone time only
+jobs = [(k, int(r.season), int(r.player_id)) for r in pairs.itertuples() for k in KINDS
         if not os.path.exists(f'{R}/{k}_{int(r.season)}_{int(r.player_id)}.json.gz')]
 print(len(jobs), 'edge jobs', flush=True)
 lock = threading.Lock(); st = {'next': 0.0, 'gap': 0.3, 'pause': 0.0, 'ok': 0, 'bad': 0, '429': 0}; t0 = time.time(); loc = threading.local()
