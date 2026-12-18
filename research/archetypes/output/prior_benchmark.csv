@@ -1,0 +1,5 @@
+variant,xgd_r2,pts_r2,xgd_r2_ridge30,pts_r2_ridge30
+ELO start only,0.351,0.358,0.343,0.35
+ELO + CF%,0.421,0.34,0.421,0.345
+ELO + compact roles,0.405,0.441,0.411,0.44
+ELO + CF% + compact roles,0.443,0.431,0.449,0.433
