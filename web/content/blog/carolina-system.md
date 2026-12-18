@@ -5,21 +5,21 @@ date: 2026-12-18
 draft: true
 ---
 
-Carolina has the most shot attempts for, the fewest against, and the most time in the offensive zone of any team in the league this season. It has been first or near it for years. The usual explanations are "it's the system" and "it's the players". Both can be true. We tried to see how much of each the data can show.
+Carolina has the highest share of shot attempts and the most time in the offensive zone of any team in the league this season, and it has led the league in zone time for four seasons running. The usual explanations are "it's the system" and "it's the players". Both can be true. We tried to see how much of each the data can show.
 
 [YOUR NOTE: what you have noticed watching Carolina, or why this team in particular.]
 
 ## What the numbers say first
 
-At five-on-five this season Carolina takes 58.7 percent of the shot attempts, first in the league, and allows the fewest per 60 minutes (47.2). Seattle sits at the other end of the same table: 41.8 percent, the lowest in the league. Those are the raw numbers. They don't say why.
+At five-on-five this season Carolina takes 58.7 percent of the shot attempts, first in the league, and allows 47.2 per 60 minutes. Seattle sits at the other end of the same table: 41.8 percent, the lowest in the league. Those are the raw numbers. They don't say why.
 
-Zone time, from the NHL's EDGE puck and player tracking, tells the same story without relying on shot counts. Carolina has had the most offensive-zone time and the least defensive-zone time in the league in each of the last four seasons, from 2023-24 to now: about 46 to 47 percent of five-on-five time in the offensive zone and 34 to 35 percent in its own. Seattle has fallen from the middle of the league to last on both.
+Zone time, from the NHL's EDGE puck and player tracking, tells the same story without relying on shot counts. Carolina has had the most offensive-zone time and the least defensive-zone time in the league in each of the last four seasons, from 2023-24 to now: between 46.0 and 46.9 percent of five-on-five time in the offensive zone and between 33.8 and 34.9 percent in its own. Seattle has fallen from the middle of the league to last on both.
 
 ## Separating the players from the team
 
 If a team is good at controlling play only because it has good players, then those players should be good everywhere. If a team adds something on top, players should look better there than their own record elsewhere.
 
-We estimate each player's effect on shot attempts and expected goals, adjusted for linemates, opponents and where shifts start, and then look at what is left for each team after adding up its players. That leftover is a "team effect". It is not proof of a system. It is whatever the players' own numbers don't explain: coaching, structure, a goalie, luck, or something we haven't measured.
+We estimate each player's effect on shot attempts and expected goals, adjusted for linemates and opponents, and then look at what is left for each team after adding up its players. That leftover is a "team effect". It is not proof of a system. It is whatever the players' own numbers don't explain: coaching, structure, a goalie, luck, or something we haven't measured.
 
 For Carolina the leftover is large and has stayed large: about 6.4, 5.6 and 5.9 percentage points of shot-attempt share in the last three full seasons, and 3.9 so far this year. Seattle's is the mirror, at minus 5.7 this season.
 
