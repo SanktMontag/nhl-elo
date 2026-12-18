@@ -26,6 +26,7 @@ import { Th } from "../components/HeadTip";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
 import { Answer, PartRows } from "../components/Answer";
 import { CareerCompare } from "../components/CareerCompare";
+import { PlayerRole } from "../components/PlayerRole";
 
 function age(birth: string | null, on: string): string {
   if (!birth) return "–";
@@ -262,6 +263,7 @@ export default function Player() {
             : now?.sk ? `${now.sk.gp} GP · ${now.sk.g} G · ${now.sk.a ?? "–"} A · ${now.sk.a == null ? "–" : now.sk.g + now.sk.a} PTS · ${mmss(now.sk.toi / Math.max(now.sk.gp, 1))} a game` : null;
           return line ? <Text className="player-head-line num" mt={2}>{seasonLabel(cur)}: {line}</Text> : null;
         })()}
+        {!goalie && <PlayerRole id={id} current={meta.data.current_season} />}
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
       {rating && !goalie && me && <SkaterTop me={me} rating={rating} pct={ranks.get(id)}
