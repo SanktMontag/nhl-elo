@@ -143,13 +143,13 @@ BOS,8479999,Casey Mittelstadt,C
 BOS,8477956,David Pastrnak,R
 BOS,8482175,JJ Peterka,R
 BOS,8483505,Matthew Poitras,C
-BOS,8482634,Alex Steeves,C
 BOS,8478401,Pavel Zacha,C
 BOS,8481219,Jonathan Aspirot,D
 BOS,8478840,Will Borgen,D
 BOS,8483017,Frederic Brunet,D
 BOS,8477365,Connor Clifton,D
 BOS,8480887,Jordan Harris,D
+BOS,8480035,Henri Jokiharju,D
 BOS,8476854,Hampus Lindholm,D
 BOS,8482511,Mason Lohrei,D
 BOS,8479325,Charlie McAvoy,D
@@ -631,6 +631,7 @@ LAK,8475208,Brian Dumoulin,D
 LAK,8476441,Joel Edmundson,D
 LAK,8476979,Erik Gustafsson,D
 LAK,8476341,Anton Forsberg,G
+LAK,8484857,Carter George,G
 LAK,8475311,Darcy Kuemper,G
 SJS,8484801,Macklin Celebrini,C
 SJS,8484994,Igor Chernyshov,L
@@ -756,7 +757,6 @@ SEA,8484800,Berkly Catton,C
 SEA,8480876,Curtis Douglas,C
 SEA,8474586,Jordan Eberle,R
 SEA,8483442,Jagger Firkus,R
-SEA,8484168,Oscar Fisker Molgaard,C
 SEA,8477919,Frederick Gaudreau,C
 SEA,8481554,Kaapo Kakko,R
 SEA,8477955,Jared McCann,L

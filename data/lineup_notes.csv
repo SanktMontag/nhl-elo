@@ -3,9 +3,12 @@ ANA,8482408,Jeff Malott,LW,injured,injured reserve; ir,2026-12-18
 ANA,8485512,Tim Washe,C,injured,injured reserve; ir,2026-12-18
 ANA,8478873,Troy Terry,RW,injured,out,2026-12-18
 ANA,8484201,Nico Myatovic,L,recalled,added to the roster,2026-12-17
+BOS,8479325,Charlie McAvoy,D,day-to-day,day-to-day,2026-12-18
 BOS,8477496,Elias Lindholm,C,injured,injured reserve; The loss of Lindholm is devastating for Boston; as the veteran center was putting together his best sea,2026-12-18
 BOS,8476854,Hampus Lindholm,D,injured,injured reserve; Lindholm has already been ruled out for several weeks; so his move to IR shouldn't come as a surprise. ,2026-12-18
 BOS,8477507,Nikita Zadorov,D,injured,injured reserve; Zadorov is expected to be out until at least mid-February; so shifting him to IR makes perfect sense. T,2026-12-18
+BOS,8478840,Will Borgen,D,injured,out; Borgen was not on the ice for Friday's practice and is undergoing additional testing for his injury. With Borgen ou,2026-12-18
+BOS,8480035,Henri Jokiharju,D,recalled,added to the roster,2026-12-18
 BOS,8480887,Jordan Harris,D,recalled,added to the roster,2026-12-13
 BUF,8476891,Matt Grzelcyk,D,injured,injured reserve; Buffalo placed Grzelcyk on injured reserve Tuesday. He hasn't played since Opening Night against Columb,2026-12-18
 BUF,8480807,Mattias Samuelsson,D,injured,injured reserve; Both Samuelsson and Noah Ostlund (lower body) have similar timetables to resume skating; but Ruff indic,2026-12-18
@@ -18,7 +21,7 @@ CHI,8484144,Connor Bedard,C,injured,injured reserve; Bedard and the Blackhawks e
 CHI,8474141,Patrick Kane,RW,injured,injured reserve; Kane traveled with the team for its two-game Global Series matchup with Ottawa and hasn't been ruled ou,2026-12-18
 COL,8476312,Josh Manson,D,injured,injured reserve; Manson has been out since he got injured Oct. 28 versus the Devils. This update has him tracking to ret,2026-12-18
 COL,8481186,Logan O'Connor,RW,injured,out,2026-12-18
-COL,8478406,Mackenzie Blackwood,G,injured,out,2026-12-18
+COL,8478406,Mackenzie Blackwood,G,injured,out; Blackwood has dealt with an ankle injury since early December; and while he was initially ruled out for at least a ,2026-12-18
 COL,8477492,Nathan MacKinnon,C,injured,injured reserve; MacKinnon might be ready for the 2027 Winter Classic against Utah on Dec. 31. The 31-year-old forward c,2026-12-18
 COL,8482763,Fabian Lysell,R,recalled,added to the roster,2026-12-18
 COL,8484497,Maros Jedlicka,C,recalled,added to the roster,2026-12-11
@@ -32,7 +35,7 @@ DET,8484160,Nate Danielson,C,day-to-day,day-to-day,2026-12-18
 DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is retroactive to Nov. 28; so he'll be eligible to return whenever he's healthy. N,2026-12-18
 DET,8479992,Michael Rasmussen,C,injured,out,2026-12-18
 DET,8485545,Michal Postava,G,recalled,added to the roster,2026-12-13
-EDM,8482166,Shakir Mukhamadullin,D,day-to-day,day-to-day,2026-12-18
+EDM,8482166,Shakir Mukhamadullin,D,day-to-day,day-to-day; Mukhamadullin sustained an undisclosed injury against the Stars on Thursday; and it's not yet clear whether ,2026-12-18
 EDM,8480842,Filip Hallander,C,injured,injured reserve; The Oilers recalled Isaac Howard from AHL Bakersfield in a corresponding move. Hallander is week-to-wee,2026-12-18
 EDM,8475883,Frederik Andersen,G,injured,injured reserve; It's not clear when Andersen's on-ice work began. The 37-year-old presumably still has a lengthy recove,2026-12-18
 EDM,8477406,Mattias Janmark,C,injured,injured reserve; Janmark was loaned to AHL Bakersfield on Dec. 6 for his conditioning stint; and he'll rejoin the Oilers,2026-12-18
@@ -42,7 +45,8 @@ EDM,8479638,Justin Brazeau,R,recalled,added to the roster,2026-12-17
 EDM,8483512,Matt Savoie,C,recalled,added to the roster,2026-12-16
 FLA,8479314,Matthew Tkachuk,LW,day-to-day,day-to-day,2026-12-18
 FLA,8479981,Jonah Gadjovich,LW,injured,injured reserve; It's a step in the right direction for Gadjovich; who hasn't played since Oct. 25; 2025; against the Go,2026-12-18
-LAK,8475311,Darcy Kuemper,G,day-to-day,day-to-day,2026-12-18
+LAK,8475311,Darcy Kuemper,G,injured,injured reserve; Kuemper exited Thursday's game against Pittsburgh because of the injury. He's 11-8-1 with a 3.17 GAA an,2026-12-18
+LAK,8484857,Carter George,G,recalled,added to the roster,2026-12-18
 MIN,8478864,Kirill Kaprizov,LW,injured,injured reserve; Kaprizov was placed on injured reserve Saturday; so we already knew that he would be out for at least a,2026-12-18
 MIN,8478508,Yakov Trenin,C,injured,injured reserve; Based on Trenin's new timetable; the 29-year-old might be on the shelf until late February; even in a b,2026-12-18
 MIN,8481560,Arthur Kaliyev,R,recalled,added to the roster,2026-12-16
@@ -74,14 +78,12 @@ PHI,8483733,Nikita Grebenkin,RW,injured,injured reserve; Grebenkin's upper-body 
 PHI,8482783,Aleksei Kolosov,G,recalled,added to the roster,2026-12-15
 PHI,8481707,Erik Portillo,G,recalled,added to the roster,2026-12-14
 PHI,8484148,Oliver Bonk,D,recalled,added to the roster,2026-12-14
-PIT,8481481,Blake Lizotte,C,day-to-day,day-to-day,2026-12-18
-PIT,8476483,Rickard Rakell,RW,day-to-day,day-to-day,2026-12-18
+PIT,8481481,Blake Lizotte,C,injured,injured reserve; ir,2026-12-18
 PIT,8482475,Egor Chinakhov,RW,injured,injured reserve; Chinakhov has been on injured reserve since late November due to his lower-body injury; and he hasn't y,2026-12-18
-PIT,8481725,Elmer Soderblom,LW,injured,injured reserve; Soderblom was previously classified as week-to-week; a status that will likely continue until he is cle,2026-12-18
+PIT,8476483,Rickard Rakell,RW,injured,injured reserve; Rakell was expected to be one of the Penguins' top trade chips heading into the deadline; but this inju,2026-12-18
 PIT,8477845,Trevor van Riemsdyk,D,injured,injured reserve; ir,2026-12-18
 PIT,8482470,Ilya Solovyov,D,recalled,added to the roster,2026-12-14
 SEA,8484800,Berkly Catton,C,injured,injured reserve; Catton suffered his injury in the second period of Saturday's game against the Oilers and was placed on,2026-12-18
-SEA,8477955,Jared McCann,LW,injured,injured reserve; McCann had one goal in five games before sitting out Saturday's 5-1 loss to Minnesota. He has earned fi,2026-12-18
 SEA,8482713,Mackie Samoskevich,RW,injured,injured reserve; ir,2026-12-18
 SEA,8484168,Oscar Fisker Molgaard,C,recalled,added to the roster,2026-12-11
 SJS,8484994,Igor Chernyshov,LW,injured,injured reserve; Chernyshov has been sidelined since late October due to his upper-body injury; but he's been skating re,2026-12-18
@@ -116,5 +118,5 @@ VGK,8478109,Victor Olofsson,LW,day-to-day,day-to-day,2026-12-18
 VGK,8479353,Brett Howden,C,injured,injured reserve; ir,2026-12-18
 VGK,8480007,Jonas Rondbjerg,R,recalled,added to the roster,2026-12-15
 WPG,8476331,Dylan DeMelo,D,injured,injured reserve; DeMelo has been sidelined since mid-November due to his lower-body injury; and while it's encouraging t,2026-12-18
-WSH,8476432,Boone Jenner,C,injured,out,2026-12-18
+WSH,8476432,Boone Jenner,C,injured,out; Jenner has already been labeled week-to-week; but this timeline will provide fantasy managers with a little more cl,2026-12-18
 WSH,8479345,Jakob Chychrun,D,injured,injured reserve; Washington recalled Justin Holl from AHL Hershey on Monday in a corresponding move. Chychrun will miss ,2026-12-18

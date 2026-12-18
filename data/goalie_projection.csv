@@ -58,8 +58,8 @@ game_id,team,player_id,name,p,basis
 2026020571,STL,8476412,Jordan Binnington,0.31,model
 2026020572,CBJ,8475660,Cam Talbot,0.491,model
 2026020572,CBJ,8482982,Jet Greaves,0.509,model
-2026020572,LAK,8476341,Anton Forsberg,0.303,model
-2026020572,LAK,8475311,Darcy Kuemper,0.697,model
+2026020572,LAK,8476341,Anton Forsberg,0.832,model
+2026020572,LAK,8484857,,0.168,model
 2026020573,MIN,8482661,Jesper Wallstedt,0.557,chain
 2026020573,MIN,8479406,Filip Gustavsson,0.443,chain
 2026020573,MTL,8482487,Jakub Dobes,0.651,chain
@@ -90,8 +90,8 @@ game_id,team,player_id,name,p,basis
 2026020579,BUF,8481551,Colten Ellis,0.322,chain
 2026020579,BUF,8480045,Ukko-Pekka Luukkonen,0.573,chain
 2026020579,BUF,8479312,Alex Lyon,0.105,chain
-2026020579,LAK,8476341,Anton Forsberg,0.693,chain
-2026020579,LAK,8475311,Darcy Kuemper,0.307,chain
+2026020579,LAK,8476341,Anton Forsberg,0.412,chain
+2026020579,LAK,8484857,,0.588,chain
 2026020580,WPG,8479973,Stuart Skinner,0.7,chain
 2026020580,WPG,8482076,Nico Daws,0.3,chain
 2026020580,DAL,8479979,Jake Oettinger,0.338,chain
@@ -171,8 +171,8 @@ game_id,team,player_id,name,p,basis
 2026020597,CGY,8482445,Devin Cooley,0.319,chain
 2026020598,MIN,8482661,Jesper Wallstedt,0.868,chain
 2026020598,MIN,8479406,Filip Gustavsson,0.132,chain
-2026020598,LAK,8476341,Anton Forsberg,0.361,chain
-2026020598,LAK,8475311,Darcy Kuemper,0.639,chain
+2026020598,LAK,8476341,Anton Forsberg,0.867,chain
+2026020598,LAK,8484857,,0.133,chain
 2026020599,SEA,8475831,Philipp Grubauer,0.425,chain
 2026020599,SEA,8478916,Joey Daccord,0.575,chain
 2026020599,SJS,8477968,Alex Nedeljkovic,0.311,chain
@@ -222,8 +222,8 @@ game_id,team,player_id,name,p,basis
 2026020609,CGY,8482445,Devin Cooley,0.358,chain
 2026020609,VAN,8482447,Leevi Meriläinen,0.561,chain
 2026020609,VAN,8480947,Kevin Lankinen,0.439,chain
-2026020610,LAK,8476341,Anton Forsberg,0.422,chain
-2026020610,LAK,8475311,Darcy Kuemper,0.578,chain
+2026020610,LAK,8476341,Anton Forsberg,0.791,chain
+2026020610,LAK,8484857,,0.209,chain
 2026020610,UTA,8478872,Karel Vejmelka,0.724,chain
 2026020610,UTA,8482657,Sebastian Cossa,0.276,chain
 2026020611,SJS,8477968,Alex Nedeljkovic,0.345,chain
@@ -289,8 +289,8 @@ game_id,team,player_id,name,p,basis
 2026020624,SJS,8482137,Yaroslav Askarov,0.667,chain
 2026020625,VAN,8482447,Leevi Meriläinen,0.584,chain
 2026020625,VAN,8480947,Kevin Lankinen,0.416,chain
-2026020625,LAK,8476341,Anton Forsberg,0.381,chain
-2026020625,LAK,8475311,Darcy Kuemper,0.619,chain
+2026020625,LAK,8476341,Anton Forsberg,0.846,chain
+2026020625,LAK,8484857,,0.154,chain
 2026020626,MTL,8482487,Jakub Dobes,0.375,chain
 2026020626,MTL,8484170,Jacob Fowler,0.625,chain
 2026020626,CBJ,8475660,Cam Talbot,0.535,chain
@@ -356,8 +356,8 @@ game_id,team,player_id,name,p,basis
 2026020640,VAN,8480947,Kevin Lankinen,0.424,chain
 2026020640,SEA,8475831,Philipp Grubauer,0.476,chain
 2026020640,SEA,8478916,Joey Daccord,0.524,chain
-2026020641,LAK,8476341,Anton Forsberg,0.387,chain
-2026020641,LAK,8475311,Darcy Kuemper,0.613,chain
+2026020641,LAK,8476341,Anton Forsberg,0.845,chain
+2026020641,LAK,8484857,,0.155,chain
 2026020641,TOR,8475683,Sergei Bobrovsky,0.5,chain
 2026020641,TOR,8476932,Anthony Stolarz,0.5,chain
 2026020642,OTT,8481035,Samuel Ersson,0.266,chain
