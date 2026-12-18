@@ -12,21 +12,21 @@ BUF,8483500,Noah Ostlund,C,injured,injured reserve; Ostlund's absence will have 
 BUF,8482073,Braden Schneider,D,recalled,added to the roster,2026-12-11
 CGY,8482747,Brennan Othmann,LW,injured,injured reserve; ir,2026-12-18
 CGY,8480860,Kevin Bahl,D,injured,injured reserve; Bahl suffered the injury in pregame warmups before Friday's 5-3 loss to Anaheim. He will finish the 202,2026-12-18
-CHI,8481524,Bowen Byram,D,injured,injured reserve; Byram is not guaranteed to play; but he is far enough along in the recovery process that it's a possibi,2026-12-18
+CHI,8481524,Bowen Byram,D,injured,injured reserve; Byram will miss his 28th consecutive contest due to his long-term upper-body injury; having last featur,2026-12-18
 CHI,8484144,Connor Bedard,C,injured,injured reserve; Bedard and the Blackhawks elected to go the surgical route rather than rehabbing with respect to the 21,2026-12-18
-CHI,8474141,Patrick Kane,RW,injured,injured reserve; Kane is not guaranteed to be activated from injured reserve during the trip; but he's close enough to b,2026-12-18
+CHI,8474141,Patrick Kane,RW,injured,injured reserve; Kane traveled with the team for its two-game Global Series matchup with Ottawa and hasn't been ruled ou,2026-12-18
 COL,8476312,Josh Manson,D,injured,injured reserve; Manson has been out since he got injured Oct. 28 versus the Devils. This update has him tracking to ret,2026-12-18
 COL,8481186,Logan O'Connor,RW,injured,out,2026-12-18
 COL,8478406,Mackenzie Blackwood,G,injured,out,2026-12-18
 COL,8477492,Nathan MacKinnon,C,injured,injured reserve; MacKinnon might be ready for the 2027 Winter Classic against Utah on Dec. 31. The 31-year-old forward c,2026-12-18
 COL,8484497,Maros Jedlicka,C,recalled,added to the roster,2026-12-11
 COL,8486151,Matthew DiMarsico,C,recalled,added to the roster,2026-12-16
+DAL,8474574,Tyler Myers,D,day-to-day,day-to-day,2026-12-18
 DAL,8483425,Lian Bichsel,D,injured,injured reserve; At this point; Bichsel could be out of action through the Christmas break considering he has only start,2026-12-18
 DAL,8475168,Matt Duchene,C,injured,injured reserve; Duchene has been sidelined since the start of the regular season due to a lower-body injury; and he und,2026-12-18
 DAL,8476889,Radek Faksa,C,injured,injured reserve; Faksa won't require surgery after suffering a lower-body injury in Tuesday's 4-2 win over Seattle; but ,2026-12-18
-DAL,8474574,Tyler Myers,D,injured,out; Myers will likely miss a minimum of two games due to the injury. The Stars will need to make a roster move to fill ,2026-12-18
+DET,8476434,John Gibson,G,day-to-day,day-to-day,2026-12-18
 DET,8484160,Nate Danielson,C,day-to-day,day-to-day,2026-12-18
-DET,8476434,John Gibson,G,injured,out,2026-12-18
 DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is retroactive to Nov. 28; so he'll be eligible to return whenever he's healthy. N,2026-12-18
 DET,8479992,Michael Rasmussen,C,injured,out,2026-12-18
 DET,8485545,Michal Postava,G,recalled,added to the roster,2026-12-13
@@ -60,15 +60,15 @@ NYR,8481604,Pavel Dorofeyev,RW,injured,injured reserve; Dorofeyev has already mi
 NYR,8481743,Marc Del Gaizo,D,recalled,added to the roster,2026-12-11
 NYR,8480802,Ryan McLeod,C,recalled,added to the roster,2026-12-11
 OTT,8477998,Warren Foegele,LW,injured,injured reserve; ir,2026-12-18
-OTT,8482667,William Eklund,LW,injured,injured reserve; While the head coach left the door open; it seems most likely that Eklund will be out until at least De,2026-12-18
+OTT,8482667,William Eklund,LW,injured,injured reserve; Eklund was previously expected to be unavailable through the Christmas break; but now it seems the wing,2026-12-18
 OTT,8484759,Carter Yakemchuk,D,recalled,added to the roster,2026-12-14
 OTT,8483435,Jorian Donovan,D,recalled,added to the roster,2026-12-14
 PHI,8478435,Dan Vladar,G,injured,injured reserve; Vladar has already been placed on injured reserve; but he will now be out at least through the Christma,2026-12-18
 PHI,8482783,Aleksei Kolosov,G,recalled,added to the roster,2026-12-15
 PHI,8481707,Erik Portillo,G,recalled,added to the roster,2026-12-14
 PHI,8484148,Oliver Bonk,D,recalled,added to the roster,2026-12-14
+PIT,8481481,Blake Lizotte,C,day-to-day,day-to-day,2026-12-18
 PIT,8476483,Rickard Rakell,RW,day-to-day,day-to-day,2026-12-18
-PIT,8481481,Blake Lizotte,C,injured,out,2026-12-18
 PIT,8482475,Egor Chinakhov,RW,injured,injured reserve; Chinakhov has been on injured reserve since late November due to his lower-body injury; and he hasn't y,2026-12-18
 PIT,8481725,Elmer Soderblom,LW,injured,injured reserve; Soderblom was previously classified as week-to-week; a status that will likely continue until he is cle,2026-12-18
 PIT,8477845,Trevor van Riemsdyk,D,injured,injured reserve; ir,2026-12-18
@@ -82,7 +82,7 @@ STL,8479346,Dillon Dube,C,injured,injured reserve; Dube suffered a neck injury e
 STL,8481006,Tyler Tucker,D,injured,injured reserve; Tucker underwent an arthroscopic procedure on his knee in September after suffering an injury during th,2026-12-18
 STL,8480157,Calle Rosen,D,recalled,added to the roster,2026-12-17
 STL,8477573,Nathan Walker,L,recalled,added to the roster,2026-12-12
-TBL,8476883,Andrei Vasilevskiy,G,injured,out; Lightning coach Jon Cooper told reporters after the game that he expects Vasilevskiy to return on Saturday in Toron,2026-12-18
+TBL,8476883,Andrei Vasilevskiy,G,day-to-day,day-to-day,2026-12-18
 TBL,8479542,Brandon Hagel,LW,injured,injured reserve; Hagel has missed Tampa Bay's past two games and is set to miss his third straight when the Lightning fa,2026-12-18
 TBL,8483447,Conor Geekie,C,injured,injured reserve; Geekie is in line to miss the majority of the 2026-27 campaign following Tuesday's news. It's a tough b,2026-12-18
 TBL,8482929,Emil Lilleberg,D,injured,injured reserve; ir,2026-12-18

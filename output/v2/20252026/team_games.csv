@@ -117,8 +117,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-10-15,REG,Florida Panthers,1504,Detroit Red Wings,1502,Away,48.1549,1,4,L,-3.1,1501,-1.6,-1.5,2025020058,33,12
 2025-10-15,REG,St. Louis Blues,1501,Chicago Blackhawks,1497,Home,64.8212,3,8,L,-4.3,1497,-2.8,-1.5,2025020059,18,11
 2025-10-15,REG,Chicago Blackhawks,1497,St. Louis Blues,1501,Away,35.1788,8,3,W,4.3,1501,2.8,1.5,2025020059,11,18
-2025-10-15,REG,Utah Mammoth,1497,Calgary Flames,1496,Home,60.5307,3,1,W,1.6,1499,1.1,0.5,2025020060,40,21
-2025-10-15,REG,Calgary Flames,1496,Utah Mammoth,1497,Away,39.4693,1,3,L,-1.6,1494,-1.1,-0.5,2025020060,21,40
+2025-10-15,REG,Utah Mammoth,1497,Calgary Flames,1496,Home,60.5305,3,1,W,1.6,1499,1.1,0.5,2025020060,40,21
+2025-10-15,REG,Calgary Flames,1496,Utah Mammoth,1497,Away,39.4695,1,3,L,-1.6,1494,-1.1,-0.5,2025020060,21,40
 2025-10-16,REG,Toronto Maple Leafs,1502,New York Rangers,1499,Home,48.907,2,1,OTW,-0.3,1502,0.4,-0.7,2025020061,5,10
 2025-10-16,REG,New York Rangers,1499,Toronto Maple Leafs,1502,Away,51.093,1,2,OTL,0.3,1499,-0.4,0.7,2025020061,10,5
 2025-10-16,REG,Montréal Canadiens,1502,Nashville Predators,1501,Home,53.585,3,2,OTW,1.6,1504,0.3,1.3,2025020062,1,34
@@ -291,8 +291,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-10-26,REG,Dallas Stars,1498,Nashville Predators,1494,Away,57.2893,3,2,W,2.1,1500,0.7,1.4,2025020145,15,34
 2025-10-26,REG,Calgary Flames,1489,New York Rangers,1496,Home,41.8504,5,1,W,3.0,1492,2.2,0.8,2025020146,21,10
 2025-10-26,REG,New York Rangers,1496,Calgary Flames,1489,Away,58.1496,1,5,L,-3.0,1493,-2.2,-0.8,2025020146,10,21
-2025-10-26,REG,Vancouver Canucks,1493,Edmonton Oilers,1496,Home,44.3544,4,3,OTW,0.1,1493,0.5,-0.4,2025020147,20,25
-2025-10-26,REG,Edmonton Oilers,1496,Vancouver Canucks,1493,Away,55.6456,3,4,OTL,-0.1,1495,-0.5,0.4,2025020147,25,20
+2025-10-26,REG,Vancouver Canucks,1493,Edmonton Oilers,1496,Home,44.3542,4,3,OTW,0.1,1493,0.5,-0.4,2025020147,20,25
+2025-10-26,REG,Edmonton Oilers,1496,Vancouver Canucks,1493,Away,55.6458,3,4,OTL,-0.1,1495,-0.5,0.4,2025020147,25,20
 2025-10-27,REG,Pittsburgh Penguins,1507,St. Louis Blues,1497,Home,52.1546,6,3,W,2.0,1509,1.5,0.5,2025020148,17,18
 2025-10-27,REG,St. Louis Blues,1497,Pittsburgh Penguins,1507,Away,47.8454,3,6,L,-2.0,1495,-1.5,-0.5,2025020148,18,17
 2025-10-27,REG,Ottawa Senators,1494,Boston Bruins,1492,Home,53.0656,7,2,W,3.6,1498,2.0,1.6,2025020149,30,6
@@ -525,8 +525,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-11-11,REG,Anaheim Ducks,1516,Colorado Avalanche,1518,Away,30.9978,1,4,L,-1.6,1514,-1.0,-0.6,2025020262,32,27
 2025-11-11,REG,Vancouver Canucks,1490,Winnipeg Jets,1496,Home,47.7536,3,5,L,-2.3,1487,-1.3,-1.0,2025020263,20,35
 2025-11-11,REG,Winnipeg Jets,1496,Vancouver Canucks,1490,Away,52.2464,5,3,W,2.3,1498,1.3,1.0,2025020263,35,20
-2025-11-11,REG,Seattle Kraken,1504,Columbus Blue Jackets,1501,Home,47.4937,1,2,SOL,-1.4,1503,-0.3,-1.1,2025020264,39,36
-2025-11-11,REG,Columbus Blue Jackets,1501,Seattle Kraken,1504,Away,52.5063,2,1,SOW,1.4,1503,0.3,1.1,2025020264,36,39
+2025-11-11,REG,Seattle Kraken,1504,Columbus Blue Jackets,1501,Home,47.4939,1,2,SOL,-1.4,1503,-0.3,-1.1,2025020264,39,36
+2025-11-11,REG,Columbus Blue Jackets,1501,Seattle Kraken,1504,Away,52.5061,2,1,SOW,1.4,1503,0.3,1.1,2025020264,36,39
 2025-11-12,REG,Tampa Bay Lightning,1504,New York Rangers,1494,Home,53.2661,3,7,L,-1.4,1503,-2.1,0.7,2025020265,31,10
 2025-11-12,REG,New York Rangers,1494,Tampa Bay Lightning,1504,Away,46.7339,7,3,W,1.4,1495,2.1,-0.7,2025020265,10,31
 2025-11-12,REG,Philadelphia Flyers,1504,Edmonton Oilers,1488,Home,49.6132,1,2,OTL,-1.3,1502,-0.4,-0.9,2025020266,16,25
@@ -583,8 +583,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-11-15,REG,Toronto Maple Leafs,1492,Chicago Blackhawks,1504,Away,48.875,2,3,L,-1.5,1491,-0.8,-0.7,2025020291,5,11
 2025-11-15,REG,St. Louis Blues,1489,Vegas Golden Knights,1502,Home,50.4241,1,4,L,-3.4,1486,-1.7,-1.7,2025020292,18,38
 2025-11-15,REG,Vegas Golden Knights,1502,St. Louis Blues,1489,Away,49.5759,4,1,W,3.4,1505,1.7,1.7,2025020292,38,18
-2025-11-15,REG,Dallas Stars,1500,Philadelphia Flyers,1504,Home,59.5766,5,1,W,2.9,1503,1.5,1.4,2025020293,15,16
-2025-11-15,REG,Philadelphia Flyers,1504,Dallas Stars,1500,Away,40.4234,1,5,L,-2.9,1501,-1.5,-1.4,2025020293,16,15
+2025-11-15,REG,Dallas Stars,1500,Philadelphia Flyers,1504,Home,59.5764,5,1,W,2.9,1503,1.5,1.4,2025020293,15,16
+2025-11-15,REG,Philadelphia Flyers,1504,Dallas Stars,1500,Away,40.4236,1,5,L,-2.9,1501,-1.5,-1.4,2025020293,16,15
 2025-11-15,REG,Calgary Flames,1491,Winnipeg Jets,1495,Home,43.516,3,4,SOL,-0.5,1491,-0.3,-0.2,2025020294,21,35
 2025-11-15,REG,Winnipeg Jets,1495,Calgary Flames,1491,Away,56.484,4,3,SOW,0.5,1495,0.3,0.2,2025020294,35,21
 2025-11-15,REG,Seattle Kraken,1506,San Jose Sharks,1495,Home,58.7928,4,1,W,0.9,1507,1.3,-0.4,2025020295,39,29
@@ -687,8 +687,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-11-22,REG,Colorado Avalanche,1524,Nashville Predators,1484,Away,67.0893,3,0,W,1.7,1526,1.1,0.6,2025020343,27,34
 2025-11-22,REG,Utah Mammoth,1501,New York Rangers,1489,Home,58.8819,3,2,W,1.4,1503,0.7,0.7,2025020344,40,10
 2025-11-22,REG,New York Rangers,1489,Utah Mammoth,1501,Away,41.1181,2,3,L,-1.4,1488,-0.7,-0.7,2025020344,10,40
-2025-11-22,REG,Calgary Flames,1492,Dallas Stars,1502,Home,44.2168,3,2,SOW,0.0,1492,0.5,-0.5,2025020345,21,15
-2025-11-22,REG,Dallas Stars,1502,Calgary Flames,1492,Away,55.7832,2,3,SOL,-0.0,1502,-0.5,0.5,2025020345,15,21
+2025-11-22,REG,Calgary Flames,1492,Dallas Stars,1502,Home,44.2167,3,2,SOW,0.0,1492,0.5,-0.5,2025020345,21,15
+2025-11-22,REG,Dallas Stars,1502,Calgary Flames,1492,Away,55.7833,2,3,SOL,-0.0,1502,-0.5,0.5,2025020345,15,21
 2025-11-22,REG,Anaheim Ducks,1509,Vegas Golden Knights,1509,Home,45.7417,4,3,OTW,1.0,1510,0.5,0.5,2025020346,32,38
 2025-11-22,REG,Vegas Golden Knights,1509,Anaheim Ducks,1509,Away,54.2583,3,4,OTL,-1.0,1508,-0.5,-0.5,2025020346,38,32
 2025-11-23,REG,Buffalo Sabres,1488,Carolina Hurricanes,1515,Home,40.8179,4,1,W,2.8,1491,2.0,0.8,2025020347,19,26
@@ -707,8 +707,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-11-24,REG,Philadelphia Flyers,1503,Tampa Bay Lightning,1506,Away,32.1648,0,3,L,-1.8,1501,-1.0,-0.8,2025020353,16,31
 2025-11-24,REG,New Jersey Devils,1505,Detroit Red Wings,1505,Home,56.1415,4,3,W,-1.2,1503,0.8,-2.0,2025020354,23,12
 2025-11-24,REG,Detroit Red Wings,1505,New Jersey Devils,1505,Away,43.8585,3,4,L,1.2,1506,-0.8,2.0,2025020354,12,23
-2025-11-24,REG,New York Rangers,1488,St. Louis Blues,1487,Home,61.3876,3,2,W,0.7,1489,0.6,0.1,2025020355,10,18
-2025-11-24,REG,St. Louis Blues,1487,New York Rangers,1488,Away,38.6124,2,3,L,-0.7,1486,-0.6,-0.1,2025020355,18,10
+2025-11-24,REG,New York Rangers,1488,St. Louis Blues,1487,Home,61.3874,3,2,W,0.7,1489,0.6,0.1,2025020355,10,18
+2025-11-24,REG,St. Louis Blues,1487,New York Rangers,1488,Away,38.6126,2,3,L,-0.7,1486,-0.6,-0.1,2025020355,18,10
 2025-11-24,REG,Washington Capitals,1508,Columbus Blue Jackets,1501,Home,62.4697,5,1,W,2.3,1510,1.4,0.9,2025020356,24,36
 2025-11-24,REG,Columbus Blue Jackets,1501,Washington Capitals,1508,Away,37.5303,1,5,L,-2.3,1499,-1.4,-0.9,2025020356,36,24
 2025-11-24,REG,Nashville Predators,1482,Florida Panthers,1505,Home,49.726,3,8,L,-2.3,1480,-2.1,-0.2,2025020357,34,33
@@ -767,8 +767,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-11-28,REG,Montréal Canadiens,1498,Vegas Golden Knights,1507,Away,37.9779,4,1,W,3.4,1502,2.1,1.3,2025020383,1,38
 2025-11-28,REG,Anaheim Ducks,1509,Los Angeles Kings,1506,Home,50.9637,5,4,SOW,1.3,1511,0.4,0.9,2025020384,32,14
 2025-11-28,REG,Los Angeles Kings,1506,Anaheim Ducks,1509,Away,49.0363,4,5,SOL,-1.3,1505,-0.4,-0.9,2025020384,14,32
-2025-11-28,REG,San Jose Sharks,1492,Vancouver Canucks,1484,Home,53.941,3,2,W,-0.6,1491,0.7,-1.3,2025020385,29,20
-2025-11-28,REG,Vancouver Canucks,1484,San Jose Sharks,1492,Away,46.059,2,3,L,0.6,1485,-0.7,1.3,2025020385,20,29
+2025-11-28,REG,San Jose Sharks,1492,Vancouver Canucks,1484,Home,53.9409,3,2,W,-0.6,1491,0.7,-1.3,2025020385,29,20
+2025-11-28,REG,Vancouver Canucks,1484,San Jose Sharks,1492,Away,46.0591,2,3,L,0.6,1485,-0.7,1.3,2025020385,20,29
 2025-11-28,REG,Washington Capitals,1510,Toronto Maple Leafs,1486,Home,61.8936,4,2,W,1.6,1512,1.0,0.6,2025020386,24,5
 2025-11-28,REG,Toronto Maple Leafs,1486,Washington Capitals,1510,Away,38.1064,2,4,L,-1.6,1484,-1.0,-0.6,2025020386,5,24
 2025-11-28,REG,Carolina Hurricanes,1511,Winnipeg Jets,1494,Home,63.6313,5,1,W,2.5,1514,1.4,1.1,2025020387,26,35
@@ -887,10 +887,10 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-12-06,REG,New Jersey Devils,1497,Boston Bruins,1489,Away,45.3781,1,4,L,-1.9,1495,-1.5,-0.4,2025020443,23,6
 2025-12-06,REG,Toronto Maple Leafs,1495,Montréal Canadiens,1497,Home,50.5364,1,2,SOL,-2.1,1493,-0.4,-1.7,2025020444,5,1
 2025-12-06,REG,Montréal Canadiens,1497,Toronto Maple Leafs,1495,Away,49.4636,2,1,SOW,2.1,1499,0.4,1.7,2025020444,1,5
-2025-12-06,REG,Ottawa Senators,1498,St. Louis Blues,1486,Home,56.8561,1,2,L,0.3,1498,-1.0,1.3,2025020445,30,18
-2025-12-06,REG,St. Louis Blues,1486,Ottawa Senators,1498,Away,43.1439,2,1,W,-0.3,1485,1.0,-1.3,2025020445,18,30
-2025-12-06,REG,Tampa Bay Lightning,1513,New York Islanders,1506,Home,57.1839,0,2,L,-0.6,1513,-1.5,0.9,2025020446,31,22
-2025-12-06,REG,New York Islanders,1506,Tampa Bay Lightning,1513,Away,42.8161,2,0,W,0.6,1507,1.5,-0.9,2025020446,22,31
+2025-12-06,REG,Ottawa Senators,1498,St. Louis Blues,1486,Home,56.8562,1,2,L,0.3,1498,-1.0,1.3,2025020445,30,18
+2025-12-06,REG,St. Louis Blues,1486,Ottawa Senators,1498,Away,43.1438,2,1,W,-0.3,1485,1.0,-1.3,2025020445,18,30
+2025-12-06,REG,Tampa Bay Lightning,1513,New York Islanders,1506,Home,57.1841,0,2,L,-0.6,1513,-1.5,0.9,2025020446,31,22
+2025-12-06,REG,New York Islanders,1506,Tampa Bay Lightning,1513,Away,42.8159,2,0,W,0.6,1507,1.5,-0.9,2025020446,22,31
 2025-12-06,REG,Carolina Hurricanes,1511,Nashville Predators,1486,Home,65.0365,6,3,W,2.3,1513,1.1,1.2,2025020447,26,34
 2025-12-06,REG,Nashville Predators,1486,Carolina Hurricanes,1511,Away,34.9635,3,6,L,-2.3,1483,-1.1,-1.2,2025020447,34,26
 2025-12-06,REG,Calgary Flames,1494,Utah Mammoth,1502,Home,47.4131,2,0,W,2.0,1496,1.4,0.6,2025020448,21,40
@@ -1065,8 +1065,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-12-17,REG,Carolina Hurricanes,1514,Nashville Predators,1489,Away,54.8227,4,1,W,3.0,1517,1.5,1.5,2025020532,26,34
 2025-12-17,REG,Vegas Golden Knights,1508,New Jersey Devils,1496,Home,64.9266,1,2,SOL,-1.2,1507,-0.7,-0.5,2025020533,38,23
 2025-12-17,REG,New Jersey Devils,1496,Vegas Golden Knights,1508,Away,35.0734,2,1,SOW,1.2,1498,0.7,0.5,2025020533,23,38
-2025-12-18,REG,Boston Bruins,1498,Edmonton Oilers,1492,Home,51.5565,1,3,L,-2.5,1495,-1.4,-1.1,2025020534,6,25
-2025-12-18,REG,Edmonton Oilers,1492,Boston Bruins,1498,Away,48.4435,3,1,W,2.5,1495,1.4,1.1,2025020534,25,6
+2025-12-18,REG,Boston Bruins,1498,Edmonton Oilers,1492,Home,51.5566,1,3,L,-2.5,1495,-1.4,-1.1,2025020534,6,25
+2025-12-18,REG,Edmonton Oilers,1492,Boston Bruins,1498,Away,48.4434,3,1,W,2.5,1495,1.4,1.1,2025020534,25,6
 2025-12-18,REG,Montréal Canadiens,1497,Chicago Blackhawks,1499,Home,61.7251,4,1,W,2.6,1499,1.3,1.3,2025020536,1,11
 2025-12-18,REG,Chicago Blackhawks,1499,Montréal Canadiens,1497,Away,38.2749,1,4,L,-2.6,1497,-1.3,-1.3,2025020536,11,1
 2025-12-18,REG,Ottawa Senators,1502,Pittsburgh Penguins,1501,Home,61.1619,4,0,W,1.9,1504,1.5,0.4,2025020537,30,17
@@ -1077,10 +1077,10 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2025-12-18,REG,Toronto Maple Leafs,1493,Washington Capitals,1513,Away,35.6287,0,4,L,-2.2,1491,-1.4,-0.8,2025020539,5,24
 2025-12-18,REG,Columbus Blue Jackets,1493,Minnesota Wild,1514,Home,50.7037,2,5,L,-3.3,1489,-1.7,-1.6,2025020540,36,37
 2025-12-18,REG,Minnesota Wild,1514,Columbus Blue Jackets,1493,Away,49.2963,5,2,W,3.3,1517,1.7,1.6,2025020540,37,36
-2025-12-18,REG,Buffalo Sabres,1489,Philadelphia Flyers,1507,Home,58.8591,5,3,W,1.7,1491,1.1,0.6,2025020535,19,16
-2025-12-18,REG,Philadelphia Flyers,1507,Buffalo Sabres,1489,Away,41.1409,3,5,L,-1.7,1506,-1.1,-0.6,2025020535,16,19
-2025-12-18,REG,St. Louis Blues,1481,New York Rangers,1486,Home,47.6863,1,2,OTL,-0.9,1480,-0.4,-0.5,2025020541,18,10
-2025-12-18,REG,New York Rangers,1486,St. Louis Blues,1481,Away,52.3137,2,1,OTW,0.9,1487,0.4,0.5,2025020541,10,18
+2025-12-18,REG,Buffalo Sabres,1489,Philadelphia Flyers,1507,Home,58.8589,5,3,W,1.7,1491,1.1,0.6,2025020535,19,16
+2025-12-18,REG,Philadelphia Flyers,1507,Buffalo Sabres,1489,Away,41.1411,3,5,L,-1.7,1506,-1.1,-0.6,2025020535,16,19
+2025-12-18,REG,St. Louis Blues,1481,New York Rangers,1486,Home,47.6865,1,2,OTL,-0.9,1480,-0.4,-0.5,2025020541,18,10
+2025-12-18,REG,New York Rangers,1486,St. Louis Blues,1481,Away,52.3135,2,1,OTW,0.9,1487,0.4,0.5,2025020541,10,18
 2025-12-18,REG,Calgary Flames,1495,Seattle Kraken,1493,Home,61.1171,4,2,W,2.2,1497,1.0,1.2,2025020542,21,39
 2025-12-18,REG,Seattle Kraken,1493,Calgary Flames,1495,Away,38.8829,2,4,L,-2.2,1491,-1.0,-1.2,2025020542,39,21
 2025-12-18,REG,San Jose Sharks,1497,Dallas Stars,1506,Home,35.2936,3,5,L,0.5,1497,-1.0,1.5,2025020543,29,15
@@ -1273,8 +1273,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-01,REG,Montréal Canadiens,1507,Carolina Hurricanes,1510,Away,42.1067,7,5,W,1.9,1509,1.6,0.3,2025020636,1,26
 2026-01-01,REG,Los Angeles Kings,1503,Tampa Bay Lightning,1515,Home,49.1802,3,5,L,-2.2,1501,-1.4,-0.8,2025020639,14,31
 2026-01-01,REG,Tampa Bay Lightning,1515,Los Angeles Kings,1503,Away,50.8198,5,3,W,2.2,1518,1.4,0.8,2025020639,31,14
-2026-01-01,REG,Chicago Blackhawks,1491,Dallas Stars,1507,Home,37.1814,4,3,W,2.6,1494,1.0,1.6,2025020637,11,15
-2026-01-01,REG,Dallas Stars,1507,Chicago Blackhawks,1491,Away,62.8186,3,4,L,-2.6,1505,-1.0,-1.6,2025020637,15,11
+2026-01-01,REG,Chicago Blackhawks,1491,Dallas Stars,1507,Home,37.1816,4,3,W,2.6,1494,1.0,1.6,2025020637,11,15
+2026-01-01,REG,Dallas Stars,1507,Chicago Blackhawks,1491,Away,62.8184,3,4,L,-2.6,1505,-1.0,-1.6,2025020637,15,11
 2026-01-01,REG,Seattle Kraken,1494,Nashville Predators,1494,Home,44.8791,4,1,W,3.5,1498,1.8,1.7,2025020638,39,34
 2026-01-01,REG,Nashville Predators,1494,Seattle Kraken,1494,Away,55.1209,1,4,L,-3.5,1490,-1.8,-1.7,2025020638,34,39
 2026-01-02,REG,St. Louis Blues,1479,Vegas Golden Knights,1502,Home,41.9172,4,3,W,2.2,1481,1.0,1.2,2025020640,18,38
@@ -1347,16 +1347,16 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-06,REG,Vegas Golden Knights,1500,Winnipeg Jets,1478,Away,53.6096,4,3,OTW,1.7,1501,0.3,1.4,2025020673,38,35
 2026-01-06,REG,Edmonton Oilers,1491,Nashville Predators,1492,Home,56.1337,6,2,W,3.2,1495,1.7,1.5,2025020674,25,34
 2026-01-06,REG,Nashville Predators,1492,Edmonton Oilers,1491,Away,43.8663,2,6,L,-3.2,1489,-1.7,-1.5,2025020674,34,25
-2026-01-06,REG,San Jose Sharks,1497,Columbus Blue Jackets,1496,Home,43.1082,5,2,W,3.6,1500,1.9,1.7,2025020675,29,36
-2026-01-06,REG,Columbus Blue Jackets,1496,San Jose Sharks,1497,Away,56.8918,2,5,L,-3.6,1492,-1.9,-1.7,2025020675,36,29
+2026-01-06,REG,San Jose Sharks,1497,Columbus Blue Jackets,1496,Home,43.1084,5,2,W,3.6,1500,1.9,1.7,2025020675,29,36
+2026-01-06,REG,Columbus Blue Jackets,1496,San Jose Sharks,1497,Away,56.8916,2,5,L,-3.6,1492,-1.9,-1.7,2025020675,36,29
 2026-01-06,REG,Seattle Kraken,1500,Boston Bruins,1489,Home,49.7962,7,4,W,1.6,1502,1.7,-0.1,2025020676,39,6
 2026-01-06,REG,Boston Bruins,1489,Seattle Kraken,1500,Away,50.2038,4,7,L,-1.6,1488,-1.7,0.1,2025020676,6,39
 2026-01-07,REG,Washington Capitals,1510,Dallas Stars,1502,Home,49.7139,1,4,L,-3.4,1507,-1.6,-1.8,2025020677,24,15
 2026-01-07,REG,Dallas Stars,1502,Washington Capitals,1510,Away,50.2861,4,1,W,3.4,1506,1.6,1.8,2025020677,15,24
 2026-01-07,REG,Montréal Canadiens,1508,Calgary Flames,1494,Home,61.8427,4,1,W,2.5,1511,1.2,1.3,2025020678,1,21
 2026-01-07,REG,Calgary Flames,1494,Montréal Canadiens,1508,Away,38.1573,1,4,L,-2.5,1492,-1.2,-1.3,2025020678,21,1
-2026-01-07,REG,Chicago Blackhawks,1495,St. Louis Blues,1482,Home,52.2706,7,3,W,1.6,1497,1.8,-0.2,2025020679,11,18
-2026-01-07,REG,St. Louis Blues,1482,Chicago Blackhawks,1495,Away,47.7294,3,7,L,-1.6,1480,-1.8,0.2,2025020679,18,11
+2026-01-07,REG,Chicago Blackhawks,1495,St. Louis Blues,1482,Home,52.2707,7,3,W,1.6,1497,1.8,-0.2,2025020679,11,18
+2026-01-07,REG,St. Louis Blues,1482,Chicago Blackhawks,1495,Away,47.7293,3,7,L,-1.6,1480,-1.8,0.2,2025020679,18,11
 2026-01-07,REG,Utah Mammoth,1499,Ottawa Senators,1507,Home,54.6459,3,1,W,0.5,1500,1.2,-0.7,2025020680,40,30
 2026-01-07,REG,Ottawa Senators,1507,Utah Mammoth,1499,Away,45.3541,1,3,L,-0.5,1506,-1.2,0.7,2025020680,30,40
 2026-01-07,REG,Los Angeles Kings,1505,San Jose Sharks,1500,Home,60.7777,3,4,OTL,-2.1,1503,-0.6,-1.5,2025020681,14,29
@@ -1493,8 +1493,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-15,REG,Dallas Stars,1502,Utah Mammoth,1502,Away,48.3941,1,2,L,0.2,1502,-0.7,0.9,2025020746,15,40
 2026-01-15,REG,Edmonton Oilers,1499,New York Islanders,1495,Home,61.3836,0,1,L,-0.7,1498,-1.0,0.3,2025020747,25,22
 2026-01-15,REG,New York Islanders,1495,Edmonton Oilers,1499,Away,38.6164,1,0,W,0.7,1495,1.0,-0.3,2025020747,22,25
-2026-01-15,REG,Vegas Golden Knights,1505,Toronto Maple Leafs,1496,Home,62.9115,6,5,OTW,0.9,1506,0.2,0.7,2025020748,38,5
-2026-01-15,REG,Toronto Maple Leafs,1496,Vegas Golden Knights,1505,Away,37.0885,5,6,OTL,-0.9,1495,-0.2,-0.7,2025020748,5,38
+2026-01-15,REG,Vegas Golden Knights,1505,Toronto Maple Leafs,1496,Home,62.9117,6,5,OTW,0.9,1506,0.2,0.7,2025020748,38,5
+2026-01-15,REG,Toronto Maple Leafs,1496,Vegas Golden Knights,1505,Away,37.0883,5,6,OTL,-0.9,1495,-0.2,-0.7,2025020748,5,38
 2026-01-16,REG,Detroit Red Wings,1505,San Jose Sharks,1504,Home,57.5241,4,2,W,1.9,1507,1.1,0.8,2025020749,12,29
 2026-01-16,REG,San Jose Sharks,1504,Detroit Red Wings,1505,Away,42.4759,2,4,L,-1.9,1502,-1.1,-0.8,2025020749,29,12
 2026-01-16,REG,Carolina Hurricanes,1511,Florida Panthers,1509,Home,57.5968,9,1,W,3.6,1514,2.2,1.4,2025020750,26,33
@@ -1527,8 +1527,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-17,REG,Boston Bruins,1497,Chicago Blackhawks,1492,Away,54.2206,5,2,W,2.8,1500,1.5,1.3,2025020763,6,11
 2026-01-17,REG,Vancouver Canucks,1472,Edmonton Oilers,1498,Home,39.6464,0,6,L,-3.1,1469,-1.8,-1.3,2025020764,20,25
 2026-01-17,REG,Edmonton Oilers,1498,Vancouver Canucks,1472,Away,60.3536,6,0,W,3.1,1501,1.8,1.3,2025020764,25,20
-2026-01-17,REG,Vegas Golden Knights,1506,Nashville Predators,1493,Home,67.7,7,2,W,2.0,1508,1.4,0.6,2025020765,38,34
-2026-01-17,REG,Nashville Predators,1493,Vegas Golden Knights,1506,Away,32.3,2,7,L,-2.0,1491,-1.4,-0.6,2025020765,34,38
+2026-01-17,REG,Vegas Golden Knights,1506,Nashville Predators,1493,Home,67.6999,7,2,W,2.0,1508,1.4,0.6,2025020765,38,34
+2026-01-17,REG,Nashville Predators,1493,Vegas Golden Knights,1506,Away,32.3001,2,7,L,-2.0,1491,-1.4,-0.6,2025020765,34,38
 2026-01-17,REG,Anaheim Ducks,1495,Los Angeles Kings,1499,Home,47.7568,2,1,OTW,1.7,1496,0.4,1.3,2025020766,32,14
 2026-01-17,REG,Los Angeles Kings,1499,Anaheim Ducks,1495,Away,52.2432,1,2,OTL,-1.7,1497,-0.4,-1.3,2025020766,14,32
 2026-01-18,REG,Dallas Stars,1502,Tampa Bay Lightning,1526,Home,46.4443,1,4,L,-2.5,1500,-1.5,-1.0,2025020767,15,31
@@ -1543,8 +1543,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-19,REG,Washington Capitals,1503,Colorado Avalanche,1534,Away,29.5531,2,5,L,-1.8,1501,-1.0,-0.8,2025020771,24,27
 2026-01-19,REG,Seattle Kraken,1501,Pittsburgh Penguins,1509,Home,47.739,3,6,L,-1.8,1500,-1.6,-0.2,2025020772,39,17
 2026-01-19,REG,Pittsburgh Penguins,1509,Seattle Kraken,1501,Away,52.261,6,3,W,1.8,1511,1.6,0.2,2025020772,17,39
-2026-01-19,REG,Florida Panthers,1509,San Jose Sharks,1502,Home,65.7217,1,4,L,-4.5,1504,-2.2,-2.3,2025020773,33,29
-2026-01-19,REG,San Jose Sharks,1502,Florida Panthers,1509,Away,34.2783,4,1,W,4.5,1506,2.2,2.3,2025020773,29,33
+2026-01-19,REG,Florida Panthers,1509,San Jose Sharks,1502,Home,65.7218,1,4,L,-4.5,1504,-2.2,-2.3,2025020773,33,29
+2026-01-19,REG,San Jose Sharks,1502,Florida Panthers,1509,Away,34.2782,4,1,W,4.5,1506,2.2,2.3,2025020773,29,33
 2026-01-19,REG,Toronto Maple Leafs,1496,Minnesota Wild,1514,Home,48.9484,3,6,L,-3.1,1493,-1.7,-1.4,2025020774,5,37
 2026-01-19,REG,Minnesota Wild,1514,Toronto Maple Leafs,1496,Away,51.0516,6,3,W,3.1,1517,1.7,1.4,2025020774,37,5
 2026-01-19,REG,Vegas Golden Knights,1508,Philadelphia Flyers,1503,Home,67.2726,1,2,L,-0.4,1508,-1.1,0.7,2025020775,38,16
@@ -1573,8 +1573,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-20,REG,New Jersey Devils,1488,Edmonton Oilers,1503,Away,44.9024,2,1,W,1.8,1490,0.9,0.9,2025020786,23,25
 2026-01-20,REG,Los Angeles Kings,1497,New York Rangers,1470,Home,64.8618,4,3,W,1.2,1499,0.6,0.6,2025020787,14,10
 2026-01-20,REG,New York Rangers,1470,Los Angeles Kings,1497,Away,35.1382,3,4,L,-1.2,1469,-0.6,-0.6,2025020787,10,14
-2026-01-21,REG,Toronto Maple Leafs,1493,Detroit Red Wings,1509,Home,53.4772,1,2,OTL,0.1,1493,-0.5,0.6,2025020788,5,12
-2026-01-21,REG,Detroit Red Wings,1509,Toronto Maple Leafs,1493,Away,46.5228,2,1,OTW,-0.1,1508,0.5,-0.6,2025020788,12,5
+2026-01-21,REG,Toronto Maple Leafs,1493,Detroit Red Wings,1509,Home,53.477,1,2,OTL,0.1,1493,-0.5,0.6,2025020788,5,12
+2026-01-21,REG,Detroit Red Wings,1509,Toronto Maple Leafs,1493,Away,46.523,2,1,OTW,-0.1,1508,0.5,-0.6,2025020788,12,5
 2026-01-21,REG,Colorado Avalanche,1536,Anaheim Ducks,1498,Home,75.5769,1,2,SOL,-0.0,1536,-0.8,0.8,2025020789,27,32
 2026-01-21,REG,Anaheim Ducks,1498,Colorado Avalanche,1536,Away,24.4231,2,1,SOW,0.0,1498,0.8,-0.8,2025020789,32,27
 2026-01-21,REG,Utah Mammoth,1503,Philadelphia Flyers,1503,Home,62.1783,5,4,OTW,-1.7,1502,0.2,-1.9,2025020790,40,16
@@ -1681,8 +1681,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-01-28,REG,Philadelphia Flyers,1509,Columbus Blue Jackets,1496,Away,47.9018,3,5,L,-1.7,1507,-1.2,-0.5,2025020840,16,36
 2026-01-28,REG,Ottawa Senators,1512,Colorado Avalanche,1532,Home,42.5834,5,2,W,3.9,1515,1.9,2.0,2025020841,30,27
 2026-01-28,REG,Colorado Avalanche,1532,Ottawa Senators,1512,Away,57.4166,2,5,L,-3.9,1529,-1.9,-2.0,2025020841,27,30
-2026-01-29,REG,Boston Bruins,1499,Philadelphia Flyers,1507,Home,59.0288,6,3,W,1.3,1500,1.4,-0.1,2025020843,6,16
-2026-01-29,REG,Philadelphia Flyers,1507,Boston Bruins,1499,Away,40.9712,3,6,L,-1.3,1506,-1.4,0.1,2025020843,16,6
+2026-01-29,REG,Boston Bruins,1499,Philadelphia Flyers,1507,Home,59.0289,6,3,W,1.3,1500,1.4,-0.1,2025020843,6,16
+2026-01-29,REG,Philadelphia Flyers,1507,Boston Bruins,1499,Away,40.9711,3,6,L,-1.3,1506,-1.4,0.1,2025020843,16,6
 2026-01-29,REG,Buffalo Sabres,1508,Los Angeles Kings,1500,Home,57.7113,4,1,W,1.8,1509,1.3,0.5,2025020844,19,14
 2026-01-29,REG,Los Angeles Kings,1500,Buffalo Sabres,1508,Away,42.2887,1,4,L,-1.8,1498,-1.3,-0.5,2025020844,14,19
 2026-01-29,REG,Montréal Canadiens,1503,Colorado Avalanche,1529,Home,36.7999,7,3,W,3.0,1506,2.5,0.5,2025020845,1,27
@@ -1753,8 +1753,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-02-02,REG,Ottawa Senators,1518,Pittsburgh Penguins,1521,Away,51.1564,3,2,W,2.4,1520,0.8,1.6,2025020877,30,17
 2026-02-02,REG,Washington Capitals,1499,New York Islanders,1493,Home,64.0223,4,1,W,1.3,1501,1.2,0.1,2025020878,24,22
 2026-02-02,REG,New York Islanders,1493,Washington Capitals,1499,Away,35.9777,1,4,L,-1.3,1492,-1.2,-0.1,2025020878,22,24
-2026-02-02,REG,Minnesota Wild,1515,Montréal Canadiens,1508,Home,56.8677,4,3,OTW,1.5,1517,0.3,1.2,2025020879,37,1
-2026-02-02,REG,Montréal Canadiens,1508,Minnesota Wild,1515,Away,43.1323,3,4,OTL,-1.5,1507,-0.3,-1.2,2025020879,1,37
+2026-02-02,REG,Minnesota Wild,1515,Montréal Canadiens,1508,Home,56.8675,4,3,OTW,1.5,1517,0.3,1.2,2025020879,37,1
+2026-02-02,REG,Montréal Canadiens,1508,Minnesota Wild,1515,Away,43.1325,3,4,OTL,-1.5,1507,-0.3,-1.2,2025020879,1,37
 2026-02-02,REG,Nashville Predators,1491,St. Louis Blues,1476,Home,60.9335,6,5,W,-0.1,1491,0.6,-0.7,2025020880,34,18
 2026-02-02,REG,St. Louis Blues,1476,Nashville Predators,1491,Away,39.0665,5,6,L,0.1,1476,-0.6,0.7,2025020880,18,34
 2026-02-02,REG,Chicago Blackhawks,1485,San Jose Sharks,1504,Home,47.4907,6,3,W,1.8,1487,1.7,0.1,2025020881,11,29
@@ -1993,16 +1993,16 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-07,REG,Montréal Canadiens,1509,Los Angeles Kings,1487,Away,48.1409,4,3,W,-0.4,1508,0.9,-1.3,2025020997,1,14
 2026-03-07,REG,Calgary Flames,1484,Carolina Hurricanes,1528,Home,33.3513,5,4,W,1.1,1485,1.1,-0.0,2025020998,21,26
 2026-03-07,REG,Carolina Hurricanes,1528,Calgary Flames,1484,Away,66.6487,4,5,L,-1.1,1527,-1.1,0.0,2025020998,26,21
-2026-03-07,REG,San Jose Sharks,1501,New York Islanders,1492,Home,52.0539,1,2,OTL,0.2,1501,-0.4,0.6,2025020999,29,22
-2026-03-07,REG,New York Islanders,1492,San Jose Sharks,1501,Away,47.9461,2,1,OTW,-0.2,1492,0.4,-0.6,2025020999,22,29
+2026-03-07,REG,San Jose Sharks,1501,New York Islanders,1492,Home,52.0541,1,2,OTL,0.2,1501,-0.4,0.6,2025020999,29,22
+2026-03-07,REG,New York Islanders,1492,San Jose Sharks,1501,Away,47.9459,2,1,OTW,-0.2,1492,0.4,-0.6,2025020999,22,29
 2026-03-07,REG,Seattle Kraken,1505,Ottawa Senators,1525,Home,40.6963,4,7,L,-2.7,1503,-1.4,-1.3,2025021000,39,30
 2026-03-07,REG,Ottawa Senators,1525,Seattle Kraken,1505,Away,59.3037,7,4,W,2.7,1527,1.4,1.3,2025021000,30,39
 2026-03-08,REG,Colorado Avalanche,1525,Minnesota Wild,1524,Home,64.0419,3,2,SOW,1.2,1526,0.2,1.0,2025021001,27,37
 2026-03-08,REG,Minnesota Wild,1524,Colorado Avalanche,1525,Away,35.9581,2,3,SOL,-1.2,1523,-0.2,-1.0,2025021001,37,27
 2026-03-08,REG,Pittsburgh Penguins,1522,Boston Bruins,1499,Home,62.2123,5,4,OTW,1.0,1523,0.2,0.8,2025021002,17,6
 2026-03-08,REG,Boston Bruins,1499,Pittsburgh Penguins,1522,Away,37.7877,4,5,OTL,-1.0,1498,-0.2,-0.8,2025021002,6,17
-2026-03-08,REG,Buffalo Sabres,1514,Tampa Bay Lightning,1524,Home,50.5656,8,7,W,1.8,1516,0.8,1.0,2025021003,19,31
-2026-03-08,REG,Tampa Bay Lightning,1524,Buffalo Sabres,1514,Away,49.4344,7,8,L,-1.8,1522,-0.8,-1.0,2025021003,31,19
+2026-03-08,REG,Buffalo Sabres,1514,Tampa Bay Lightning,1524,Home,50.5654,8,7,W,1.8,1516,0.8,1.0,2025021003,19,31
+2026-03-08,REG,Tampa Bay Lightning,1524,Buffalo Sabres,1514,Away,49.4346,7,8,L,-1.8,1522,-0.8,-1.0,2025021003,31,19
 2026-03-08,REG,Dallas Stars,1518,Chicago Blackhawks,1486,Home,75.9689,4,3,OTW,0.5,1519,-0.1,0.6,2025021004,15,11
 2026-03-08,REG,Chicago Blackhawks,1486,Dallas Stars,1518,Away,24.0311,3,4,OTL,-0.5,1486,0.1,-0.6,2025021004,11,15
 2026-03-08,REG,New Jersey Devils,1489,Detroit Red Wings,1512,Home,55.7481,0,3,L,-2.5,1486,-1.9,-0.6,2025021005,23,12
@@ -2017,8 +2017,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-09,REG,New York Rangers,1458,Philadelphia Flyers,1505,Away,42.84,6,2,W,2.7,1461,2.3,0.4,2025021008,10,16
 2026-03-09,REG,Washington Capitals,1495,Calgary Flames,1485,Home,63.0429,7,3,W,2.2,1497,1.4,0.8,2025021009,24,21
 2026-03-09,REG,Calgary Flames,1485,Washington Capitals,1495,Away,36.9571,3,7,L,-2.2,1483,-1.4,-0.8,2025021009,21,24
-2026-03-09,REG,Chicago Blackhawks,1486,Utah Mammoth,1507,Home,35.3025,3,2,OTW,2.1,1488,0.6,1.5,2025021010,11,40
-2026-03-09,REG,Utah Mammoth,1507,Chicago Blackhawks,1486,Away,64.6975,2,3,OTL,-2.1,1505,-0.6,-1.5,2025021010,40,11
+2026-03-09,REG,Chicago Blackhawks,1486,Utah Mammoth,1507,Home,35.3024,3,2,OTW,2.1,1488,0.6,1.5,2025021010,11,40
+2026-03-09,REG,Utah Mammoth,1507,Chicago Blackhawks,1486,Away,64.6976,2,3,OTL,-2.1,1505,-0.6,-1.5,2025021010,40,11
 2026-03-09,REG,Vancouver Canucks,1458,Ottawa Senators,1527,Home,26.399,0,2,L,-1.6,1457,-0.7,-0.9,2025021011,20,30
 2026-03-09,REG,Ottawa Senators,1527,Vancouver Canucks,1458,Away,73.601,2,0,W,1.6,1529,0.7,0.9,2025021011,30,20
 2026-03-10,REG,Boston Bruins,1498,Los Angeles Kings,1490,Home,54.592,2,1,OTW,1.7,1499,0.3,1.4,2025021012,6,14
@@ -2065,8 +2065,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-12,REG,Calgary Flames,1480,New Jersey Devils,1486,Away,39.3621,5,4,W,0.1,1480,1.0,-0.9,2025021032,21,23
 2026-03-12,REG,Carolina Hurricanes,1528,St. Louis Blues,1479,Home,64.4101,1,3,L,-1.1,1527,-1.7,0.6,2025021033,26,18
 2026-03-12,REG,St. Louis Blues,1479,Carolina Hurricanes,1528,Away,35.5899,3,1,W,1.1,1480,1.7,-0.6,2025021033,18,26
-2026-03-12,REG,Dallas Stars,1520,Edmonton Oilers,1502,Home,59.0725,7,2,W,1.8,1522,1.8,0.0,2025021034,15,25
-2026-03-12,REG,Edmonton Oilers,1502,Dallas Stars,1520,Away,40.9275,2,7,L,-1.8,1501,-1.8,-0.0,2025021034,25,15
+2026-03-12,REG,Dallas Stars,1520,Edmonton Oilers,1502,Home,59.0726,7,2,W,1.8,1522,1.8,0.0,2025021034,15,25
+2026-03-12,REG,Edmonton Oilers,1502,Dallas Stars,1520,Away,40.9274,2,7,L,-1.8,1501,-1.8,-0.0,2025021034,25,15
 2026-03-12,REG,Minnesota Wild,1526,Philadelphia Flyers,1505,Home,58.4436,2,3,SOL,-0.6,1525,-0.6,-0.0,2025021035,37,16
 2026-03-12,REG,Philadelphia Flyers,1505,Minnesota Wild,1526,Away,41.5564,3,2,SOW,0.6,1505,0.6,0.0,2025021035,16,37
 2026-03-12,REG,Winnipeg Jets,1473,New York Rangers,1464,Home,58.6017,3,6,L,-1.5,1472,-2.0,0.5,2025021036,35,10
@@ -2121,8 +2121,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-15,REG,Toronto Maple Leafs,1476,Minnesota Wild,1524,Away,33.5208,4,2,W,0.7,1477,1.8,-1.1,2025021060,5,37
 2026-03-15,REG,Edmonton Oilers,1502,Nashville Predators,1489,Home,65.7267,3,1,W,1.8,1503,0.9,0.9,2025021061,25,34
 2026-03-15,REG,Nashville Predators,1489,Edmonton Oilers,1502,Away,34.2733,1,3,L,-1.8,1487,-0.9,-0.9,2025021061,34,25
-2026-03-15,REG,Seattle Kraken,1502,Florida Panthers,1498,Home,51.5856,6,2,W,1.5,1504,1.8,-0.3,2025021062,39,33
-2026-03-15,REG,Florida Panthers,1498,Seattle Kraken,1502,Away,48.4144,2,6,L,-1.5,1496,-1.8,0.3,2025021062,33,39
+2026-03-15,REG,Seattle Kraken,1502,Florida Panthers,1498,Home,51.5854,6,2,W,1.5,1504,1.8,-0.3,2025021062,39,33
+2026-03-15,REG,Florida Panthers,1498,Seattle Kraken,1502,Away,48.4146,2,6,L,-1.5,1496,-1.8,0.3,2025021062,33,39
 2026-03-16,REG,Detroit Red Wings,1514,Calgary Flames,1479,Home,60.5554,5,2,W,2.5,1517,1.3,1.2,2025021063,12,21
 2026-03-16,REG,Calgary Flames,1479,Detroit Red Wings,1514,Away,39.4446,2,5,L,-2.5,1476,-1.3,-1.2,2025021063,21,12
 2026-03-16,REG,New Jersey Devils,1487,Boston Bruins,1499,Home,55.0306,4,3,OTW,1.4,1488,0.3,1.1,2025021064,23,6
@@ -2223,10 +2223,10 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-22,REG,Colorado Avalanche,1522,Washington Capitals,1498,Away,56.7254,3,2,OTW,-0.0,1522,0.3,-0.3,2025021111,27,24
 2026-03-22,REG,Pittsburgh Penguins,1522,Carolina Hurricanes,1529,Home,46.035,1,5,L,-3.4,1518,-1.8,-1.6,2025021112,17,26
 2026-03-22,REG,Carolina Hurricanes,1529,Pittsburgh Penguins,1522,Away,53.965,5,1,W,3.4,1533,1.8,1.6,2025021112,26,17
-2026-03-22,REG,Chicago Blackhawks,1487,Nashville Predators,1490,Home,44.0317,2,3,OTL,-0.7,1486,-0.3,-0.4,2025021113,11,34
-2026-03-22,REG,Nashville Predators,1490,Chicago Blackhawks,1487,Away,55.9683,3,2,OTW,0.7,1491,0.3,0.4,2025021113,34,11
-2026-03-22,REG,New York Islanders,1491,Columbus Blue Jackets,1517,Home,47.6819,1,0,W,1.1,1492,0.9,0.2,2025021114,22,36
-2026-03-22,REG,Columbus Blue Jackets,1517,New York Islanders,1491,Away,52.3181,0,1,L,-1.1,1516,-0.9,-0.2,2025021114,36,22
+2026-03-22,REG,Chicago Blackhawks,1487,Nashville Predators,1490,Home,44.0316,2,3,OTL,-0.7,1486,-0.3,-0.4,2025021113,11,34
+2026-03-22,REG,Nashville Predators,1490,Chicago Blackhawks,1487,Away,55.9684,3,2,OTW,0.7,1491,0.3,0.4,2025021113,34,11
+2026-03-22,REG,New York Islanders,1491,Columbus Blue Jackets,1517,Home,47.6817,1,0,W,1.1,1492,0.9,0.2,2025021114,22,36
+2026-03-22,REG,Columbus Blue Jackets,1517,New York Islanders,1491,Away,52.3183,0,1,L,-1.1,1516,-0.9,-0.2,2025021114,36,22
 2026-03-22,REG,Dallas Stars,1518,Vegas Golden Knights,1498,Home,56.2291,2,3,L,-2.9,1515,-1.0,-1.9,2025021115,15,38
 2026-03-22,REG,Vegas Golden Knights,1498,Dallas Stars,1518,Away,43.7709,3,2,W,2.9,1501,1.0,1.9,2025021115,38,15
 2026-03-22,REG,Calgary Flames,1481,Tampa Bay Lightning,1521,Home,38.8252,4,3,OTW,0.4,1481,0.6,-0.2,2025021116,21,31
@@ -2287,8 +2287,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-03-26,REG,San Jose Sharks,1494,St. Louis Blues,1482,Away,43.2684,1,2,OTL,-0.1,1494,-0.3,0.2,2025021143,29,18
 2026-03-26,REG,Nashville Predators,1492,New Jersey Devils,1494,Home,49.5986,2,4,L,-2.7,1489,-1.3,-1.4,2025021144,34,23
 2026-03-26,REG,New Jersey Devils,1494,Nashville Predators,1492,Away,50.4014,4,2,W,2.7,1497,1.3,1.4,2025021144,23,34
-2026-03-26,REG,Winnipeg Jets,1476,Colorado Avalanche,1522,Home,37.5183,2,3,L,-1.8,1474,-0.6,-1.2,2025021145,35,27
-2026-03-26,REG,Colorado Avalanche,1522,Winnipeg Jets,1476,Away,62.4817,3,2,W,1.8,1523,0.6,1.2,2025021145,27,35
+2026-03-26,REG,Winnipeg Jets,1476,Colorado Avalanche,1522,Home,37.5181,2,3,L,-1.8,1474,-0.6,-1.2,2025021145,35,27
+2026-03-26,REG,Colorado Avalanche,1522,Winnipeg Jets,1476,Away,62.4819,3,2,W,1.8,1523,0.6,1.2,2025021145,27,35
 2026-03-26,REG,Utah Mammoth,1497,Washington Capitals,1495,Home,53.8706,4,7,L,-0.5,1497,-1.8,1.3,2025021146,40,24
 2026-03-26,REG,Washington Capitals,1495,Utah Mammoth,1497,Away,46.1294,7,4,W,0.5,1496,1.8,-1.3,2025021146,24,40
 2026-03-26,REG,Calgary Flames,1483,Anaheim Ducks,1505,Home,45.3944,2,3,OTL,-1.3,1481,-0.3,-1.0,2025021147,21,32
@@ -2451,8 +2451,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-05,REG,Carolina Hurricanes,1537,Ottawa Senators,1524,Away,45.2094,3,6,L,-3.0,1534,-1.4,-1.6,2025021225,26,30
 2026-04-05,REG,Montréal Canadiens,1520,New Jersey Devils,1496,Home,60.7367,0,3,L,-3.1,1517,-2.1,-1.0,2025021226,1,23
 2026-04-05,REG,New Jersey Devils,1496,Montréal Canadiens,1520,Away,39.2633,3,0,W,3.1,1499,2.1,1.0,2025021226,23,1
-2026-04-05,REG,New York Rangers,1463,Washington Capitals,1495,Home,49.3646,8,1,W,4.2,1467,2.5,1.7,2025021227,10,24
-2026-04-05,REG,Washington Capitals,1495,New York Rangers,1463,Away,50.6354,1,8,L,-4.2,1491,-2.5,-1.7,2025021227,24,10
+2026-04-05,REG,New York Rangers,1463,Washington Capitals,1495,Home,49.3644,8,1,W,4.2,1467,2.5,1.7,2025021227,10,24
+2026-04-05,REG,Washington Capitals,1495,New York Rangers,1463,Away,50.6356,1,8,L,-4.2,1491,-2.5,-1.7,2025021227,24,10
 2026-04-05,REG,Colorado Avalanche,1521,St. Louis Blues,1485,Home,66.2555,2,3,L,-2.9,1518,-1.2,-1.7,2025021228,27,18
 2026-04-05,REG,St. Louis Blues,1485,Colorado Avalanche,1521,Away,33.7445,3,2,W,2.9,1488,1.2,1.7,2025021228,18,27
 2026-04-06,REG,Buffalo Sabres,1520,Tampa Bay Lightning,1527,Home,48.0154,4,2,W,2.7,1523,1.3,1.4,2025021229,19,31
@@ -2475,8 +2475,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-07,REG,Boston Bruins,1501,Carolina Hurricanes,1534,Away,37.1231,5,6,OTL,-1.4,1500,-0.2,-1.2,2025021237,6,26
 2026-04-07,REG,St. Louis Blues,1488,Colorado Avalanche,1518,Home,43.9211,1,3,L,-2.2,1486,-1.1,-1.1,2025021238,18,27
 2026-04-07,REG,Colorado Avalanche,1518,St. Louis Blues,1488,Away,56.0789,3,1,W,2.2,1520,1.1,1.1,2025021238,27,18
-2026-04-07,REG,Dallas Stars,1506,Calgary Flames,1481,Home,71.3624,4,3,OTW,1.0,1507,0.1,0.9,2025021239,15,21
-2026-04-07,REG,Calgary Flames,1481,Dallas Stars,1506,Away,28.6376,3,4,OTL,-1.0,1480,-0.1,-0.9,2025021239,21,15
+2026-04-07,REG,Dallas Stars,1506,Calgary Flames,1481,Home,71.3625,4,3,OTW,1.0,1507,0.1,0.9,2025021239,15,21
+2026-04-07,REG,Calgary Flames,1481,Dallas Stars,1506,Away,28.6375,3,4,OTL,-1.0,1480,-0.1,-0.9,2025021239,21,15
 2026-04-07,REG,Minnesota Wild,1525,Seattle Kraken,1487,Home,68.3316,5,2,W,0.9,1526,1.1,-0.2,2025021240,37,39
 2026-04-07,REG,Seattle Kraken,1487,Minnesota Wild,1525,Away,31.6684,2,5,L,-0.9,1486,-1.1,0.2,2025021240,39,37
 2026-04-07,REG,Utah Mammoth,1505,Edmonton Oilers,1508,Home,60.1764,6,5,OTW,1.4,1506,0.3,1.1,2025021241,40,25
@@ -2561,8 +2561,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-12,REG,Vancouver Canucks,1453,Anaheim Ducks,1500,Away,26.9312,4,3,OTW,1.1,1454,0.8,0.3,2025021280,20,32
 2026-04-12,REG,Calgary Flames,1476,Utah Mammoth,1503,Home,42.3731,4,1,W,3.2,1479,1.9,1.3,2025021281,21,40
 2026-04-12,REG,Utah Mammoth,1503,Calgary Flames,1476,Away,57.6269,1,4,L,-3.2,1500,-1.9,-1.3,2025021281,40,21
-2026-04-13,REG,Tampa Bay Lightning,1520,Detroit Red Wings,1507,Home,66.7785,4,3,OTW,-0.9,1519,0.1,-1.0,2025021282,31,12
-2026-04-13,REG,Detroit Red Wings,1507,Tampa Bay Lightning,1520,Away,33.2215,3,4,OTL,0.9,1508,-0.1,1.0,2025021282,12,31
+2026-04-13,REG,Tampa Bay Lightning,1520,Detroit Red Wings,1507,Home,66.7783,4,3,OTW,-0.9,1519,0.1,-1.0,2025021282,31,12
+2026-04-13,REG,Detroit Red Wings,1507,Tampa Bay Lightning,1520,Away,33.2217,3,4,OTL,0.9,1508,-0.1,1.0,2025021282,12,31
 2026-04-13,REG,Florida Panthers,1492,New York Rangers,1463,Home,55.2634,3,2,W,-0.5,1492,0.7,-1.2,2025021283,33,10
 2026-04-13,REG,New York Rangers,1463,Florida Panthers,1492,Away,44.7366,2,3,L,0.5,1464,-0.7,1.2,2025021283,10,33
 2026-04-13,REG,Philadelphia Flyers,1526,Carolina Hurricanes,1540,Home,51.2277,3,2,SOW,1.6,1527,0.4,1.2,2025021284,16,26
@@ -2587,8 +2587,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-14,REG,Carolina Hurricanes,1538,New York Islanders,1486,Away,60.5261,2,1,W,-0.3,1538,0.7,-1.0,2025021293,26,22
 2026-04-14,REG,Philadelphia Flyers,1527,Montréal Canadiens,1516,Home,46.239,4,2,W,0.5,1528,1.4,-0.9,2025021294,16,1
 2026-04-14,REG,Montréal Canadiens,1516,Philadelphia Flyers,1527,Away,53.761,2,4,L,-0.5,1516,-1.4,0.9,2025021294,1,16
-2026-04-14,REG,Columbus Blue Jackets,1510,Washington Capitals,1500,Home,58.1619,1,2,L,-2.7,1507,-1.0,-1.7,2025021295,36,24
-2026-04-14,REG,Washington Capitals,1500,Columbus Blue Jackets,1510,Away,41.8381,2,1,W,2.7,1503,1.0,1.7,2025021295,24,36
+2026-04-14,REG,Columbus Blue Jackets,1510,Washington Capitals,1500,Home,58.162,1,2,L,-2.7,1507,-1.0,-1.7,2025021295,36,24
+2026-04-14,REG,Washington Capitals,1500,Columbus Blue Jackets,1510,Away,41.838,2,1,W,2.7,1503,1.0,1.7,2025021295,24,36
 2026-04-14,REG,Minnesota Wild,1523,Anaheim Ducks,1499,Home,51.6472,3,2,W,-0.5,1523,0.8,-1.3,2025021296,37,32
 2026-04-14,REG,Anaheim Ducks,1499,Minnesota Wild,1523,Away,48.3528,2,3,L,0.5,1499,-0.8,1.3,2025021296,32,37
 2026-04-14,REG,Utah Mammoth,1500,Winnipeg Jets,1478,Home,62.446,5,3,W,2.0,1502,1.0,1.0,2025021297,40,35
@@ -2667,8 +2667,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-23,PO,Colorado Avalanche,1527,Los Angeles Kings,1487,Away,62.265,4,2,W,1.8,1529,1.0,0.8,2025030153,27,14
 2026-04-24,PO,Montréal Canadiens,1519,Tampa Bay Lightning,1515,Home,46.7428,3,2,OTW,0.8,1519,0.5,0.3,2025030123,1,31
 2026-04-24,PO,Tampa Bay Lightning,1515,Montréal Canadiens,1519,Away,53.2572,2,3,OTL,-0.8,1514,-0.5,-0.3,2025030123,31,1
-2026-04-24,PO,Utah Mammoth,1500,Vegas Golden Knights,1509,Home,49.921,4,2,W,-0.4,1500,1.3,-1.7,2025030173,40,38
-2026-04-24,PO,Vegas Golden Knights,1509,Utah Mammoth,1500,Away,50.079,2,4,L,0.4,1509,-1.3,1.7,2025030173,38,40
+2026-04-24,PO,Utah Mammoth,1500,Vegas Golden Knights,1509,Home,49.9211,4,2,W,-0.4,1500,1.3,-1.7,2025030173,40,38
+2026-04-24,PO,Vegas Golden Knights,1509,Utah Mammoth,1500,Away,50.0789,2,4,L,0.4,1509,-1.3,1.7,2025030173,38,40
 2026-04-24,PO,Anaheim Ducks,1503,Edmonton Oilers,1508,Home,47.9509,7,4,W,3.0,1506,1.7,1.3,2025030183,32,25
 2026-04-24,PO,Edmonton Oilers,1508,Anaheim Ducks,1503,Away,52.0491,4,7,L,-3.0,1505,-1.7,-1.3,2025030183,25,32
 2026-04-25,PO,Ottawa Senators,1528,Carolina Hurricanes,1542,Home,49.5247,2,4,L,-2.9,1525,-1.3,-1.6,2025030134,30,26
@@ -2697,8 +2697,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-04-28,PO,Anaheim Ducks,1508,Edmonton Oilers,1504,Away,39.9755,1,4,L,-1.2,1507,-1.3,0.1,2025030185,32,25
 2026-04-29,PO,Tampa Bay Lightning,1516,Montréal Canadiens,1518,Home,60.5614,2,3,L,-1.5,1514,-1.1,-0.4,2025030125,31,1
 2026-04-29,PO,Montréal Canadiens,1518,Tampa Bay Lightning,1516,Away,39.4386,3,2,W,1.5,1519,1.1,0.4,2025030125,1,31
-2026-04-29,PO,Philadelphia Flyers,1532,Pittsburgh Penguins,1514,Home,53.711,1,0,OTW,-1.1,1531,0.3,-1.4,2025030146,16,17
-2026-04-29,PO,Pittsburgh Penguins,1514,Philadelphia Flyers,1532,Away,46.289,0,1,OTL,1.1,1515,-0.3,1.4,2025030146,17,16
+2026-04-29,PO,Philadelphia Flyers,1532,Pittsburgh Penguins,1514,Home,53.7108,1,0,OTW,-1.1,1531,0.3,-1.4,2025030146,16,17
+2026-04-29,PO,Pittsburgh Penguins,1514,Philadelphia Flyers,1532,Away,46.2892,0,1,OTL,1.1,1515,-0.3,1.4,2025030146,17,16
 2026-04-29,PO,Vegas Golden Knights,1511,Utah Mammoth,1498,Home,58.4202,5,4,OTW,0.1,1511,0.3,-0.2,2025030175,38,40
 2026-04-29,PO,Utah Mammoth,1498,Vegas Golden Knights,1511,Away,41.5798,4,5,OTL,-0.1,1498,-0.3,0.2,2025030175,40,38
 2026-04-30,PO,Minnesota Wild,1526,Dallas Stars,1505,Home,53.6326,5,2,W,2.8,1528,1.5,1.3,2025030166,37,15
@@ -2785,5 +2785,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-06-09,PO,Carolina Hurricanes,1552,Vegas Golden Knights,1529,Away,46.0959,5,3,W,2.6,1555,1.5,1.1,2025030414,26,38
 2026-06-11,PO,Carolina Hurricanes,1555,Vegas Golden Knights,1526,Home,55.4392,4,2,W,0.9,1556,1.1,-0.2,2025030415,26,38
 2026-06-11,PO,Vegas Golden Knights,1526,Carolina Hurricanes,1555,Away,44.5608,2,4,L,-0.9,1525,-1.1,0.2,2025030415,38,26
-2026-06-14,PO,Vegas Golden Knights,1525,Carolina Hurricanes,1556,Home,52.3607,0,3,L,-2.1,1523,-1.8,-0.3,2025030416,38,26
-2026-06-14,PO,Carolina Hurricanes,1556,Vegas Golden Knights,1525,Away,47.6393,3,0,W,2.1,1558,1.8,0.3,2025030416,26,38
+2026-06-14,PO,Vegas Golden Knights,1525,Carolina Hurricanes,1556,Home,52.3606,0,3,L,-2.1,1523,-1.8,-0.3,2025030416,38,26
+2026-06-14,PO,Carolina Hurricanes,1556,Vegas Golden Knights,1525,Away,47.6394,3,0,W,2.1,1558,1.8,0.3,2025030416,26,38
