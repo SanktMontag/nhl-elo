@@ -207,6 +207,8 @@ export function gamePreview(o: {
       if (i >= 0) ch.missing[i] = { ...ch.missing[i], status: n.status as OutStatus, note: n.note };
       else ch.missing.unshift({ id: n.player_id, name: n.name, pos: n.pos, missed: 0, dressed: 0, toiPerGame: 99, status: n.status as OutStatus, note: n.note });
     }
+    // a note that a player was activated or recalled beats the "regular who hasn't played" guess (that guess can't see an injured reserve return)
+    for (const n of mine.filter((x) => x.status === "recalled")) { const i = ch.missing.findIndex((m) => m.id === n.player_id && m.status === "out"); if (i >= 0) ch.missing.splice(i, 1); }
     for (const n of mine.filter((x) => x.status === "recalled")) if (!ch.fresh.some((f) => f.id === n.player_id)) ch.fresh.unshift({ id: n.player_id, name: n.name, pos: n.pos, gp: gpTotal.get(n.player_id) ?? 0, games: 0, note: n.note });
     // who dressed in the team's most recent game (the best guide to tonight) and isn't on the missing list
     const games = [...new Set(rows.map((r) => r.game_id))].sort((a, b) => a - b);
