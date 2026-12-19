@@ -173,6 +173,38 @@ export default function Model() {
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
       </List>
 
+      <Title order={3} id="roles">Roles: how they were found and how they are assigned</Title>
+      <Text>
+        A role is a label for how a skater is used, not a rating of how good he is. The roles come from grouping skaters
+        by similarity, and a player's label is the group he sits closest to.
+      </Text>
+      <List spacing={6} size="sm">
+        <List.Item><b>Who is grouped.</b> Skaters with at least 400 minutes of 5-on-5 in a season (150 in the season in
+          progress), from 2016-17 on, leaving out 2020-21. Forwards and defencemen are grouped separately.</List.Item>
+        <List.Item><b>What is compared.</b> How he is used and what he produces: line slot, power-play
+          and penalty-kill games, offensive-zone starts, shot attempts, expected goals and points per 60, how far out his
+          shots come from and, for forwards, how many are close, hits, blocks, giveaways, takeaways and penalties drawn
+          and taken per 60, plus faceoffs per 60 for forwards. That is 16 measures for forwards and 14 for defencemen.
+          Rates from few minutes are pulled toward the league average, extremes are clipped, and every measure is
+          compared within its own season so league-wide drift (for example, how giveaways were counted) doesn't move
+          anyone.</List.Item>
+        <List.Item><b>Finding the groups.</b> The skaters are grouped by k-means clustering into six forward groups and five
+          defence groups. The groups blend into each other (they are a continuum, not separate boxes), but they hold
+          up: refitting without giveaways and takeaways kept 93% of forward labels and 94% of defence labels.</List.Item>
+        <List.Item><b>Naming them.</b> Each group is named by rule from its average profile, so the name follows what its
+          members do: Star scorer, Slot scorer, Two-way forward, Perimeter depth forward, Defensive checker and 4th-line
+          grinder for forwards; Offensive star D, Two-way workhorse, Puck-moving 2nd pair, Shutdown D and Physical
+          stay-at-home for defence.</List.Item>
+        <List.Item><b>Assigning a player.</b> The group centres were fitted once, on seasons before 2026-27. Each skater
+          season is measured the same way and gets the role of the nearest centre. So a role belongs to a player's season,
+          not to the player: it reads "best-fit" because a player near a border could fit a neighbouring role, and this
+          season's label can change as games are played.</List.Item>
+        <List.Item><b>How steady they are.</b> About two thirds of skaters, 68% of forwards and 67% of defencemen, get the same role
+          next season (chance would be 17% and 21%). Usage measures repeat well; results such as points per 60 repeat much less.</List.Item>
+        <List.Item><b>What roles don't show.</b> They don't rank players and they aren't a prediction of any one game; they
+          describe how a player is used and how a roster is put together.</List.Item>
+      </List>
+
       <Title order={3} id="usual">A skater's usual range</Title>
       <Text>
         Game pages and cards also ask a smaller question: was this night, or this stretch, unusual for him? The measure is
