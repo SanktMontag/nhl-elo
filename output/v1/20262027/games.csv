@@ -565,3 +565,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020564,2026-12-18,REG,Anaheim Ducks,Minnesota Wild,2,3,REG,False,1477,1561,65.8919,2.0,,,1475,1563,32,37
 2026020565,2026-12-18,REG,Carolina Hurricanes,Colorado Avalanche,4,3,OT,False,1623,1584,48.7734,-1.4,,,1624,1583,26,27
 2026020566,2026-12-18,REG,New York Islanders,Vegas Golden Knights,3,2,OT,False,1479,1537,62.2803,-2.2,,,1482,1534,22,38
+2026020567,2026-12-19,REG,Boston Bruins,New Jersey Devils,2,5,REG,False,1509,1547,59.5717,4.2,,,1505,1551,6,23

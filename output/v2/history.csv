@@ -646,7 +646,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1539,1572,1572,35,27,5,3,57,0,0
 20262027,2026-27,37,Minnesota Wild,Minnesota Wild,2,1517,1537,1540,37,24,7,6,54,0,0
 20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1516,1532,1538,35,21,9,5,47,0,0
-20262027,2026-27,23,New Jersey Devils,New Jersey Devils,4,1498,1530,1533,35,26,9,0,52,0,0
+20262027,2026-27,23,New Jersey Devils,New Jersey Devils,4,1498,1532,1533,36,27,9,0,54,0,0
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,5,1517,1522,1530,37,22,10,5,49,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1516,1520,1524,36,19,8,9,47,0,0
 20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,7,1501,1515,1515,37,25,8,4,54,0,0
@@ -665,8 +665,8 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,20,1505,1492,1506,33,15,17,1,31,0,0
 20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,21,1503,1492,1504,35,12,18,5,29,0,0
 20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,22,1481,1490,1495,36,17,14,5,39,0,0
-20262027,2026-27,6,Boston Bruins,Boston Bruins,23,1496,1487,1508,34,19,14,1,39,0,0
-20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,24,1489,1487,1493,32,14,16,2,30,0,0
+20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,23,1489,1487,1493,32,14,16,2,30,0,0
+20262027,2026-27,6,Boston Bruins,Boston Bruins,24,1496,1485,1508,35,19,15,1,39,0,0
 20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1484,1497,34,15,13,6,36,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,26,1495,1483,1494,38,17,18,3,37,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,27,1487,1477,1485,35,13,20,2,28,0,0

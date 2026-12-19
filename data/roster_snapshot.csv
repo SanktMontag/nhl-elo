@@ -54,7 +54,6 @@ NYR,8477320,Anton Blidh,L
 NYR,8482877,Jaroslav Chmelar,R
 NYR,8482157,Will Cuylle,L
 NYR,8481604,Pavel Dorofeyev,R
-NYR,8478446,Glenn Gawdin,C
 NYR,8481789,Tye Kartye,L
 NYR,8483690,Noah Laba,C
 NYR,8482109,Alexis Lafrenière,L
@@ -120,6 +119,7 @@ PIT,8476483,Rickard Rakell,R
 PIT,8481582,Nick Robertson,L
 PIT,8475810,Bryan Rust,R
 PIT,8481725,Elmer Soderblom,L
+PIT,8483565,Nick Blankenburg,D
 PIT,8483398,Declan Carlile,D
 PIT,8479398,Samuel Girard,D
 PIT,8474578,Erik Karlsson,D
@@ -245,7 +245,6 @@ TOR,8478458,Jack Roslovic,C
 TOR,8476925,Colton Sissons,C
 TOR,8475166,John Tavares,C
 TOR,8477425,Miles Wood,L
-TOR,8483565,Nick Blankenburg,D
 TOR,8484805,Ben Danford,D
 TOR,8475171,Oliver Ekman-Larsson,D
 TOR,8476931,Jake McCabe,D

@@ -33,10 +33,10 @@ DAL,8475794,Tyler Seguin,C,injured,injured reserve; ir,2026-12-19
 DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is retroactive to Nov. 28; so he'll be eligible to return whenever he's healthy. N,2026-12-19
 DET,8484160,Nate Danielson,C,injured,out,2026-12-19
 DET,8485545,Michal Postava,G,recalled,added to the roster,2026-12-13
-EDM,8482166,Shakir Mukhamadullin,D,day-to-day,day-to-day; Mukhamadullin sustained an undisclosed injury against the Stars on Thursday; and it's not yet clear whether ,2026-12-19
 EDM,8480842,Filip Hallander,C,injured,injured reserve; The Oilers recalled Isaac Howard from AHL Bakersfield in a corresponding move. Hallander is week-to-wee,2026-12-19
 EDM,8475883,Frederik Andersen,G,injured,injured reserve; It's not clear when Andersen's on-ice work began. The 37-year-old presumably still has a lengthy recove,2026-12-19
 EDM,8477406,Mattias Janmark,C,injured,injured reserve; Janmark was loaned to AHL Bakersfield on Dec. 6 for his conditioning stint; and he'll rejoin the Oilers,2026-12-19
+EDM,8482166,Shakir Mukhamadullin,D,injured,out,2026-12-19
 EDM,8479365,Trent Frederic,C,injured,injured reserve; Frederic was already ruled out for Thursday's game against Dallas; but this move will also keep him out,2026-12-19
 EDM,8475786,Zach Hyman,LW,injured,injured reserve; ir,2026-12-19
 EDM,8479638,Justin Brazeau,R,recalled,added to the roster,2026-12-17
@@ -76,6 +76,7 @@ PIT,8476483,Rickard Rakell,RW,injured,injured reserve; Rakell was expected to be
 PIT,8477845,Trevor van Riemsdyk,D,injured,injured reserve; ir,2026-12-19
 PIT,8481725,Elmer Soderblom,L,recalled,activated from injured reserve (team announcement),2026-12-18
 PIT,8482470,Ilya Solovyov,D,recalled,added to the roster,2026-12-14
+PIT,8483565,Nick Blankenburg,D,recalled,added to the roster,2026-12-19
 SEA,8484800,Berkly Catton,C,injured,injured reserve; Catton suffered his injury in the second period of Saturday's game against the Oilers and was placed on,2026-12-19
 SEA,8482713,Mackie Samoskevich,RW,injured,injured reserve; ir,2026-12-19
 SEA,8477955,Jared McCann,L,recalled,activated from injured reserve (team announcement),2026-12-18
@@ -98,10 +99,10 @@ TOR,8475690,Chris Tanev,D,injured,injured reserve; Tanev will participate in the
 TOR,8483546,Marshall Rifai,D,injured,injured reserve; ir,2026-12-19
 TOR,8482515,Artur Akhtyamov,G,recalled,added to the roster,2026-12-14
 TOR,8484805,Ben Danford,D,recalled,added to the roster,2026-12-13
+UTA,8483431,Logan Cooley,C,injured,out,2026-12-19
 UTA,8483472,Maveric Lamoureux,D,injured,injured reserve; ir,2026-12-19
 UTA,8479619,Michael Carcone,LW,injured,injured reserve; ir,2026-12-19
-VAN,8483678,Elias Pettersson,C,day-to-day,day-to-day,2026-12-19
-VAN,8484240,Tom Willander,D,day-to-day,day-to-day,2026-12-19
+VAN,8483678,Elias Pettersson,C,injured,out,2026-12-19
 VAN,8480078,Filip Chytil,C,injured,injured reserve; It's just the latest injury blow for Chytil; who has already missed 15 games this year in addition to h,2026-12-19
 VAN,8478465,Guillaume Brisebois,D,injured,injured reserve; ir,2026-12-19
 VAN,8478498,Jake DeBrusk,LW,injured,injured reserve; DeBrusk has nine goals and 17 points in 29 appearances with Vancouver in 2026-27. He hasn't played sinc,2026-12-19

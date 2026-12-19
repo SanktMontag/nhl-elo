@@ -1131,3 +1131,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-18,REG,Carolina Hurricanes,1623,Colorado Avalanche,1584,Away,51.2266,4,3,OTW,1.4,1624,,,2026020565,26,27
 2026-12-18,REG,Vegas Golden Knights,1537,New York Islanders,1479,Home,62.2803,2,3,OTL,-2.2,1534,,,2026020566,38,22
 2026-12-18,REG,New York Islanders,1479,Vegas Golden Knights,1537,Away,37.7197,3,2,OTW,2.2,1482,,,2026020566,22,38
+2026-12-19,REG,New Jersey Devils,1547,Boston Bruins,1509,Home,59.5717,5,2,W,4.2,1551,,,2026020567,23,6
+2026-12-19,REG,Boston Bruins,1509,New Jersey Devils,1547,Away,40.4283,2,5,L,-4.2,1505,,,2026020567,6,23
