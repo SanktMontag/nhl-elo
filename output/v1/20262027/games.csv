@@ -566,3 +566,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020565,2026-12-18,REG,Carolina Hurricanes,Colorado Avalanche,4,3,OT,False,1623,1584,48.7734,-1.4,,,1624,1583,26,27
 2026020566,2026-12-18,REG,New York Islanders,Vegas Golden Knights,3,2,OT,False,1479,1537,62.2803,-2.2,,,1482,1534,22,38
 2026020567,2026-12-19,REG,Boston Bruins,New Jersey Devils,2,5,REG,False,1509,1547,59.5717,4.2,,,1505,1551,6,23
+2026020568,2026-12-19,REG,Calgary Flames,Florida Panthers,1,4,REG,False,1447,1526,65.1612,3.7,,,1444,1530,21,33
+2026020569,2026-12-19,REG,Utah Mammoth,Edmonton Oilers,2,3,OT,False,1508,1552,60.5421,0.9,,,1507,1553,40,25

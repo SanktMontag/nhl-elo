@@ -2,18 +2,18 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1624,35,27,5,3,57,142,73,0,0,1574,1626,50
 2,27,Colorado Avalanche,COL,Western,Central,1583,35,21,9,5,47,134,98,0,0,1567,1595,16
 3,37,Minnesota Wild,MIN,Western,Central,1563,37,24,7,6,54,129,94,0,0,1526,1574,37
-4,25,Edmonton Oilers,EDM,Western,Pacific,1552,37,25,8,4,54,135,101,0,0,1509,1552,43
+4,25,Edmonton Oilers,EDM,Western,Pacific,1553,38,26,8,4,56,138,103,0,0,1509,1553,44
 5,23,New Jersey Devils,NJD,Eastern,Metropolitan,1551,36,27,9,0,54,148,100,0,0,1483,1551,67
 6,30,Ottawa Senators,OTT,Eastern,Atlantic,1541,37,22,10,5,49,117,102,0,0,1525,1553,16
 7,15,Dallas Stars,DAL,Western,Central,1538,33,20,11,2,42,101,88,0,0,1535,1548,4
 8,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1537,34,19,11,4,42,108,104,0,0,1543,1564,-6
 9,38,Vegas Golden Knights,VGK,Western,Pacific,1534,36,19,8,9,47,124,110,0,0,1530,1548,4
-10,33,Florida Panthers,FLA,Eastern,Atlantic,1526,35,20,10,5,45,115,101,0,0,1503,1529,24
+10,33,Florida Panthers,FLA,Eastern,Atlantic,1530,36,21,10,5,47,119,102,0,0,1503,1530,27
 11,24,Washington Capitals,WSH,Eastern,Metropolitan,1525,32,18,14,0,36,116,107,0,0,1521,1532,4
 12,19,Buffalo Sabres,BUF,Eastern,Atlantic,1523,35,17,13,5,39,112,116,0,0,1541,1539,-18
 13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1522,36,17,12,7,41,104,108,0,0,1529,1544,-7
-14,40,Utah Mammoth,UTA,Western,Central,1508,37,20,13,4,44,121,122,0,0,1505,1522,3
-15,18,St. Louis Blues,STL,Western,Central,1507,36,18,14,4,40,118,119,0,0,1505,1519,2
+14,18,St. Louis Blues,STL,Western,Central,1507,36,18,14,4,40,118,119,0,0,1505,1519,2
+15,40,Utah Mammoth,UTA,Western,Central,1507,38,20,13,5,45,123,125,0,0,1505,1522,2
 16,6,Boston Bruins,BOS,Eastern,Atlantic,1505,35,19,15,1,39,120,110,0,0,1507,1537,-2
 17,34,Nashville Predators,NSH,Western,Central,1501,35,18,10,7,43,115,106,0,0,1479,1505,22
 18,35,Winnipeg Jets,WPG,Western,Central,1493,36,17,14,5,39,111,114,0,0,1490,1501,3
@@ -27,7 +27,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 26,39,Seattle Kraken,SEA,Western,Pacific,1462,34,15,13,6,36,116,123,0,0,1462,1479,-1
 27,12,Detroit Red Wings,DET,Eastern,Atlantic,1460,35,12,18,5,29,91,111,0,0,1488,1485,-28
 28,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1449,36,12,18,6,30,104,119,0,0,1470,1486,-21
-29,21,Calgary Flames,CGY,Western,Pacific,1447,36,14,18,4,32,91,129,0,0,1472,1466,-24
+29,21,Calgary Flames,CGY,Western,Pacific,1444,37,14,19,4,32,92,133,0,0,1472,1466,-28
 30,29,San Jose Sharks,SJS,Western,Pacific,1433,38,17,18,3,37,110,145,0,0,1450,1453,-17
 31,11,Chicago Blackhawks,CHI,Western,Central,1416,35,13,20,2,28,88,133,0,0,1434,1431,-19
 32,20,Vancouver Canucks,VAN,Western,Pacific,1360,37,7,28,2,16,96,162,0,0,1424,1428,-63
