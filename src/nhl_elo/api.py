@@ -99,10 +99,9 @@ class Client:
         try:
             return self.get(url, f"games/{season}.json", max_age_hours=ttl, refresh=refresh)["data"]
         except ApiError as e:
-            if not current:
-                raise
             # 2026-12-02: the stats `game` endpoint started answering "Invalid filter" to every request. The per-team
-            # season schedules on the web API carry the same facts, so rebuild the stats-style rows from those.
+            # season schedules on the web API carry the same facts, so rebuild the stats-style rows from those. Any
+            # season, not just the current one: a lost data cache would otherwise leave past seasons unrebuildable.
             print(f"stats game endpoint failed ({e}); using the web API team schedules instead")
             return self.season_games_from_schedules(season, ttl, refresh)
 

@@ -93,18 +93,35 @@ def impact_ratings(seasons: list[int], shots: pd.DataFrame, current: int, worker
     return out
 
 
-def _paged(client, report: str, expr: str, per_game: bool = False) -> list[dict]:
-    sort = '[{"property":"gameDate"},{"property":"gameId"}]' if per_game else '[{"property":"playerId"}]'
+def _paged(client, report: str, season: int) -> list[dict]:
+    """Every skater's regular-season row of one season from stats/rest `skater/<report>`.
+
+    The NHL tightened this API in Dec 2026: a season filter must be a range, the clauses and the query parameters
+    must come in the order below (`CANONICAL_ORDER` / `PARAM` errors otherwise), sort entries carry a direction, and
+    a single player's game log can no longer be asked for here (see career_games). tests/test_api_contract.py and
+    the API canary workflow watch for the next change.
+    """
+    sort = '[{"property":"playerId","direction":"ASC"}]'
+    expr = f"gameTypeId=2 and seasonId<={season} and seasonId>={season}"
     out, start = [], 0
     while True:
-        url = f"{STATS}{report}?limit=100&start={start}&sort={quote(sort)}&cayenneExp={quote(expr)}"
-        if per_game:
-            url += "&isGame=true&isAggregate=false"
+        url = (f"{STATS}{report}?isAggregate=false&isGame=false&sort={quote(sort)}&start={start}&limit=100"
+               f"&cayenneExp={quote(expr)}")
         r = client._download(url)
         out += r["data"]
         start += 100
         if start >= r["total"]:
             return out
+
+
+def _toi_seconds(toi: str | None) -> int:
+    """'23:21' (or '1:02:03') -> seconds; missing -> 0."""
+    if not toi:
+        return 0
+    secs = 0
+    for part in toi.split(":"):
+        secs = secs * 60 + int(part)
+    return secs
 
 
 def on_ice(game_shots: pd.DataFrame, shifts: pd.DataFrame) -> list[tuple]:
@@ -250,18 +267,16 @@ def build_history(workers: int = 3) -> None:
     for s in _seasons(SPAN_FROM, last):
         if s == 20042005:
             continue
-        expr = f"seasonId={s} and gameTypeId=2"
-        bios = {r["playerId"]: r for r in _paged(client, "bios", expr)}
+        bios = {r["playerId"]: r for r in _paged(client, "bios", s)}
         span += [(s, r["playerId"], r["positionCode"], r["gamesPlayed"], bios.get(r["playerId"], {}).get("birthDate"),
-                  bios.get(r["playerId"], {}).get("firstSeasonForGameType")) for r in _paged(client, "summary", expr)]
+                  bios.get(r["playerId"], {}).get("firstSeasonForGameType")) for r in _paged(client, "summary", s)]
 
     history, born = [], {}
     groups = {name: {"debut": {}, "age": {}, "players": {}} for name in GROUPS}
     for s in seasons:
-        expr = f"seasonId={s} and gameTypeId=2"
-        bios = {r["playerId"]: r for r in _paged(client, "bios", expr)}
-        toi = {r["playerId"]: r["timeOnIce"] for r in _paged(client, "timeonice", expr)}
-        for r in _paged(client, "summary", expr):
+        bios = {r["playerId"]: r for r in _paged(client, "bios", s)}
+        toi = {r["playerId"]: r["timeOnIce"] for r in _paged(client, "timeonice", s)}
+        for r in _paged(client, "summary", s):
             pid, secs = r["playerId"], toi.get(r["playerId"])
             bio = bios.get(pid, {})
             if not secs:
@@ -293,10 +308,16 @@ def build_history(workers: int = 3) -> None:
         else:
             if not hasattr(local, "c"):
                 local.c = Client()
-            expr = f"playerId={pid} and gameTypeId=2 and seasonId<={last}"
-            secs = _paged(local.c, "timeonice", expr, per_game=True)
-            pts = {r["gameId"]: r["points"] for r in _paged(local.c, "summary", expr, per_game=True)}
-            rows = [(r["gameDate"], r["gameId"], r["timeOnIce"], pts[r["gameId"]]) for r in secs if r["gameId"] in pts]
+            web = "https://api-web.nhle.com/v1/player/"
+            # seasonTotals lists every NHL regular season (the game-log's own season list is empty for retired players)
+            totals = local.c._download(f"{web}{pid}/landing")["seasonTotals"]
+            seasons = {x["season"] for x in totals
+                       if x["gameTypeId"] == 2 and x["leagueAbbrev"] == "NHL" and x["season"] <= last}
+            rows = []
+            for season in sorted(seasons):
+                for g in local.c._download(f"{web}{pid}/game-log/{season}/2")["gameLog"]:
+                    rows.append((g["gameDate"], g["gameId"], _toi_seconds(g.get("toi")), g["points"]))
+            rows.sort()
             with gzip.open(path, "wt") as f:
                 json.dump(rows, f)
         return pid, [(day, s, p, float(game_x.get((pid, gid), 0.0))) for day, gid, s, p in rows]
