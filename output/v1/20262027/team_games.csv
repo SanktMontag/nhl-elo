@@ -1117,3 +1117,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-17,REG,Carolina Hurricanes,1626,Utah Mammoth,1504,Away,63.0126,0,1,L,-3.8,1623,,,2026020558,26,40
 2026-12-18,REG,Ottawa Senators,1549,Chicago Blackhawks,1407,Home,72.9271,1,5,L,-8.2,1541,,,2026020560,30,11
 2026-12-18,REG,Chicago Blackhawks,1407,Ottawa Senators,1549,Away,27.0729,5,1,W,8.2,1416,,,2026020560,11,30
+2026-12-18,REG,New York Rangers,1486,Nashville Predators,1495,Home,53.0553,1,5,L,-6.0,1480,,,2026020561,10,34
+2026-12-18,REG,Nashville Predators,1495,New York Rangers,1486,Away,46.9447,5,1,W,6.0,1501,,,2026020561,34,10
+2026-12-18,REG,Philadelphia Flyers,1474,Detroit Red Wings,1465,Home,55.7058,5,2,W,4.7,1479,,,2026020562,16,12
+2026-12-18,REG,Detroit Red Wings,1465,Philadelphia Flyers,1474,Away,44.2942,2,5,L,-4.7,1460,,,2026020562,12,16
+2026-12-18,REG,Pittsburgh Penguins,1476,Seattle Kraken,1463,Home,56.2232,5,4,OTW,1.1,1477,,,2026020563,17,39
+2026-12-18,REG,Seattle Kraken,1463,Pittsburgh Penguins,1476,Away,43.7768,4,5,OTL,-1.1,1462,,,2026020563,39,17
+2026-12-18,REG,Buffalo Sabres,1522,Montréal Canadiens,1523,Home,54.1283,4,3,OTW,1.3,1523,,,2026020559,19,1
+2026-12-18,REG,Montréal Canadiens,1523,Buffalo Sabres,1522,Away,45.8717,3,4,OTL,-1.3,1522,,,2026020559,1,19
+2026-12-18,REG,Minnesota Wild,1561,Anaheim Ducks,1477,Home,65.8919,3,2,W,2.0,1563,,,2026020564,37,32
+2026-12-18,REG,Anaheim Ducks,1477,Minnesota Wild,1561,Away,34.1081,2,3,L,-2.0,1475,,,2026020564,32,37
