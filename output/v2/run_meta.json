@@ -68,13 +68,13 @@
   "last_game": "2026-12-18",
   "score": {
     "games": 26419,
-    "logloss": 0.6714663579958974,
-    "brier": 0.23939593446450194,
+    "logloss": 0.6714663587738763,
+    "brier": 0.23939593484659663,
     "pick_pct": 0.5817404140959158,
-    "home_win_pred": 0.541478951242233,
+    "home_win_pred": 0.5414789513844865,
     "home_win_actual": 0.5422991029183543
   },
   "score_from": 20062007,
-  "games_sha256": "ba1c34dc3120e3ba",
-  "generated_at": "2026-12-19T16:02:45"
+  "games_sha256": "67fabde745bebae6",
+  "generated_at": "2026-12-19T18:59:01"
 }
