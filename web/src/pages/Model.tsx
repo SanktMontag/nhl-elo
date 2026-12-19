@@ -47,7 +47,7 @@ export default function Model() {
         <Timeline.Item bullet={2} title="Turn play-by-play into shots">
           <Text size="sm">Every shot attempt since 2009-10 (the first season with shot coordinates): where it was taken,
             the shot type, the strength state (even, power play, shorthanded, empty net) and what happened just before it.
-            Coordinates are rotated so every shot attacks the same net.</Text>
+            Coordinates are rotated so every shot attacks the same net. That is 18 seasons of shots, 2009-10 to now.</Text>
         </Timeline.Item>
         <Timeline.Item bullet={3} title="Correct each rink's scorekeeper">
           <Text size="sm">Some arenas record shots closer to the net than others. Road teams are a fair sample of the
@@ -60,7 +60,8 @@ export default function Model() {
         </Timeline.Item>
         <Timeline.Item bullet={5} title="Read the shift charts">
           <Text size="sm">Who was on the ice every second. This gives each player's ice time at 5-on-5, on the power play
-            and on the penalty kill, his on-ice numbers, and the "stints" the player ratings are fitted on.</Text>
+            and on the penalty kill, his on-ice numbers, and the "stints" the player ratings are fitted on. Shift charts are used from 2024-25 on, and
+            the player ratings are published from 2025-26; finishing and goaltending use shot results from 2021-22.</Text>
         </Timeline.Item>
         <Timeline.Item bullet={6} title="Rate the players">
           <Text size="sm">5v5, power-play and penalty-kill Impact (RAPM ratings), finishing and goaltending.{" "}
@@ -114,7 +115,8 @@ export default function Model() {
           power play, shorthanded and empty net.</List.Item>
         <List.Item><b>Always out of sample.</b> Each season is scored by models trained on the five seasons before it,
           with recent seasons weighted more (each step back counts 0.7 as much) because the NHL's recording keeps
-          changing. The model never sees the season it's scoring.</List.Item>
+          changing. The model never sees the season it's scoring. The first season, 2009-10, has no earlier data, so
+          it is scored by a model trained on the five seasons after it.</List.Item>
         <List.Item><b>How good it is.</b> At 5-on-5 this season it ranks a goal above a non-goal 79% of the time (AUC
           0.785), against 75% for a simple logistic regression on a handful of features.</List.Item>
         <List.Item><b>Flurries.</b> When one team takes several shots in quick succession (each within 3 seconds, no
