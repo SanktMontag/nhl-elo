@@ -67,4 +67,4 @@ period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
 3,3422,VAN,8484136,8479361,S,wrist,56,-36,EV,0.0075,0.0075
 3,3525,PHI,8477989,,M,wrist,-69,-20,EN,0.0551,0.0551
 3,3541,PHI,8477948,,G,wrist,-47,-6,EN,0.4351,0.4351
-3,3590,PHI,8478047,8482447,S,wrist,85,-2,EV,0.2711,0.2711
+3,3590,PHI,8478047,8482447,S,wrist,85,-2,EV,0.2675,0.2675
