@@ -574,3 +574,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020573,2026-12-19,REG,Montréal Canadiens,Minnesota Wild,4,3,OT,False,1522,1563,60.1313,-2.1,,,1524,1561,1,37
 2026020574,2026-12-19,REG,Dallas Stars,Winnipeg Jets,2,4,REG,False,1538,1493,47.8806,3.9,,,1534,1497,15,35
 2026020575,2026-12-19,REG,San Jose Sharks,Vancouver Canucks,2,1,REG,False,1433,1360,43.901,-2.6,,,1436,1358,29,20
+2026020577,2026-12-20,REG,Ottawa Senators,Chicago Blackhawks,5,2,REG,False,1541,1416,36.5613,-3.8,,,1545,1412,30,11

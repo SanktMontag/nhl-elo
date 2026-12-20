@@ -1149,3 +1149,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-19,REG,Dallas Stars,1538,Winnipeg Jets,1493,Away,52.1194,2,4,L,-3.9,1534,,,2026020574,15,35
 2026-12-19,REG,Vancouver Canucks,1360,San Jose Sharks,1433,Home,43.901,1,2,L,-2.6,1358,,,2026020575,20,29
 2026-12-19,REG,San Jose Sharks,1433,Vancouver Canucks,1360,Away,56.099,2,1,W,2.6,1436,,,2026020575,29,20
+2026-12-20,REG,Chicago Blackhawks,1416,Ottawa Senators,1541,Home,36.5613,2,5,L,-3.8,1412,,,2026020577,11,30
+2026-12-20,REG,Ottawa Senators,1541,Chicago Blackhawks,1416,Away,63.4387,5,2,W,3.8,1545,,,2026020577,30,11
