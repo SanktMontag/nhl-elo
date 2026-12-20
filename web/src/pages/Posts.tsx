@@ -16,6 +16,7 @@ import { formCard, teamForm } from "../lib/posts/formCard";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
 import { compareCard, comparePlayers } from "../lib/posts/compare";
+import { compareShapeCard } from "../lib/posts/compareShape";
 import { useGames } from "../components/GameStats";
 import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
 import { deploymentFor, type ContextRow } from "../lib/context";
@@ -280,6 +281,7 @@ function PostMaker({ platform }: { platform: Platform }) {
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
   const [withDeploy, setWithDeploy] = useState(false);
+  const [withShape, setWithShape] = useState(false);   // comparison card: draw the league's spread behind each rating (optional version)
   const [withPrelim, setWithPrelim] = useState(false);   // game card: mark it preliminary and guard the verdict (a game that just finished)
   const ctx = useLoad(`postmaker-context-${base.data?.season}`, () =>
     base.data ? loadCsv<ContextRow>(`context_${base.data.season}.csv`) : Promise.resolve([] as ContextRow[]));
@@ -305,6 +307,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
       const c = comparePlayers({ league: cmp.data.league, a: Number(pa), b: Number(pb), minToi, info: cmp.data.info, asOf: m.as_of,
         season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
+      if (c && withShape) return compareShapeCard({ c, league: cmp.data.league, minToi });
       return c ? compareCard(c) : null;
     }
     if (kind === "preview") {
@@ -328,7 +331,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(withPrelim ? preliminary(d) : d, getLevel(), b, fmt) : breakdownCard(b);
-  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, ctx.data, pickedGames.data, shotData.data, roster.data]);
+  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, withShape, ctx.data, pickedGames.data, shotData.data, roster.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -393,6 +396,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         <Group gap="sm" wrap="wrap">
           <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
           <Select label="Second player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pb} onChange={setPb} nothingFoundMessage="No skater by that name" />
+          <Switch label="League shape (offence, defence, net)" description="Same position group only" checked={withShape} onChange={(e) => setWithShape(e.currentTarget.checked)} mt={28} />
         </Group>
       ) : (
       <Group gap="sm" wrap="wrap">
@@ -410,7 +414,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       {err && <Text size="sm" c="red">{err}</Text>}
       {kind === "race" ? <RaceMaker history={base.data.history} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{!pa || !withDeploy ? "Pick a skater who has played this season."
         : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
-        : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">Pick two skaters who have played this season.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
+        : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">{withShape && pa && pb ? "The league shape needs two forwards or two defensemen with ratings this season. Turn it off to compare any two skaters." : "Pick two skaters who have played this season."}</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform}
