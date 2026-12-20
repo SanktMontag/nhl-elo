@@ -5,7 +5,6 @@ NJD,8477015,Connor Brown,R
 NJD,8482146,Luke Evangelista,R
 NJD,8479996,Cody Glass,C
 NJD,8481721,Arseny Gritsyuk,R
-NJD,8484177,Lenni Hameenaho,R
 NJD,8480002,Nico Hischier,C
 NJD,8481559,Jack Hughes,C
 NJD,8483695,Amadeus Lombardi,C
@@ -34,6 +33,7 @@ NYI,8482476,Emil Heineman,L
 NYI,8481601,Simon Holmstrom,R
 NYI,8477500,Bo Horvat,C
 NYI,8481711,Matias Maccelli,L
+NYI,8481237,Kyle MacLean,C
 NYI,8476419,Jean-Gabriel Pageau,C
 NYI,8476292,Ondrej Palat,L
 NYI,8475151,Kyle Palmieri,C
@@ -148,7 +148,6 @@ BOS,8481219,Jonathan Aspirot,D
 BOS,8478840,Will Borgen,D
 BOS,8483017,Frederic Brunet,D
 BOS,8477365,Connor Clifton,D
-BOS,8480887,Jordan Harris,D
 BOS,8480035,Henri Jokiharju,D
 BOS,8476854,Hampus Lindholm,D
 BOS,8482511,Mason Lohrei,D
@@ -198,7 +197,6 @@ MTL,8480018,Nick Suzuki,C
 MTL,8480074,Alexandre Texier,L
 MTL,8478851,Alexandre Carrier,D
 MTL,8480865,Noah Dobson,D
-MTL,8483686,Adam Engstrom,D
 MTL,8482087,Kaiden Guhle,D
 MTL,8483457,Lane Hutson,D
 MTL,8476875,Mike Matheson,D
@@ -379,6 +377,7 @@ CHI,8483506,Sam Rinzel,D
 CHI,8481568,Alex Vlasic,D
 CHI,8482123,Drew Commesso,G
 CHI,8481519,Spencer Knight,G
+CHI,8477484,Spencer Martin,G
 DET,8478891,Mason Appleton,C
 DET,8478042,Viktor Arvidsson,L
 DET,8484794,Michael Brandsegg-Nygård,R
@@ -714,7 +713,6 @@ WPG,8482149,Cole Perfetti,C
 WPG,8482765,Isak Rosen,R
 WPG,8476460,Mark Scheifele,C
 WPG,8480014,Gabriel Vilardi,C
-WPG,8484242,Brayden Yager,C
 WPG,8482459,Tyrel Bauer,D
 WPG,8476331,Dylan DeMelo,D
 WPG,8479983,Mario Ferraro,D
@@ -725,6 +723,7 @@ WPG,8483510,Elias Salomonsson,D
 WPG,8480049,Dylan Samberg,D
 WPG,8481567,Henry Thrun,D
 WPG,8482076,Nico Daws,G
+WPG,8483659,Isaac Poulter,G
 WPG,8479973,Stuart Skinner,G
 VGK,8477964,Ivan Barbashev,L
 VGK,8483890,Braeden Bowman,R
