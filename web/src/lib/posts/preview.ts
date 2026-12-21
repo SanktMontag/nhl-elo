@@ -27,7 +27,7 @@ export interface Newcomer { id: number; name: string; pos: string; gp: number; g
 export interface LineupNote { team: string; player_id: number; name: string; pos: string; status: "injured" | "day-to-day" | "recalled" | "sent down"; note?: string; as_of?: string }
 /** Live look at the NHL roster and the last game sheet, fetched when the card is made. */
 export interface LiveLineups { roster: Map<string, { id: number; name: string; pos: string }[]>; scratches: Map<string, Set<number>> }
-export interface Piece { name: string; pos: string; pelo: number; se: number | null; lowest?: boolean }
+export interface Piece { id: number; name: string; pos: string; pelo: number; se: number | null; lowest?: boolean }
 
 /**
  * Lineup changes from one team's player-game rows (only games a player dressed in exist, TOI > 0).
@@ -126,10 +126,10 @@ export interface PreviewTeam {
   /** The skaters expected to dress (last game's, minus those out, plus call-ups; day-to-day counted in). */
   skaterIds: number[];
   /** Projected starters, most likely first (only those above 10%), or [] when there is no projection. */
-  likely: { name: string; p: number }[];
+  likely: { id: number; name: string; p: number }[];
   effect: LineupEffect;
   code: string; name: string; elo: number; record: string; chance: number; play: RecordVsPlay | null;
-  missing: Absence[]; fresh: Newcomer[]; pieces: Piece[]; goalie: { name: string; gp: number; gsax: number } | null;
+  missing: Absence[]; fresh: Newcomer[]; pieces: Piece[]; goalie: { id: number; name: string; gp: number; gsax: number } | null;
 }
 export interface GamePreview {
   id: number; date: string; start: string | null; away: PreviewTeam; home: PreviewTeam;
@@ -225,12 +225,12 @@ export function gamePreview(o: {
     const ranked = o.skaters.filter((s) => s.team === t.Abbrev && lastGame.has(s.player_id) && !out.has(s.player_id))
       .map((s) => ({ s, pe: skaterPelo(s, rating.get(s.player_id)) })).filter((x) => x.pe)
       .sort((a, b) => b.pe!.pelo - a.pe!.pelo);
-    const piece = (x: (typeof ranked)[number], lowest = false): Piece => ({ name: x.s.name, pos: x.s.pos, pelo: x.pe!.pelo, se: x.pe!.se, lowest });
+    const piece = (x: (typeof ranked)[number], lowest = false): Piece => ({ id: x.s.player_id, name: x.s.name, pos: x.s.pos, pelo: x.pe!.pelo, se: x.pe!.se, lowest });
     const pieces: Piece[] = [...ranked.slice(0, 1).map((x) => piece(x)), ...(ranked.length > 1 ? [piece(ranked[ranked.length - 1], true)] : [])];
     const gk = rows.filter((r) => r.pos === "G").sort((a, b) => b.date.localeCompare(a.date) || b.game_id - a.game_id)[0];
     const gs = gk ? o.goalies.find((g) => g.player_id === gk.player_id) : null;
     const likely = (o.goalieProj ?? []).filter((x) => x.game_id === o.gameId && x.team === t.Abbrev && x.p >= 0.1)
-      .sort((a, b) => b.p - a.p).slice(0, 2).map((x) => ({ name: x.name, p: x.p }));
+      .sort((a, b) => b.p - a.p).slice(0, 2).map((x) => ({ id: x.player_id, name: x.name, p: x.p }));
     const absences: MissingValue[] = ch.missing.filter((m) => m.status !== "scratch")
       .map((m) => ({ id: m.id, name: m.name, pos: m.pos, status: m.status, pelo: peloOf.get(m.id)?.pelo ?? null, se: peloOf.get(m.id)?.se ?? null }))
       .sort((a, b) => (b.pelo ?? -Infinity) - (a.pelo ?? -Infinity));
@@ -247,7 +247,7 @@ export function gamePreview(o: {
       likely, code: t.Abbrev, name: t.Team, elo: t.ELO, record: `${t.W}–${t.L}–${t.OTL}`, chance,
       play: o.play.find((x) => x.code === t.Abbrev) ?? null,
       missing: [...ch.missing].sort((a, b) => RANK[a.status] - RANK[b.status] || b.toiPerGame - a.toiPerGame).slice(0, 6), fresh: fresh.slice(0, 3), pieces,
-      goalie: gs ? { name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
+      goalie: gs ? { id: gs.player_id, name: gs.name, gp: gs.gp, gsax: gs.gsax } : null,
       effect,
     };
   };
