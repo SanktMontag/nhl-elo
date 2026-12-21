@@ -644,32 +644,32 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20252026,2025-26,11,Chicago Blackhawks,Chicago Blackhawks,31,1423,1402,1458,82,29,39,14,72,0,0
 20252026,2025-26,20,Vancouver Canucks,Vancouver Canucks,32,1498,1386,1504,82,25,49,8,58,0,0
 20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1574,1624,1626,35,27,5,3,57,0,0
-20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,2,1567,1583,1595,35,21,9,5,47,0,0
+20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,2,1567,1583,1595,36,22,9,5,49,0,0
 20262027,2026-27,37,Minnesota Wild,Minnesota Wild,3,1526,1561,1574,38,24,7,7,55,0,0
-20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,4,1509,1553,1553,38,26,8,4,56,0,0
-20262027,2026-27,23,New Jersey Devils,New Jersey Devils,5,1483,1551,1551,36,27,9,0,54,0,0
+20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,4,1509,1555,1555,39,27,8,4,58,0,0
+20262027,2026-27,23,New Jersey Devils,New Jersey Devils,5,1483,1547,1551,37,27,10,0,54,0,0
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,6,1525,1545,1553,38,23,10,5,51,0,0
 20262027,2026-27,15,Dallas Stars,Dallas Stars,7,1535,1538,1548,35,21,12,2,44,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,8,1543,1535,1564,36,20,12,4,44,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,9,1530,1534,1548,36,19,8,9,47,0,0
 20262027,2026-27,33,Florida Panthers,Florida Panthers,10,1503,1530,1530,36,21,10,5,47,0,0
-20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,11,1529,1524,1544,37,18,12,7,43,0,0
-20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,12,1541,1523,1539,35,17,13,5,39,0,0
+20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,11,1541,1527,1539,36,18,13,5,41,0,0
+20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,12,1529,1524,1544,37,18,12,7,43,0,0
 20262027,2026-27,24,Washington Capitals,Washington Capitals,13,1521,1519,1532,33,18,15,0,36,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,14,1505,1513,1519,37,19,14,4,42,0,0
 20262027,2026-27,40,Utah Mammoth,Utah Mammoth,15,1505,1507,1522,38,20,13,5,45,0,0
-20262027,2026-27,34,Nashville Predators,Nashville Predators,16,1479,1501,1505,35,18,10,7,43,0,0
+20262027,2026-27,34,Nashville Predators,Nashville Predators,16,1479,1504,1505,36,19,10,7,45,0,0
 20262027,2026-27,6,Boston Bruins,Boston Bruins,17,1507,1499,1537,36,19,16,1,39,0,0
 20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,18,1490,1494,1501,38,18,15,5,41,0,0
 20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,19,1497,1485,1489,38,15,17,6,36,0,0
-20262027,2026-27,22,New York Islanders,New York Islanders,20,1481,1482,1494,35,16,12,7,39,0,0
-20262027,2026-27,10,New York Rangers,New York Rangers,21,1485,1480,1505,36,18,16,2,38,0,0
+20262027,2026-27,22,New York Islanders,New York Islanders,20,1481,1483,1494,36,17,12,7,41,0,0
+20262027,2026-27,10,New York Rangers,New York Rangers,21,1485,1479,1505,37,18,16,3,39,0,0
 20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,22,1500,1478,1505,34,16,17,1,33,0,0
 20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,23,1505,1477,1513,36,15,18,3,33,0,0
-20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,24,1477,1475,1487,37,17,17,3,37,0,0
-20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,25,1486,1468,1483,33,14,16,3,31,0,0
-20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,26,1488,1466,1485,36,13,18,5,31,0,0
-20262027,2026-27,39,Seattle Kraken,Seattle Kraken,27,1462,1462,1479,34,15,13,6,36,0,0
+20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,24,1477,1473,1487,38,17,18,3,37,0,0
+20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,25,1488,1466,1485,36,13,18,5,31,0,0
+20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,26,1486,1464,1483,34,14,17,3,31,0,0
+20262027,2026-27,39,Seattle Kraken,Seattle Kraken,27,1462,1461,1479,35,15,13,7,37,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,28,1472,1444,1466,37,14,19,4,32,0,0
 20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,29,1470,1444,1486,37,12,19,6,30,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,30,1450,1436,1453,39,18,18,3,39,0,0
