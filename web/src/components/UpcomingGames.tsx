@@ -37,7 +37,7 @@ export function useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c 
     const g = previews.get(p.game_id);
     return g ? (home ? g.adjHome : 1 - g.adjHome) * 100 : p[home ? "Home Win %" : "Away Win %"];
   };
-  return { previews, chance, loading: !inputs.data && !inputs.error, failed: !!inputs.error };
+  return { previews, chance, inputs: inputs.data ?? null, loading: !inputs.data && !inputs.error, failed: !!inputs.error };
 }
 
 /** The social game-preview card (same image as /posts), drawn in the browser. */

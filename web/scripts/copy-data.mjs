@@ -33,7 +33,7 @@ if (existsSync(shotsDir)) {
 }
 cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
-for (const f of ["player_roles.csv", "team_zone_time.csv"]) {
+for (const f of ["player_roles.csv", "team_zone_time.csv", "line_tiers.json"]) {
   if (existsSync(join(root, "data", f))) cpSync(join(root, "data", f), join(out, f));
 }
 cpSync(join(root, "data", "divisions.csv"), join(out, "divisions.csv"));

@@ -39,7 +39,7 @@ export interface RosterShapeInput {
   /** Rated players who are out, as the preview sees it. */
   out: ShapeOut[];
   /** Lines and pairs, and where they came from. */
-  lines: Lines; linesFrom: "published" | "morning" | "shifts";
+  lines: Lines; linesFrom: "published" | "morning" | "shifts" | "none";
   /** Every rated skater in the league with enough ice time (the grey outline). */
   league: ShapePlayer[];
   /** Typical Impact of a league 1st-4th line forward and 1st-3rd pair defenceman; null leaves the marker rows out. */
@@ -81,7 +81,7 @@ const opacityOf = (v: number) => (Math.abs(v) > 1.64 ? 1 : Math.abs(v) > 1 ? 0.5
 export function rosterShapeCard(o: RosterShapeInput): Post {
   const ps = o.players;
   const X = (v: number) => PAD + ((v - LO) / (HI - LO)) * INNER;
-  const role = roles(o.lines, ps);
+  const role = o.linesFrom === "none" ? new Map<number, Role>() : roles(o.lines, ps);   // "none": the site, which has no shift charts
   const total = ps.reduce((a, p) => a + typical(p), 0);
   const xg = ps.reduce((a, p) => a + perGame(p), 0);
   const up = ps.filter((p) => z(p) > 1).reduce((a, p) => a + typical(p), 0) / total;
@@ -166,14 +166,16 @@ export function rosterShapeCard(o: RosterShapeInput): Post {
       const half = 1.645 * p.se, m = sec.isOut ? 0.45 : 1, clear = Math.abs(p.v) > half;
       const r = role.get(p.id);
       b += text(PAD, y, p.name, { size: 25, weight: 500, max: 250, fill: sec.isOut ? C.grey : C.ink })
-        + text(PAD + 262, y, sec.isOut ? `${p.pos} · ${tag}` : `${r?.r ?? p.pos} · ${r?.grp ?? ""}`, { size: 18, fill: C.grey });
+        + text(PAD + 262, y, sec.isOut ? `${p.pos} · ${tag}` : (r ? `${r.r} · ${r.grp}` : p.pos), { size: 18, fill: C.grey });
       b += `<rect x="${BX(-half)}" y="${y - 20}" width="${BX(half) - BX(-half)}" height="22" rx="4" fill="${C.zone}" opacity="${0.55 * m}"/><line x1="${BX(0)}" x2="${BX(0)}" y1="${y - 24}" y2="${y + 4}" stroke="${C.mid}" stroke-width="1.5"/>`;
       b += `<rect x="${Math.min(BX(0), BX(p.v))}" y="${y - 15}" width="${Math.abs(BX(p.v) - BX(0))}" height="12" rx="3" fill="${clear ? (p.v > 0 ? C.blue : C.red) : C.greyMark}" opacity="${m}"/>`;
       b += text(W - PAD, y, sec.isOut ? `(${signed(perGame(p), 2)})` : signed(perGame(p), 2),
         { family: HEAD, weight: 700, size: 28, anchor: "end", fill: sec.isOut ? C.grey : clear ? (p.v > 0 ? C.blue : C.red) : C.ink });
     }
   }
-  const linesNote = o.linesFrom === "morning"
+  const linesNote = o.linesFrom === "none"
+    ? "Lines and pairs are on the post version."
+    : o.linesFrom === "morning"
     ? "Lines and pairs: morning skate reports for this game."
     : o.linesFrom === "published"
     ? "Lines and pairs: the team's published lineup."

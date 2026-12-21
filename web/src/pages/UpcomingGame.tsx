@@ -6,6 +6,8 @@ import { Link } from "react-router";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
+import { FoldSections } from "../components/FoldSections";
+import { RosterShape } from "../components/RosterShape";
 import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
 import { loadCsv, loadJson, useLoad, useMeta } from "../data";
 import { niceDate, Signed, z } from "../format";
@@ -106,7 +108,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
   const upcoming = useMemo(() => [pred], [pred]);
   const code = useMemo(() => (data.data ? codeByName(data.data.teams) : new Map<string, string>()), [data.data]);
   const c = useMemo(() => (n: string) => code.get(n) ?? n, [code]);
-  const { previews, loading, failed } = useUpcomingPreviews({
+  const { previews, inputs, loading, failed } = useUpcomingPreviews({
     upcoming, preds: data.data?.preds ?? [], teams: data.data?.teams ?? [], xgRows: data.data?.xg ?? [], season: season ?? 0, c,
   });
   const [open, setOpen] = useState(false);
@@ -183,6 +185,10 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
               Each line: a player's pELO, + if he's in tonight's lineup but not the model's, − the reverse. The gap between the totals moves the model's chance.
             </Text>
           </div>
+          {inputs && (
+            <FoldSections items={[{ id: "roster-shape", title: "Roster shape", hint: "Each team's expected lineup as a shape of 5v5 Impact, against the league's",
+              body: <RosterShape game={g} inputs={inputs} /> }]} />
+          )}
           <Group>
             <Button variant="default" size="xs" onClick={() => setOpen(true)}>Share image</Button>
             <Text size="xs" c="dimmed">This preview as a picture.</Text>
