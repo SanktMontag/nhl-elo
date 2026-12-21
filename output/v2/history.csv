@@ -657,7 +657,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,34,Nashville Predators,Nashville Predators,12,1493,1506,1506,36,19,10,7,45,0,0
 20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,13,1512,1505,1515,37,18,12,7,43,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,14,1510,1502,1516,36,20,12,4,44,0,0
-20262027,2026-27,24,Washington Capitals,Washington Capitals,15,1502,1500,1506,33,18,15,0,36,0,0
+20262027,2026-27,24,Washington Capitals,Washington Capitals,15,1502,1502,1506,34,19,15,0,38,0,0
 20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,16,1506,1499,1509,38,17,18,3,37,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,17,1494,1499,1501,37,19,14,4,42,0,0
 20262027,2026-27,15,Dallas Stars,Dallas Stars,18,1502,1495,1506,35,21,12,2,44,0,0
@@ -673,5 +673,5 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,21,Calgary Flames,Calgary Flames,28,1485,1475,1484,37,14,19,4,32,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,29,1487,1475,1485,36,13,21,2,28,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,30,1477,1474,1487,37,18,16,3,39,0,0
-20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1472,1466,1481,37,12,19,6,30,0,0
+20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1472,1464,1481,38,12,20,6,30,0,0
 20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1468,1446,1471,38,7,29,2,16,0,0
