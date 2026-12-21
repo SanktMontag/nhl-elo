@@ -1153,3 +1153,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-20,REG,Ottawa Senators,1541,Chicago Blackhawks,1416,Away,63.4387,5,2,W,3.8,1545,,,2026020577,30,11
 2026-12-20,REG,Boston Bruins,1505,Philadelphia Flyers,1479,Home,57.9658,1,4,L,-6.1,1499,,,2026020576,6,16
 2026-12-20,REG,Philadelphia Flyers,1479,Boston Bruins,1505,Away,42.0342,4,1,W,6.1,1485,,,2026020576,16,6
+2026-12-20,REG,Detroit Red Wings,1460,Tampa Bay Lightning,1541,Home,42.6545,4,1,W,6.0,1466,,,2026020578,12,31
+2026-12-20,REG,Tampa Bay Lightning,1541,Detroit Red Wings,1460,Away,57.3455,1,4,L,-6.0,1535,,,2026020578,31,12
+2026-12-20,REG,Winnipeg Jets,1497,Dallas Stars,1534,Home,49.0045,3,5,L,-3.7,1494,,,2026020580,35,15
+2026-12-20,REG,Dallas Stars,1534,Winnipeg Jets,1497,Away,50.9955,5,3,W,3.7,1538,,,2026020580,15,35

@@ -11,10 +11,10 @@
     "so_share": 0.337,
     "playoff_ot": 0.2269,
     "margins": {
-      "1": 0.2497,
-      "2": 0.2587,
+      "1": 0.2496,
+      "2": 0.2588,
       "3": 0.2962,
-      "4": 0.1261,
+      "4": 0.126,
       "5": 0.0444,
       "6": 0.0169,
       "7": 0.0063,
@@ -23,10 +23,10 @@
       "10": 0.0001
     }
   },
-  "remaining_games": 767,
+  "remaining_games": 765,
   "bracket_from_real_series": false,
   "playoff_cut": {
-    "Eastern": 96.0,
+    "Eastern": 95.0,
     "Western": 97.0
   }
 }
