@@ -17,7 +17,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 16,32,Anaheim Ducks,ANA,Western,Pacific,1499,38,17,18,3,37,137,140,0,0,1506,1509,-6
 17,18,St. Louis Blues,STL,Western,Central,1499,37,19,14,4,42,123,121,0,0,1494,1501,5
 18,15,Dallas Stars,DAL,Western,Central,1495,35,21,12,2,44,108,95,0,0,1502,1506,-6
-19,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1495,36,15,18,3,33,112,123,0,0,1510,1515,-16
+19,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1495,36,15,18,3,33,112,123,0,0,1510,1515,-15
 20,12,Detroit Red Wings,DET,Eastern,Atlantic,1494,36,13,18,5,31,95,112,0,0,1503,1504,-9
 21,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1491,34,16,17,1,33,93,111,0,0,1505,1506,-13
 22,35,Winnipeg Jets,WPG,Western,Central,1490,38,18,15,5,41,118,121,0,0,1481,1495,9
