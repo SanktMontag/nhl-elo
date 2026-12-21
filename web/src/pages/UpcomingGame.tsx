@@ -22,6 +22,7 @@ const last = (name: string) => name.trim().split(/\s+/).slice(1).join(" ") || na
 /** One team's side of the preview: who's out, who's been called up, who's in net, and the lineup effect with its range. */
 function TeamPanel({ t, home }: { t: PreviewTeam; home?: boolean }) {
   const hurt = t.missing.filter((m) => m.status !== "scratch"), scratched = t.missing.filter((m) => m.status === "scratch");
+  const who = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm">{last(name)}</Anchor>;
   const row = (m: Absence) => (
     <div key={m.id}>
       <Text size="sm"><Anchor component={Link} to={`/player/${m.id}`} size="sm">{last(m.name)}</Anchor> <Text span c="dimmed" size="xs">{posLabel(m.pos)} · {STATUS[m.status]}</Text></Text>
@@ -50,18 +51,18 @@ function TeamPanel({ t, home }: { t: PreviewTeam; home?: boolean }) {
         {label("Likely in net")}
         <Stack gap={2}>{t.likely.map((l) => (
           <Group key={l.name} justify="space-between" wrap="nowrap" gap="xs">
-            <Text size="sm">{last(l.name)}</Text><Text size="sm" className="num">{Math.round(l.p * 100)}%</Text>
+            <Text size="sm">{who(l.id, l.name)}</Text><Text size="sm" className="num">{Math.round(l.p * 100)}%</Text>
           </Group>
         ))}</Stack>
-        {t.goalie && <Text size="xs" c="dimmed">Last game: {last(t.goalie.name)}</Text>}
+        {t.goalie && <Text size="xs" c="dimmed">Last game: {who(t.goalie.id, t.goalie.name)}</Text>}
       </> : <>
         {label("In net last game")}
-        <Text size="sm">{t.goalie ? `${last(t.goalie.name)} (${t.goalie.gp} games this season)` : "Not known"}</Text>
+        <Text size="sm">{t.goalie ? <>{who(t.goalie.id, t.goalie.name)} ({t.goalie.gp} games this season)</> : "Not known"}</Text>
       </>}
       {t.pieces.length > 0 && <>{label("Best and worst pELO in the lineup")}
         {t.pieces.map((p) => (
           <Group key={p.name} justify="space-between" wrap="nowrap" gap="xs">
-            <Text size="sm">{last(p.name)} <Text span c="dimmed" size="xs">{posLabel(p.pos)}</Text></Text>
+            <Text size="sm">{who(p.id, p.name)} <Text span c="dimmed" size="xs">{posLabel(p.pos)}</Text></Text>
             <Signed v={p.pelo} digits={1} margin={p.se == null ? undefined : z() * p.se} />
           </Group>
         ))}</>}
