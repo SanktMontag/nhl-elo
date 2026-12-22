@@ -6,7 +6,7 @@ import { FoldSections, type Fold } from "../components/FoldSections";
 const TENETS: [string, string][] = [
   ["Blue or red only when it's clear.", "Grey means the data can't tell yet, and that is an answer, not a gap."],
   ["One game is mostly luck.", "A single game is never coloured unless it lands outside that player's or team's usual range."],
-  ["Every number comes with its range.", "pELO, ratings and percentiles show how sure we are, and the range gets real space next to the number."],
+  ["Every player rating comes with its range.", "pELO, Impact, finishing and talent show how sure we are. Team ELO and the odds are single best estimates; Model accuracy shows how they have held up."],
   ["We say what chance alone would give.", "\"3 of 18 outside their usual; chance alone puts about 2 there\": a few names aren't a story."],
   ["Better always reads to the right.", "Even where fewer is better, like chances allowed on the penalty kill, the bar is drawn so better sits right."],
   ["Team colours are identity, not data.", "Blue and red mean better and worse, never a team. No logos, no headshots."],

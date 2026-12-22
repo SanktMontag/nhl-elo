@@ -214,6 +214,30 @@ def assist_split(pbp: dict) -> pd.DataFrame:
     return out.astype("int64")   # also when empty, so the merge keys match
 
 
+def official_goals(pbp: dict) -> dict[int, int]:
+    """Goals per scorer from one game's play-by-play, penalty shots included, shootout left out."""
+    n: dict[int, int] = {}
+    for p in pbp.get("plays", []):
+        if p.get("typeDescKey") != "goal" or p.get("periodDescriptor", {}).get("periodType") == "SO":
+            continue
+        pid = p.get("details", {}).get("scoringPlayerId")
+        if pid:
+            n[int(pid)] = n.get(int(pid), 0) + 1
+    return n
+
+
+def add_official_goals(rows: pd.DataFrame, pbp: dict) -> pd.DataFrame:
+    """Skaters' g becomes the official count. The shot model leaves penalty shots out, so g from game_players misses
+    those goals; g_no_xg keeps how many have no expected goals, so G - ixG can leave them out."""
+    out = rows.copy()
+    sk = out["pos"] != "G"
+    on_shots = out.loc[sk, "g"].fillna(0)
+    out["g_no_xg"] = np.nan
+    out.loc[sk, "g"] = out.loc[sk, "player_id"].map(official_goals(pbp)).fillna(0).astype(float)
+    out.loc[sk, "g_no_xg"] = (out.loc[sk, "g"] - on_shots).clip(lower=0)
+    return out
+
+
 # ---------------------------------------------------------------- one game
 
 def _on_ice_counts(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int):
@@ -352,7 +376,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
 # ---------------------------------------------------------------- season
 
-SUM = ["toi", "toi_5v5", "iff", "isog", "a", "a1", "a2", "g", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
+SUM = ["toi", "toi_5v5", "iff", "isog", "a", "a1", "a2", "g", "g_no_xg", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
        "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
        "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax"]
 
@@ -362,6 +386,8 @@ def season_players(pg: pd.DataFrame) -> pd.DataFrame:
     pg = pg.loc[pg["toi"] > 0].copy()          # dressed but didn't play (backup goalies, scratches)
     if "a" not in pg:        # rows built before assists were read from the box score
         pg["a"] = np.nan
+    if "g_no_xg" not in pg:  # rows without play-by-play goals
+        pg["g_no_xg"] = 0.0
     for c in ("a1", "a2"):   # rows without play-by-play assists
         if c not in pg:
             pg[c] = np.nan
@@ -379,7 +405,8 @@ def season_players(pg: pd.DataFrame) -> pd.DataFrame:
 
 def add_rates(d: pd.DataFrame) -> pd.DataFrame:
     d = d.copy()
-    d["g_minus_ixg"] = d["g"] - d["ixg"]
+    # penalty-shot goals have no ixG to compare with
+    d["g_minus_ixg"] = d["g"] - (d["g_no_xg"].fillna(0) if "g_no_xg" in d else 0) - d["ixg"]
     d["ixg_per60"] = 60 * d["ixg"] / d["toi"]
     d["oi_xgf_pct_5v5"] = d["oi_xgf_5v5"] / (d["oi_xgf_5v5"] + d["oi_xga_5v5"])
     off_f = d["team_xgf_5v5"] - d["oi_xgf_5v5"]

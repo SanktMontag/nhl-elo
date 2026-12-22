@@ -20,7 +20,7 @@ import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColumnGuide } from "../components/Guide";
 import { FoldSections, type Fold } from "../components/FoldSections";
-import { verdictOf, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
+import { verdictOf, goalsOnExpected, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { Th } from "../components/HeadTip";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
@@ -133,13 +133,13 @@ export default function Player() {
   );
   const shootingFold: Fold | null = me && sk && who ? {
     id: "shooting", title: "Shooting and scoring",
-    hint: `${sk.g} goals on ${me.ixg.toFixed(1)} expected${sk.a == null ? "" : ` · ${sk.g + sk.a} points`}`,
+    hint: `${goalsOnExpected(me)}${sk.a == null ? "" : ` · ${sk.g + sk.a} points`}`,
     body: (
       <>
         {(() => {
           const gm = metric("g_minus_ixg")!, vd = verdictOf(gm, me);
           return (
-            <Answer small title={<>{sk.g} goals on {me.ixg.toFixed(1)} expected: <span className={vd === "good" || vd === "bad" ? vd : ""}>{vd === "good" ? "more than luck usually gives" : vd === "bad" ? "fewer than luck usually costs" : "within normal luck"}</span></>}
+            <Answer small title={<>{goalsOnExpected(me)}: <span className={vd === "good" || vd === "bad" ? vd : ""}>{vd === "good" ? "more than luck usually gives" : vd === "bad" ? "fewer than luck usually costs" : "within normal luck"}</span></>}
               sub={sk.a == null ? undefined : `${sk.a} assists${sk.a1 != null && sk.a2 != null ? ` (${sk.a1} primary, ${sk.a2} secondary)` : ""} · ${sk.g + sk.a} points in ${sk.gp} games.`} />
           );
         })()}

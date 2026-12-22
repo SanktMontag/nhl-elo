@@ -12,7 +12,7 @@ export default function CompareModels() {
     <Stack gap="md" className="model-page">
       <Title order={1}>How we compare</Title>
       <Answer kicker="Seven public models, side by side"
-        title="Most share boosted-tree xG and RAPM. We differ in three ways: team ELO with lineups, a range on every number, and ratings against average, not replacement."
+        title="Most share boosted-tree xG and RAPM. We differ in three ways: team ELO with lineups, a range on every player rating, and ratings against average, not replacement."
         sub={<>Not a ranking: sites serve different purposes. Each card uses that model's own published pages (linked). How well ours does: <Anchor component={Link} to="/accuracy">Model accuracy</Anchor>; the steps: <Anchor component={Link} to="/model">How the model works</Anchor>; who we learn from: <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>.</>} />
       <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="sm">
         <div key={0} className="panel" style={{ padding: "10px 12px" }}>

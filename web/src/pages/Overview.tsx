@@ -191,7 +191,7 @@ export default function Overview() {
   const ev = (pos: (p: string) => boolean) => top((x) => x.ev_net, (x) => z() * (x.ev_net_se ?? Infinity),
     (x) => (x.ev_toi ?? 0) >= min.ev && pos(info.get(x.player_id)?.pos ?? ""));
   // Running hot / cold: goals minus expected goals this season; the range is Poisson luck on his expected goals
-  const shooters = sk.filter((x) => x.ixg >= min.ixg).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g - x.ixg, m: z() * Math.sqrt(x.ixg), g: x.g, ixg: x.ixg }));
+  const shooters = sk.filter((x) => x.ixg >= min.ixg).map((x) => ({ id: x.player_id, name: x.name, team: x.team, v: x.g_minus_ixg, m: z() * Math.sqrt(x.ixg), g: x.g - (x.g_no_xg ?? 0), ixg: x.ixg }));
   const hot = [...shooters].sort((a, b) => b.v - a.v).slice(0, 3), cold = [...shooters].sort((a, b) => a.v - b.v).slice(0, 3);
   // pELO risers / fallers: the same season's ice time, rated with today's ratings vs the snapshot two-plus weeks back
   const thenBy = new Map(then.map((x) => [x.player_id, x]));
