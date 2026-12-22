@@ -1,25 +1,15 @@
-import { Anchor, Text, Title } from "@mantine/core";
+import { Text, Title } from "@mantine/core";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router";
 import { loadCsv, seasonLabel, useLoad, useMeta, type RatingRow, type SkaterRow } from "../data";
 import { Signed } from "../format";
 import { getLevel, strength, subscribe, z } from "../lib/confidence";
 import { zoneRanks, type RoleRow, type ZoneRow } from "../lib/roleMix";
-import { buildLeague, density, mirrored, nameRows, place, rolePlayers, standing, versusAverage, type League, type RolePlayer, type RoleTemplate } from "../lib/roleShape";
-import { ROLE_HOW, ROLE_TIPS } from "../lib/roles";
-import { HeadTip } from "./HeadTip";
+import { density, leagueFrom, mirrored, nameRows, place, standing, versusAverage, type League, type RolePlayer, type RoleTemplate } from "../lib/roleShape";
+import { ROLE_TIPS } from "../lib/roles";
+import { Dot, PlayerBar, RoleKey, Seats, lastName, signed, verdict } from "./RoleParts";
 
-const lastName = (n: string) => n.trim().split(/\s+/).slice(1).join(" ") || n;
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
-const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}`;
-
-/** Blue or red when the range clears an average skater at the reader's confidence level, faded when it only leans, else grey. */
-function verdict(p: RolePlayer) {
-  const s = p.v / p.se, clear = Math.abs(s) > z(), lean = !clear && Math.abs(s) > 1;
-  return { clear, lean, cls: clear || lean ? (s > 0 ? "good" : "bad") : "even" };
-}
-
 function useTeamShape(code: string, season: number | undefined) {
   const meta = useMeta();
   const games = meta.data?.seasons[String(season)]?.games ?? 0;
@@ -28,14 +18,14 @@ function useTeamShape(code: string, season: number | undefined) {
     const [roles, ratings, skaters] = await Promise.all([
       loadCsv<RoleRow>("player_roles.csv"), loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
     ]);
-    return { players: rolePlayers(roles, ratings, skaters, season), ice: skaters.reduce((a, s) => a + (s.toi_5v5 ?? 0), 0) };
+    return { roles, ratings, skaters };
   });
   return useMemo(() => {
     if (!data.data || !games) return null;
-    const league = buildLeague(data.data.players, data.data.ice / 5 / (games * 2));
+    const league = leagueFrom(data.data.roles, data.data.ratings, data.data.skaters, season!, games);
     const team = league.players.filter((p) => p.team === code);
     return team.length ? { league, team } : null;
-  }, [data.data, games, code]);
+  }, [data.data, games, code, season]);
 }
 
 /** The team's outline alone, for the closed row. */
@@ -54,19 +44,17 @@ function Row({ t, players }: { t: RoleTemplate; players: RolePlayer[] }) {
     <>
       <span className="rs-label">
         <span className="rs-role">{t.role}</span>
-        <span className="rs-seats">
-          {Array.from({ length: Math.max(players.length, t.seats) }, (_, i) => <i key={i} className={i >= players.length ? "fewer" : i >= t.seats ? "extra" : ""} />)}
-        </span>
+        <Seats n={players.length} typical={t.seats} />
       </span>
       <span className="rs-track">
         <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden><path d={standing(t.ridge, 30, 28)} /></svg>
         <span className="rs-zero" style={{ left: `${place(0)}%` }} />
         <span className="rs-avg" style={{ left: `${place(t.avg)}%` }} />
         {players.map((p) => {
-          const v = verdict(p), k = named.indexOf(p), size = Math.round(9 + 11 * Math.sqrt(Math.min(p.w, 650) / 650));
+          const k = named.indexOf(p);
           return (
             <span key={p.id} className="rs-at" style={{ left: `${place(p.v)}%` }} title={p.name}>
-              <span className={`rs-dot ${v.cls}${v.lean ? " lean" : ""}`} style={{ width: size, height: size, left: -size / 2, top: -size / 2 }} />
+              <Dot p={p} most={650} />
               {k >= 0 && <span className="rs-name" style={{ top: 9 + rows[k] * 13 }}>{lastName(p.name)}</span>}
             </span>
           );
@@ -86,27 +74,9 @@ function Row({ t, players }: { t: RoleTemplate; players: RolePlayer[] }) {
         <div className="rs-open">
           <Text size="xs" c="dimmed">{ROLE_TIPS[t.role]}</Text>
           <div className="rs-open-head"><span>vs an average skater</span><span>xG per 60</span></div>
-          {players.map((p) => <PlayerBar key={p.id} p={p} avg={t.avg} />)}
+          {players.map((p) => <PlayerBar key={p.id} p={p} avg={t.avg} note={`${p.gp} GP`} />)}
         </div>
       )}
-    </div>
-  );
-}
-
-/** One player's Impact as on the rest of the site (grey band = range of an average skater), plus his role's average as a tick. */
-function PlayerBar({ p, avg }: { p: RolePlayer; avg: number }) {
-  const S = 0.6, at = (v: number) => ((Math.min(S, Math.max(-S, v)) + S) / (2 * S)) * 100;
-  const half = z() * p.se, clear = Math.abs(p.v) > half;
-  return (
-    <div className="rs-player">
-      <span className="rs-who"><Anchor component={Link} to={`/player/${p.id}`} size="sm">{p.name}</Anchor><Text span size="xs" c="dimmed" display="block">{p.gp} GP</Text></span>
-      <span className={`rbar rs-bar ${clear ? (p.v > 0 ? "good" : "bad") : "even"}`}>
-        <span className="rbar-band" style={{ left: `${at(-half)}%`, width: `${at(half) - at(-half)}%` }} />
-        <span className="rbar-fill" style={{ left: `${Math.min(50, at(p.v))}%`, width: `${Math.abs(at(p.v) - 50)}%` }} />
-        <span className="rbar-mid" style={{ left: "50%" }} />
-        <span className="rs-tick" style={{ left: `${at(avg)}%` }} />
-      </span>
-      <span className="rs-value"><Signed v={p.v} digits={2} margin={half} /></span>
     </div>
   );
 }
@@ -143,13 +113,7 @@ function Shape({ code, league, team }: { code: string; league: League; team: Rol
         <div><Title order={4} c="dimmed" fz="sm">Forwards</Title>{group("F")}</div>
         <div><Title order={4} c="dimmed" fz="sm">Defence</Title>{group("D")}</div>
       </div>
-      <div className="rs-key wrap">
-        <span><i className="k-all" />all NHL</span><span><i className="k-avg" />role average</span><span><i className="k-zero" />average skater</span>
-        <span><i className="rs-dot good" />better</span><span><i className="rs-dot bad" />worse</span>
-        {getLevel() >= 80 && <span><i className="rs-dot bad lean" />faded: leans</span>}<span><i className="rs-dot even" />can't tell</span>
-        <span className="rs-seats"><i className="extra" />extra</span><span className="rs-seats"><i className="fewer" />one fewer</span>
-        <span><HeadTip label="How roles work" tip={ROLE_HOW} /></span>
-      </div>
+      <RoleKey />
     </>
   );
 }

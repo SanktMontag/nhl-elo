@@ -487,6 +487,23 @@ button.rs-row { cursor: pointer; }
 .rs-bar { flex: 1 1 0; margin: 0; }
 .rs-tick { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }
 .rs-value { flex: 0 0 48px; text-align: right; font-weight: 600; }
+.rs-dot.out { color: var(--mantine-color-gray-6); background: var(--mantine-color-body); border: 2px solid currentColor; }
+/* two teams on one axis (MatchupShape.tsx) */
+.rs-totals { display: flex; gap: 16px; }
+.rs-totals > div { flex: 1 1 0; min-width: 0; }
+.rs-totals > .home { text-align: right; }
+.rs-totals .rs-total { margin-top: 6px; line-height: 1.15; }
+.rs-both { position: relative; }
+.rs-both .rs-shape { height: clamp(100px, 10vw, 130px); }
+.rs-both > span { position: absolute; left: 0; font-size: 14px; }
+.rs-both > span:nth-of-type(1) { bottom: calc(50% + 10px); }
+.rs-both > span:nth-of-type(2) { top: calc(50% + 10px); }
+.rs-side { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.rs-side b { width: 28px; font-size: 11px; line-height: 12px; font-weight: 600; color: var(--mantine-color-dimmed); }
+.rs-side .rs-seats { margin-top: 0; }
+.rs-side .rs-seats i { width: 10px; height: 10px; }
+.rs-side .rs-seats i.extra::before, .rs-side .rs-seats i.extra::after { left: 2px; top: 4.25px; }
+.rs-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--mantine-color-default-border); }
 
 /* Where the puck is: each season as a rink, own zone on the left. The blue lines are the rink's own, as in the logo. */
 .rz-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 14px; }

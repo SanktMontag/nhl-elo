@@ -95,3 +95,29 @@ export const standing = (k: number[], base: number, h: number) => {
   const top = Math.max(...k, 1e-9);
   return `M0 ${base}L${XS.map((x, i) => `${place(x).toFixed(1)} ${(base - (k[i] / top) * h).toFixed(1)}`).join("L")}L100 ${base}Z`;
 };
+
+/** SVG path of an outline on one side of y = mid (sign -1 above, 1 below), in a 100-wide box: two teams share one axis. */
+export const halved = (k: number[], mid: number, scale: number, sign: -1 | 1) =>
+  `M0 ${mid}L${XS.map((x, i) => `${place(x).toFixed(1)} ${(mid + sign * k[i] * scale).toFixed(1)}`).join("L")}L100 ${mid}Z`;
+
+/** A team's expected lineup for one game, by role. Players are weighted by their usual 5v5 minutes per game. */
+export interface Lineup { code: string; name: string; players: RolePlayer[]; out: RolePlayer[]; noRole: string[]; dayToDay: string[] }
+interface LineupSource { code: string; name: string; skaterIds: number[]; absences: { id: number; name: string; status: string }[] }
+
+/** Splits a preview team's skaters into those with a role, and the names of those without one yet. `names` covers players
+ *  who have no rating. */
+export function lineupOf(t: LineupSource, league: League, names: Map<number, string>): Lineup {
+  const by = new Map(league.players.map((p) => [p.id, { ...p, w: p.w / Math.max(p.gp, 1) }]));
+  const have = (ids: number[]) => ids.map((id) => by.get(id)).filter((p): p is RolePlayer => !!p);
+  return {
+    code: t.code, name: t.name, players: have(t.skaterIds),
+    out: have(t.absences.filter((a) => a.status !== "day-to-day").map((a) => a.id)),
+    noRole: t.skaterIds.filter((id) => !by.has(id) && names.has(id)).map((id) => names.get(id)!),
+    dayToDay: t.absences.filter((a) => a.status === "day-to-day").map((a) => a.name),
+  };
+}
+
+/** The average team from the site's files: `games` = league games played this season. */
+export function leagueFrom(roles: RoleRow[], ratings: RatingRow[], skaters: SkaterRow[], season: number, games: number): League {
+  return buildLeague(rolePlayers(roles, ratings, skaters, season), sum(skaters, (s) => s.toi_5v5 ?? 0) / 5 / Math.max(games * 2, 1));
+}

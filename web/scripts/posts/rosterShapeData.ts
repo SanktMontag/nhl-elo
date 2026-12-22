@@ -1,22 +1,17 @@
-// Builds the "roster shape" cards for the two teams of one upcoming game: the preview's expected lineup, the lines and pairs
-// from each team's last game sheet (or the team's own published lineup when it is for that game), and the league's shape.
-// Shared by the one-off script (rosterShape.ts) and the daily build (build.ts, on trial).
+// The team shape post for one upcoming game (matchupShapePost), shared by the one-off script (matchupShape.ts) and the daily
+// build (build.ts, on trial), and a game's shift chart as a line sheet (sheetFor, used by lineTiers.ts).
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Papa from "papaparse";
-import { GAME_SECONDS, linesFromSheet, weightedFaceoffs, type GameSheet, type Lines } from "../../src/lib/posts/lines.ts";
-import { rosterShapeCard, type LineTiers, type ShapeOut, type ShapePlayer } from "../../src/lib/posts/rosterShape.ts";
-import { nickname } from "../../src/lib/posts/matter.ts";
+import { GAME_SECONDS, type GameSheet, type Lines } from "../../src/lib/posts/lines.ts";
+import { shapePost } from "../../src/lib/posts/shapeFromPreview.ts";
+import type { RoleRow } from "../../src/lib/roleMix.ts";
 import type { Post } from "../../src/lib/posts/cards.ts";
-import type { PreviewTeam } from "../../src/lib/posts/preview.ts";
-import type { GameRow, SkaterRow, RatingRow } from "../../src/data.ts";
-import { buildPreview } from "./previewData.ts";
+import { buildPreview, csv } from "./previewData.ts";
 
 const here = new URL(".", import.meta.url).pathname;
 const REPO_DATA = join(here, "../../../data");
-const FACEOFF_GAMES = 8;   // recent games whose faceoffs decide a line's centre
-const MIN_LEAGUE_MINUTES = 100;
 
 /** The NHL's endpoints rate-limit bursts and answer with an HTML page: wait and try again. */
 async function nhl<T>(url: string): Promise<T> {
@@ -60,17 +55,6 @@ export async function sheetFor(gameId: number, code: string): Promise<GameSheet>
   return { on, even, first, pos };
 }
 
-/** Faceoffs each player took in one game. */
-async function faceoffsIn(gameId: number): Promise<Map<number, number>> {
-  const pbp = await nhl<Pbp>(`https://api-web.nhle.com/v1/gamecenter/${gameId}/play-by-play`);
-  const n = new Map<number, number>();
-  for (const p of pbp.plays) if (p.typeDescKey === "faceoff") for (const id of [p.details?.winningPlayerId, p.details?.losingPlayerId]) if (id) n.set(id, (n.get(id) ?? 0) + 1);
-  return n;
-}
-
-const lastGames = (rows: GameRow[], n: number) => [...new Map(rows.map((r) => [r.game_id, r.date])).entries()]
-  .sort((a, b) => b[1].localeCompare(a[1]) || b[0] - a[0]).slice(0, n).map(([id, date]) => ({ id, date }));
-
 interface Published { team: string; game_id: number; group: string; slot: string; player_id: number }
 /** Lines typed into data/published_lineups.csv for one game (the team's graphic for its last game, or morning-skate reports for tonight's), else null. */
 function published(code: string, gameId: number): Lines | null {
@@ -85,66 +69,16 @@ function published(code: string, gameId: number): Lines | null {
   return { lines, pairs };
 }
 
-/** Typical Impact of a league 1st-4th line forward and 1st-3rd pair defenceman, from scripts/posts/lineTiers.ts. */
-function tiers(): LineTiers | null {
-  const file = join(REPO_DATA, "line_tiers.json");
-  return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as LineTiers) : null;
-}
-
-/** "Fri Dec 18, 7:00 ET" from the schedule (just "Fri Dec 18" when the start isn't known). */
-function gameDay(gameId: number, date: string): string {
-  const file = join(REPO_DATA, "games.csv");
-  const row = existsSync(file) ? Papa.parse<{ game_id: number; start_et: string }>(readFileSync(file, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data.find((x) => x.game_id === gameId) : null;
-  const day = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
-  const hm = row?.start_et ? String(row.start_et).slice(11, 16) : "";
-  if (!hm) return day;
-  const [h, m] = hm.split(":").map(Number);
-  return `${day}, ${h % 12 || 12}:${String(m).padStart(2, "0")} ET`;
-}
-
-const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-
-/** One roster-shape post per team of the game (away first), or null when the game isn't in the predictions. */
-export async function rosterShapePosts(gameId: number, start: string | null = null): Promise<Post[] | null> {
+/** The team shape post for an upcoming game, or null when the game isn't in the predictions. Morning-skate lines typed in for
+ *  this game decide who dresses; otherwise it is the preview's expected lineup. */
+export async function matchupShapePost(gameId: number, start: string | null = null): Promise<Post | null> {
   const built = await buildPreview(gameId, start);
   if (!built) return null;
-  const { g, meta, logs, skaters, ratings } = built;
-  const rating = new Map(ratings.map((r: RatingRow) => [r.player_id, r]));
-  const rated = new Map<number, ShapePlayer>();
-  for (const s of skaters as SkaterRow[]) {
-    const r = rating.get(s.player_id);
-    if (r && r.ev_toi >= MIN_LEAGUE_MINUTES) rated.set(s.player_id, { id: s.player_id, name: s.name, pos: s.pos, v: r.ev_net, se: r.ev_net_se, minutes: r.ev_toi, gp: s.gp });
-  }
-  const league = [...rated.values()];
-  const noise = [...league.map((p) => p.se)].sort((a, b) => a - b)[league.length >> 1];
-  const names = new Map((skaters as SkaterRow[]).map((s) => [s.player_id, s.name]));
-  const lastOf = (n: string) => n.split(" ").slice(1).join(" ") || n;
-  const city = (full: string) => full.slice(0, full.length - nickname(full).length).trim();
-  const when = `${city(g.away.name)} at ${city(g.home.name)} · ${gameDay(gameId, g.date)}`;
-  const posts: Post[] = [];
-  for (const t of [g.away, g.home] as PreviewTeam[]) {
-    const mine = logs.get(t.code) ?? [];
-    const recent = lastGames(mine, FACEOFF_GAMES);
-    if (!recent.length) continue;
-    // morning-skate lines keyed to this game win, and they also set who dresses; else the team's graphic for its last game
-    const morning = published(t.code, gameId);
-    let lines = morning ?? published(t.code, recent[0].id), from: "morning" | "published" | "shifts" = morning ? "morning" : "published";
-    if (!lines) {
-      const fo = weightedFaceoffs(await Promise.all(recent.map((x) => faceoffsIn(x.id))));
-      lines = linesFromSheet(await sheetFor(recent[0].id, t.code), fo);
-      from = "shifts";
-    }
-    const dressing = morning ? [...morning.lines.flatMap((l) => l.ids), ...morning.pairs.flatMap((p) => p.ids)] : t.skaterIds;
-    const players = dressing.map((id) => rated.get(id)).filter((p): p is ShapePlayer => !!p);
-    const unrated = dressing.filter((id) => !rated.has(id) && names.has(id)).map((id) => lastOf(names.get(id)!));
-    const out: ShapeOut[] = t.absences.filter((a) => a.status !== "day-to-day" && rated.has(a.id)).map((a) => ({ player: rated.get(a.id)!, status: a.status }));
-    const dayToDay = t.absences.filter((a) => a.status === "day-to-day").map((a) => lastOf(a.name));
-    posts.push(rosterShapeCard({
-      code: t.code, nickname: nickname(t.name), linkCode: t.code,
-      when,
-      through: shortDate(meta.last_game), madeOn: shortDate(meta.as_of),
-      players, unrated, dayToDay, out, lines, linesFrom: from, league, tiers: tiers(), noise,
-    }));
-  }
-  return posts;
+  const { g, meta, skaters, ratings } = built, season = meta.current_season;
+  const dressed = <T extends { code: string; skaterIds: number[] }>(t: T): T => {
+    const m = published(t.code, gameId);
+    return m ? { ...t, skaterIds: [...m.lines.flatMap((l) => l.ids), ...m.pairs.flatMap((p) => p.ids)] } : t;
+  };
+  const games = (meta as unknown as { seasons: Record<string, { games: number }> }).seasons[String(season)]?.games ?? 0;
+  return shapePost({ game: { ...g, away: dressed(g.away), home: dressed(g.home) }, roles: csv<RoleRow>("player_roles.csv"), ratings, skaters, season, games });
 }
