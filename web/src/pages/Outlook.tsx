@@ -213,11 +213,14 @@ function PathToPlayoffs({ sim }: { sim: Sim[] }) {
           <div key={p.dv} className={`panel rows ${p.dv === shown ? "" : "path-other"}`}>
             <div className="rows-group"><b>{p.dv}</b> <span>{n(p.wcs)} wild cards in an average season</span></div>
             <PathRows teams={p.ts.filter((t) => t.playoffs >= 0.005)} />
+            {p.ts.some((t) => t.playoffs < 0.005) && (
+              <div className="rows-empty">Not shown: {p.ts.filter((t) => t.playoffs < 0.005).map((t) => t.code).join(", ")} (&lt;1%)</div>
+            )}
           </div>
         ))}
       </div>
       <KeyLine items={[[<span className="key-sw path-first" />, "1st"], [<span className="key-sw path-second" />, "2nd"], [<span className="key-sw path-third" />, "3rd in the division"],
-        [<span className="key-sw path-wc" />, "wild card"], ["Number", "playoff chance (teams under 1% left out)"]]} />
+        [<span className="key-sw path-wc" />, "wild card"], ["Number", "playoff chance"]]} />
     </Stack>
   );
 }
