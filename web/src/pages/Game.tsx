@@ -9,7 +9,8 @@ import { Link, useParams } from "react-router";
 import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRow } from "../data";
 import { fmt, niceDate, useConfidence, z } from "../format";
 import { NightKey, NightPanel } from "../components/NightPanel";
-import { SpecialTeams } from "../components/SpecialTeams";
+import { PowerPlayPanels, SpecialTeams } from "../components/SpecialTeams";
+import type { StpRow } from "../lib/specialTeams";
 import { breakdown } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
@@ -124,9 +125,10 @@ export default function Game() {
           </div>
         </>
       )}
+      <SpecialTeams season={season} gameId={g.game_id} A={A} H={H} shots={shots} level={level}
+        goals={{ a: g["Away Score"] - (g.Outcome === "SO" && !homeWon ? 1 : 0), h: g["Home Score"] - (g.Outcome === "SO" && homeWon ? 1 : 0) }} />
       {rows.length > 0 && <TopPlayers rows={rows} A={A} H={H} />}
-      {rows.length > 0 && <Night g={g} A={A} H={H} all={all} ratings={ratings} level={level} />}
-      <SpecialTeams season={season} gameId={g.game_id} A={A} H={H} shots={shots} level={level} />
+      {rows.length > 0 && <Night g={g} A={A} H={H} all={all} ratings={ratings} level={level} season={season} />}
     </Stack>
   );
 }
@@ -243,11 +245,13 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
 
 /** "Anyone out of the ordinary?": each skater's 5v5 on-ice xG for minus against vs his own usual range, one panel per team (the same numbers
  *  and rules as the player breakdown post: fixed scales, goalies apart, picture key). */
-function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number }) {
+function Night({ g, A, H, all, ratings, level, season }: { g: EloGame; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number; season: string }) {
+  // optional: without it (before the nightly has published it) the rows show all of a skater's points together
+  const stp = useLoad(`special-teams-players-${season}`, () => loadCsv<StpRow>(`special_teams_players_${season}.csv`).catch(() => [] as StpRow[])).data ?? [];
   const extra = g.Outcome === "OT" || g.Outcome === "SO" ? g.Outcome : "";
   const make = (team: string, opp: string, home: boolean) => breakdown({
     gameId: g.game_id, team, opp, home, date: g.Date, gf: home ? g["Home Score"] : g["Away Score"], ga: home ? g["Away Score"] : g["Home Score"],
-    extra, rows: all, ratings, z: z(), level,
+    extra, rows: all, ratings, z: z(), level, stp,
   });
   const a = make(A, H, false), h = make(H, A, true);
   if (![a, h].some((b) => b.forwards.length + b.defence.length + b.goalies.length)) return null;
@@ -255,14 +259,16 @@ function Night({ g, A, H, all, ratings, level }: { g: EloGame; A: string; H: str
     <div>
       {(() => {
         const odd = [a, h].reduce((n, b) => n + [...b.forwards, ...b.defence].filter((x) => x.call === "above" || x.call === "below").length, 0);
-        return <Answer small title={odd === 0 ? "Nobody had a night unlike his usual" : `${odd} ${odd === 1 ? "skater" : "skaters"} had a night unlike their usual`}
+        return <Answer small title={odd === 0 ? "At 5v5, nobody had a night unlike his usual" : `At 5v5, ${odd} ${odd === 1 ? "skater had a night unlike his usual" : "skaters had a night unlike their usual"}`}
           sub={<>His team's 5v5 xG for minus against with him on, against his own usual nights. Raw on-ice: includes linemates and opponents (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>).</>} />;
       })()}
       <div style={{ margin: "6px 0 8px" }}><NightKey level={level} /></div>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} /><NightPanel b={h} home /></SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>
+        {stp.some((r) => r.game_id === g.game_id) ? "Under each name: his 5v5 time and his points off the power play, then his power-play time and points. " : "Under each name: his 5v5 time and all his points. "}
         Usual range needs 5 other games with 3+ min at 5v5. High-danger: 15%+ chance to score. Arrow: past the scale.
       </Text>
+      <PowerPlayPanels season={season} gameId={g.game_id} A={A} H={H} rows={all} stp={stp} />
     </div>
   );
 }

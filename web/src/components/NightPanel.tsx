@@ -8,8 +8,9 @@ import type { Breakdown, GoalieLine, SkaterLine } from "../lib/posts/breakdown";
 // Same rules as the player breakdown card: fixed scales (the same on every game), goalies apart on their own scale,
 // a picture key, and "Tonight" next to "Usual". Colour only outside the band; the level follows the reader's setting.
 
-const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60) % 60).padStart(2, "0")}`;
-const shortName = (name: string) => {
+const mmss = (min: number) => { const s = Math.round(min * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const points = (g: number, a: number) => [g && `${g} G`, a && `${a} A`].filter(Boolean).join(", ");
+export const shortName = (name: string) => {
   const [first, ...rest] = name.split(" ");
   return rest.length ? `${first[0]}. ${rest.join(" ")}` : name;
 };
@@ -44,8 +45,8 @@ export function Bar({ v, lo, hi, tick, ext, max, ticks, call }: {
   );
 }
 
-export function Tag({ call }: { call: "above" | "below" }) {
-  return <span style={{ background: hue(call), color: "#fff", fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: "1px 6px", borderRadius: 8, whiteSpace: "nowrap" }}>{call === "above" ? "ABOVE" : "BELOW"}</span>;
+export function Tag({ call, word }: { call: "above" | "below"; word?: string }) {
+  return <span style={{ background: hue(call), color: "#fff", fontSize: 9, fontWeight: 700, letterSpacing: 0.4, padding: "1px 6px", borderRadius: 8, whiteSpace: "nowrap" }}>{word ?? (call === "above" ? "ABOVE" : "BELOW")}</span>;
 }
 
 // name · bar · tonight · usual
@@ -73,6 +74,7 @@ function Axis({ ticks, ext, tonight, usual }: { ticks: number[]; ext: number; to
 }
 
 function SkaterRow({ l }: { l: SkaterLine }) {
+  const pp = points(l.ppG, l.ppA), rest = points(Math.max(0, l.g - l.ppG), Math.max(0, l.a - l.ppA));
   const strong = l.call === "above" || l.call === "below";
   return (
     <div style={ROW}>
@@ -81,7 +83,8 @@ function SkaterRow({ l }: { l: SkaterLine }) {
           <Anchor component={Link} to={`/player/${l.id}`} c="inherit" underline="hover" size="sm" fw="inherit">{shortName(l.name)}</Anchor>
           {strong && <Tag call={l.call as "above" | "below"} />}
         </Text>
-        <Text fz={11} c="dimmed" lh={1.2} className="num">{mmss(l.toi5)} 5v5 · {l.g} G, {l.ixg.toFixed(2)} ixG</Text>
+        <Text fz={11} c="dimmed" lh={1.2}><span className="num">{mmss(l.toi5)} 5v5</span>{rest && <> · <span className="num">{rest}</span></>}</Text>
+        {pp && <Text fz={11} lh={1.2} fw={600} className="num">PP {mmss(l.ppMin)} · {pp}</Text>}
         {l.call === "few games" && <Text fz={11} c="dimmed" lh={1.2}>few games: no usual range yet</Text>}
       </div>
       <Bar v={l.net} lo={l.lo} hi={l.hi} tick={l.typical} ext={SKATER_EXT} max={SKATER_MAX} ticks={SKATER_TICKS} call={l.call} />
