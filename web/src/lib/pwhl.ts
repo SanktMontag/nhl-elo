@@ -39,9 +39,9 @@ export const usePwhlGame = (id: string) => useLoad(`pwhl-game-${id}`, () => load
 
 export const usePwhl = () => useLoad("pwhl", () => loadJson<Pwhl>("pwhl.json"));
 export const season = (end: number) => `${end - 1}-${String(end).slice(2)}`;
-export { call, rate, type Verdict } from "./pwhlRate";
-import { call, type Verdict } from "./pwhlRate";
-export const teamCall = (t: PwhlTeam): Verdict => (t.share == null ? "even" : call(t.share - 0.5, t.se!));
+export { call, rate, shareCall, teamMargin, type Verdict } from "./pwhlRate";
+import { shareCall, type Verdict } from "./pwhlRate";
+export const teamCall = (t: PwhlTeam): Verdict => (t.share == null ? "even" : shareCall(t.share, t.se!, t.gp));
 
 // "Follow your team" for the PWHL: its own slot, since several codes are also NHL codes
 const KEY = "greyarea:pwhl-team";
