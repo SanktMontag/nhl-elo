@@ -24,7 +24,7 @@ Each measure is compared with other skaters the same season, so a quiet year for
 
 | Role | Forwards, 2025-26 | 5v5 min/game | Power play min/game | Penalty kill min/game | What stands out |
 |---|---|---|---|---|---|
-| Star scorer | 77 | 13.9 | 2.9 | 0.3 | Most shots (15.9 attempts per 60) and points (2.2 per 60) |
+| High-volume scorer | 77 | 13.9 | 2.9 | 0.3 | Most shots (15.9 attempts per 60) and points (2.2 per 60) |
 | Slot scorer | 67 | 13.3 | 2.4 | 0.3 | About half his shots come from the slot |
 | Two-way forward | 75 | 13.2 | 1.9 | 1.7 | Both special teams, most faceoffs (30.6 per 60) |
 | Perimeter depth forward | 200 | 10.6 | 0.8 | 0.2 | Middle and lower lines, modest everything |
@@ -45,7 +45,7 @@ Nobody told the method that a power-play specialist is a thing, or that a fourth
 
 ## What the roles are not
 
-A role says how a player is used. It does not say how good he is. There are strong and weak players in every group, and a star scorer on a bad team is still a star scorer.
+A role says how a player is used. It does not say how good he is. There are strong and weak players in every group, and a high-volume scorer on a bad team is still a high-volume scorer.
 
 The edges are soft. The groups blend into each other, so a player near a border could fit a neighbouring role. About two in three players land in the same role the next season, so about one in three change. Players get new linemates, new coaches and new minutes, so some change is expected. When we changed which measures go into the grouping, 93 to 94 percent of players stayed in the same role, so the groups are not an accident of the exact recipe.
 
