@@ -66,7 +66,7 @@ export function gameLines(games: GameRow[], z: number): GameLine[] {
 }
 
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, "0")}`;
-const ageOn = (birth: string | null | undefined, on: string) => {
+export const ageOn = (birth: string | null | undefined, on: string) => {
   if (!birth) return null;
   const b = new Date(birth), d = new Date(on);
   let a = d.getFullYear() - b.getFullYear();
@@ -109,8 +109,8 @@ export function playerHeadline(d: PlayerCardData): string {
 }
 
 const lc = (s: string) => (s === "pELO" ? s : s === "Finishing" ? "finishing" : s.replace(/^(Offence|Defence|Power|Penalty)/, (w) => w.toLowerCase()));
-const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
-const sgn = (v: number | null) => (v == null ? "–" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
+export const col = (v: Verdict) => (v === "good" ? C.blue : v === "bad" ? C.red : C.greyMark);
+export const sgn = (v: number | null) => (v == null ? "–" : Math.round(v) === 0 ? "0" : `${v < 0 ? "−" : "+"}${Math.abs(Math.round(v))}`);
 
 function formChart(f: FormSeries, x0: number, y0: number, w: number, h: number): string {
   const share = f.metric === "share", fmt = (v: number) => (share ? `${(v * 100).toFixed(0)}%` : v.toFixed(2));
@@ -133,7 +133,7 @@ function formChart(f: FormSeries, x0: number, y0: number, w: number, h: number):
   return o;
 }
 
-const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, extra = "") =>
+export const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, extra = "") =>
   `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`;
 
 /**
@@ -162,18 +162,18 @@ export function logSummary(log: GameLine[], level: number): string {
 }
 
 /** A picture key: his usual range with a bar inside it, one reaching above it and one below. */
-function key(x: number, y: number) {
+export function key(x: number, y: number, words = ["a usual night for him", "unusually good", "unusually bad"]) {
   const item = (ix: number, len: number, colour: string, label: string) => rect(ix, y - 11, 40, 22, C.zone, 3, `opacity="0.75"`)
     + `<line x1="${ix}" x2="${ix + 40}" y1="${y}" y2="${y}" stroke="${C.mid}"/>`
     + rect(ix + 15, Math.min(y, y - len), 10, Math.abs(len), colour, 2)
     + text(ix + 52, y + 7, label, { size: 21, fill: C.ink });
-  return item(x, 7, C.greyMark, "a usual night for him") + item(x + 340, 18, C.blue, "unusually good") + item(x + 640, -18, C.red, "unusually bad");
+  return item(x, 7, C.greyMark, words[0]) + item(x + 340, 18, C.blue, words[1]) + item(x + 640, -18, C.red, words[2]);
 }
 
 /** Every game as an upright version of the same bar: grey = usual range that night, bar = what happened. */
-function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number): string {
-  // the same scale for every player (as on the game page and the other cards); bars stop at ±1.5 and end in an arrow past it
-  const ext = SKATER_EXT, clipV = (v: number) => Math.max(-SKATER_MAX, Math.min(SKATER_MAX, v));
+export function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number, ext = SKATER_EXT, max = SKATER_MAX): string {
+  // the same scale for every player (as on the game page and the other cards); bars stop at ±max and end in an arrow past it
+  const clipV = (v: number) => Math.max(-max, Math.min(max, v));
   const x0 = x + 40, step = Math.min(48, (w - 40) / log.length), mid = y + h / 2, Y = (v: number) => mid - (clipV(v) / ext) * (h / 2);
   let out = "";
   for (let v = -Math.floor(ext); v <= Math.floor(ext); v += 1) {
@@ -184,7 +184,7 @@ function gameStrip(log: GameLine[], x: number, y: number, w: number, h: number):
     if (l.lo != null && l.hi != null) out += rect(bx, Y(l.hi), bw, Y(l.lo) - Y(l.hi), C.zone, Math.min(3, bw / 3), `opacity="0.55"`);
     const col = l.call === "above" ? C.blue : l.call === "below" ? C.red : C.greyMark;
     out += rect(bx + bw * 0.25, Math.min(Y(0), Y(l.net)), bw * 0.5, Math.max(2, Math.abs(Y(l.net) - Y(0))), col, Math.min(2, bw / 5));
-    if (Math.abs(l.net) > SKATER_MAX) out += `<path d="M${bx + bw * 0.15} ${Y(l.net)} l${bw * 0.35} ${l.net > 0 ? -9 : 9} l${bw * 0.35} ${l.net > 0 ? 9 : -9} z" fill="${col}"/>`;
+    if (Math.abs(l.net) > max) out += `<path d="M${bx + bw * 0.15} ${Y(l.net)} l${bw * 0.35} ${l.net > 0 ? -9 : 9} l${bw * 0.35} ${l.net > 0 ? 9 : -9} z" fill="${col}"/>`;
   });
   // a traded player's usual range is per team, so mark where the team changes
   log.forEach((l, i) => {
@@ -214,21 +214,26 @@ function deploymentChart(dp: Deployment, x: number, y: number, w: number): strin
   return out + `<line x1="${x}" x2="${x + w}" y1="${cy - 16}" y2="${cy - 16}" stroke="${C.line}"/>` + row("Raw on-ice net", dp.raw, dp.rawTyp, cy + 6, true);
 }
 
-export function playerCard(d: PlayerCardData): Post {
-  const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
-  const head = playerHeadline(d);
-  const code = d.team.split("/").pop() ?? d.team;
-  let body = header(W, pad, `${d.name} · ${d.season} through ${d.through}`) + band(pad, pad + 40, full, code)
+/** The top of a player card, skater or goalie: name, team line and the pELO hero with its range. */
+export function playerTop(d: Pick<PlayerCardData, "name" | "first" | "last" | "team" | "age" | "gp" | "pelo" | "peloRange" | "peloVerdict" | "level" | "season" | "through">, pos: string, use: string): string {
+  const W = 1080, pad = 56, full = W - 2 * pad, code = d.team.split("/").pop() ?? d.team;
+  return header(W, pad, `${d.name} · ${d.season} through ${d.through}`) + band(pad, pad + 40, full, code)
     + (d.first ? text(pad, 148, d.first, { size: 34, family: HEAD, weight: 600, fill: C.grey }) : "")
     + text(pad, 222, d.last, { size: 84, family: HEAD, weight: 700, max: full - 330 })
     + coded(pad, 272, code, { size: 34, home: true })
-    + text(pad + chipWidth(34) + 16, 270, `${d.team.includes("/") ? `${d.team} · ` : ""}${posLabel(d.pos)}${d.age != null ? ` · age ${d.age}` : ""} · ${d.gp} GP · ${d.toiGp} a game`, { size: 24, fill: C.text2, max: 560 })
+    + text(pad + chipWidth(34) + 16, 270, `${d.team.includes("/") ? `${d.team} · ` : ""}${pos}${d.age != null ? ` · age ${d.age}` : ""} · ${d.gp} GP · ${use}`, { size: 24, fill: C.text2, max: 560 })
     // hero: pELO, the one-number summary, with its range; coloured only when the range clears average
     // the range gets real weight next to the number, so the estimate doesn't read as more exact than it is
     + text(W - pad, d.peloRange == null ? 226 : 196, sgn(d.pelo), { size: d.peloRange == null ? 136 : 104, family: HEAD, weight: 700, fill: col(d.peloVerdict), anchor: "end" })
     + (d.peloRange == null || d.pelo == null ? text(W - pad, 270, "pELO", { size: 24, fill: C.grey, anchor: "end" })
       : text(W - pad, 240, `${sgn(d.pelo - d.peloRange)} to ${sgn(d.pelo + d.peloRange)}`, { size: 36, family: HEAD, weight: 700, fill: C.ink, anchor: "end" })
-        + text(W - pad, 270, `pELO · ${d.level}% range`, { size: 22, fill: C.grey, anchor: "end" }))
+        + text(W - pad, 270, `pELO · ${d.level}% range`, { size: 22, fill: C.grey, anchor: "end" }));
+}
+
+export function playerCard(d: PlayerCardData): Post {
+  const W = 1080, H = 1350, pad = 56, full = W - 2 * pad;
+  const head = playerHeadline(d);
+  let body = playerTop(d, posLabel(d.pos), `${d.toiGp} a game`)
     + text(pad, 330, head, { size: 34, family: HEAD, weight: 700, max: full })
     + text(pad, 386, "Ratings", { size: 28, family: HEAD, weight: 600 })
     + text(W - pad, 358, "Impact is adjusted for linemates and opponents · right is better", { size: 18, fill: C.grey, anchor: "end" })
