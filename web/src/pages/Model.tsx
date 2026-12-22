@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { loadCsv, useLoad } from "../data";
 import { Answer } from "../components/Answer";
 import { FoldSections, type Fold } from "../components/FoldSections";
-import type { SeasonAccuracy } from "../lib/overview";
+import { pregame, type SeasonAccuracy } from "../lib/overview";
 
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
@@ -323,8 +323,8 @@ export default function Model() {
       <Text size="sm">
         Each setting was chosen by replaying every game since 2010-11 and keeping what predicted the next game best
         (log-loss, lower is better). Results only: 0.6729. Adding shots: 0.6709.{" "}
-        {cur && <>In {cur.Season}, with the lineups that actually played, over {cur.games.toLocaleString()} games:{" "}
-          {cur.logloss.toFixed(3)}, picking the winner {(cur.pick_pct * 100).toFixed(0)}% of the time.{" "}</>}
+        {cur && <>In {cur.Season}, with each team's previous lineup, over {cur.games.toLocaleString()} games:{" "}
+          {pregame(cur).logloss.toFixed(3)}, picking the winner {(pregame(cur).pick * 100).toFixed(0)}% of the time.{" "}</>}
         The best settings sit on a flat plateau (nearby values do almost as well), which is a
         sign they aren't overfitted. The <Anchor component={Link} to="/accuracy" size="sm">model accuracy</Anchor> page
         tracks how the predictions hold up.

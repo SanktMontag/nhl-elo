@@ -171,10 +171,10 @@ export function GoalieSeason({ row }: { row: GoalieRow }) {
         note={`This season, ${row.gp} GP`}
         help="Expected goals of the unblocked shots he faced minus the goals he allowed. +5 = five fewer goals than an average goalie would have allowed on the same shots. Blue or red only when it's bigger than luck alone usually produces (± z × √xGA). This season only, luck included: his talent rating above pools every season since 2021-22, so the two can point different ways." />
       <StatTile label="Save %" value={pct(row.sv_pct)} sub={`Expected ${pct(row.xsv_pct)}`}
-        help="Saves divided by shots on goal. Expected: what it would be if he had allowed exactly his expected goals on those shots." />
+        help="Saves divided by shots on goal, penalty shots included. Expected: what it would be if he had allowed exactly his expected goals on those shots." />
       <StatTile label="Goals vs expected" value={`${row.ga} / ${fmt(row.xga_faced, 1)}`} sub={`GSAx per 100 xGA: ${row.gsax_per100 == null ? "–" : signed(row.gsax_per100)}`}
-        help="Goals allowed and the expected goals of the shots he faced. Per 100 xGA puts goalies with different workloads on one scale." />
-      <StatTile label="Workload" value={`${row.sog_faced}`} sub={`shots on goal, ${mmss(row.toi / Math.max(row.gp, 1))} a game`}
+        help="Goals allowed and the expected goals of the shots he faced, leaving out penalty shots, which have no expected goals. Per 100 xGA puts goalies with different workloads on one scale." />
+      <StatTile label="Workload" value={`${row.sog_faced + n(row.ps_faced)}`} sub={`shots on goal, ${mmss(row.toi / Math.max(row.gp, 1))} a game`}
         help="Shots on goal faced this season and average time in net per game." />
     </SimpleGrid>
   );
@@ -315,8 +315,8 @@ export function GoalieLast10(who: Who) {
                       <Table.Td><TeamChip code={g.team} home={home.has(`${g.game_id}:${g.team}`)} to /></Table.Td>
                       <Table.Td><TeamChip code={g.opp} home={home.has(`${g.game_id}:${g.opp}`)} to /></Table.Td>
                       <Table.Td ta="right" className="num">{mmss(g.toi)}</Table.Td>
-                      <Table.Td ta="right" className="num">{n(g.sog_faced)}</Table.Td>
-                      <Table.Td ta="right" className="num">{n(g.ga)}</Table.Td>
+                      <Table.Td ta="right" className="num">{n(g.sog_faced) + n(g.ps_faced)}</Table.Td>
+                      <Table.Td ta="right" className="num">{n(g.ga) + n(g.ps_ga)}</Table.Td>
                       <Table.Td ta="right" className="num">{fmt(g.xga_faced, 2)}</Table.Td>
                       <Table.Td ta="right" className="num">{signed(n(g.gsax), 2)}</Table.Td>
                     </Table.Tr>

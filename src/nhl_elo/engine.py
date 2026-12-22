@@ -430,7 +430,8 @@ def run(method_name: str | None = None, write: bool = True) -> RunResult:
                 shutil.rmtree(d)  # a season no longer in the data (e.g. first_season moved)
         pd.DataFrame(history).to_csv(out / "history.csv", index=False)
         accuracy_df.round(4).to_csv(out / "accuracy.csv", index=False)
-        calibration(scored_from).reset_index().assign(bin=lambda x: x["bin"].astype(str)) \
+        # lineup seasons: the chances given by the previous game's lineups, as on the accuracy page
+        calibration(scored_from.assign(e=scored_from["e_pre"].fillna(scored_from["e"]))).reset_index().assign(bin=lambda x: x["bin"].astype(str)) \
             .to_csv(out / "calibration.csv", index=False)
         (out / "run_meta.json").write_text(json.dumps(meta, indent=2, default=str))
 

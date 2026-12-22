@@ -98,7 +98,7 @@ export default function Player() {
             </Table.Thead>
             <Table.Tbody>
               {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
-                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
+                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga + (gk.ps_ga ?? 0)}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
               ) : sk ? (
                 <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
               ) : null)}
@@ -259,7 +259,7 @@ export default function Player() {
         </Text>
         {(() => {
           const now = rows.find((x) => x.season === cur);
-          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct)} save % · ${now.gk.ga} goals allowed` : null)
+          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct)} save % · ${now.gk.ga + (now.gk.ps_ga ?? 0)} goals allowed` : null)
             : now?.sk ? `${now.sk.gp} GP · ${now.sk.g} G · ${now.sk.a ?? "–"} A · ${now.sk.a == null ? "–" : now.sk.g + now.sk.a} PTS · ${mmss(now.sk.toi / Math.max(now.sk.gp, 1))} a game` : null;
           return line ? <Text className="player-head-line num" mt={2}>{seasonLabel(cur)}: {line}</Text> : null;
         })()}

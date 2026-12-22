@@ -151,7 +151,7 @@ export default function Goalies() {
               render: (r: Row) => <Signed v={r.saved_per100 ?? null} digits={1} margin={r.saved_sd != null ? z() * r.saved_sd : Infinity} /> }] : []),
             { accessor: "xga_faced", title: "xGA", sortable: true, textAlign: "right", render: (r) => <span className="num">{fmt(r.xga_faced, 1)}</span> },
             { accessor: "xsv_pct", title: "xSv%", sortable: true, textAlign: "right", render: (r) => <span className="num">{pct(r.xsv_pct)}</span> },
-            { accessor: "sog_faced", title: "Shots faced", sortable: true, textAlign: "right" },
+            { accessor: "sog_faced", title: "Shots faced", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.sog_faced + (r.ps_faced ?? 0)}</span> },
             { accessor: "gsax_per100", title: "GSAx/100 xGA", sortable: true, textAlign: "right", render: (r) => <Signed v={r.gsax_per100} digits={1} margin={r.xga_faced > 0 ? z() * 100 / Math.sqrt(r.xga_faced) : Infinity} /> },
           ], tipsFrom(guide))}
         />

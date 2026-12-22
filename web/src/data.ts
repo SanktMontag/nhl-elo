@@ -38,7 +38,7 @@ export interface GameRow {
   oi_xgf_5v5: Num; oi_xga_5v5: Num; oi_gf_5v5: Num; oi_ga_5v5: Num; team_xgf_5v5: Num; team_xga_5v5: Num;
   sa_unblocked: Num; sog_faced: Num; ga: Num; xga_faced: Num; gsax: Num;
   /** Goalies: high-danger shots and goals, and ";"-joined chances of 0, 1, 2 ... goals (absent in older exports). */
-  hd_sa?: Num; hd_ga?: Num; gk_dist?: string | number | null;
+  hd_sa?: Num; hd_ga?: Num; gk_dist?: string | number | null; ps_faced?: Num; ps_ga?: Num;
 }
 
 /** One rating snapshot (ratings_history.csv). */
@@ -52,6 +52,8 @@ export interface GoalieRow {
   player_id: number; name: string; pos: string; team: string; teams: string; gp: number; toi: number;
   sa_unblocked: number; sog_faced: number; ga: number; xga_faced: number; gsax: number; gsax_per100: Num;
   sv_pct: Num; xsv_pct: Num;
+  /** Penalty shots on goal and goals on them: no xG, so not in ga / sog_faced / gsax (absent in files before Dec 22, 2026). */
+  ps_faced?: Num; ps_ga?: Num;
 }
 
 export interface RatingRow {

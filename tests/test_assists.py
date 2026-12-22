@@ -31,3 +31,12 @@ def test_penalty_shot_goal_counts_but_stays_out_of_g_minus_ixg():
     for c in ("toi", "oi_xgf_5v5", "oi_xga_5v5", "team_xgf_5v5", "team_xga_5v5", "toi_5v5"):
         out[c] = 1.0
     assert abs(P.add_rates(out).loc[1, "g_minus_ixg"] - 0.6) < 1e-9
+
+
+def test_penalty_shots_faced():
+    ps = {"typeDescKey": "goal", "situationCode": "1010", "periodDescriptor": {"periodType": "REG"}, "details": {"goalieInNetId": 9}}
+    pbp = {"plays": [ps, {**ps, "typeDescKey": "shot-on-goal", "situationCode": "0101"}, {**ps, "typeDescKey": "missed-shot"},
+                     {**ps, "situationCode": "1551"}, {**ps, "periodDescriptor": {"periodType": "SO"}}]}
+    out = P.add_penalty_shots_faced(pd.DataFrame({"player_id": [1, 9, 8], "pos": ["C", "G", "G"]}), pbp).set_index("player_id")
+    assert out.loc[9, ["ps_faced", "ps_ga"]].tolist() == [2, 1] and out.loc[8, ["ps_faced", "ps_ga"]].tolist() == [0, 0]
+    assert np.isnan(out.loc[1, "ps_faced"])

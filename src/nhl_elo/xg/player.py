@@ -238,6 +238,30 @@ def add_official_goals(rows: pd.DataFrame, pbp: dict) -> pd.DataFrame:
     return out
 
 
+PENALTY_SHOT_CODES = {"0101", "1010"}   # situationCode: one skater against the goalie
+
+
+def add_penalty_shots_faced(rows: pd.DataFrame, pbp: dict) -> pd.DataFrame:
+    """Goalies' penalty shots on goal (ps_faced) and goals on them (ps_ga), shootout left out. The shot model has no xG
+    for these, so ga, sog_faced and gsax leave them out; the save percentage and goals allowed count them."""
+    n: dict[int, list[int]] = {}
+    for p in pbp.get("plays", []):
+        if (p.get("typeDescKey") not in ("goal", "shot-on-goal") or p.get("situationCode") not in PENALTY_SHOT_CODES
+                or p.get("periodDescriptor", {}).get("periodType") == "SO"):
+            continue
+        gk = p.get("details", {}).get("goalieInNetId")
+        if gk:
+            c = n.setdefault(int(gk), [0, 0])
+            c[0] += 1
+            c[1] += p["typeDescKey"] == "goal"
+    out = rows.copy()
+    is_g = out["pos"] == "G"
+    for i, c in enumerate(("ps_faced", "ps_ga")):
+        out[c] = np.nan
+        out.loc[is_g, c] = out.loc[is_g, "player_id"].map({k: v[i] for k, v in n.items()}).fillna(0).astype(float)
+    return out
+
+
 # ---------------------------------------------------------------- one game
 
 def _on_ice_counts(shifts: pd.DataFrame, goalies: set[int], teams: tuple[int, int], end_t: int):
@@ -378,7 +402,7 @@ def game_players(gid: int, u: pd.DataFrame, client=None, shifts: pd.DataFrame | 
 
 SUM = ["toi", "toi_5v5", "iff", "isog", "a", "a1", "a2", "g", "g_no_xg", "ixg", "g_5v5", "ixg_5v5", "oi_xgf", "oi_xga", "oi_gf", "oi_ga",
        "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5", "team_xgf_5v5", "team_xga_5v5",
-       "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax"]
+       "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax", "ps_faced", "ps_ga"]
 
 
 def season_players(pg: pd.DataFrame) -> pd.DataFrame:
@@ -388,6 +412,9 @@ def season_players(pg: pd.DataFrame) -> pd.DataFrame:
         pg["a"] = np.nan
     if "g_no_xg" not in pg:  # rows without play-by-play goals
         pg["g_no_xg"] = 0.0
+    for c in ("ps_faced", "ps_ga"):
+        if c not in pg:
+            pg[c] = 0.0
     for c in ("a1", "a2"):   # rows without play-by-play assists
         if c not in pg:
             pg[c] = np.nan
