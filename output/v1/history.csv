@@ -652,19 +652,19 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,15,Dallas Stars,Dallas Stars,7,1535,1538,1548,35,21,12,2,44,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,8,1543,1535,1564,36,20,12,4,44,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,9,1530,1534,1548,36,19,8,9,47,0,0
-20262027,2026-27,33,Florida Panthers,Florida Panthers,10,1503,1530,1530,36,21,10,5,47,0,0
-20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,11,1541,1527,1539,36,18,13,5,41,0,0
+20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,10,1541,1527,1539,36,18,13,5,41,0,0
+20262027,2026-27,33,Florida Panthers,Florida Panthers,11,1503,1526,1530,37,21,11,5,47,0,0
 20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,12,1529,1524,1544,37,18,12,7,43,0,0
 20262027,2026-27,24,Washington Capitals,Washington Capitals,13,1521,1524,1532,34,19,15,0,38,0,0
-20262027,2026-27,18,St. Louis Blues,St. Louis Blues,14,1505,1513,1519,37,19,14,4,42,0,0
+20262027,2026-27,18,St. Louis Blues,St. Louis Blues,14,1505,1517,1519,38,20,14,4,44,0,0
 20262027,2026-27,40,Utah Mammoth,Utah Mammoth,15,1505,1507,1522,38,20,13,5,45,0,0
 20262027,2026-27,34,Nashville Predators,Nashville Predators,16,1479,1504,1505,36,19,10,7,45,0,0
 20262027,2026-27,6,Boston Bruins,Boston Bruins,17,1507,1499,1537,36,19,16,1,39,0,0
 20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,18,1490,1494,1501,38,18,15,5,41,0,0
-20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,19,1497,1485,1489,38,15,17,6,36,0,0
-20262027,2026-27,22,New York Islanders,New York Islanders,20,1481,1483,1494,36,17,12,7,41,0,0
-20262027,2026-27,10,New York Rangers,New York Rangers,21,1485,1479,1505,37,18,16,3,39,0,0
-20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,22,1500,1478,1505,34,16,17,1,33,0,0
+20262027,2026-27,22,New York Islanders,New York Islanders,19,1481,1483,1494,36,17,12,7,41,0,0
+20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,20,1497,1483,1489,39,15,17,7,37,0,0
+20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,21,1500,1480,1505,35,17,17,1,35,0,0
+20262027,2026-27,10,New York Rangers,New York Rangers,22,1485,1479,1505,37,18,16,3,39,0,0
 20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,23,1505,1477,1513,36,15,18,3,33,0,0
 20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,24,1477,1473,1487,38,17,18,3,37,0,0
 20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,25,1488,1466,1485,36,13,18,5,31,0,0

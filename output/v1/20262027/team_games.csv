@@ -1169,3 +1169,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-20,REG,Seattle Kraken,1462,Colorado Avalanche,1583,Away,29.5311,4,5,OTL,-0.3,1461,,,2026020584,39,27
 2026-12-21,REG,Toronto Maple Leafs,1444,Washington Capitals,1519,Home,43.6304,0,3,L,-4.6,1440,,,2026020585,5,24
 2026-12-21,REG,Washington Capitals,1519,Toronto Maple Leafs,1444,Away,56.3696,3,0,W,4.6,1524,,,2026020585,24,5
+2026-12-21,REG,Florida Panthers,1530,St. Louis Blues,1513,Home,56.6765,5,7,L,-4.3,1526,,,2026020586,33,18
+2026-12-21,REG,St. Louis Blues,1513,Florida Panthers,1530,Away,43.3235,7,5,W,4.3,1517,,,2026020586,18,33
+2026-12-21,REG,Philadelphia Flyers,1485,Columbus Blue Jackets,1478,Home,55.2611,3,4,OTL,-1.8,1483,,,2026020587,16,36
+2026-12-21,REG,Columbus Blue Jackets,1478,Philadelphia Flyers,1485,Away,44.7389,4,3,OTW,1.8,1480,,,2026020587,36,16

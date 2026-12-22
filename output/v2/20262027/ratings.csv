@@ -5,21 +5,21 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 4,23,New Jersey Devils,NJD,Eastern,Metropolitan,1529,37,27,10,0,54,150,103,0,0,1498,1533,31
 5,30,Ottawa Senators,OTT,Eastern,Atlantic,1524,38,23,10,5,51,122,104,0,0,1517,1530,7
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1520,36,19,8,9,47,124,110,0,0,1516,1524,4
-7,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1516,38,15,17,6,36,105,119,0,0,1517,1516,-1
-8,25,Edmonton Oilers,EDM,Western,Pacific,1514,39,27,8,4,58,141,105,0,0,1501,1515,13
+7,25,Edmonton Oilers,EDM,Western,Pacific,1514,39,27,8,4,58,141,105,0,0,1501,1515,13
+8,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1514,39,15,17,7,37,108,123,0,0,1517,1516,-3
 9,19,Buffalo Sabres,BUF,Eastern,Atlantic,1512,36,18,13,5,41,117,118,0,0,1521,1522,-9
-10,33,Florida Panthers,FLA,Eastern,Atlantic,1511,36,21,10,5,47,119,102,0,0,1497,1511,14
-11,40,Utah Mammoth,UTA,Western,Central,1509,38,20,13,5,45,123,125,0,0,1497,1510,12
+10,40,Utah Mammoth,UTA,Western,Central,1509,38,20,13,5,45,123,125,0,0,1497,1509,12
+11,33,Florida Panthers,FLA,Eastern,Atlantic,1508,37,21,11,5,47,124,109,0,0,1497,1511,11
 12,34,Nashville Predators,NSH,Western,Central,1506,36,19,10,7,45,118,108,0,0,1493,1506,13
 13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1505,37,18,12,7,43,108,111,0,0,1512,1515,-7
 14,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1502,36,20,12,4,44,114,109,0,0,1510,1516,-8
 15,24,Washington Capitals,WSH,Eastern,Metropolitan,1502,34,19,15,0,38,121,112,0,0,1502,1506,0
-16,32,Anaheim Ducks,ANA,Western,Pacific,1499,38,17,18,3,37,137,140,0,0,1506,1509,-6
-17,18,St. Louis Blues,STL,Western,Central,1499,37,19,14,4,42,123,121,0,0,1494,1501,5
+16,18,St. Louis Blues,STL,Western,Central,1501,38,20,14,4,44,130,126,0,0,1494,1501,7
+17,32,Anaheim Ducks,ANA,Western,Pacific,1499,38,17,18,3,37,137,140,0,0,1506,1509,-6
 18,15,Dallas Stars,DAL,Western,Central,1495,35,21,12,2,44,108,95,0,0,1502,1506,-6
 19,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1495,36,15,18,3,33,112,123,0,0,1510,1515,-15
 20,12,Detroit Red Wings,DET,Eastern,Atlantic,1494,36,13,18,5,31,95,112,0,0,1503,1504,-9
-21,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1491,34,16,17,1,33,93,111,0,0,1505,1506,-13
+21,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1493,35,17,17,1,35,97,114,0,0,1505,1506,-11
 22,35,Winnipeg Jets,WPG,Western,Central,1490,38,18,15,5,41,118,121,0,0,1481,1495,9
 23,14,Los Angeles Kings,LAK,Western,Pacific,1485,34,14,17,3,31,101,114,0,0,1489,1493,-4
 24,29,San Jose Sharks,SJS,Western,Pacific,1484,39,18,18,3,39,112,146,0,0,1495,1494,-11

@@ -1,5 +1,5 @@
 period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
-1,94,LAK,8477960,8483703,S,wrist,80,-5,EV,0.172,0.172
+1,94,LAK,8477960,8483703,S,wrist,80,-5,EV,0.1718,0.1718
 1,144,LAK,8476979,8483703,S,wrist,-13,-13,EV,0.0019,0.0019
 1,196,LAK,8482155,8483703,M,wrist,69,-4,EV,0.2056,0.2056
 1,213,PIT,8478438,8475311,S,backhand,76,-8,EV,0.0558,0.0558
