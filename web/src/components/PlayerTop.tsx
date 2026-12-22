@@ -63,7 +63,7 @@ export function SkaterTop({ me, rating, through, pct, pool }: { me: Skater; rati
   const shiftGames = me.gp_shifts ?? me.gp, fewOnIce = shiftGames < 10 ? `too few games (${shiftGames} of 10)` : undefined;
   const res: { label: string; unit?: string; rows: Part[] }[] = [
     { label: "Scoring", unit: "goals minus expected goals", rows: [
-      { label: "Goals vs expected", v: gm.get(me), m: gm.margin!(me), fmt: (x) => sg(x, 1), note: goalsOnExpected(me) },
+      { label: "Goals vs expected", v: gm.get(me), m: gm.margin!(me), fmt: (x) => sg(x, 1), note: `${me.g - (me.g_no_xg ?? 0)} goals on ${me.ixg.toFixed(1)} expected` },
     ] },
     { label: "On ice at 5v5", rows: [
       { label: "Share of chances", v: xs.get(me), m: xs.margin!(me), avg: 0.5, ownScale: true, fmt: (x) => `${(x * 100).toFixed(1)}%`, note: "his team's share of xG", instead: fewOnIce },
