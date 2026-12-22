@@ -22,6 +22,8 @@ import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent
 REPO = Path(os.environ.get("ARCH_REPO", HERE.parents[2]))
 WORK = Path(os.environ.get("ARCH_WORK", "/home/claude/work"))
+# the site shows this group under another name (it is about shot volume, not how good a player is); the research files keep theirs
+SITE_NAMES = {"Star scorer": "High-volume scorer"}
 CURRENT = 20262027        # stage2.py hard-codes this season's thresholds and the centre-fit cutoff; update both for 2027-28
 MIN_REG, MIN_REG_CUR = 400, 150
 
@@ -102,7 +104,7 @@ def main():
     zone = zone[zone.season >= 20232024].sort_values(["season", "tri"])
     # 6 export
     r = ps[reg_mask & (ps.season >= 20212022)].copy()
-    roles = pd.DataFrame({"player_id": r.player_id, "season": r.season, "role": r.arch, "gp": r.gp, "team_tri": r.tri, "group": r.grp,
+    roles = pd.DataFrame({"player_id": r.player_id, "season": r.season, "role": r.arch.replace(SITE_NAMES), "gp": r.gp, "team_tri": r.tri, "group": r.grp,
                           "toi5": (r.gp * r.toi5_gp).round(1)}).sort_values(["player_id", "season"])
     out = {"player_roles.csv": roles, "team_zone_time.csv": zone}
     for name, df in out.items():

@@ -3,7 +3,7 @@
 // A label says how he plays, not how good he is, and says nothing about whether a team built this way wins.
 
 export const ROLE_TIPS: Record<string, string> = {
-  "Star scorer": "Forward in a top-line role with the most shots (about 15 attempts per 60), heavy power-play time and the most points per 60.",
+  "High-volume scorer": "Forward in a top-line role with the most shots (about 15 attempts per 60), heavy power-play time and the most points per 60.",
   "Slot scorer": "Forward who scores from close in: about half his shots come from the slot, with regular power-play time.",
   "Two-way forward": "Forward on the power play and the penalty kill, often a centre who takes many faceoffs. Mid-line scoring with defensive duties.",
   "Perimeter depth forward": "Middle-six or lower forward with modest scoring and little physical or special-teams role.",

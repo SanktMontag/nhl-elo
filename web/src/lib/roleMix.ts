@@ -4,7 +4,7 @@
 export type RoleRow = { player_id: number; season: number; role: string; gp: number; team_tri: string; group: "F" | "D"; toi5: number };
 export type ZoneRow = { season: number; tri: string; oz: number; nz: number; dz: number; cf: number };
 
-export const F_ROLES = ["Star scorer", "Slot scorer", "Two-way forward", "Perimeter depth forward", "Defensive checker", "4th-line grinder"];
+export const F_ROLES = ["High-volume scorer", "Slot scorer", "Two-way forward", "Perimeter depth forward", "Defensive checker", "4th-line grinder"];
 export const D_ROLES = ["Offensive star D", "Two-way workhorse", "Puck-moving 2nd pair", "Shutdown D", "Physical stay-at-home"];
 
 /** Share of a team's regulars' 5v5 minutes by role, for one group (forwards or defence). */

@@ -195,7 +195,7 @@ export default function Model() {
           defence groups. The groups blend into each other (they are a continuum, not separate boxes), but they hold
           up: refitting without giveaways and takeaways kept 93% of forward labels and 94% of defence labels.</List.Item>
         <List.Item><b>Naming them.</b> Each group is named by rule from its average profile, so the name follows what its
-          members do: Star scorer, Slot scorer, Two-way forward, Perimeter depth forward, Defensive checker and 4th-line
+          members do: High-volume scorer, Slot scorer, Two-way forward, Perimeter depth forward, Defensive checker and 4th-line
           grinder for forwards; Offensive star D, Two-way workhorse, Puck-moving 2nd pair, Shutdown D and Physical
           stay-at-home for defence.</List.Item>
         <List.Item><b>Assigning a player.</b> The group centres were fitted once, on seasons before 2026-27. Each skater
