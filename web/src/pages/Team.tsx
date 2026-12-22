@@ -14,7 +14,7 @@ import { FranchiseHistory } from "../components/FranchiseHistory";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
-import { TeamRoster } from "../components/TeamRoster";
+import { MiniShape, TeamRoster } from "../components/TeamRoster";
 import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
 import { ColourKey, ColumnGuide, type Term } from "../components/Guide";
@@ -138,6 +138,7 @@ export default function Team() {
         { id: "elo", group: thisSeason, title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
         { id: "recent", group: thisSeason, title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
         { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
+        { id: "roster", group: thisSeason, title: "Team shape and roles", hint: "Against an average NHL team", aside: <MiniShape code={code} season={season!} />, body: <TeamRoster code={code} season={season!} /> },
         { id: "skaters", group: thisSeason, title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
       {(() => {
         const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= minEv)
@@ -230,7 +231,6 @@ export default function Team() {
       </>)}
         </>) },
         { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
-        { id: "roster", group: thisSeason, title: "Roster make-up and territory", hint: "How the lineup is built by role, and where the team plays", body: <TeamRoster code={code} season={season!} /> },
         { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
         { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
       ]} />

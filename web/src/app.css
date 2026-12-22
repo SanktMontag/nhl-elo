@@ -433,3 +433,69 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 
 /* best on each team: inside a fold there is less width, so on a phone the names get more of it */
 @media (max-width: 575px) { #fold-teams .player-row { grid-template-columns: minmax(0, 2fr) 1fr 40px; } }
+
+/* ---- team shape by role (TeamRoster.tsx, lib/roleShape.ts) ---- */
+.fold-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rs-mini { flex: none; width: 84px; height: 26px; margin-right: 6px; }
+.rs-mini path { fill: var(--mantine-color-text); fill-opacity: 0.3; }
+.rs-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 24px; }
+.rs-answer { flex: 1 1 280px; font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem); line-height: 1.2; }
+.rs-total { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 700; font-size: 1.6rem; line-height: 1; }
+.rs-shape { display: block; width: 100%; height: clamp(84px, 9vw, 110px); }
+.rs-shape path { vector-effect: non-scaling-stroke; stroke-width: 2; }
+.rs-shape .mine { fill: var(--mantine-color-text); fill-opacity: 0.16; stroke: var(--mantine-color-text); }
+.rs-shape .league { fill: none; stroke: var(--mantine-color-dimmed); stroke-dasharray: 6 4; }
+.rs-axis { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--mantine-color-dimmed); }
+.rs-key { display: flex; gap: 4px 14px; font-size: 12px; }
+.rs-key.wrap { flex-wrap: wrap; }
+.rs-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.k-mine { width: 16px; height: 10px; background: var(--mantine-color-text); opacity: 0.25; }
+.k-league { width: 18px; border-top: 2px dashed var(--mantine-color-dimmed); }
+.k-all { width: 22px; height: 11px; border-radius: 6px; background: var(--zone); }
+.k-avg { width: 2px; height: 14px; background: var(--mantine-color-text); }
+.k-zero { height: 14px; border-left: 2px dotted var(--mantine-color-dimmed); }
+.rs-cols { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: flex-start; }
+.rs-cols > div { flex: 1 1 300px; min-width: 0; }
+.rs-item { border-top: 1px solid var(--mantine-color-default-border); }
+.rs-row { display: flex; gap: 10px; width: 100%; padding: 7px 0 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; align-items: flex-start; }
+button.rs-row { cursor: pointer; }
+.rs-label { flex: 0 0 142px; }
+.rs-role { display: block; font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+.rs-seats { display: flex; gap: 3px; margin-top: 5px; }
+.rs-key .rs-seats { margin-top: 0; }
+.rs-seats i { box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%; background: var(--mantine-color-text); position: relative; }
+.rs-seats i.fewer { background: none; border: 1.5px dashed var(--mantine-color-dimmed); }
+.rs-seats i.extra::before, .rs-seats i.extra::after { content: ""; position: absolute; background: var(--mantine-color-body); left: 2.5px; top: 4.75px; width: 6px; height: 1.5px; }
+.rs-seats i.extra::after { transform: rotate(90deg); }
+.rs-track { position: relative; flex: 1 1 0; min-width: 0; height: 30px; }
+.rs-track svg { position: absolute; inset: 0; width: 100%; height: 30px; }
+.rs-track path { fill: var(--zone); fill-opacity: 0.55; }
+.rs-zero { position: absolute; top: 0; height: 34px; border-left: 1.5px dotted var(--mantine-color-dimmed); }
+.rs-avg { position: absolute; top: 0; height: 34px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }
+.rs-at { position: absolute; top: 26px; width: 0; height: 0; }
+.rs-dot { position: absolute; box-sizing: border-box; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px var(--mantine-color-body); }
+.rs-dot.even { color: var(--mantine-color-gray-6); }
+.rs-dot.good.lean { color: color-mix(in srgb, var(--good) 50%, var(--mantine-color-body)); }
+.rs-dot.bad.lean { color: color-mix(in srgb, var(--bad) 50%, var(--mantine-color-body)); }
+.rs-key .rs-dot { position: static; width: 11px; height: 11px; }
+.rs-name { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 14px; }
+.rs-sign { flex: 0 0 12px; padding-top: 4px; line-height: 1; font-weight: 600; color: var(--mantine-color-dimmed); }
+.rs-open { padding: 2px 0 12px; }
+.rs-open-head { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--mantine-color-dimmed); }
+.rs-player { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.rs-who { flex: 0 0 132px; line-height: 1.15; }
+.rs-bar { flex: 1 1 0; margin: 0; }
+.rs-tick { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); }
+.rs-value { flex: 0 0 48px; text-align: right; font-weight: 600; }
+
+/* Where the puck is: each season as a rink, own zone on the left. The blue lines are the rink's own, as in the logo. */
+.rz-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 14px; }
+.rz-row > :first-child { flex: 0 0 42px; }
+.rz-row > :last-child { flex: 0 0 38px; text-align: right; }
+.rz-head { margin-bottom: 3px; font-size: 12px; color: var(--mantine-color-dimmed); }
+.rz-head > :nth-child(2) { flex: 1; display: flex; justify-content: space-between; }
+.rz-rink { position: relative; flex: 1; display: flex; height: 26px; line-height: 24px; border: 1px solid var(--mantine-color-text); border-radius: 7px; }
+.rz-rink > span { box-sizing: border-box; min-width: 0; padding: 0 8px; }
+.rz-rink > .nz { padding: 0; background: var(--zone); border-inline: 3px solid #1d5fd1; }
+.rz-rink > .oz { text-align: right; font-weight: 600; }
+.rz-rink > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--mantine-color-text); }
