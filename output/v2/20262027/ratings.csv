@@ -1,17 +1,17 @@
 Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO L,Start ELO,Peak ELO,Season +/-
-1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1572,35,27,5,3,57,142,73,0,0,1539,1572,33
+1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1568,36,27,6,3,57,143,77,0,0,1539,1572,29
 2,37,Minnesota Wild,MIN,Western,Central,1538,38,24,7,7,55,132,98,0,0,1517,1540,21
 3,27,Colorado Avalanche,COL,Western,Central,1532,36,22,9,5,49,139,102,0,0,1516,1538,16
 4,23,New Jersey Devils,NJD,Eastern,Metropolitan,1529,37,27,10,0,54,150,103,0,0,1498,1533,31
 5,30,Ottawa Senators,OTT,Eastern,Atlantic,1524,38,23,10,5,51,122,104,0,0,1517,1530,7
-6,38,Vegas Golden Knights,VGK,Western,Pacific,1520,36,19,8,9,47,124,110,0,0,1516,1524,4
+6,38,Vegas Golden Knights,VGK,Western,Pacific,1523,37,20,8,9,49,128,111,0,0,1516,1524,8
 7,25,Edmonton Oilers,EDM,Western,Pacific,1514,39,27,8,4,58,141,105,0,0,1501,1515,13
 8,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1514,39,15,17,7,37,108,123,0,0,1517,1516,-3
 9,19,Buffalo Sabres,BUF,Eastern,Atlantic,1512,36,18,13,5,41,117,118,0,0,1521,1522,-9
-10,40,Utah Mammoth,UTA,Western,Central,1509,38,20,13,5,45,123,125,0,0,1497,1509,12
-11,33,Florida Panthers,FLA,Eastern,Atlantic,1508,37,21,11,5,47,124,109,0,0,1497,1511,11
-12,34,Nashville Predators,NSH,Western,Central,1506,36,19,10,7,45,118,108,0,0,1493,1506,13
-13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1505,37,18,12,7,43,108,111,0,0,1512,1515,-7
+10,33,Florida Panthers,FLA,Eastern,Atlantic,1508,37,21,11,5,47,124,109,0,0,1497,1511,11
+11,34,Nashville Predators,NSH,Western,Central,1506,36,19,10,7,45,118,108,0,0,1493,1506,13
+12,1,Montréal Canadiens,MTL,Eastern,Atlantic,1505,37,18,12,7,43,108,111,0,0,1512,1515,-7
+13,40,Utah Mammoth,UTA,Western,Central,1505,39,20,14,5,45,124,130,0,0,1497,1510,8
 14,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1502,36,20,12,4,44,114,109,0,0,1510,1516,-8
 15,24,Washington Capitals,WSH,Eastern,Metropolitan,1502,34,19,15,0,38,121,112,0,0,1502,1506,0
 16,18,St. Louis Blues,STL,Western,Central,1501,38,20,14,4,44,130,126,0,0,1494,1501,7
@@ -30,4 +30,4 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 29,11,Chicago Blackhawks,CHI,Western,Central,1475,36,13,21,2,28,90,138,0,0,1487,1485,-11
 30,10,New York Rangers,NYR,Eastern,Metropolitan,1474,37,18,16,3,39,103,117,0,0,1477,1487,-3
 31,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1464,38,12,20,6,30,105,127,0,0,1472,1481,-8
-32,20,Vancouver Canucks,VAN,Western,Pacific,1446,38,7,29,2,16,97,164,0,0,1468,1471,-23
+32,20,Vancouver Canucks,VAN,Western,Pacific,1450,39,8,29,2,18,102,165,0,0,1468,1471,-18

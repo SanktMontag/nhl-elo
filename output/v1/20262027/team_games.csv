@@ -1173,3 +1173,7 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-21,REG,St. Louis Blues,1513,Florida Panthers,1530,Away,43.3235,7,5,W,4.3,1517,,,2026020586,18,33
 2026-12-21,REG,Philadelphia Flyers,1485,Columbus Blue Jackets,1478,Home,55.2611,3,4,OTL,-1.8,1483,,,2026020587,16,36
 2026-12-21,REG,Columbus Blue Jackets,1478,Philadelphia Flyers,1485,Away,44.7389,4,3,OTW,1.8,1480,,,2026020587,36,16
+2026-12-21,REG,Vancouver Canucks,1358,Utah Mammoth,1507,Home,33.5283,5,1,W,7.5,1365,,,2026020588,20,40
+2026-12-21,REG,Utah Mammoth,1507,Vancouver Canucks,1358,Away,66.4717,1,5,L,-7.5,1499,,,2026020588,40,20
+2026-12-21,REG,Vegas Golden Knights,1534,Carolina Hurricanes,1624,Home,41.5018,4,1,W,6.1,1540,,,2026020589,38,26
+2026-12-21,REG,Carolina Hurricanes,1624,Vegas Golden Knights,1534,Away,58.4982,1,4,L,-6.1,1618,,,2026020589,26,38
