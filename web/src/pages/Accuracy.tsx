@@ -8,6 +8,7 @@ import { LoadError, Loading } from "../components/States";
 import { Answer } from "../components/Answer";
 import { getLevel, z } from "../lib/confidence";
 import { Th } from "../components/HeadTip";
+import { pregame } from "../lib/overview";
 
 interface Acc { season: number; Season: string; games: number; logloss: number; brier: number; pick_pct: number; home_win_pred: number; home_win_actual: number; pre_logloss?: number | null; pre_pick_pct?: number | null }
 interface Cal { bin: string; n: number; predicted: number; actual: number }
@@ -33,23 +34,24 @@ export default function Accuracy() {
   const done = acc.slice(0, -1);   // the last row is the season in progress
   const cur = acc[acc.length - 1];
   const g = done.reduce((s, r) => s + r.games, 0);
-  const w = (k: "pick_pct" | "logloss") => done.reduce((s, r) => s + r[k] * r.games, 0) / g;
+  const w = (k: "pick" | "logloss") => done.reduce((s, r) => s + pregame(r)[k] * r.games, 0) / g;
+  const now = pregame(cur), swing = z() * Math.sqrt((now.pick * (1 - now.pick)) / cur.games);
 
   return (
     <Stack gap="lg">
       <div className="prose">
         <Title order={1}>How accurate is the model?</Title>
-        <Text c="dimmed" size="sm">Every game since 2005-06, scored with ratings built only from earlier games.</Text>
+        <Text c="dimmed" size="sm">Every game since 2005-06, replayed in order with ratings built only from earlier games. Since 2025-26 the chances also use each team's previous lineup. The model's settings were chosen on seasons from 2010-11 on, so scores for those years flatter it a little.</Text>
       </div>
       <Answer kicker={`${done.length} seasons · ${g.toLocaleString()} games`}
-        title={`The favourite wins ${pc(w("pick_pct"), 1)} of games; ${pc(cur.pick_pct, 1)} this season.`}
-        sub={`${cur.games} games so far this season. Hockey is close to a coin flip game by game: even a perfect model rarely gets much past 60%. Log loss ${w("logloss").toFixed(3)}, this season ${cur.logloss.toFixed(3)} (a coin flip scores 0.693; lower is better).`} />
+        title={`The favourite wins ${pc(w("pick"), 1)} of games; ${pc(now.pick, 1)} this season.`}
+        sub={`${cur.games} games so far this season, so luck alone could move that ±${(swing * 100).toFixed(1)} points. Hockey is close to a coin flip game by game: even a perfect model rarely gets much past 60%. Log loss ${w("logloss").toFixed(3)}, this season ${now.logloss.toFixed(3)} (a coin flip scores 0.693; lower is better).`} />
 
       <LineupCompare acc={acc} />
 
       <div>
         <Answer small kicker="Favourite won, by season"
-          title={`Every season between ${pc(Math.min(...done.map((r) => r.pick_pct)), 0)} and ${pc(Math.max(...done.map((r) => r.pick_pct)), 0)}.`} />
+          title={`Every season between ${pc(Math.min(...done.map((r) => pregame(r).pick)), 0)} and ${pc(Math.max(...done.map((r) => pregame(r).pick)), 0)}.`} />
         <SeasonBars acc={acc} />
         <Text size="xs" c="dimmed" mt={4}>Bar: favourites' share of wins. Line: 50%, a coin flip. Last bar: this season so far.</Text>
       </div>
@@ -119,7 +121,7 @@ function SeasonBars({ acc }: { acc: Acc[] }) {
           </g>
         ))}
         {acc.map((r, i) => {
-          const x = padL + i * bw + 1, wd = Math.max(Math.min(bw - 2, 24), 2), y = Y(r.pick_pct), base = Y(0.5);
+          const x = padL + i * bw + 1, wd = Math.max(Math.min(bw - 2, 24), 2), y = Y(pregame(r).pick), base = Y(0.5);
           const rr = Math.min(4, base - y, wd / 2);
           const inProgress = i === acc.length - 1;
           return (
@@ -135,7 +137,7 @@ function SeasonBars({ acc }: { acc: Acc[] }) {
       {h && (
         <div className="chart-tip" style={{ left: `clamp(8px, ${((padL + (hover! + 0.5) * bw) / W) * 100}% - 70px, calc(100% - 158px))` }}>
           <Text fz={12} fw={600}>{h.Season}{hover === acc.length - 1 ? " (so far)" : ""}</Text>
-          <Text fz={11} className="num">Favourite won {pc(h.pick_pct, 1)}</Text>
+          <Text fz={11} className="num">Favourite won {pc(pregame(h).pick, 1)}</Text>
           <Text fz={11} c="dimmed" className="num">{h.games} games · log loss {h.logloss.toFixed(3)}</Text>
         </div>
       )}

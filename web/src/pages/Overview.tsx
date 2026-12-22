@@ -7,7 +7,7 @@ import { niceDate, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
 import {
-  CLEAR_WORDS, isUpset, lastNight, nightGame, movers, nextSlate, realOrGrey, scorecard, teamSnapshot,
+  CLEAR_WORDS, isUpset, lastNight, nightGame, movers, nextSlate, pregame, realOrGrey, scorecard, teamSnapshot,
   type CalibrationBin, type EloGame, type SeasonAccuracy, type SimSnapshot, type TeamGameRow,
 } from "../lib/overview";
 import { getTeam, setTeam, subscribeTeam } from "../lib/myTeam";
@@ -298,7 +298,7 @@ export default function Overview() {
 
       {sc.cur && (
         <Answer kicker={`The model · ${seasonLabel(season!)}`} to="/accuracy" more="Accuracy"
-          title={`Favourites have won ${(sc.cur.pick_pct * 100).toFixed(1)}% of games.`}
+          title={`Favourites have won ${(pregame(sc.cur).pick * 100).toFixed(1)}% of games.`}
           sub={[sc.margin != null ? `±${(sc.margin * 100).toFixed(1)} over ${sc.cur.games} games` : "",
             sc.longRun != null ? `${(sc.longRun * 100).toFixed(1)}% over ${sc.seasons} past seasons` : "",
             sc.typical ? `teams it gave about ${Math.round(sc.typical.predicted * 100)}% won ${Math.round(sc.typical.actual * 100)}%` : ""].filter(Boolean).join(" · ") + ". Hockey is close to a coin flip; the odds are honest."} />

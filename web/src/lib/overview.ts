@@ -246,7 +246,11 @@ export function bubble(sim: (SimTeam & { Conference?: string })[], lo = 0.25, hi
 // ---------------------------------------------------------------- model scorecard
 
 /** elo_accuracy.csv: one row per season. pick_pct is the share of games the favourite won. */
-export interface SeasonAccuracy { season: number; Season: string; games: number; pick_pct: number; logloss: number; brier: number }
+export interface SeasonAccuracy { season: number; Season: string; games: number; pick_pct: number; logloss: number; brier: number; pre_pick_pct?: number | null; pre_logloss?: number | null }
+/** The score to lead with: in lineup seasons (2025-26 on), the one from each team's previous lineup, because who dresses
+ *  isn't known until close to the game. Earlier seasons don't use lineups. */
+export const pregame = (r: Pick<SeasonAccuracy, "pick_pct" | "logloss" | "pre_pick_pct" | "pre_logloss">) =>
+  ({ pick: r.pre_pick_pct ?? r.pick_pct, logloss: r.pre_logloss ?? r.logloss });
 /** elo_calibration.csv: games binned by the favourite's chance, with how often the favourite won. */
 export interface CalibrationBin { bin: string; n: number; predicted: number; actual: number }
 
@@ -258,8 +262,8 @@ export function scorecard(acc: SeasonAccuracy[], cal: CalibrationBin[], season: 
   const cur = acc.find((a) => a.season === season) ?? null;
   const done = acc.filter((a) => a.season !== season);
   const g = done.reduce((s, a) => s + a.games, 0);
-  const longRun = g ? done.reduce((s, a) => s + a.pick_pct * a.games, 0) / g : null;
-  const margin = cur && cur.games ? z() * Math.sqrt((cur.pick_pct * (1 - cur.pick_pct)) / cur.games) : null;
+  const longRun = g ? done.reduce((s, a) => s + pregame(a).pick * a.games, 0) / g : null;
+  const margin = cur && cur.games ? z() * Math.sqrt((pregame(cur).pick * (1 - pregame(cur).pick)) / cur.games) : null;
   // the calibration bin nearest a typical favourite (60–65%) that has plenty of games
   const typical = cal.filter((c) => c.n >= 1000).sort((a, b) => Math.abs(a.predicted - 0.62) - Math.abs(b.predicted - 0.62))[0] ?? null;
   const worst = cal.filter((c) => c.n >= 1000).reduce((m, c) => Math.max(m, Math.abs(c.actual - c.predicted)), 0);
