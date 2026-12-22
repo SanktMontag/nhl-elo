@@ -9,7 +9,7 @@ import { GameShotMap } from "../components/GameShotMap";
 import { TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
-import { call, rate, season, usePwhlGame, type Pwhl } from "../lib/pwhl";
+import { call, rate, season, shareCall, teamMargin, usePwhlGame, type Pwhl } from "../lib/pwhl";
 import { GameKey, Head, Note, Page, pwhlNight, SlateKey, UpcomingRows } from "./Pwhl";
 
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
@@ -21,10 +21,10 @@ function Rating({ r, goalie }: { r: { rating: number; se: number } | undefined; 
     text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} />;
 }
 
-function ShareBar({ share, se }: { share: number; se: number | null }) {
+function ShareBar({ share, se, gp }: { share: number; se: number | null; gp: number }) {
   if (se == null) return <span className="num">{pct(share)}</span>;
-  const cls = call(share - 0.5, se);
-  return <VerdictBar v={share - 0.5} margin={z() * se} span={0.12} cls={cls} text={<span className={`num ${cls}`}>{pct(share)}</span>} label={`xG share ${pct(share)}`} />;
+  const cls = shareCall(share, se, gp);
+  return <VerdictBar v={share - 0.5} margin={teamMargin(se, gp)} span={0.12} cls={cls} text={<span className={`num ${cls}`}>{pct(share)}</span>} label={`xG share ${pct(share)}`} />;
 }
 
 /** ELO after every game; the dashed line is 1500. */
@@ -73,7 +73,7 @@ export function PwhlTeamPage() {
         <Table fz="sm" withTableBorder>
           <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">xG share</Table.Th><Table.Th ta="right">Record</Table.Th><Table.Th ta="right">Goals</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{years.map((y) => { const s = t.seasons[y]; return (
-            <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right"><ShareBar share={s.share} se={s.se} /></Table.Td>
+            <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right"><ShareBar share={s.share} se={s.se} gp={s.gp} /></Table.Td>
               <Table.Td ta="right" className="num">{s.record.join("-")}</Table.Td><Table.Td ta="right" className="num">{s.gf}–{s.ga}</Table.Td></Table.Tr>); })}</Table.Tbody>
         </Table>
         <Title order={2}>Who has played this season</Title>

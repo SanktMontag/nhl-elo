@@ -25,7 +25,7 @@ from sklearn.metrics import roc_auc_score
 YEAR = {1: 2024, 3: 2024, 5: 2025, 6: 2025, 8: 2026, 9: 2026, 11: 2027}
 REGULAR = {1, 5, 8, 11}
 SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
-MIN_TEAM_GAMES = 6  # fewest games for a team's xG share range: low on purpose, a PWHL season is only 30 games
+MIN_TEAM_GAMES = 4  # fewest games for a team's xG share: in 2024-26 four games predicted the rest of a season about as well as six
 MIN_SHOOTER, MIN_GOALIE = 100, 200  # who sets the average and the spread
 # earlier names, so a search still finds the player (player id -> former surname)
 FORMER = {21: "Heise"}
@@ -328,7 +328,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
     xg_test = score(rows)
     info = [d["game_info"][0] for d in games]
     current = max(YEAR[g["game_season_id"]] for g in info)
-    # Team xG share needs a fair range (10+ games). Show the current season once the typical team has that many,
+    # Show the current season's team xG share once the typical team has MIN_TEAM_GAMES (the site widens early ranges),
     # and say plainly it is last season's until then.
     played = co.Counter()
     for g in info:

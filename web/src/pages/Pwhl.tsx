@@ -17,7 +17,7 @@ import { niceDate, pct, Signed, useConfidence, z } from "../format";
 import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
-import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
+import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
 
 /** "last season (2025-26)" while the share still comes from the previous season, else just the season. */
 export const xgWhen = (d: Pwhl) => d.xg_season < d.current_season ? `last season (${season(d.xg_season)})` : `${season(d.xg_season)}`;
@@ -52,7 +52,7 @@ export const Chip = ({ code }: { code: string }) => <TeamChip pwhl code={code} /
 export function TeamBar({ t }: { t: PwhlTeam }) {
   if (t.share == null) return <span className="num">–</span>;
   const cls = teamCall(t);
-  return <VerdictBar v={t.share - 0.5} margin={z() * t.se!} span={0.12} cls={cls} text={<span className={`num ${cls}`}>{pct(t.share)}</span>}
+  return <VerdictBar v={t.share - 0.5} margin={teamMargin(t.se!, t.gp)} span={0.12} cls={cls} text={<span className={`num ${cls}`}>{pct(t.share)}</span>}
     label={`xG share ${pct(t.share)} against 50%`} />;
 }
 
@@ -327,7 +327,7 @@ export function PwhlTeams() {
     const rows = [...d.teams].sort((a, b) => { const x = a[k], y = b[k]; return x == null ? 1 : y == null ? -1 : (x < y ? -1 : x > y ? 1 : 0) * dir; });
     const guide: Term[] = [
       { term: "ELO", def: "A running strength rating; 1500 is the starting mark. It moves with results and margins. No range yet, so no colour. Roster moves aren't counted." },
-      { term: "xG%", def: `Share of expected goals, all situations, ${season(d.xg_season)} regular season${d.xg_season < d.current_season ? " (last season)" : ""}. Blue or red only when clear of 50% at the chosen confidence level. ${shortSeason(d)} A dash means the team didn't play that season.` },
+      { term: "xG%", def: `Share of expected goals, all situations, ${season(d.xg_season)} regular season${d.xg_season < d.current_season ? " (last season)" : ""}. Blue or red only when clear of 50% at the chosen confidence level. ${shortSeason(d)} A dash means ${d.xg_season < d.current_season ? "the team didn't play that season" : "too few games so far"}.` },
       { term: "xGF, xGA", def: "Expected goals for and against per game." },
     ];
     return (
@@ -340,7 +340,7 @@ export function PwhlTeams() {
             <Stack gap={6}>
               <Answer kicker="ELO ranking" title={`${byElo[0].name} on top at ${byElo[0].elo}, ${byElo[0].elo - byElo[1].elo} ahead of ${byElo[1].code}.`}
                 sub="No range yet, so the ratings aren't coloured. Roster moves aren't counted." />
-              <EloRows pwhl teams={byElo.map((x, i) => ({ code: x.code, rank: i + 1, elo: x.elo, delta: null, record: x.share != null ? `xG share ${(x.share * 100).toFixed(1)}%` : "new: no xG share", pts: null }))} />
+              <EloRows pwhl teams={byElo.map((x, i) => ({ code: x.code, rank: i + 1, elo: x.elo, delta: null, record: x.share != null ? `xG share ${(x.share * 100).toFixed(1)}%` : d.xg_season < d.current_season ? "new: no xG share" : "too few games for xG share", pts: null }))} />
               <KeyLine items={[["Bar", "ELO from 1500"], ["Small", `${xgWhen(d)} xG share`]]} />
             </Stack>
           );
