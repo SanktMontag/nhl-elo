@@ -56,6 +56,8 @@ export interface GoalieRow {
   ps_faced?: Num; ps_ga?: Num;
   /** xga_faced is scaled by this so the average goalie's GSAx is 0 (absent = unscaled). */
   xga_scale?: Num;
+  /** Goals he scored (absent in files before Dec 23, 2026). */
+  g?: Num;
 }
 
 export interface RatingRow {

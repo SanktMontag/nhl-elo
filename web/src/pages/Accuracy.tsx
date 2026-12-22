@@ -23,14 +23,15 @@ const pc = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 
 export default function Accuracy() {
   const data = useLoad("accuracy", async () => {
-    const [acc, cal, cp] = await Promise.all([
+    const [acc, cal, cp, rec] = await Promise.all([
       loadCsv<Acc>("elo_accuracy.csv"), loadCsv<Cal>("elo_calibration.csv"), loadCsv<Cp>("elo_checkpoints.csv").catch(() => [] as Cp[]),
+      loadCsv<Rec>("elo_pregame_record.csv").catch(() => [] as Rec[]),
     ]);
-    return { acc, cal, cp };
+    return { acc, cal, cp, rec };
   });
   if (data.error) return <LoadError message={data.error} />;
   if (!data.data) return <Loading />;
-  const { acc, cal, cp } = data.data;
+  const { acc, cal, cp, rec } = data.data;
   const done = acc.slice(0, -1);   // the last row is the season in progress
   const cur = acc[acc.length - 1];
   const g = done.reduce((s, r) => s + r.games, 0);
@@ -47,6 +48,8 @@ export default function Accuracy() {
         title={`The favourite wins ${pc(w("pick"), 1)} of games; ${pc(now.pick, 1)} this season.`}
         sub={`${cur.games} games so far this season, so luck alone could move that ±${(swing * 100).toFixed(1)} points. Hockey is close to a coin flip game by game: even a perfect model rarely gets much past 60%. Log loss ${w("logloss").toFixed(3)}, this season ${now.logloss.toFixed(3)} (a coin flip scores 0.693; lower is better).`} />
 
+      <PregameRecord rec={rec} />
+
       <LineupCompare acc={acc} />
 
       <div>
@@ -62,6 +65,24 @@ export default function Accuracy() {
 
       {cp.length > 0 && <Checkpoints cp={cp} />}
     </Stack>
+  );
+}
+
+interface Rec { game_id: number; date: string; captured: string; home_chance: number; home_won: number }
+const MIN_RECORD = 50;   // fewer saved games than this say nothing yet
+/** The chances saved before each game, scored as they were: the one test here nothing learned later can touch. */
+function PregameRecord({ rec }: { rec: Rec[] }) {
+  const n = rec.length;
+  if (n < MIN_RECORD) return null;
+  const won = rec.filter((r) => (r.home_chance > 0.5) === (r.home_won === 1)).length / n;
+  const ll = rec.map((r) => -Math.log(r.home_won ? r.home_chance : 1 - r.home_chance));
+  const mean = ll.reduce((a, b) => a + b, 0) / n;
+  const m = z() * Math.sqrt(ll.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n), gap = Math.LN2 - mean;
+  const verdict = gap > m ? "Better than a coin flip by more than luck gives" : gap < -m ? "Worse than a coin flip" : "Not clearly better than a coin flip yet";
+  return (
+    <Answer small kicker={`Saved before the game · since ${niceDate(rec[0].date)}`}
+      title={`The favourite won ${pc(won, 1)} of ${n.toLocaleString()} games.`}
+      sub={`Each chance was saved on game day or earlier and never changed. Luck alone could move that ±${(z() * Math.sqrt((won * (1 - won)) / n) * 100).toFixed(1)} points. Log loss ${mean.toFixed(3)}. ${verdict} (${getLevel()}% range).`} />
   );
 }
 
@@ -96,7 +117,7 @@ function LineupCompare({ acc }: { acc: Acc[] }) {
         <Table.Tbody>{body((r) => r.pre_logloss!.toFixed(3), (r) => r.logloss.toFixed(3))}</Table.Tbody>
       </Table>
       <Text size="xs" c="dimmed" mt={4} className="prose">
-        Previous: last game's skaters and goalie, no news. Real: who dressed. Same ratings; playoffs included. Not a record of the chances shown before each game.
+        Previous: last game's skaters and goalie, no news. Real: who dressed. Same ratings; playoffs included. Replayed afterwards, unlike the saved chances above.
       </Text>
     </div>
   );

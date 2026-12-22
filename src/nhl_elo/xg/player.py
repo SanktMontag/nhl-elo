@@ -228,12 +228,12 @@ def official_goals(pbp: dict) -> dict[int, int]:
 
 def add_official_goals(rows: pd.DataFrame, pbp: dict) -> pd.DataFrame:
     """Skaters' g becomes the official count. The shot model leaves penalty shots out, so g from game_players misses
-    those goals; g_no_xg keeps how many have no expected goals, so G - ixG can leave them out."""
+    those goals; g_no_xg keeps how many have no expected goals, so G - ixG can leave them out. Goalies get their goals too."""
     out = rows.copy()
-    sk = out["pos"] != "G"
+    sk, n = out["pos"] != "G", out["player_id"].map(official_goals(pbp)).fillna(0).astype(float)
     on_shots = out.loc[sk, "g"].fillna(0)
     out["g_no_xg"] = np.nan
-    out.loc[sk, "g"] = out.loc[sk, "player_id"].map(official_goals(pbp)).fillna(0).astype(float)
+    out["g"] = n
     out.loc[sk, "g_no_xg"] = (out.loc[sk, "g"] - on_shots).clip(lower=0)
     return out
 
