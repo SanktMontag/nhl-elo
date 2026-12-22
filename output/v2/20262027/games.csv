@@ -27,7 +27,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020026,2026-10-03,REG,Montréal Canadiens,Pittsburgh Penguins,5,6,OT,False,1514,1515,54.2405,0.0,0.3,-0.3,1514,1515,1,17
 2026020027,2026-10-03,REG,Utah Mammoth,Columbus Blue Jackets,4,1,REG,False,1500,1506,55.1811,-2.5,-1.9,-0.6,1502,1504,40,36
 2026020028,2026-10-03,REG,Seattle Kraken,Edmonton Oilers,1,3,REG,False,1492,1502,66.6492,1.9,0.9,1.0,1490,1504,39,25
-2026020029,2026-10-03,REG,New Jersey Devils,New York Islanders,0,6,REG,False,1500,1490,49.7494,2.2,2.3,-0.1,1498,1492,23,22
+2026020029,2026-10-03,REG,New Jersey Devils,New York Islanders,0,6,REG,False,1500,1490,49.7493,2.2,2.3,-0.1,1498,1492,23,22
 2026020030,2026-10-03,REG,Dallas Stars,Nashville Predators,1,2,REG,False,1498,1490,49.6455,0.5,0.8,-0.3,1497,1491,15,34
 2026020031,2026-10-03,REG,Boston Bruins,Minnesota Wild,1,4,REG,False,1498,1520,62.0166,1.8,1.3,0.5,1497,1522,6,37
 2026020032,2026-10-03,REG,St. Louis Blues,Colorado Avalanche,1,6,REG,False,1498,1518,63.2518,2.7,1.5,1.2,1495,1520,18,27
@@ -142,7 +142,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020141,2026-10-20,REG,San Jose Sharks,Montréal Canadiens,4,3,OT,False,1487,1509,68.6067,-0.7,-0.7,-0.0,1488,1508,29,1
 2026020142,2026-10-20,REG,Colorado Avalanche,New Jersey Devils,3,4,REG,False,1521,1500,45.3472,2.6,0.9,1.7,1518,1503,27,23
 2026020143,2026-10-20,REG,Anaheim Ducks,New York Islanders,2,3,REG,False,1500,1489,52.8323,2.4,0.7,1.7,1498,1491,32,22
-2026020144,2026-10-20,REG,Los Angeles Kings,Washington Capitals,5,2,REG,False,1483,1501,60.2931,-1.1,-2.1,1.0,1484,1500,14,24
+2026020144,2026-10-20,REG,Los Angeles Kings,Washington Capitals,5,2,REG,False,1483,1501,60.2933,-1.1,-2.1,1.0,1484,1500,14,24
 2026020145,2026-10-20,REG,Toronto Maple Leafs,Columbus Blue Jackets,6,2,REG,False,1473,1498,61.2666,-2.5,-2.4,-0.1,1475,1495,5,36
 2026020146,2026-10-20,REG,Winnipeg Jets,St. Louis Blues,1,2,REG,False,1481,1496,62.2469,0.8,0.7,0.1,1480,1497,35,18
 2026020147,2026-10-20,REG,Boston Bruins,Dallas Stars,2,3,OT,False,1504,1501,57.0909,1.6,0.3,1.3,1502,1502,6,15
@@ -335,7 +335,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020335,2026-11-17,REG,Edmonton Oilers,Florida Panthers,5,2,REG,False,1506,1505,50.8148,-3.3,-1.8,-1.5,1509,1502,25,33
 2026020336,2026-11-17,REG,Columbus Blue Jackets,New York Islanders,1,5,REG,False,1489,1487,58.9917,2.7,1.6,1.1,1486,1490,36,22
 2026020337,2026-11-17,REG,Buffalo Sabres,Philadelphia Flyers,3,4,REG,False,1506,1504,49.606,2.5,0.8,1.7,1504,1507,19,16
-2026020341,2026-11-17,REG,Ottawa Senators,Winnipeg Jets,2,1,REG,False,1521,1487,41.1185,-2.1,-0.7,-1.4,1524,1485,30,35
+2026020341,2026-11-17,REG,Ottawa Senators,Winnipeg Jets,2,1,REG,False,1521,1487,41.1183,-2.1,-0.7,-1.4,1524,1485,30,35
 2026020334,2026-11-17,REG,Washington Capitals,Tampa Bay Lightning,2,5,REG,False,1497,1513,60.0569,2.1,1.3,0.8,1495,1515,24,31
 2026020338,2026-11-17,REG,Toronto Maple Leafs,Chicago Blackhawks,3,6,REG,False,1466,1473,45.9072,1.9,1.8,0.1,1464,1475,5,11
 2026020339,2026-11-17,REG,Anaheim Ducks,St. Louis Blues,6,8,REG,False,1504,1495,55.8141,1.8,1.1,0.7,1502,1497,32,18
@@ -374,7 +374,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020373,2026-11-22,REG,Carolina Hurricanes,New York Rangers,5,2,REG,False,1561,1487,38.4504,-2.0,-1.3,-0.7,1563,1485,26,10
 2026020374,2026-11-22,REG,Buffalo Sabres,Tampa Bay Lightning,6,2,REG,False,1506,1516,60.1162,-3.2,-2.3,-0.9,1510,1513,19,31
 2026020375,2026-11-22,REG,Edmonton Oilers,St. Louis Blues,4,5,SO,False,1506,1501,51.905,-0.8,0.4,-1.2,1507,1500,25,18
-2026020376,2026-11-22,REG,Pittsburgh Penguins,Dallas Stars,0,1,REG,False,1495,1499,62.7132,0.5,0.6,-0.1,1494,1500,17,15
+2026020376,2026-11-22,REG,Pittsburgh Penguins,Dallas Stars,0,1,REG,False,1495,1499,62.7134,0.5,0.6,-0.1,1494,1500,17,15
 2026020377,2026-11-22,REG,Chicago Blackhawks,Vancouver Canucks,6,3,REG,False,1474,1453,46.3959,-1.6,-1.5,-0.1,1475,1451,11,20
 2026020378,2026-11-23,REG,Columbus Blue Jackets,New Jersey Devils,2,3,REG,False,1490,1516,68.3704,0.7,0.5,0.2,1489,1517,36,23
 2026020379,2026-11-23,REG,Los Angeles Kings,Montréal Canadiens,2,1,REG,False,1484,1512,62.8421,-1.0,-1.0,0.0,1485,1511,14,1
@@ -391,7 +391,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020390,2026-11-25,REG,St. Louis Blues,New York Islanders,2,3,SO,False,1500,1487,55.478,1.1,0.3,0.8,1499,1488,18,22
 2026020391,2026-11-25,REG,Calgary Flames,Pittsburgh Penguins,6,3,REG,False,1478,1494,67.8752,-2.7,-2.3,-0.4,1481,1492,21,17
 2026020392,2026-11-25,REG,Philadelphia Flyers,Washington Capitals,3,7,REG,False,1508,1491,57.3846,2.9,1.7,1.2,1505,1494,16,24
-2026020393,2026-11-25,REG,New Jersey Devils,Columbus Blue Jackets,3,2,SO,False,1517,1489,38.2923,0.2,-0.2,0.4,1516,1490,23,36
+2026020393,2026-11-25,REG,New Jersey Devils,Columbus Blue Jackets,3,2,SO,False,1517,1489,38.2921,0.2,-0.2,0.4,1516,1490,23,36
 2026020394,2026-11-25,REG,Vancouver Canucks,Detroit Red Wings,1,5,REG,False,1451,1494,73.206,0.3,1.0,-0.7,1451,1494,20,12
 2026020395,2026-11-25,REG,Nashville Predators,Dallas Stars,3,1,REG,False,1501,1500,60.9147,-3.7,-1.6,-2.1,1505,1496,34,15
 2026020396,2026-11-25,REG,Utah Mammoth,Minnesota Wild,4,3,REG,False,1505,1540,59.1987,-1.8,-1.0,-0.8,1507,1538,40,37
@@ -493,7 +493,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020491,2026-12-08,REG,Colorado Avalanche,St. Louis Blues,2,5,REG,False,1538,1497,43.7289,1.1,1.9,-0.8,1537,1498,27,18
 2026020493,2026-12-08,REG,Nashville Predators,Calgary Flames,5,6,REG,False,1504,1476,37.9172,2.1,1.0,1.1,1502,1478,34,21
 2026020494,2026-12-08,REG,Edmonton Oilers,Minnesota Wild,5,1,REG,False,1507,1539,61.8975,-4.4,-2.4,-2.0,1511,1535,25,37
-2026020495,2026-12-08,REG,Seattle Kraken,San Jose Sharks,4,5,OT,False,1484,1479,56.7711,1.0,0.3,0.7,1483,1480,39,29
+2026020495,2026-12-08,REG,Seattle Kraken,San Jose Sharks,4,5,OT,False,1484,1479,56.7712,1.0,0.3,0.7,1483,1480,39,29
 2026020496,2026-12-09,REG,Detroit Red Wings,New Jersey Devils,1,7,REG,False,1490,1529,70.2377,1.5,1.3,0.2,1488,1531,12,23
 2026020497,2026-12-09,REG,Toronto Maple Leafs,Dallas Stars,0,3,REG,False,1468,1499,67.8435,-1.0,1.0,-2.0,1469,1498,5,15
 2026020498,2026-12-09,REG,San Jose Sharks,Los Angeles Kings,3,6,REG,False,1480,1492,65.4228,0.6,1.1,-0.5,1480,1493,29,14
@@ -583,7 +583,7 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020582,2026-12-20,REG,New York Rangers,New York Islanders,3,4,OT,False,1475,1474,52.4614,1.6,0.4,1.2,1474,1476,10,22
 2026020583,2026-12-20,REG,Anaheim Ducks,Edmonton Oilers,2,3,REG,False,1499,1515,62.1092,-0.8,0.6,-1.4,1499,1514,32,25
 2026020584,2026-12-20,REG,Seattle Kraken,Colorado Avalanche,4,5,OT,False,1484,1532,77.6633,-0.2,-0.1,-0.1,1484,1532,39,27
-2026020585,2026-12-21,REG,Washington Capitals,Toronto Maple Leafs,3,0,REG,False,1500,1466,38.6584,-2.1,-1.3,-0.8,1502,1464,24,5
+2026020585,2026-12-21,REG,Washington Capitals,Toronto Maple Leafs,3,0,REG,False,1500,1466,38.6584,-2.1,-1.2,-0.9,1502,1464,24,5
 2026020586,2026-12-21,REG,St. Louis Blues,Florida Panthers,7,5,REG,False,1499,1511,57.2417,-2.3,-1.6,-0.7,1501,1508,18,33
 2026020587,2026-12-21,REG,Columbus Blue Jackets,Philadelphia Flyers,4,3,OT,False,1491,1516,56.2437,-1.8,-0.5,-1.3,1493,1514,36,16
 2026020588,2026-12-21,REG,Utah Mammoth,Vancouver Canucks,1,5,REG,False,1509,1446,23.2565,4.1,3.0,1.1,1505,1450,40,20
