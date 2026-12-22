@@ -1,7 +1,7 @@
 import { Accordion, Stack, Text, Title } from "@mantine/core";
 import { useEffect, useState, type ReactNode } from "react";
 
-export interface Fold { id: string; title: string; hint: string; body: ReactNode; group?: string }   // rows next to each other with the same group share a heading
+export interface Fold { id: string; title: string; hint: string; body: ReactNode; group?: string; aside?: ReactNode }   // rows next to each other with the same group share a heading
 
 /** Page sections as fold-open rows, closed unless named in `initial`; any number can be open. A body is built when its row is first
  *  opened (charts need a visible width, and closed rows then load no files), and kept after that. */
@@ -31,8 +31,13 @@ export function FoldSections({ items, initial = [] }: { items: Fold[]; initial?:
             {g.rows.map((f) => (
               <Accordion.Item key={f.id} value={f.id} id={`fold-${f.id}`} style={{ scrollMarginTop: 72 }}>
                 <Accordion.Control>
-                  <Title component="span" order={g.name ? 4 : 3} display="block">{f.title}</Title>
-                  <Text component="span" size="xs" c="dimmed" display="block">{f.hint}</Text>
+                  <span className="fold-head">
+                    <span>
+                      <Title component="span" order={g.name ? 4 : 3} display="block">{f.title}</Title>
+                      <Text component="span" size="xs" c="dimmed" display="block">{f.hint}</Text>
+                    </span>
+                    {f.aside}
+                  </span>
                 </Accordion.Control>
                 <Accordion.Panel>{seen.has(f.id) && <Stack gap="sm">{f.body}</Stack>}</Accordion.Panel>
               </Accordion.Item>

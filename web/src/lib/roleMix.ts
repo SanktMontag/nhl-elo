@@ -23,13 +23,14 @@ export function roleMix(rows: RoleRow[], team: string, season: number, group: "F
 
 /** One team's zone-time rows by season with league ranks (1 = most offensive-zone time, 1 = least defensive-zone time). */
 export function zoneRanks(rows: ZoneRow[], team: string) {
-  const out: { season: number; oz: number; dz: number; nz: number; cf: number; ozRank: number; dzRank: number; of: number }[] = [];
+  const out: { season: number; oz: number; dz: number; nz: number; cf: number; ozRank: number; dzRank: number; of: number; ozAvg: number; dzAvg: number }[] = [];
   for (const s of [...new Set(rows.map((r) => Number(r.season)))].sort((a, b) => b - a)) {
     const all = rows.filter((r) => Number(r.season) === s);
     const me = all.find((r) => r.tri === team);
     if (!me) continue;
     out.push({ season: s, oz: Number(me.oz), dz: Number(me.dz), nz: Number(me.nz), cf: Number(me.cf), of: all.length,
-      ozRank: 1 + all.filter((r) => Number(r.oz) > Number(me.oz)).length, dzRank: 1 + all.filter((r) => Number(r.dz) < Number(me.dz)).length });
+      ozRank: 1 + all.filter((r) => Number(r.oz) > Number(me.oz)).length, dzRank: 1 + all.filter((r) => Number(r.dz) < Number(me.dz)).length,
+      ozAvg: all.reduce((a, r) => a + Number(r.oz), 0) / all.length, dzAvg: all.reduce((a, r) => a + Number(r.dz), 0) / all.length });
   }
   return out;
 }
