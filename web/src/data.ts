@@ -54,6 +54,8 @@ export interface GoalieRow {
   sv_pct: Num; xsv_pct: Num;
   /** Penalty shots on goal and goals on them: no xG, so not in ga / sog_faced / gsax (absent in files before Dec 22, 2026). */
   ps_faced?: Num; ps_ga?: Num;
+  /** xga_faced is scaled by this so the average goalie's GSAx is 0 (absent = unscaled). */
+  xga_scale?: Num;
 }
 
 export interface RatingRow {

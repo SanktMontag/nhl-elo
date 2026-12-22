@@ -154,6 +154,9 @@ export default function Model() {
           (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
           equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
           worse at every setting, so the seasons stay equal.</List.Item>
+        <List.Item><b>Goals saved above expected (GSAx).</b> Expected goals minus goals allowed, this season only, luck
+          included. The xG model learns from earlier seasons, so a season can run a few percent high or low. Goalies' expected goals are
+          scaled each season to match the goals allowed, which puts the average goalie at 0. Talent and pELO use the unscaled values.</List.Item>
         <List.Item><b>Hot goalies.</b> We also tested, game by game since 2022-23, whether a goalie's last 5, 10 or 20
           games, back-to-backs, rest, recent workload or age predict his next game once his talent is known. None did: a
           goalie coming off a hot 10-game run is expected to allow about 0.06% fewer goals, which is nothing, and letting

@@ -9,7 +9,8 @@ games it hasn't seen.
                             goals (all situations and 5v5), relative 5v5 xGF%, per-60 rates; gp_shifts = games with
                             a shift chart (on-ice numbers cover only those)
     goalies_<season>.csv    regular-season totals per goalie: shots on goal and unblocked shots faced, GA, xGA, GSAx, save %
-                            (ps_faced / ps_ga: penalty shots, which have no xG; only the save % counts them)
+                            (ps_faced / ps_ga: penalty shots, which have no xG; only the save % counts them;
+                            xga_scale: what the season's xGA was multiplied by so the average goalie's GSAx is 0)
     ratings.csv             current adjusted ratings per skater dressed and goalie who played this season, with
                             standard errors and the minutes behind them: 5v5 offence/defence (RAPM), PP and PK,
                             finishing, goaltending
@@ -123,6 +124,18 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
     return out
 
 
+def centre_goalies(pg: pd.DataFrame) -> tuple[pd.DataFrame, float]:
+    """Goalies' xGA scaled so the season's goals allowed equal its expected goals, and gsax from it: the average goalie
+    is then 0. The shot model is trained on earlier seasons, so a season can run a few percent high or low.
+    -> (rows, the multiplier). Ratings (talent, lineup strength) use the unscaled xG and don't change."""
+    pg = pg.copy()
+    xga, ga = pg["xga_faced"].sum(), pg["ga"].sum()
+    k = round(float(ga / xga), 4) if xga > 0 and ga > 0 else 1.0
+    pg["xga_faced"] *= k
+    pg["gsax"] = pg["xga_faced"] - pg["ga"]
+    return pg, k
+
+
 # ---------------------------------------------------------------- season tables
 
 SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "toi", "toi_5v5",
@@ -135,7 +148,8 @@ GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_
              "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax", "hd_sa", "hd_ga", "gk_dist", "ps_faced", "ps_ga"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax",
-               "gsax_per100", "sv_pct", "xsv_pct", "ps_faced", "ps_ga"]
+               "gsax_per100", "sv_pct", "xsv_pct", "ps_faced", "ps_ga",
+               "xga_scale"]
 
 
 def onice_se(pg: pd.DataFrame, min_games: int = MIN_GAMES_FOR_SE) -> pd.DataFrame:
@@ -195,7 +209,7 @@ def game_log(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> pd.DataFrame
     return g.reindex(columns=GAME_COLS).sort_values(["date", "game_id", "team", "player_id"]).reset_index(drop=True)
 
 
-def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None, xga_scale: float = 1.0) -> tuple[pd.DataFrame, pd.DataFrame]:
     """One row per skater / goalie for the season (a traded player's teams are combined, `team` = latest)."""
     pg = pg.loc[pg["toi"] > 0].sort_values(["date", "game_id"]).copy()
     by = pg.groupby("player_id")
@@ -217,6 +231,7 @@ def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None) -> tuple[p
     gk["xsv_pct"] = 1 - gk["xga_faced"] / gk["sog_faced"]
     sk = sk.merge(onice_se(pg), on="player_id", how="left")
     sk = sk[SKATER_COLS].sort_values("ixg", ascending=False)
+    gk["xga_scale"] = xga_scale
     gk = gk[GOALIE_COLS].sort_values("gsax", ascending=False)
     return sk.reset_index(drop=True), gk.reset_index(drop=True)
 
@@ -582,8 +597,8 @@ def export_players(workers: int = 3, log=print) -> dict:
     gk = pd.DataFrame(columns=GOALIE_COLS)
     tables, pens = {}, {}
     for season in _seasons(FIRST_TABLE_SEASON, current):
-        pg = season_game_rows(season, current, workers)
-        sk, gk = season_tables(pg, meta)
+        pg, scale = centre_goalies(season_game_rows(season, current, workers))
+        sk, gk = season_tables(pg, meta, scale)
         try:     # optional: a failure leaves the penalty columns out rather than stopping the export
             if season >= current - (PEN_SEASONS - 1) * 10001:   # only the seasons the current forecast reads
                 tables[season], pens[season] = sk, season_penalties(season)

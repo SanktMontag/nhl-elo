@@ -32,7 +32,7 @@ export interface Pelo {
 }
 
 type SkaterSeason = { gp: number; gp_shifts?: number | null; ixg?: number | null };
-type GoalieSeason = { gp: number; xga_faced?: number | null };
+type GoalieSeason = { gp: number; xga_faced?: number | null; xga_scale?: number | null };
 
 const sq = (x: number) => x * x;
 
@@ -60,7 +60,7 @@ export function skaterPelo(s: SkaterSeason, r: RatingRow | null | undefined): Pe
 
 export function goaliePelo(g: GoalieSeason, r: RatingRow | null | undefined): Pelo | null {
   if (!r || !g.gp || r.gk_saved_per100 == null) return null;
-  const xga = g.xga_faced ?? 0;
+  const xga = (g.xga_faced ?? 0) / (g.xga_scale || 1);   // the ratings and the lineup term use the unscaled xG
   const goals = (r.gk_saved_per100 / 100) * xga;
   const goalsSe = r.gk_q_sd == null ? null : r.gk_q_sd * xga;
   return {

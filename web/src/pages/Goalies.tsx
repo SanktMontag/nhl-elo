@@ -79,8 +79,8 @@ export default function Goalies() {
   const guide: Term[] = [
         { term: "R tag, Rookies", def: ROOKIE_HELP },
         { term: "Shots faced", def: "Shots on goal against him (empty-net shots left out)." },
-        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie would allow on the same shots." },
-        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
+        { term: "GA, xGA", def: "Goals allowed, and expected goals against: how many goals an average goalie this season would allow on the same shots." },
+        { term: "GSAx", def: "Goals saved above expected = xGA − GA. +10 means 10 fewer goals than an average goalie would have allowed. Each season is scaled so the average goalie is 0. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
         { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
         { term: "Sv%, xSv%", def: "Save percentage (saves divided by shots on goal), and what it would be if he had allowed exactly his expected goals on those shots. Expected goals also count the chance of attempts that missed the net." },
         ...(isCurrent ? [{ term: "pELO", def: PELO_HELP }] : []),
