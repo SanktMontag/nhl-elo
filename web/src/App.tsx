@@ -3,39 +3,41 @@ import { useDisclosure } from "@mantine/hooks";
 import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Anchor } from "@mantine/core";
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useMeta } from "./data";
 import { niceDate, useConfidence } from "./format";
 import { LEVELS, setLevel, type Level } from "./lib/confidence";
 import { Loading } from "./components/States";
+import { PageBoundary } from "./components/PageBoundary";
+import { lazyPage } from "./lib/lazyPage";
 import { useRouteTitle } from "./lib/usePageTitle";
 import { usePwhl } from "./lib/pwhl";
 
-const Overview = lazy(() => import("./pages/Overview"));
-const Skaters = lazy(() => import("./pages/Skaters"));
-const Goalies = lazy(() => import("./pages/Goalies"));
-const Player = lazy(() => import("./pages/Player"));
-const Teams = lazy(() => import("./pages/Teams"));
-const Team = lazy(() => import("./pages/Team"));
-const Compare = lazy(() => import("./pages/Compare"));
-const Outlook = lazy(() => import("./pages/Outlook"));
-const Games = lazy(() => import("./pages/Games"));
-const Game = lazy(() => import("./pages/Game"));
-const Accuracy = lazy(() => import("./pages/Accuracy"));
-const PwhlOverview = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlOverview })));
-const PwhlSkaters = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlSkaters })));
-const PwhlGoalies = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGoalies })));
-const PwhlTeams = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
-const PwhlGames = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGames })));
-const PwhlAccuracy = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
-const PwhlAbout = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAbout })));
-const PwhlModel = lazy(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlModel })));
-const PwhlTeamPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlTeamPage })));
-const PwhlPlayerPage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlPlayerPage })));
-const PwhlGamePage = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlGamePage })));
-const PwhlOutlook = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlOutlook })));
-const PwhlCompare = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCompare })));
-const PwhlCredits = lazy(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCredits })));
+const Overview = lazyPage(() => import("./pages/Overview"));
+const Skaters = lazyPage(() => import("./pages/Skaters"));
+const Goalies = lazyPage(() => import("./pages/Goalies"));
+const Player = lazyPage(() => import("./pages/Player"));
+const Teams = lazyPage(() => import("./pages/Teams"));
+const Team = lazyPage(() => import("./pages/Team"));
+const Compare = lazyPage(() => import("./pages/Compare"));
+const Outlook = lazyPage(() => import("./pages/Outlook"));
+const Games = lazyPage(() => import("./pages/Games"));
+const Game = lazyPage(() => import("./pages/Game"));
+const Accuracy = lazyPage(() => import("./pages/Accuracy"));
+const PwhlOverview = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlOverview })));
+const PwhlSkaters = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlSkaters })));
+const PwhlGoalies = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGoalies })));
+const PwhlTeams = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
+const PwhlGames = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGames })));
+const PwhlAccuracy = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
+const PwhlAbout = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAbout })));
+const PwhlModel = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlModel })));
+const PwhlTeamPage = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlTeamPage })));
+const PwhlPlayerPage = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlPlayerPage })));
+const PwhlGamePage = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlGamePage })));
+const PwhlOutlook = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlOutlook })));
+const PwhlCompare = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCompare })));
+const PwhlCredits = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCredits })));
 const SOCIAL = [
   { href: "https://x.com/greyareahockey", label: "X", icon: IconBrandX },
   { href: "https://bsky.app/profile/greyareahockey.com", label: "Bluesky", icon: IconBrandBluesky },
@@ -52,12 +54,12 @@ function useCanonical(pathname: string) {
   }, [pathname]);
 }
 
-const About = lazy(() => import("./pages/About"));
-const Model = lazy(() => import("./pages/Model"));
-const CompareModels = lazy(() => import("./pages/CompareModels"));
-const Credits = lazy(() => import("./pages/Credits"));
-const Posts = lazy(() => import("./pages/Posts"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const About = lazyPage(() => import("./pages/About"));
+const Model = lazyPage(() => import("./pages/Model"));
+const CompareModels = lazyPage(() => import("./pages/CompareModels"));
+const Credits = lazyPage(() => import("./pages/Credits"));
+const Posts = lazyPage(() => import("./pages/Posts"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
 
 const NAV = [
   { to: "/", label: "Overview", icon: IconChartBar },
@@ -218,7 +220,7 @@ export default function App() {
       </AppShell.Navbar>
 
       <AppShell.Main>
-        <Suspense fallback={<Loading />}>
+        <PageBoundary pathname={pathname}><Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/skaters" element={<Skaters />} />
@@ -252,7 +254,7 @@ export default function App() {
           <Route path="/pwhl/credits" element={<PwhlCredits />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        </Suspense>
+        </Suspense></PageBoundary>
         {/* The sidebar's copy of this line is behind the menu on phones; every page needs it on screen. */}
         <Text size="xs" c="dimmed" mt="xl" hiddenFrom="sm">{disclaimer}</Text>
       </AppShell.Main>
