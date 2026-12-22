@@ -184,3 +184,10 @@ def test_special_teams_seconds_power_play_and_kill():
     assert sec[1]["pk"].sum() == 0 and sec[2]["pp"].sum() == 0
     five = P._five_on_five_seconds(pd.DataFrame(rows), {30, 40}, (1, 2), 300)
     assert five.sum() == 180
+
+
+def test_centre_goalies_makes_the_average_goalie_zero():
+    pg = pd.DataFrame({"pos": ["G", "G", "C"], "ga": [3.0, 1.0, np.nan], "xga_faced": [2.5, 2.5, np.nan], "gsax": [-0.5, 1.5, np.nan]})
+    out, k = E.centre_goalies(pg)
+    assert k == 0.8 and np.isclose(out["gsax"].sum(), 0) and np.isclose(out["xga_faced"].iloc[0], 2.0)
+    assert np.isnan(out["gsax"].iloc[2]) and pg["xga_faced"].iloc[0] == 2.5      # the input is left alone

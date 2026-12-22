@@ -179,7 +179,9 @@ def goalie_history(shots: pd.DataFrame, games: pd.DataFrame, window: int = TALEN
         talent.append(pd.DataFrame({"season": s, "player_id": ids, "talent": ((1 - q["f"].reindex(ids)) * 100).round(2).to_numpy(),
                                     "talent_se": (q["f_sd"].reindex(ids) * 100).round(2).to_numpy()}))
     out = out.merge(pd.concat(talent), on=["season", "player_id"])
-    out["xga"] = out["xga"].round(3)
+    # each season scaled so goals allowed equal expected goals, as in goalies_<season>.csv (export.centre_goalies)
+    by = out.groupby("season")
+    out["xga"] = (out["xga"] * by["ga"].transform("sum") / by["xga"].transform("sum")).round(3)
     return out.sort_values(["season", "player_id"]).reset_index(drop=True)
 
 
