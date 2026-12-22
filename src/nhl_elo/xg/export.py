@@ -26,7 +26,10 @@ games it hasn't seen.
     team_xg_<season>.csv    one row per team per game this season: goals and flurry-adjusted xG for and against, all
                             situations and 5v5 (from output/xg/game_xg.csv; the team pages join dates from the ELO files)
     special_teams_<season>.csv  one row per team per game this season: power-play and penalty-kill minutes (from
-                            the skaters' ice time: PP / 5, PK / 4), xG and goals on each, and short-handed shots
+                            the power-play side's ice time / 5; the kill gets the same clock), xG and goals on each,
+                            and short-handed shots
+    special_teams_players_<season>.csv  one row per player per game with a power-play goal, assist or unblocked shot:
+                            his power-play goals, assists, shots on goal and ixG (same power-play rule as above)
     ../games/<season>/<game_id>.csv  every unblocked shot of each final regular-season game this season: period,
                             time, team, shooter, goalie, result, shot type, location (shooting team attacks +x),
                             strength, xG and flurry-adjusted xG (for the game pages: xG flow and shot map)
@@ -437,17 +440,26 @@ def _st_shots(season: int) -> pd.DataFrame:
     return s
 
 
+def _power_play(s: pd.DataFrame) -> pd.Series:
+    """Shots on a real power play: more skaters than the other side with its own goalie in, so 3-on-3 overtime and
+    6-on-5 with a goalie pulled don't count (neither is in the PP / PK minutes)."""
+    return (s["state"] == "PP") & (s["own_sk"] > s["opp_sk"]) & ~s["own_net_empty"].astype(bool)
+
+
 def special_teams(season: int, log_rows: pd.DataFrame, shots: pd.DataFrame | None = None) -> pd.DataFrame:
     """Per team per game: power-play minutes, xG and goals for (and short-handed shots against while on it), and
-    penalty-kill minutes, xG and goals against (and short-handed shots for). Minutes come from the skaters' ice
-    time (PP / 5 skaters, PK / 4); a game without it is left out rather than shown as zero. Shots come from the xG
-    cache: a power-play shot has more skaters than the other side with its own goalie in, so 3-on-3 overtime and
-    6-on-5 with a goalie pulled don't count (neither is in the PP / PK minutes). Flurry-adjusted xG, as in the game
-    page totals."""
+    penalty-kill minutes, xG and goals against (and short-handed shots for). Power-play minutes are the skaters' ice
+    time / 5, and the kill's are the other side's power-play minutes, so both sides of a matchup share one clock (the
+    kill's own ice time / 4 runs short whenever it is two men down; it is used only if the other side has no row).
+    A game without ice time is left out rather than shown as zero. Shots come from the xG cache, power play as in
+    _power_play(). Flurry-adjusted xG, as in the game page totals."""
     s = _st_shots(season) if shots is None else shots
     sk = log_rows.loc[log_rows["pos"] != "G"]
     mins = sk.groupby(["game_id", "date", "team"])[["toi_pp", "toi_pk"]].sum(min_count=1).dropna()
-    pp_state = (s["state"] == "PP") & (s["own_sk"] > s["opp_sk"]) & ~s["own_net_empty"].astype(bool)
+    pp_min: dict[int, dict[str, float]] = {}
+    for (gid, _, team), v in mins["toi_pp"].items():
+        pp_min.setdefault(int(gid), {})[team] = v / 5
+    pp_state = _power_play(s)
     sh_state = s["state"] == "SH"
     by_game = {int(g): x for g, x in s.assign(pp=pp_state, sh=sh_state).groupby("game_id")}
     rows = []
@@ -460,9 +472,33 @@ def special_teams(season: int, log_rows: pd.DataFrame, shots: pd.DataFrame | Non
         shf, sha = g[mine & g["sh"]], g[theirs & g["sh"]]
         rows.append({"game_id": int(gid), "date": date, "team": team, "pp_min": m["toi_pp"] / 5, "pp_xg": pp["xg_flurry"].sum(),
                      "pp_g": int((pp["result"] == "G").sum()), "pp_sh_xga": sha["xg_flurry"].sum(), "pp_sh_ga": int((sha["result"] == "G").sum()),
-                     "pk_min": m["toi_pk"] / 4, "pk_xga": pk["xg_flurry"].sum(), "pk_ga": int((pk["result"] == "G").sum()),
+                     "pk_min": next((v for t, v in pp_min[int(gid)].items() if t != team), m["toi_pk"] / 4), "pk_xga": pk["xg_flurry"].sum(), "pk_ga": int((pk["result"] == "G").sum()),
                      "pk_sh_xg": shf["xg_flurry"].sum(), "pk_sh_g": int((shf["result"] == "G").sum())})
     return pd.DataFrame(rows, columns=ST_COLS).sort_values(["date", "game_id", "team"]).reset_index(drop=True)
+
+
+STP_COLS = ["game_id", "team", "player_id", "pp_g", "pp_a", "pp_sog", "pp_ixg"]
+
+
+def special_teams_players(season: int, shots: pd.DataFrame | None = None, load=load_pbp) -> pd.DataFrame:
+    """Per player per game, his own work on the power play: goals, assists, shots on goal and ixG (each shot's own xG,
+    as ixG elsewhere). Shots and goals as in special_teams(), so a team's players add up to its pp_g; assists come from
+    the same goals in the play-by-play. Only players with one of these get a row. A missing play-by-play file raises:
+    assists would silently be too low."""
+    s = _st_shots(season) if shots is None else shots
+    s = s.loc[_power_play(s) & s["shooter"].notna()]
+    rows = [(int(x.game_id), x.team, int(x.shooter), int(x.result == "G"), 0, int(x.result in ("G", "S")), float(x.xg))
+            for x in s.itertuples(index=False)]
+    for gid, g in s.loc[s["result"] == "G"].groupby("game_id"):
+        team_of = dict(zip(g["event_id"].astype(int), g["team"]))
+        for p in load(int(gid), season).get("plays", []):
+            team = team_of.get(p.get("eventId")) if p.get("typeDescKey") == "goal" else None
+            if team is None:
+                continue
+            rows += [(int(gid), team, int(d), 0, 1, 0, 0.0)
+                     for d in (p.get("details", {}).get(k) for k in ("assist1PlayerId", "assist2PlayerId")) if d]
+    out = pd.DataFrame(rows, columns=STP_COLS)
+    return out.groupby(["game_id", "team", "player_id"], as_index=False).sum().sort_values(STP_COLS[:3]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- deployment context
@@ -653,6 +689,12 @@ def export_players(workers: int = 3, log=print) -> dict:
     except Exception as e:  # noqa: BLE001
         st_path.unlink(missing_ok=True)   # no stale table: the page then says the numbers aren't in yet
         log(f"warning: skipped the special-teams table ({type(e).__name__}: {e})")
+    stp_path = OUT / f"special_teams_players_{current}.csv"
+    try:     # optional too: without it the site shows points without telling power-play ones apart
+        write_csv(_round(special_teams_players(current), 3), stp_path)
+    except Exception as e:  # noqa: BLE001
+        stp_path.unlink(missing_ok=True)
+        log(f"warning: skipped the special-teams player table ({type(e).__name__}: {e})")
     try:     # optional: a failure here must not stop the rest of the player export
         ctx, lm = player_context_tables(state, current)
         write_csv(_round(ctx, 4), OUT / f"context_{current}.csv")

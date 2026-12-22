@@ -8,6 +8,7 @@
 // goalie stays inside by luck on those same shots (goalieRange()), their high-danger shots and goals, and a tick at what his talent rating expects. Plain TypeScript.
 
 import type { GameRow, RatingRow } from "../../data.ts";
+import type { StpRow } from "../specialTeams.ts";
 import { fullCaption, type Post } from "./cards.ts";
 import type { CaptionParts } from "./platforms.ts";
 import { band, C, day, footer, HEAD, header, keyPic, runs, signed, svg, text, width } from "./svg.ts";
@@ -35,6 +36,7 @@ const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) 
 
 export interface SkaterLine {
   id: number; name: string; pos: string; toi5: number; net: number; g: number; ixg: number;
+  a: number; ppMin: number; pkMin: number; ppG: number; ppA: number;   // assists; special-teams minutes; power-play points (0 without the player file)
   typical: number | null; lo: number | null; hi: number | null; games: number;
   call: "above" | "below" | "usual" | "few games";
 }
@@ -114,15 +116,17 @@ export const highDanger = (g: GoalieLine): string | null =>
 
 export function breakdown(o: {
   gameId: number; team: string; opp: string; home: boolean; date: string; gf: number; ga: number; extra: string;
-  rows: GameRow[]; ratings: RatingRow[]; z: number; level: number;
+  rows: GameRow[]; ratings: RatingRow[]; z: number; level: number; stp?: StpRow[];
 }): Breakdown {
+  const pp = new Map((o.stp ?? []).filter((r) => r.game_id === o.gameId && r.team === o.team).map((r) => [r.player_id, r]));
   const season = o.rows.filter((r) => r.team === o.team);
   const game = season.filter((r) => r.game_id === o.gameId);
   const lines: SkaterLine[] = game.filter((r) => r.pos !== "G" && (r.toi_5v5 ?? 0) > 0).map((r) => {
     const toi5 = r.toi_5v5 ?? 0, net = (r.oi_xgf_5v5 ?? 0) - (r.oi_xga_5v5 ?? 0);
     const others = season.filter((x) => x.player_id === r.player_id && x.game_id !== o.gameId);
     const { typical, lo, hi, call, games } = usualRange(toi5, net, others, o.z);
-    return { id: r.player_id, name: r.name, pos: r.pos, toi5, net, g: r.g ?? 0, ixg: r.ixg ?? 0, typical, lo, hi, games, call };
+    return { id: r.player_id, name: r.name, pos: r.pos, toi5, net, g: r.g ?? 0, ixg: r.ixg ?? 0, a: r.a ?? 0, ppMin: r.toi_pp ?? 0, pkMin: r.toi_pk ?? 0,
+      ppG: pp.get(r.player_id)?.pp_g ?? 0, ppA: pp.get(r.player_id)?.pp_a ?? 0, typical, lo, hi, games, call };
   });
   const byNet = (a: SkaterLine, b: SkaterLine) => b.net - a.net;
   const talent = new Map(o.ratings.map((r) => [r.player_id, r.gk_saved_per100]));

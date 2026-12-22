@@ -1,13 +1,46 @@
 // Special teams for one game: each team's power play and penalty kill against its own usual for that much time, with a
 // band for luck. Same method as a skater's usual range (lib/posts/breakdown.ts): typical = the team's rate in its other
 // games this season × tonight's minutes; width = z × spread × √(minutes / 60), the spread blended with the league's as
-// if it were ST_PRIOR_GAMES more games. Backtest on 2026-27 (each game from earlier ones, flurry xG, 833 team-games):
-// 9.1% of power plays and 10.3% of kills fell outside the 90% band.
+// if it were ST_PRIOR_GAMES more games. Backtest on 2026-27 to Dec 21 (each game from earlier ones, after a
+// team's first 10; both sides on one clock): 7.6% of 834 power plays and 9.6% of 836 kills fell outside the 90% band.
 
 /** special_teams_<season>.csv: one row per team per game. */
 export interface StRow {
   game_id: number; date: string; team: string; pp_min: number; pp_xg: number; pp_g: number; pp_sh_xga: number; pp_sh_ga: number;
   pk_min: number; pk_xga: number; pk_ga: number; pk_sh_xg: number; pk_sh_g: number;
+}
+
+/** special_teams_players_<season>.csv: a player's own work on the power play, one row per game with any. */
+export interface StpRow { game_id: number; team: string; player_id: number; pp_g: number; pp_a: number; pp_sog: number; pp_ixg: number }
+
+/** One skater's special-teams night. `points` is false until the nightly has published the player file: minutes are
+ *  known, but power-play points can't be told apart from the rest. */
+export interface StSkater { id: number; name: string; ppMin: number; pkMin: number; g: number; a: number; sog: number; ixg: number }
+
+/** A team's skaters with their special-teams minutes and power-play work in one game. */
+export function stSkaters(rows: { game_id: number; team: string; player_id: number; name: string; pos: string; toi_pp?: number | null; toi_pk?: number | null }[],
+  stp: StpRow[], gameId: number, team: string): StSkater[] {
+  const mine = new Map(stp.filter((r) => r.game_id === gameId && r.team === team).map((r) => [r.player_id, r]));
+  return rows.filter((r) => r.game_id === gameId && r.team === team && r.pos !== "G").map((r) => {
+    const p = mine.get(r.player_id);
+    return { id: r.player_id, name: r.name, ppMin: r.toi_pp ?? 0, pkMin: r.toi_pk ?? 0, g: p?.pp_g ?? 0, a: p?.pp_a ?? 0, sog: p?.pp_sog ?? 0, ixg: p?.pp_ixg ?? 0 };
+  });
+}
+
+/** Who to list for a power play: the first unit (half or more of the team's power-play time), then anyone else with a
+ *  power-play point. Most time first. */
+export const ppUnit = (sk: StSkater[], teamMin: number) =>
+  sk.filter((q) => q.ppMin > 0 || q.g + q.a > 0).sort((a, b) => b.ppMin - a.ppMin)
+    .map((q) => ({ ...q, first: q.ppMin >= teamMin / 2 })).filter((q) => q.first || q.g + q.a > 0)
+    .sort((a, b) => Number(b.first) - Number(a.first) || b.ppMin - a.ppMin);
+
+/** Drawing scale for a power play or kill: xG made to the right of 0, allowed to the left, 0 to 3 each way. The one
+ *  game past 3 this season ends in an arrow. Right of the tick is good for both. */
+export const UNIT_EXT = 3.2, UNIT_MAX = 3, UNIT_TICKS = [-3, -2, -1, 0, 1, 2, 3];
+/** A unit's numbers as drawn: the kill is mirrored, so fewer chances allowed than usual sits right of its tick. */
+export function unitBar(l: StLine): { v: number; lo: number; hi: number; tick: number } {
+  const s = l.kind === "pp" ? 1 : -1, a = s * Math.max(0, l.lo ?? 0), b = s * (l.hi ?? 0);
+  return { v: s * l.xg, lo: Math.min(a, b), hi: Math.max(a, b), tick: s * (l.typical ?? 0) };
 }
 
 export const ST_PRIOR_GAMES = 20;
