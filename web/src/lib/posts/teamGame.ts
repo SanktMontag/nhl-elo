@@ -3,6 +3,7 @@
 
 import type { GameRow } from "../../data.ts";
 import { VERDICT_WORDS, gameVerdict, verdictFromShare, type EloGame, type RecordVsPlay, type SimSnapshot } from "../overview.ts";
+import { UNIT_EXT, UNIT_MAX, UNIT_TICKS, unitBar, type StpRow } from "../specialTeams.ts";
 import type { EloTeam, TeamXgGame } from "../teams.ts";
 import { fullCaption, underdogTag, type Post } from "./cards.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
@@ -15,8 +16,8 @@ const shortName = (name: string) => (name.includes(" ") ? `${name[0]}. ${last(na
 const mmss = (min: number) => `${Math.floor(min)}:${String(Math.round((min % 1) * 60) % 60).padStart(2, "0")}`;
 
 /** One row of the published shot file `games/<season>/<game_id>.csv` (unblocked attempts; no shootout). */
-export interface ShotRow { t: number; team: string; shooter: number | null; result: "G" | "S" | "M"; xg_flurry: number }
-export interface GameShot { team: string; t: number; goal: boolean; xg: number; name: string }
+export interface ShotRow { t: number; team: string; shooter: number | null; result: "G" | "S" | "M"; xg_flurry: number; state?: string }
+export interface GameShot { team: string; t: number; goal: boolean; xg: number; name: string; pp?: boolean }
 
 /**
  * Chance `team` would win if the same unblocked shots were taken again, each scoring with its own xG; ties split
@@ -92,7 +93,7 @@ export function teamGames(games: EloGame[], teamName: string) {
 
 export function teamGame(o: {
   gameId: number; code: string; teams: EloTeam[]; games: EloGame[]; xg: TeamXgGame[]; rows: GameRow[];
-  play: RecordVsPlay[]; history: SimSnapshot[]; shots?: ShotRow[]; names?: Map<number, string>;
+  play: RecordVsPlay[]; history: SimSnapshot[]; shots?: ShotRow[]; names?: Map<number, string>; stp?: StpRow[];
 }): TeamGame | null {
   const t = o.teams.find((x) => x.Abbrev === o.code);
   const g = o.games.find((x) => x.game_id === o.gameId);
@@ -109,10 +110,18 @@ export function teamGame(o: {
   const rows = o.rows.filter((r) => r.game_id === g.game_id && r.team === o.code);
   const scorers = rows.filter((r) => (r.g ?? 0) > 0).flatMap((r) => Array(r.g ?? 0).fill(last(r.name)) as string[]);
   const nameOf = new Map(o.rows.filter((r) => r.game_id === g.game_id).map((r) => [r.player_id, r.name]));
-  const shots: GameShot[] = (o.shots ?? []).filter((q) => q.xg_flurry != null).map((q) => ({
-    team: q.team, t: q.t, goal: q.result === "G", xg: q.xg_flurry,
+  // The shot file's "PP" includes 3-on-3 overtime and pulled-goalie goals; the player file has the real power-play count
+  // per scorer. Those other goals come late, so his first ones in that state are the power-play goals.
+  const ppLeft = new Map((o.stp ?? []).filter((r) => r.game_id === g.game_id).map((r) => [r.player_id, r.pp_g]));
+  const isPp = (q: ShotRow) => {
+    const n = q.result === "G" && q.state === "PP" && q.shooter != null ? ppLeft.get(q.shooter) ?? 0 : 0;
+    if (n > 0) ppLeft.set(q.shooter!, n - 1);
+    return n > 0;
+  };
+  const shots: GameShot[] = (o.shots ?? []).filter((q) => q.xg_flurry != null).sort((x, y) => x.t - y.t).map((q) => ({
+    pp: isPp(q), team: q.team, t: q.t, goal: q.result === "G", xg: q.xg_flurry,
     name: q.shooter == null ? "" : last(o.names?.get(q.shooter) ?? nameOf.get(q.shooter) ?? ""),
-  })).sort((x, y) => x.t - y.t);
+  }));
   // playoff odds just after this game (first snapshot through its date) and just before it (last snapshot before)
   const snaps = o.history.filter((h) => h.Abbrev === o.code).sort((a, b) => a.Date.localeCompare(b.Date));
   const after = snaps.find((h) => h.Date >= g.Date) ?? null;
@@ -143,7 +152,7 @@ function verdictTag(d: TeamGame): string {
   if (!d.verdict) return "";
   const winner = d.won ? d.team : d.opp;
   const upset = underdogTag(d.won ? d.chance : 1 - d.chance);   // " · underdog" 35-49%, " · upset" under 35%
-  const word = d.verdict === "coin flip" ? "Coin flip" : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "carried the play" : "won against the play"}`;
+  const word = d.verdict === "coin flip" ? VERDICT_WORDS["coin flip"] : d.won ? VERDICT_WORDS[d.verdict] : `${winner} ${d.verdict === "earned" ? "carried the play" : "won against the play"}`;
   return word + upset;
 }
 
@@ -239,7 +248,7 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
     out += `<path d="${path} H${X(end)}" fill="none" stroke="${l.us ? C.ink : C.mid}" stroke-width="${o.line}" stroke-linejoin="round"/>`;
   }
   // goal circles, then names nudged upwards until they stop colliding
-  const dots = lines.flatMap((l) => l.pts.filter((q) => q.s.goal).map((q) => ({ cx: X(q.s.t), cy: Y(q.v), us: l.us, name: q.s.name, t: q.s.t })))
+  const dots = lines.flatMap((l) => l.pts.filter((q) => q.s.goal).map((q) => ({ cx: X(q.s.t), cy: Y(q.v), us: l.us, name: q.s.name + (q.s.pp && q.s.name ? " (PP)" : ""), t: q.s.t })))
     .sort((a, b) => a.t - b.t);
   const rad = o.line * 1.8, placed: { x: number; y: number; w: number }[] = [];
   let leads = "", marks = "", names = "";
@@ -266,7 +275,9 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
     { size: o.end, family: HEAD, weight: 700, fill: e.us ? C.ink : C.grey })).join("");
 }
 
-interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string }
+interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string;
+  /** The tag's word when it isn't the call itself, and a row on the special-teams scale. */
+  word?: string; unit?: boolean }
 interface RowSize { h: number; name: number; sub: number; value: number; nameW: number; valueW: number; bar: number; pill: number }
 
 /** The site's player bar (as on a game page): grey usual range, a bar from zero to tonight, a tick at his typical night.
@@ -286,7 +297,7 @@ function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max
   const sy = r.sub2 ? ny + o.sub * 1.25 : cy + o.h * 0.34;
   return text(x, ny, r.name, { size: nameSize, family: HEAD, weight: out ? 700 : 600 })
     + (out ? rect(pillX, ny - nameSize * 0.36 - pillH / 2, pillW, pillH, col, pillH / 2)
-      + text(pillX + pillW / 2, ny - nameSize * 0.36 + o.pill * 0.36, r.call.toUpperCase(), { size: o.pill, weight: 700, fill: C.white, anchor: "middle" }) : "")
+      + text(pillX + pillW / 2, ny - nameSize * 0.36 + o.pill * 0.36, r.word ?? r.call.toUpperCase(), { size: o.pill, weight: 700, fill: C.white, anchor: "middle" }) : "")
     + text(x, sy, r.sub, { size: o.sub, fill: C.grey, max: o.nameW - 8 })
     + (r.sub2 ? text(x, sy + o.sub * 1.2, r.sub2, { size: o.sub, fill: C.grey, max: o.nameW - 8 }) : "")
     + ticks.filter((t) => t % 1 === 0).map((t) => rect(mid + (t / ext) * (bw / 2) - 0.5, cy - o.h * 0.42, 1, o.h * 0.84, t === 0 ? C.mid : C.zone, 0, t === 0 ? "" : `opacity="0.7"`)).join("")
@@ -303,7 +314,14 @@ function playerRows(b: Breakdown | null | undefined, prelim = false) {
   const all = b ? [...b.forwards, ...b.defence] : [];
   const outside = all.filter((l) => l.call === "above" || l.call === "below")
     .sort((a, c) => Math.abs(c.net - c.typical!) - Math.abs(a.net - a.typical!));
-  const shown = outside.slice(0, 3);
+  // the power play and kill join only when they land outside their own range, ahead of the skaters; three rows in all
+  const units = (b?.units ? [b.units.pp, b.units.pk] : []).filter((l) => l.call === "above" || l.call === "below");
+  const unitRows: BarRow[] = units.map((l) => {
+    const pp = l.kind === "pp", u = unitBar(l);
+    return { name: pp ? "Power play" : "Penalty kill", sub: `${l.goals} ${pp ? (l.goals === 1 ? "goal" : "goals") : "against"} · xG ${pp ? "made" : "allowed"}, usual ${l.typical!.toFixed(dp)}`,
+      v: u.v, lo: u.lo, hi: u.hi, tick: u.tick, call: l.call, value: l.xg.toFixed(dp), word: l.call === "above" ? "BETTER" : "WORSE", unit: true };
+  });
+  const shown = outside.slice(0, 3 - units.length);
   const skaters: BarRow[] = shown.map((l) => ({ name: shortName(l.name), sub: `${mmss(l.toi5)} 5v5 · ${l.g} G, ${l.ixg.toFixed(dp)} ixG`,
     v: l.net, lo: l.lo, hi: l.hi, tick: l.typical, call: l.call, value: signed(l.net, dp) }));
   const goalies: BarRow[] = (b?.goalies ?? []).map((g) => ({ name: shortName(g.name), sub: `${g.ga} GA on ${g.xga.toFixed(1)} xGA`,
@@ -313,14 +331,20 @@ function playerRows(b: Breakdown | null | undefined, prelim = false) {
   // the base rate: how many would land outside on chance alone, so a few names aren't read as a story
   const rated = all.filter((l) => l.call !== "few games"), level = b?.level ?? 90;
   const chance = Math.round(rated.length * (1 - level / 100));
-  const base = rated.length ? `${outside.length} of ${rated.length} outside their usual · chance alone puts about ${chance} there` : "";
-  return { skaters, goalies, outside, shown, none, level, base, chance, rated: rated.length,
-    count: outside.length > shown.length ? `furthest ${shown.length} of ${outside.length}` : "" };
+  const who = units.length === 2 ? "Power play and kill" : units.length ? (units[0].kind === "pp" ? "The power play" : "The penalty kill") : "";
+  const base = !rated.length ? "" : who ? `${who}, and ${outside.length} of ${rated.length} skaters · chance alone puts about ${chance} skaters there`
+    : `${outside.length} of ${rated.length} outside their usual · chance alone puts about ${chance} there`;
+  return { skaters: [...unitRows, ...skaters], units, goalies, outside, shown, none, level, base, chance, rated: rated.length,
+    count: outside.length <= shown.length ? "" : units.length ? `${units.length + shown.length} of ${units.length + outside.length} shown` : `furthest ${shown.length} of ${outside.length}` };
 }
+
+/** A row on its own scale: a power play or kill runs 0 to 3 xG each way, a skater ±1.5. */
+const outsideRow = (r: BarRow, x: number, cy: number, w: number, o: RowSize) =>
+  (r.unit ? playerRow(r, x, cy, w, UNIT_EXT, UNIT_MAX, UNIT_TICKS, o) : playerRow(r, x, cy, w, SKATER_EXT, SKATER_MAX, SKATER_TICKS, o));
 
 /** One line of key pictures: a usual night / unusually good / unusually bad (and, with room, the tick). */
 function rowKey(x: number, y: number, size: number, withTick: boolean) {
-  const s = size / 17, items: [0 | 1 | -1 | "tick", string][] = [[0, "usual night"], [1, "unusually good"], [-1, "unusually bad"], ...(withTick ? [["tick", "tick: his usual night"]] as [["tick", string]] : [])];
+  const s = size / 17, items: [0 | 1 | -1 | "tick", string][] = [[0, "usual night"], [1, "unusually good"], [-1, "unusually bad"], ...(withTick ? [["tick", "tick: usual night"]] as [["tick", string]] : [])];
   let at = x, out = "";
   for (const [k, label] of items) {
     out += keyPic(at + (k === -1 ? 12 * s : 0), y - size * 0.32, k, s) + text(at + 84 * s, y, label, { size, fill: C.text2 });
@@ -372,10 +396,10 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + (replay ? replayBar(d, pad, 350, full, { head: 28, value: 36, bar: 30 }) : "")
       + title(pad, replay ? 462 : 372, full, "How the chances added up", 28, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 476 : 420, full, sHead - 42 - (replay ? 476 : 420), { line: 5, label: 20, end: 30, axis: 18 })
-      + title(pad, sHead, full, outsideTitle, 28, ["5v5 on-ice xG ± · same scale on every card", p.count].filter(Boolean).join(" · "))
+      + title(pad, sHead, full, outsideTitle, 28, [p.units.length ? "right of the tick is good · units 0 to 3 xG, skaters ±1.5" : "5v5 on-ice xG ± · same scale on every card", p.count].filter(Boolean).join(" · "))
       + (p.base ? text(pad, sHead + 34, p.base, { size: 20, fill: C.text2, max: full }) : "")
       + (p.skaters.length ? rowKey(pad, sTop - 38, 17, true) : "")
-      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, pad, sTop + R.h / 2 + i * R.h, full, SKATER_EXT, SKATER_MAX, SKATER_TICKS, R)).join("")
+      + (p.skaters.length ? p.skaters.map((r, i) => outsideRow(r, pad, sTop + R.h / 2 + i * R.h, full, R)).join("")
         : text(pad, sTop + 22, p.none, { size: 22, fill: C.text2 }))
       + (p.goalies.length ? title(pad, gHead, full, "In net", 28, "goals saved above expected · a different scale (goals) · band = luck alone")
         + p.goalies.map((r, i) => playerRow(r, pad, gTop + G.h / 2 + i * G.h, full, GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, G)).join("") : "")
@@ -392,9 +416,9 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + (replay ? replayBar(d, pad, 238, lw, { head: 20, value: 25, bar: 20 }) : "")
       + title(pad, replay ? 308 : 250, lw, "How the chances added up", 20, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 316 : 276, lw, 594 - (replay ? 316 : 276), { line: 3.5, label: 14, end: 20, axis: 13 })
-      + title(rx, 116, rw, outsideTitle, 20, p.rated ? `${p.outside.length} of ${p.rated} · chance: about ${p.chance}` : "5v5 on-ice xG ±")
+      + title(rx, 116, rw, outsideTitle, 20, p.rated ? `${p.outside.length} of ${p.rated}${p.units.length ? " skaters" : ""} · chance: about ${p.chance}` : "5v5 on-ice xG ±")
       + (p.skaters.length ? rowKey(rx, 140, 13, false) : "")
-      + (p.skaters.length ? p.skaters.map((r, i) => playerRow(r, rx, sTop + R.h / 2 + i * R.h, rw, SKATER_EXT, SKATER_MAX, SKATER_TICKS, R)).join("")
+      + (p.skaters.length ? p.skaters.map((r, i) => outsideRow(r, rx, sTop + R.h / 2 + i * R.h, rw, R)).join("")
         : text(rx, sTop + 20, p.none, { size: 16, fill: C.text2, max: rw }))
       + (p.goalies.length ? title(rx, gHead, rw, "In net", 20, "saved above expected · in goals")
         + p.goalies.map((r, i) => playerRow(r, rx, gTop + G.h / 2 + i * G.h, rw, GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, G)).join("") : "")
@@ -410,6 +434,9 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
 
   const lastName = (name: string) => last(name);
   const goals = d.scorers.length ? [...new Set(d.scorers)].map((n) => `${n}${d.scorers.filter((x) => x === n).length > 1 ? ` (${d.scorers.filter((x) => x === n).length})` : ""}`).join(", ") : "None";
+  const than = (l: { call: string }) => (l.call === "above" ? "better" : "worse"), [u1, u2] = p.units;
+  const unitsLine = !u1 ? "" : u2 ? (u1.call === u2.call ? `Power play and penalty kill both ${than(u1)} than usual.` : `Power play ${than(u1)} than usual, penalty kill ${than(u2)}.`)
+    : `${u1.kind === "pp" ? "Power play" : "Penalty kill"} ${than(u1)} than usual: ${u1.goals} ${u1.kind === "pp" ? (u1.goals === 1 ? "goal" : "goals") : "against"} on ${u1.xg.toFixed(1)} expected.`;
   const list = (call: string) => p.outside.filter((l) => l.call === call).slice(0, 3).map((l) => `${lastName(l.name)} ${signed(l.net, 2)}`).join(", ");
   const parts: CaptionParts = {
     lines: [
@@ -418,6 +445,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       prelim && d.verdictHeld ? "Too close to call on the play yet." : "",
       shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance to win going in.` : ""}` : "",
       replay ? `Play the same shots again and ${d.team} wins ${replay.team} of the time.` : "",
+      unitsLine,   // one line, so a length limit can't keep the good unit and drop the bad one
       list("above") ? `Above their usual: ${list("above")}.` : "",
       list("below") ? `Below their usual: ${list("below")}.` : "",
       p.rated && p.outside.length ? `${p.outside.length} of ${p.rated} skaters were outside their usual; chance alone puts about ${p.chance} there.` : "",
@@ -430,6 +458,6 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const alt = `${headline} Away team ${A} on the left, home team ${Hm} on the right.`
     + (replay ? ` Replaying the same shots, ${A} wins ${replay.awayText} and ${Hm} ${replay.homeText}.` : "")
     + (d.xgf != null && d.xga != null ? ` Expected goals: ${A} ${(d.home ? d.xga : d.xgf).toFixed(1)}, ${Hm} ${(d.home ? d.xgf : d.xga).toFixed(1)}${d.shots.length ? ", charted through the game with goals marked" : ""}.` : "")
-    + ` Bars for ${d.team} players outside their usual range and for the goalie${p.goalies.length > 1 ? "s" : ""}, and the season so far.`;
+    + ` Bars for ${d.team} ${p.units.length ? "special-teams units and " : ""}players outside their usual range and for the goalie${p.goalies.length > 1 ? "s" : ""}, and the season so far.`;
   return { kind: `${prelim ? "postgame" : "team-game"}-${d.team}-${d.id}`, title: `${d.team} ${prelim ? "post-game" : "game"}`, due: false, why: prelim ? "Post-game, preliminary" : "On demand", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }

@@ -27,6 +27,18 @@ export function stSkaters(rows: { game_id: number; team: string; player_id: numb
   });
 }
 
+/** The skaters a card lists as most involved: up to four from the power play (points, then goals, ixG and time), then
+ *  the two with the most time on the kill who aren't already there. Minutes and points, not a rating. */
+export function mostInvolved(sk: StSkater[]): StSkater[] {
+  const pp = sk.filter((q) => q.ppMin > 0 || q.g + q.a > 0)
+    .sort((x, y) => (y.g + y.a) - (x.g + x.a) || y.g - x.g || y.ixg - x.ixg || y.ppMin - x.ppMin).slice(0, 4);
+  return [...pp, ...sk.filter((q) => q.pkMin > 0 && !pp.includes(q)).sort((x, y) => y.pkMin - x.pkMin).slice(0, 2)];
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+/** A small count as a word, to open a sentence. */
+export const word = (n: number) => WORDS[n] ?? String(n);
+
 /** Who to list for a power play: the first unit (half or more of the team's power-play time), then anyone else with a
  *  power-play point. Most time first. */
 export const ppUnit = (sk: StSkater[], teamMin: number) =>

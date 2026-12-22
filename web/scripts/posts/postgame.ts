@@ -13,6 +13,7 @@ import { realOrGrey, type EloGame, type SimSnapshot } from "../../src/lib/overvi
 import { breakdown } from "../../src/lib/posts/breakdown.ts";
 import { allCaptions } from "../../src/lib/posts/platforms.ts";
 import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow } from "../../src/lib/posts/teamGame.ts";
+import type { StpRow, StRow } from "../../src/lib/specialTeams.ts";
 import type { EloTeam, TeamXgGame } from "../../src/lib/teams.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
@@ -37,12 +38,15 @@ if (gameId == null) throw new Error(`no finished game for ${code}`);
 const rows = csv<GameRow>(`games_${meta.current_season}_${code}.csv`);
 const shotFile = `games/${meta.current_season}/${gameId}.csv`;
 const shots = existsSync(join(DATA, shotFile)) ? csv<ShotRow>(shotFile) : [];
+// optional: without them the card leaves special teams out
+const opt = <T>(f: string): T[] => (existsSync(join(DATA, f)) ? csv<T>(f) : []);
+const st = opt<StRow>(`special_teams_${meta.current_season}.csv`), stp = opt<StpRow>(`special_teams_players_${meta.current_season}.csv`);
 const names = new Map((existsSync(join(DATA, "player_info.csv")) ? csv<PlayerInfo>("player_info.csv") : []).map((p) => [p.player_id, p.name ?? ""]));
-const d = teamGame({ gameId, code, teams, games, xg, rows, play: realOrGrey(teams, xg).teams, history, shots, names });
+const d = teamGame({ gameId, code, teams, games, xg, rows, play: realOrGrey(teams, xg).teams, history, shots, names, stp });
 if (!d) throw new Error(`game ${gameId} not found for ${code}`);
 const card = preliminary(d);
 const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
-  rows, ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), z: zFor(getLevel()), level: getLevel() });
+  rows, ratings: csv<RatingRow>("ratings.csv").filter((r) => r.season === meta.current_season), z: zFor(getLevel()), level: getLevel(), st, stp });
 
 mkdirSync(OUT, { recursive: true });
 let captions = "";
