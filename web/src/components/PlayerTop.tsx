@@ -2,7 +2,7 @@ import type { GoalieRow, RatingRow } from "../data";
 import { getLevel } from "../lib/confidence";
 import { z } from "../format";
 import { goaliePelo, skaterPelo, ELO_PER_GOAL } from "../lib/pelo";
-import { metric, ordinal, type Skater } from "../lib/skaters";
+import { goalsOnExpected, metric, ordinal, type Skater } from "../lib/skaters";
 import { Answer, Glyph, KeyLine, PartRows, type Part } from "./Answer";
 
 const sg = (v: number, d = 0) => {
@@ -63,7 +63,7 @@ export function SkaterTop({ me, rating, through, pct, pool }: { me: Skater; rati
   const shiftGames = me.gp_shifts ?? me.gp, fewOnIce = shiftGames < 10 ? `too few games (${shiftGames} of 10)` : undefined;
   const res: { label: string; unit?: string; rows: Part[] }[] = [
     { label: "Scoring", unit: "goals minus expected goals", rows: [
-      { label: "Goals vs expected", v: gm.get(me), m: gm.margin!(me), fmt: (x) => sg(x, 1), note: `${me.g} goals on ${me.ixg.toFixed(1)} expected` },
+      { label: "Goals vs expected", v: gm.get(me), m: gm.margin!(me), fmt: (x) => sg(x, 1), note: `${me.g - (me.g_no_xg ?? 0)} goals on ${me.ixg.toFixed(1)} expected` },
     ] },
     { label: "On ice at 5v5", rows: [
       { label: "Share of chances", v: xs.get(me), m: xs.margin!(me), avg: 0.5, ownScale: true, fmt: (x) => `${(x * 100).toFixed(1)}%`, note: "his team's share of xG", instead: fewOnIce },
@@ -88,7 +88,7 @@ export function SkaterTop({ me, rating, through, pct, pool }: { me: Skater; rati
       </div>
       <div>
         <Answer small kicker="This season · luck included" title={`${pts == null ? `${me.g} goals` : `${pts} ${pts === 1 ? "point" : "points"}`} in ${me.gp} ${me.gp === 1 ? "game" : "games"}`}
-          sub={`${me.g} goals on ${me.ixg.toFixed(1)} expected: ${luck.cls === "even" ? "within normal luck" : luck.words}.`} />
+          sub={`${goalsOnExpected(me)}: ${luck.cls === "even" ? "within normal luck" : luck.words}.`} />
         <PartRows groups={res} />
         <KeyLine items={[[<Glyph kind="range" />, "range = normal luck"]]} />
       </div>

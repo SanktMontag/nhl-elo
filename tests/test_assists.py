@@ -18,3 +18,16 @@ def test_game_without_assists_still_merges():
     rows = pd.DataFrame({"player_id": np.array([1, 2], dtype="int64")})
     out = rows.merge(P.assist_split({"plays": [goal()]}), on="player_id", how="left")
     assert len(out) == 2 and out["a1"].isna().all()
+
+
+def test_penalty_shot_goal_counts_but_stays_out_of_g_minus_ixg():
+    pbp = {"plays": [goal(scoringPlayerId=1), goal(scoringPlayerId=1), goal("SO", scoringPlayerId=1),
+                     goal(scoringPlayerId=9)]}
+    # the shot model saw one of player 1's two goals (the other was a penalty shot); 9 is a goalie
+    rows = pd.DataFrame({"player_id": [1, 2, 9], "pos": ["C", "D", "G"], "g": [1.0, 0.0, np.nan], "ixg": [0.4, 0.1, np.nan]})
+    out = P.add_official_goals(rows, pbp).set_index("player_id")
+    assert out["g"].tolist()[:2] == [2, 0] and out["g_no_xg"].tolist()[:2] == [1, 0]
+    assert np.isnan(out.loc[9, "g"]) and np.isnan(out.loc[9, "g_no_xg"])
+    for c in ("toi", "oi_xgf_5v5", "oi_xga_5v5", "team_xgf_5v5", "team_xga_5v5", "toi_5v5"):
+        out[c] = 1.0
+    assert abs(P.add_rates(out).loc[1, "g_minus_ixg"] - 0.6) < 1e-9

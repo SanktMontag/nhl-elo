@@ -89,13 +89,19 @@ const ratingMargin = (se: (r: RatingRow) => Num) => (r: Skater) => {
   return s == null ? Infinity : z() * s;   // no SE = last season's estimate carried over
 };
 
+/** "12 goals on 10.2 expected": only goals on shots with an ixG, so it matches G − ixG; penalty-shot goals are named apart. */
+export function goalsOnExpected(r: SkaterRow): string {
+  const ps = r.g_no_xg ?? 0, g = r.g - ps;
+  return `${g} ${g === 1 ? "goal" : "goals"} on ${r.ixg.toFixed(1)} expected${ps ? ` (plus ${ps} on ${ps === 1 ? "a penalty shot" : "penalty shots"})` : ""}`;
+}
+
 export const METRICS: Metric[] = [
   // --- Scoring and shooting
   { key: "toi_gp", label: "TOI/GP", name: "ice time per game", format: "mmss", better: null,
     get: (r) => (r.gp ? r.toi / r.gp : null),
     def: "Average ice time per game, all situations." },
   { key: "g", label: "G", name: "goals", format: "int", better: "higher",
-    get: (r) => r.g, def: "Goals, all situations." },
+    get: (r) => r.g, def: "Goals, all situations, penalty shots included (shootout not)." },
   { key: "a", label: "A", name: "assists", format: "int", better: "higher",
     get: (r) => r.a ?? null, def: "Assists, all situations (primary and secondary)." },
   { key: "pts", label: "PTS", name: "points", format: "int", better: "higher",
@@ -105,7 +111,7 @@ export const METRICS: Metric[] = [
     def: "Individual expected goals: how many goals an average shooter would score from this player's own unblocked shots, given where and how each was taken." },
   { key: "g_minus_ixg", label: "G − ixG", name: "goals above expected", format: "dec1", signed: true,
     better: "higher", avg: 0, get: (r) => r.g_minus_ixg, margin: (r) => z() * Math.sqrt(Math.max(r.ixg, 0)),
-    def: "Goals minus ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (at 90% confidence: ±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
+    def: "Goals minus ixG, leaving out penalty-shot goals, which have no ixG: positive means he scored more than his chances suggest. Blue or red only when the gap is bigger than luck alone usually produces (at 90% confidence: ±1.645 × √ixG); grey otherwise. Most players are grey — a season of shots is a small sample." },
   { key: "ixg_per60", label: "ixG/60", name: "ixG per 60", format: "dec2", better: "higher",
     get: (r) => r.ixg_per60,
     def: "ixG per 60 minutes on ice, all situations: how many scoring chances he generates for himself." },

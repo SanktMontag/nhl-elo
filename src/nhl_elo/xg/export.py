@@ -4,7 +4,8 @@ Runs after `nhl xg lineups`, from what that step cached: the scored shots per se
 rating snapshots (data/cache/xg/lineup_state.pkl). It downloads only box scores (names, positions, TOI) for
 games it hasn't seen.
 
-    skaters_<season>.csv    regular-season totals per skater: TOI, individual (iFF, iSOG, G, ixG), on-ice xG and
+    skaters_<season>.csv    regular-season totals per skater: TOI, individual (iFF, iSOG, G, ixG; g_no_xg = his
+                            penalty-shot goals, which have no xG and stay out of g_minus_ixg), on-ice xG and
                             goals (all situations and 5v5), relative 5v5 xGF%, per-60 rates; gp_shifts = games with
                             a shift chart (on-ice numbers cover only those)
     goalies_<season>.csv    regular-season totals per goalie: shots on goal and unblocked shots faced, GA, xGA, GSAx, save %
@@ -81,13 +82,14 @@ def _shifts_or_empty(gid: int) -> pd.DataFrame:
     return pd.DataFrame(columns=["player_id", "team", "period", "start", "end"])
 
 
-def _with_assists(rows: pd.DataFrame, gid: int, season: int) -> pd.DataFrame:
-    """Add a1 / a2 from the cached play-by-play; left empty if it isn't there."""
+def _with_pbp(rows: pd.DataFrame, gid: int, season: int) -> pd.DataFrame:
+    """Add a1 / a2 and the official goals (penalty shots included) from the cached play-by-play; without it the
+    assists are left empty and the goals are those on the scored shots."""
     try:
-        split = P.assist_split(load_pbp(gid, season))
+        pbp = load_pbp(gid, season)
     except FileNotFoundError:
-        return rows.assign(a1=np.nan, a2=np.nan)
-    out = rows.merge(split, on="player_id", how="left")
+        return rows.assign(a1=np.nan, a2=np.nan, g_no_xg=0.0)
+    out = P.add_official_goals(rows, pbp).merge(P.assist_split(pbp), on="player_id", how="left")
     return out.fillna({"a1": 0, "a2": 0})
 
 
@@ -105,13 +107,13 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
           + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
-          + "|cols:d")   # a column added to the rows rebuilds finished seasons
+          + "|cols:e")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
     by_game = dict(tuple(shots.groupby("game_id")))
     empty = shots.iloc[0:0]
-    rows = [_with_assists(P.game_players(gid, by_game.get(gid, empty), shifts=_shifts_or_empty(gid)), gid, season)
+    rows = [_with_pbp(P.game_players(gid, by_game.get(gid, empty), shifts=_shifts_or_empty(gid)), gid, season)
             for gid in ids]
     out = pd.concat(rows, ignore_index=True)
     out["season"] = season
@@ -123,12 +125,12 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
 # ---------------------------------------------------------------- season tables
 
 SKATER_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "gp_shifts", "toi", "toi_5v5",
-               "iff", "isog", "g", "a", "a1", "a2", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
+               "iff", "isog", "g", "g_no_xg", "a", "a1", "a2", "ixg", "g_minus_ixg", "ixg_per60", "g_5v5", "ixg_5v5",
                "oi_xgf", "oi_xga", "oi_gf", "oi_ga", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
                "oi_xgf_pct_5v5", "rel_xgf_pct_5v5", "oi_xgf_per60_5v5", "oi_xga_per60_5v5", "oi_xg_pm_per60_5v5",
                "oi_xgf_per60_5v5_se", "oi_xga_per60_5v5_se", "oi_xgf_pct_5v5_se", "rel_xgf_pct_5v5_se"]
 GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_shifts", "toi", "toi_5v5", "toi_pp", "toi_pk",
-             "iff", "isog", "g", "a", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
+             "iff", "isog", "g", "g_no_xg", "a", "ixg", "g_5v5", "ixg_5v5", "oi_xgf_5v5", "oi_xga_5v5", "oi_gf_5v5", "oi_ga_5v5",
              "team_xgf_5v5", "team_xga_5v5", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax", "hd_sa", "hd_ga", "gk_dist"]
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax",
