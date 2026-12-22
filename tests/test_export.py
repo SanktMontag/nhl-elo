@@ -191,3 +191,10 @@ def test_centre_goalies_makes_the_average_goalie_zero():
     out, k = E.centre_goalies(pg)
     assert k == 0.8 and np.isclose(out["gsax"].sum(), 0) and np.isclose(out["xga_faced"].iloc[0], 2.0)
     assert np.isnan(out["gsax"].iloc[2]) and pg["xga_faced"].iloc[0] == 2.5      # the input is left alone
+
+
+def test_official_team_goals_drop_the_shootout_goal():
+    games = pd.DataFrame({"game_id": [1, 2], "state": "final", "outcome": ["SO", "REG"], "home_score": [4, 2], "away_score": [3, 5]})
+    tx = pd.DataFrame({"game_id": [1, 1, 2, 2], "home": [1, 0, 1, 0], "gf": [2, 3, 2, 4], "ga": [3, 2, 4, 2]})
+    out = E.official_team_goals(tx, games)
+    assert out["gf"].tolist() == [3, 3, 2, 5] and out["ga"].tolist() == [3, 3, 5, 2]

@@ -27,7 +27,7 @@ def test_penalty_shot_goal_counts_but_stays_out_of_g_minus_ixg():
     rows = pd.DataFrame({"player_id": [1, 2, 9], "pos": ["C", "D", "G"], "g": [1.0, 0.0, np.nan], "ixg": [0.4, 0.1, np.nan]})
     out = P.add_official_goals(rows, pbp).set_index("player_id")
     assert out["g"].tolist()[:2] == [2, 0] and out["g_no_xg"].tolist()[:2] == [1, 0]
-    assert np.isnan(out.loc[9, "g"]) and np.isnan(out.loc[9, "g_no_xg"])
+    assert out.loc[9, "g"] == 1 and np.isnan(out.loc[9, "g_no_xg"])     # goalies' goals count too
     for c in ("toi", "oi_xgf_5v5", "oi_xga_5v5", "team_xgf_5v5", "team_xga_5v5", "toi_5v5"):
         out[c] = 1.0
     assert abs(P.add_rates(out).loc[1, "g_minus_ixg"] - 0.6) < 1e-9

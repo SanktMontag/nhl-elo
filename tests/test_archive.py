@@ -65,3 +65,13 @@ def test_sent_down_players_are_removed():
     assert pregame.available((1, 2), "ANA", set(), on) == (1, 2)      # no roster for the team: keep everyone
     cn = pd.DataFrame([{"game_id": 1, "team": "SEA", "cand": c, "y": 0, **{f: 0 for f in pregame.FEATS}} for c in (2, 3)])
     assert list(pregame.adjust_candidates(cn, set(), roster)["cand"].astype(int)) == [3]
+
+
+def test_pregame_record_uses_the_last_day_saved_up_to_the_game(tmp_path):
+    f = tmp_path / "p.csv"
+    pd.DataFrame({"captured": ["2026-12-01", "2026-12-02", "2026-12-04", "2026-12-02"], "game_id": [1, 1, 1, 2],
+                  "Home Win %": [40.0, 60.0, 99.0, 50.0]}).to_csv(f, index=False)
+    g = pd.DataFrame({"game_id": [1, 2], "date": pd.to_datetime(["2026-12-03", "2026-12-05"]), "state": ["final", "scheduled"],
+                      "away": "A", "home": "H", "away_score": [1, None], "home_score": [3, None]})
+    r = A.pregame_record(g, f)
+    assert r["game_id"].tolist() == [1] and r["home_chance"].tolist() == [0.6] and r["home_won"].tolist() == [1]

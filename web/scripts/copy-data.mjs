@@ -20,7 +20,7 @@ for (const f of ["ratings.csv", "team_games.csv", "games.csv", "predictions.csv"
   if (existsSync(join(elo, f))) { cpSync(join(elo, f), join(out, `elo_${f}`)); nElo++; }
 }
 // Model-level files (all seasons): accuracy, calibration, franchise history, past-season checkpoints.
-for (const f of ["accuracy.csv", "calibration.csv", "history.csv", "checkpoints.csv"]) {
+for (const f of ["accuracy.csv", "calibration.csv", "history.csv", "checkpoints.csv", "pregame_record.csv"]) {
   const src = join(root, "output", "v2", f);
   if (existsSync(src)) { cpSync(src, join(out, `elo_${f}`)); nElo++; }
 }

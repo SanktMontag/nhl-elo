@@ -58,6 +58,25 @@ def archive_predictions(today: str, horizon: int = HORIZON_DAYS, src: Path | Non
     return _append(ARCHIVE / "pregame_predictions.csv", p, ["captured", "game_id"])
 
 
+RECORD_COLS = ["game_id", "date", "captured", "away", "home", "home_chance", "home_won"]
+
+
+def pregame_record(games: pd.DataFrame, path: Path | None = None) -> pd.DataFrame:
+    """Every finished game with a saved prediction: the home win chance as saved, and who won. Uses the latest day saved up to
+    the game's own date; a day keeps the first run's numbers (see _append), so nothing learned later gets in."""
+    path = path or ARCHIVE / "pregame_predictions.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=RECORD_COLS)
+    p = pd.read_csv(path)[["captured", "game_id", "Home Win %"]]
+    g = games.loc[games["state"] == "final", ["game_id", "date", "away", "home", "away_score", "home_score"]].copy()
+    g["date"] = pd.to_datetime(g["date"]).dt.strftime("%Y-%m-%d")
+    d = p.merge(g, on="game_id")
+    d = d[d["captured"] <= d["date"]].sort_values(["date", "game_id", "captured"]).drop_duplicates("game_id", keep="last")
+    d["home_chance"] = (d["Home Win %"] / 100).round(4)
+    d["home_won"] = (d["home_score"] > d["away_score"]).astype(int)
+    return d[RECORD_COLS].reset_index(drop=True)
+
+
 def archive_notes(today: str, notes: pd.DataFrame) -> int:
     n = notes.copy()
     n.insert(0, "captured", today)

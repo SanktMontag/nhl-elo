@@ -9,7 +9,7 @@ games it hasn't seen.
                             goals (all situations and 5v5), relative 5v5 xGF%, per-60 rates; gp_shifts = games with
                             a shift chart (on-ice numbers cover only those)
     goalies_<season>.csv    regular-season totals per goalie: shots on goal and unblocked shots faced, GA, xGA, GSAx, save %
-                            (ps_faced / ps_ga: penalty shots, which have no xG; only the save % counts them;
+                            (ps_faced / ps_ga: penalty shots, which have no xG; only the save % counts them; g: goals he scored;
                             xga_scale: what the season's xGA was multiplied by so the average goalie's GSAx is 0)
     ratings.csv             current adjusted ratings per skater dressed and goalie who played this season, with
                             standard errors and the minutes behind them: 5v5 offence/defence (RAPM), PP and PK,
@@ -48,6 +48,7 @@ import pandas as pd
 from ..config import OUTPUT_DIR
 from . import player as P
 from .io import write_csv, write_json, write_parquet
+from ..fetch import load_games
 from .pbp import final_games, load_pbp, pbp_path
 from .pipeline import (FIRST_STINT_SEASON, STATE_PATH, XG_CACHE, _fingerprint, _fresh, _marked, _mark, _seasons)
 from .players import fetch_players, load_players
@@ -109,7 +110,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
     fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
           + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
-          + "|cols:f")   # a column added to the rows rebuilds finished seasons
+          + "|cols:g")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     shots = pd.read_parquet(shots_path)
@@ -149,7 +150,7 @@ GAME_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "has_
 MIN_GAMES_FOR_SE = 10   # fewer 5v5 games with a shift chart than this: no game-to-game margin (the site shows grey)
 GOALIE_COLS = ["player_id", "name", "pos", "team", "teams", "gp", "toi", "sa_unblocked", "sog_faced", "ga", "xga_faced", "gsax",
                "gsax_per100", "sv_pct", "xsv_pct", "ps_faced", "ps_ga",
-               "xga_scale"]
+               "xga_scale", "g"]
 
 
 def onice_se(pg: pd.DataFrame, min_games: int = MIN_GAMES_FOR_SE) -> pd.DataFrame:
@@ -343,6 +344,19 @@ def replay_shares(season: int) -> pd.DataFrame:
         r = replay_share(a, b)
         rows += [(int(gid), teams[0], r), (int(gid), teams[1], 1 - r)]
     return pd.DataFrame(rows, columns=["game_id", "team", "replay"])
+
+
+def official_team_goals(tx: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
+    """gf / ga from the final score, penalty-shot goals included; the goal the NHL adds for a shootout win is taken off."""
+    g = games.loc[games["state"] == "final"].set_index("game_id")
+    so = g["outcome"] == "SO"
+    hs = (g["home_score"] - (so & (g["home_score"] > g["away_score"]))).astype(float)
+    as_ = (g["away_score"] - (so & (g["away_score"] > g["home_score"]))).astype(float)
+    out, home = tx.copy(), tx["home"] == 1
+    h, a = out["game_id"].map(hs), out["game_id"].map(as_)
+    out["gf"] = h.where(home, a).fillna(out["gf"]).astype(int)
+    out["ga"] = a.where(home, h).fillna(out["ga"]).astype(int)
+    return out
 
 
 def team_xg(season: int, game_xg: pd.DataFrame | None = None, teams: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -621,7 +635,7 @@ def export_players(workers: int = 3, log=print) -> dict:
         log(f"{season}: {len(sk)} skaters, {len(gk)} goalies from {out['seasons'][str(season)]['games']} games")
     r = ratings_table(state, goalies_played=gk["player_id"])   # gk: the current season's goalie table
     write_csv(_round(r), OUT / "ratings.csv")
-    tx = team_xg(current)
+    tx = official_team_goals(team_xg(current), load_games())
     try:     # optional: without it the site falls back to replaying the two xG totals
         tx = tx.drop(columns="replay").merge(replay_shares(current), on=["game_id", "team"], how="left")[TEAM_XG_COLS]
     except Exception as e:  # noqa: BLE001

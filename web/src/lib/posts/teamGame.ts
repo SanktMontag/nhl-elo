@@ -107,8 +107,7 @@ export function teamGame(o: {
   const rep = mine?.replay ?? null;
   const verdict = xgf != null && xga != null ? gameVerdict(won ? xgf : xga, won ? xga : xgf, rep == null ? null : won ? rep : 1 - rep) : null;
   const rows = o.rows.filter((r) => r.game_id === g.game_id && r.team === o.code);
-  const skaters = rows.filter((r) => r.pos !== "G");
-  const scorers = skaters.filter((r) => (r.g ?? 0) > 0).flatMap((r) => Array(r.g ?? 0).fill(last(r.name)) as string[]);
+  const scorers = rows.filter((r) => (r.g ?? 0) > 0).flatMap((r) => Array(r.g ?? 0).fill(last(r.name)) as string[]);
   const nameOf = new Map(o.rows.filter((r) => r.game_id === g.game_id).map((r) => [r.player_id, r.name]));
   const shots: GameShot[] = (o.shots ?? []).filter((q) => q.xg_flurry != null).map((q) => ({
     team: q.team, t: q.t, goal: q.result === "G", xg: q.xg_flurry,

@@ -228,7 +228,7 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
                 {gk.filter((r) => r.team === t).map((r) => (
                   <Table.Tr key={r.player_id}>
                     <Table.Td><Anchor component={Link} to={`/player/${r.player_id}`} size="sm">{r.name}</Anchor> (G)</Table.Td>
-                    <Table.Td colSpan={3} ta="right" className="num">{r.ga ?? 0} GA on {fmt(r.xga_faced, 1)} xG</Table.Td>
+                    <Table.Td colSpan={3} ta="right" className="num">{r.ga ?? 0} GA on {fmt(r.xga_faced, 1)} xG{r.g ? ` · ${r.g} G` : ""}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

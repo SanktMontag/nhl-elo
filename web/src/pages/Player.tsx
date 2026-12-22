@@ -259,7 +259,7 @@ export default function Player() {
         </Text>
         {(() => {
           const now = rows.find((x) => x.season === cur);
-          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct)} save % · ${now.gk.ga + (now.gk.ps_ga ?? 0)} goals allowed` : null)
+          const line = goalie ? (now?.gk ? `${now.gk.gp} GP · ${pct(now.gk.sv_pct)} save % · ${now.gk.ga + (now.gk.ps_ga ?? 0)} goals allowed${now.gk.g ? ` · ${now.gk.g} ${now.gk.g === 1 ? "goal" : "goals"} scored` : ""}` : null)
             : now?.sk ? `${now.sk.gp} GP · ${now.sk.g} G · ${now.sk.a ?? "–"} A · ${now.sk.a == null ? "–" : now.sk.g + now.sk.a} PTS · ${mmss(now.sk.toi / Math.max(now.sk.gp, 1))} a game` : null;
           return line ? <Text className="player-head-line num" mt={2}>{seasonLabel(cur)}: {line}</Text> : null;
         })()}

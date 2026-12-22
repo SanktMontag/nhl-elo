@@ -276,8 +276,13 @@ def cmd_lineup(a) -> int:
 def cmd_archive_predictions(a) -> int:
     from datetime import date
 
-    from .archive import archive_predictions
+    from .archive import archive_predictions, pregame_record
+    from .config import OUTPUT_DIR
+    from .fetch import load_games
     print({"predictions": archive_predictions(date.today().isoformat())})
+    rec = pregame_record(load_games())     # those saved chances, scored against the games played since
+    rec.to_csv(OUTPUT_DIR / "v2" / "pregame_record.csv", index=False)
+    print({"pregame record": len(rec)})
     return 0
 
 
