@@ -81,7 +81,7 @@ const opacityOf = (v: number) => (Math.abs(v) > 1.64 ? 1 : Math.abs(v) > 1 ? 0.5
 export function rosterShapeCard(o: RosterShapeInput): Post {
   const ps = o.players;
   const X = (v: number) => PAD + ((v - LO) / (HI - LO)) * INNER;
-  const role = o.linesFrom === "none" ? new Map<number, Role>() : roles(o.lines, ps);   // "none": the site, which has no shift charts
+  const role = o.linesFrom === "none" ? new Map<number, Role>() : roles(o.lines, ps);   // "none": made in the browser, which has no shift charts
   const total = ps.reduce((a, p) => a + typical(p), 0);
   const xg = ps.reduce((a, p) => a + perGame(p), 0);
   const up = ps.filter((p) => z(p) > 1).reduce((a, p) => a + typical(p), 0) / total;
@@ -92,7 +92,7 @@ export function rosterShapeCard(o: RosterShapeInput): Post {
   b += coded(PAD, 196, o.code, { size: 52, home: true });
   b += text(PAD + cw + 22, 196, `${o.nickname} expected lineup`, { family: HEAD, weight: 700, size: 60, max: INNER - cw - 22 });
   b += text(PAD, 242, o.when, { size: 28, fill: C.grey });
-  b += text(PAD, 288, `5v5 Impact: xG per 60 a skater adds vs an average skater, adjusted for linemates, opponents and usage. Season to ${o.through}.`, { size: 22, max: INNER - 8, fill: C.text2 });
+  b += text(PAD, 288, `5v5 Impact: xG per 60 a skater adds vs an average skater, adjusted for linemates, opponents and usage. Season to ${o.through}.`, { size: 21, max: INNER - 40, fill: C.text2 });
   const tiles: [string, string, string][] = [
     [signed(xg, 2), "xG per game vs average lineup (5v5)", xg >= 0 ? C.blue : C.red],
     [`${Math.round(up * 100)}%`, "of ice time on players who lean above", C.blue],
@@ -174,7 +174,7 @@ export function rosterShapeCard(o: RosterShapeInput): Post {
     }
   }
   const linesNote = o.linesFrom === "none"
-    ? "Lines and pairs are on the post version."
+    ? ""
     : o.linesFrom === "morning"
     ? "Lines and pairs: morning skate reports for this game."
     : o.linesFrom === "published"
@@ -183,7 +183,7 @@ export function rosterShapeCard(o: RosterShapeInput): Post {
   const note = `Expected lineup (last game minus those out, plus call-ups), ${o.madeOn}, not confirmed.`
     + (o.dayToDay.length ? ` Day-to-day, counted in: ${o.dayToDay.join(", ")}.` : "")
     + (o.unrated.length ? ` No rating yet: ${o.unrated.join(", ")}.` : "")
-    + ` ${linesNote} Not affiliated with the NHL.`;
+    + `${linesNote && ` ${linesNote}`} Not affiliated with the NHL.`;
   b += footer(W, H, PAD, note, true);
 
   const lean = (n: number) => `${Math.round(n * 100)}%`;
