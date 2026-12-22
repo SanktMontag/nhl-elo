@@ -340,7 +340,7 @@ export function breakdownCard(b: Breakdown): Post {
     best.length ? `Above usual: ${best.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     worst.length ? `Below usual: ${worst.map((l) => `${short(l.name)} ${signed(l.net, 2)}`).join(", ")}.` : "",
     // one line, so a length limit can't keep one unit and drop the other
-    b.units ? `Special teams: ${[b.units.pp, b.units.pk].filter((l) => l.minutes > 0).map((l) => `${l.goals} ${l.kind === "pp" ? "for" : "against"} on ${l.xg.toFixed(1)} expected ${l.kind === "pp" ? "on the power play" : "on the kill"}${usualOf(l)}`).join("; ")}.` : "",
+    b.units ? `${[b.units.pp, b.units.pk].filter((l) => l.minutes > 0).map((l) => (l.kind === "pp" ? `Power play: ${l.goals} ${l.goals === 1 ? "goal" : "goals"} on ${l.xg.toFixed(1)} expected${usualOf(l)}` : `Penalty kill: ${l.goals} against on ${l.xg.toFixed(1)}${usualOf(l)}`)).join(". ")}.` : "",
     g0 ? `In net: ${short(g0.name)} ${signed(g0.gsax)} saved above expected (${g0.call === "usual" ? "inside" : "outside"} luck’s usual range).` : "",
   ] };
   const alt = `Bar chart of each ${b.team} player's 5v5 on-ice expected-goal difference in the game, each against a grey band for his usual range and a tick for his usual night, on a fixed scale; ${outside.length} players fall outside their range. Goalies on a separate scale: goals saved above expected against an average goalie's luck range.${b.units ? " Dots mark each skater's goals and assists. Below, the power play and penalty kill against their usual, and the skaters most involved with their minutes." : ""}`;

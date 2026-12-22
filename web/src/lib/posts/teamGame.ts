@@ -434,6 +434,9 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
 
   const lastName = (name: string) => last(name);
   const goals = d.scorers.length ? [...new Set(d.scorers)].map((n) => `${n}${d.scorers.filter((x) => x === n).length > 1 ? ` (${d.scorers.filter((x) => x === n).length})` : ""}`).join(", ") : "None";
+  const than = (l: { call: string }) => (l.call === "above" ? "better" : "worse"), [u1, u2] = p.units;
+  const unitsLine = !u1 ? "" : u2 ? (u1.call === u2.call ? `Power play and penalty kill both ${than(u1)} than usual.` : `Power play ${than(u1)} than usual, penalty kill ${than(u2)}.`)
+    : `${u1.kind === "pp" ? "Power play" : "Penalty kill"} ${than(u1)} than usual: ${u1.goals} ${u1.kind === "pp" ? (u1.goals === 1 ? "goal" : "goals") : "against"} on ${u1.xg.toFixed(1)} expected.`;
   const list = (call: string) => p.outside.filter((l) => l.call === call).slice(0, 3).map((l) => `${lastName(l.name)} ${signed(l.net, 2)}`).join(", ");
   const parts: CaptionParts = {
     lines: [
@@ -442,8 +445,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       prelim && d.verdictHeld ? "Too close to call on the play yet." : "",
       shotsLine(d) ? `${shotsLine(d)}.${/upset/.test(verdictTag(d)) ? ` An upset: ${d.won ? d.team : d.opp} had a ${pct(d.won ? d.chance : 1 - d.chance)} chance to win going in.` : ""}` : "",
       replay ? `Play the same shots again and ${d.team} wins ${replay.team} of the time.` : "",
-// one line, so a length limit can't keep the good unit and drop the bad one
-      p.units.length ? `${p.units.map((l, i) => `${i ? "kill" : l.kind === "pp" ? "Power play" : "Penalty kill"} ${l.call === "above" ? "better" : "worse"} than usual (${l.goals} ${l.kind === "pp" ? "for" : "against"} on ${l.xg.toFixed(1)} expected)`).join(", ")}.` : "",
+      unitsLine,   // one line, so a length limit can't keep the good unit and drop the bad one
       list("above") ? `Above their usual: ${list("above")}.` : "",
       list("below") ? `Below their usual: ${list("below")}.` : "",
       p.rated && p.outside.length ? `${p.outside.length} of ${p.rated} skaters were outside their usual; chance alone puts about ${p.chance} there.` : "",
