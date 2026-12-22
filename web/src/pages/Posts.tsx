@@ -21,8 +21,8 @@ import { compareShapeCard } from "../lib/posts/compareShape";
 import { useGames } from "../components/GameStats";
 import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
 import { goalieCard, goalieCardData } from "../lib/posts/goalieCard";
-import type { LineTiers } from "../lib/posts/rosterShape";
-import { shapePosts } from "../lib/posts/shapeFromPreview";
+import type { RoleRow } from "../lib/roleMix";
+import { shapePost } from "../lib/posts/shapeFromPreview";
 import { deploymentFor, type ContextRow } from "../lib/context";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
@@ -268,9 +268,9 @@ function PostMaker({ platform }: { platform: Platform }) {
     if (!base.data || pid == null) return null;
     const p = base.data.preds.find((x) => x.game_id === pid)!;
     const codes = [p.Away, p.Home].map((n) => base.data!.teams.find((t) => t.Team === n)?.Abbrev ?? "");
-    const [inputs, tiers, meta] = await Promise.all([loadPreviewInputs(base.data.season, codes),
-      loadJson<LineTiers>("line_tiers.json").catch(() => null), loadJson<Meta>("meta.json")]);
-    return { ...inputs, tiers, meta };
+    const [inputs, roles, meta] = await Promise.all([loadPreviewInputs(base.data.season, codes),
+      loadCsv<RoleRow>("player_roles.csv").catch(() => [] as RoleRow[]), loadJson<Meta>("meta.json")]);
+    return { ...inputs, roles, meta };
   });
 
   // player comparison: this season's skaters with their ratings, picked by name
@@ -333,8 +333,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       if (!base.data || !pv.data || pid == null) return null;
       const g = gamePreview({ gameId: pid, pred: base.data.preds, teams: base.data.teams as never, play: base.data.play, teamGames: base.data.xg, skaters: pv.data.skaters,
         goalies: pv.data.goalies, ratings: pv.data.ratings, logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes, goalieProj: pv.data.goalieProj });
-      if (g && kind === "shape") return shapePosts({ game: g, inputs: pv.data, tiers: pv.data.tiers, through: pv.data.meta.last_game, madeOn: pv.data.meta.as_of })
-        .find((p) => p.kind === `roster-shape-${code}`) ?? null;
+      if (g && kind === "shape") return shapePost({ game: g, roles: pv.data.roles, ratings: pv.data.ratings, skaters: pv.data.skaters, season: base.data.season,
+        games: pv.data.meta.seasons[String(base.data.season)]?.games ?? 0, names: new Map([...(pv.data.live?.roster.values() ?? [])].flat().map((p) => [p.id, p.name])) });
       return g ? gamePreviewCard(g, getLevel()) : null;
     }
     if (kind === "form") {
@@ -387,7 +387,7 @@ function PostMaker({ platform }: { platform: Platform }) {
           <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Roster shape</b>: one team's expected lineup for an upcoming game as a shape of 5v5 Impact against the league's, with the biggest, weakest and missing pieces. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
@@ -401,7 +401,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         const next = radios[(at + step + radios.length) % radios.length];
         next.focus(); next.click();
       }}>
-        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Roster shape" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
+        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Team shape by role" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
           <Button key={o.value} size="xs" radius="xl" variant={kind === o.value ? "filled" : "default"} role="radio" aria-checked={kind === o.value}
             tabIndex={kind === o.value ? 0 : -1} onClick={() => setKind(o.value as typeof kind)}>{o.label}</Button>
         ))}

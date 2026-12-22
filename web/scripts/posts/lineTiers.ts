@@ -1,6 +1,6 @@
 // How good is a typical 1st-4th line forward and 1st-3rd pair defenceman? For every team's last three games, take the lines and
 // pairs from the shift chart, give each player the line he played on, and average 5v5 Impact by line weighted by typical 5v5 minutes.
-// Writes data/line_tiers.json, which the roster-shape card reads for its "league typical" markers. Refresh now and then (weekly is plenty).
+// Writes data/line_tiers.json (the typical Impact by line and pair). No card reads it since the team shape post went by role; kept for later use.
 // Usage: node scripts/posts/lineTiers.ts   (needs public/data: run `npm run data` first)
 
 import { writeFileSync } from "node:fs";

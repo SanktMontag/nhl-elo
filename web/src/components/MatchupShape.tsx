@@ -16,7 +16,7 @@ const byIce = (ps: RolePlayer[], role: string) => ps.filter((p) => p.role === ro
 
 /** One team's dots and names on a role's row: the away team above the line, the home team below. */
 function Side({ players, out, y, up }: { players: RolePlayer[]; out: RolePlayer[]; y: number; up: boolean }) {
-  const all = [...players.map((p) => ({ p, out: false })), ...out.map((p) => ({ p, out: true }))];
+  const all = [...out.map((p) => ({ p, out: true })), ...players.map((p) => ({ p, out: false }))];   // those playing are drawn on top
   const named = players.filter((p) => verdict(p).cls !== "even");
   const rows = nameRows(named.map((p) => ({ x: place(p.v), text: lastName(p.name) })));
   return all.map(({ p, out }) => {

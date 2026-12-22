@@ -26,7 +26,7 @@ import { pwhlPosts } from "../../src/lib/posts/pwhlPosts.ts";
 import type { Pwhl, PwhlDetail } from "../../src/lib/pwhl.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
 import { previewPost } from "./previewData.ts";
-import { rosterShapePosts } from "./rosterShapeData.ts";
+import { matchupShapePost } from "./rosterShapeData.ts";
 import { territoryPost } from "./territoryData.ts";
 import { roleMixPost } from "./roleMixData.ts";
 import type { GameShot, ShotRow } from "../../src/lib/posts/teamGame.ts";
@@ -118,11 +118,12 @@ if (night.date && !midOpener) {
       const made = await previewPost(pick.game_id);
       if (made) posts.push([{ ...made.post, kind: "pregame", due: true,
         why: `Featured game (${mine[0] ? "a target team plays" : "biggest swing in playoff odds"}). Approving it queues it for 4:30pm ET; it is not posted with the other cards.` }]);
-      // Roster shape for the featured game's two teams: on trial, built for /posts only, never due
+      // Team shape by role, both teams of the featured game: on trial, built for /posts only, never due
       try {
-        for (const card of (await rosterShapePosts(pick.game_id)) ?? []) posts.push([{ ...card, why: "On trial: the featured game's expected lineups as a shape. Not posted; look at it on /posts." }]);
+        const card = await matchupShapePost(pick.game_id);
+        if (card) posts.push([{ ...card, why: "On trial: the featured game's expected lineups by role. Not posted; look at it on /posts." }]);
       } catch (e) {
-        console.warn(`::warning::Roster shape skipped: ${(e as Error).message}`);
+        console.warn(`::warning::Team shape skipped: ${(e as Error).message}`);
       }
       // Territory (EDGE zone time) for the featured game's two teams: on trial, built for /posts only, never due
       try {
