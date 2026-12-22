@@ -11,6 +11,7 @@ import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
+import type { StpRow, StRow } from "../lib/specialTeams";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
 import { formCard, teamForm } from "../lib/posts/formCard";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
@@ -225,12 +226,14 @@ function PostMaker({ platform }: { platform: Platform }) {
   const base = useLoad("postmaker", async () => {
     const meta = await loadJson<Meta>("meta.json");
     const season = meta.current_season;
-    const [teams, games, xg, history, ratings, preds] = await Promise.all([
+    const [teams, games, xg, history, ratings, preds, st, stp] = await Promise.all([
       loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
       loadCsv<SimSnapshot>("elo_simulation_history.csv"), loadCsv<RatingRow>("ratings.csv"),
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
+      // optional: without them the cards leave special teams out
+      loadCsv<StRow>(`special_teams_${season}.csv`).catch(() => [] as StRow[]), loadCsv<StpRow>(`special_teams_players_${season}.csv`).catch(() => [] as StpRow[]),
     ]);
-    return { season, teams, games, xg, history, ratings, preds, play: realOrGrey(teams, xg).teams };
+    return { season, teams, games, xg, history, ratings, preds, st, stp, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
   const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "shape" | "compare" | "player" | "race">("game");
@@ -343,10 +346,10 @@ function PostMaker({ platform }: { platform: Platform }) {
     if (!base.data || !rows.data || gid == null) return null;
     if (kind === "game" && shotData.data?.gid !== gid) return null;   // wait for this game's shots
     const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history,
-      shots: shotData.data?.shots, names: shotData.data?.names });
+      shots: shotData.data?.shots, names: shotData.data?.names, stp: base.data.stp });
     if (!d) return null;
     const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
-      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel() });
+      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel(), st: base.data.st, stp: base.data.stp });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(withPrelim ? preliminary(d) : d, getLevel(), b, fmt) : breakdownCard(b);
   }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, shotData.data, roster.data]);

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { loadCsv, useLoad, type GameRow } from "../data";
 import { z } from "../lib/confidence";
 import { often } from "../lib/posts/breakdown";
-import { ledger, ppUnit, stLine, stSkaters, UNIT_EXT, UNIT_MAX, UNIT_TICKS, unitBar, type StLine, type StpRow, type StRow } from "../lib/specialTeams";
+import { ledger, ppUnit, stLine, stSkaters, UNIT_EXT, UNIT_MAX, UNIT_TICKS, unitBar, word, type StLine, type StpRow, type StRow } from "../lib/specialTeams";
 import { Answer } from "./Answer";
 import { Bar, shortName, Tag } from "./NightPanel";
 import { TeamChip } from "./TeamStripe";
@@ -57,9 +57,6 @@ function Matchup({ team, opp, home, pp, pk }: { team: string; opp: string; home:
     </div>
   );
 }
-
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
-const word = (n: number) => WORDS[n] ?? String(n);
 
 /** The headline and one line of context, from official goals (`goals`: shootout winner left out). */
 function summary(A: string, H: string, la: ReturnType<typeof ledger>, lh: ReturnType<typeof ledger>, goals: { a: number; h: number }) {
