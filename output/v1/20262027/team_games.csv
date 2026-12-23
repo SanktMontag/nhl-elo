@@ -1177,6 +1177,8 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-21,REG,Utah Mammoth,1507,Vancouver Canucks,1358,Away,66.4717,1,5,L,-7.5,1499,,,2026020588,40,20
 2026-12-21,REG,Vegas Golden Knights,1534,Carolina Hurricanes,1624,Home,41.5018,4,1,W,6.1,1540,,,2026020589,38,26
 2026-12-21,REG,Carolina Hurricanes,1624,Vegas Golden Knights,1534,Away,58.4982,1,4,L,-6.1,1618,,,2026020589,26,38
+2026-12-22,REG,Tampa Bay Lightning,1535,St. Louis Blues,1517,Home,56.8491,1,2,SOL,-1.9,1533,,,2026020590,31,18
+2026-12-22,REG,St. Louis Blues,1517,Tampa Bay Lightning,1535,Away,43.1509,2,1,SOW,1.9,1519,,,2026020590,18,31
 2026-12-22,REG,New York Islanders,1483,Boston Bruins,1499,Home,52.0275,5,2,W,5.0,1488,,,2026020591,22,6
 2026-12-22,REG,Boston Bruins,1499,New York Islanders,1483,Away,47.9725,2,5,L,-5.0,1494,,,2026020591,6,22
 2026-12-22,REG,New York Rangers,1479,New Jersey Devils,1547,Home,44.5136,3,2,W,3.3,1482,,,2026020592,10,23
@@ -1187,3 +1189,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-22,REG,Montréal Canadiens,1524,Columbus Blue Jackets,1480,Away,51.9718,3,4,OTL,-1.6,1522,,,2026020594,1,36
 2026-12-22,REG,Detroit Red Wings,1466,Toronto Maple Leafs,1440,Home,58.0076,6,3,W,4.4,1470,,,2026020595,12,5
 2026-12-22,REG,Toronto Maple Leafs,1440,Detroit Red Wings,1466,Away,41.9924,3,6,L,-4.4,1435,,,2026020595,5,12
+2026-12-22,REG,Nashville Predators,1504,Winnipeg Jets,1494,Home,55.8308,2,3,SOL,-1.8,1503,,,2026020596,34,35
+2026-12-22,REG,Winnipeg Jets,1494,Nashville Predators,1504,Away,44.1692,3,2,SOW,1.8,1496,,,2026020596,35,34
+2026-12-22,REG,Dallas Stars,1538,Calgary Flames,1444,Home,67.1427,5,2,W,3.5,1541,,,2026020597,15,21
+2026-12-22,REG,Calgary Flames,1444,Dallas Stars,1538,Away,32.8573,2,5,L,-3.5,1440,,,2026020597,21,15
+2026-12-22,REG,Minnesota Wild,1561,Los Angeles Kings,1464,Home,67.4886,3,9,L,-8.6,1553,,,2026020598,37,14
+2026-12-22,REG,Los Angeles Kings,1464,Minnesota Wild,1561,Away,32.5114,9,3,W,8.6,1473,,,2026020598,14,37
+2026-12-22,REG,Anaheim Ducks,1473,Vegas Golden Knights,1540,Home,44.5852,3,1,W,4.2,1477,,,2026020600,32,38
+2026-12-22,REG,Vegas Golden Knights,1540,Anaheim Ducks,1473,Away,55.4148,1,3,L,-4.2,1536,,,2026020600,38,32
+2026-12-22,REG,Seattle Kraken,1461,San Jose Sharks,1436,Home,57.9303,2,5,L,-6.1,1455,,,2026020599,39,29
+2026-12-22,REG,San Jose Sharks,1436,Seattle Kraken,1461,Away,42.0697,5,2,W,6.1,1442,,,2026020599,29,39
