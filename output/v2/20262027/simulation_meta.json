@@ -1,6 +1,6 @@
 {
   "season": 20262027,
-  "through": "2026-12-21",
+  "through": "2026-12-22",
   "sims": 10000,
   "seed": 2026,
   "hot": true,
@@ -8,14 +8,14 @@
   "params_hash": "3cffb599af65",
   "rates": {
     "ot_or_so": 0.2247,
-    "so_share": 0.3367,
+    "so_share": 0.3366,
     "playoff_ot": 0.2269,
     "margins": {
-      "1": 0.2496,
-      "2": 0.2587,
-      "3": 0.2963,
-      "4": 0.1261,
-      "5": 0.0444,
+      "1": 0.2497,
+      "2": 0.2586,
+      "3": 0.2964,
+      "4": 0.126,
+      "5": 0.0443,
       "6": 0.0169,
       "7": 0.0063,
       "8": 0.001,
@@ -23,7 +23,7 @@
       "10": 0.0001
     }
   },
-  "remaining_games": 755,
+  "remaining_games": 750,
   "bracket_from_real_series": false,
   "playoff_cut": {
     "Eastern": 96.0,

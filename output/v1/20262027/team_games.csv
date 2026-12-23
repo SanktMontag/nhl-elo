@@ -1177,3 +1177,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-21,REG,Utah Mammoth,1507,Vancouver Canucks,1358,Away,66.4717,1,5,L,-7.5,1499,,,2026020588,40,20
 2026-12-21,REG,Vegas Golden Knights,1534,Carolina Hurricanes,1624,Home,41.5018,4,1,W,6.1,1540,,,2026020589,38,26
 2026-12-21,REG,Carolina Hurricanes,1624,Vegas Golden Knights,1534,Away,58.4982,1,4,L,-6.1,1618,,,2026020589,26,38
+2026-12-22,REG,New York Islanders,1483,Boston Bruins,1499,Home,52.0275,5,2,W,5.0,1488,,,2026020591,22,6
+2026-12-22,REG,Boston Bruins,1499,New York Islanders,1483,Away,47.9725,2,5,L,-5.0,1494,,,2026020591,6,22
+2026-12-22,REG,New York Rangers,1479,New Jersey Devils,1547,Home,44.5136,3,2,W,3.3,1482,,,2026020592,10,23
+2026-12-22,REG,New Jersey Devils,1547,New York Rangers,1479,Away,55.4864,2,3,L,-3.3,1544,,,2026020592,23,10
+2026-12-22,REG,Pittsburgh Penguins,1477,Buffalo Sabres,1527,Home,47.1361,3,4,L,-2.8,1474,,,2026020593,17,19
+2026-12-22,REG,Buffalo Sabres,1527,Pittsburgh Penguins,1477,Away,52.8639,4,3,W,2.8,1530,,,2026020593,19,17
+2026-12-22,REG,Columbus Blue Jackets,1480,Montréal Canadiens,1524,Home,48.0282,4,3,OTW,1.6,1482,,,2026020594,36,1
+2026-12-22,REG,Montréal Canadiens,1524,Columbus Blue Jackets,1480,Away,51.9718,3,4,OTL,-1.6,1522,,,2026020594,1,36
+2026-12-22,REG,Detroit Red Wings,1466,Toronto Maple Leafs,1440,Home,58.0076,6,3,W,4.4,1470,,,2026020595,12,5
+2026-12-22,REG,Toronto Maple Leafs,1440,Detroit Red Wings,1466,Away,41.9924,3,6,L,-4.4,1435,,,2026020595,5,12
