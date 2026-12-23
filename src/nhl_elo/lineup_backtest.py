@@ -11,8 +11,9 @@ SAME team-ELO chain (updated with the actual lineup, as the site does) and varie
   D+ blend      D with call-ups valued at replacement level blended by games played, w = gp / (gp + 20)
   X  nolineup   the model without any lineup term (reference)
 
-Strength is rebuilt from output/players (game logs, ratings_history), mirroring xg/lineup.team_strength, because the NHL
-cache that built output/xg/lineup_strength.csv isn't available outside the nightly; the script reports how closely A matches it.
+Lineups are valued by xg/lineup.skater_parts, the same code as the site's, but from the ratings in output/players (game logs,
+ratings_history), because the cache behind output/xg/lineup_strength.csv isn't available outside the nightly; the script reports
+how closely A matches it. Expect gaps in October: ratings_history has no row for a player until he has dressed that season.
 Regular-season games only (the game logs have no playoffs). Run:  python -m nhl_elo.lineup_backtest
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ from . import engine
 from .config import DATA_DIR, OUTPUT_DIR, load_settings
 from .engine import Game, load_games
 from .methods import get_method
-from .xg.lineup import EV_MIN, PP_MIN
+from .xg.lineup import goalie_strength, skater_parts
 
 PLAYERS = OUTPUT_DIR / "players"
 WINDOW = pd.Timedelta(days=365)
@@ -51,7 +52,7 @@ def load_snapshots() -> dict[pd.Timestamp, pd.DataFrame]:
 
 
 class Strength:
-    """Team lineup strength in goals per game for any skater set and goalie, as of a date (mirrors lineup.team_strength)."""
+    """Team lineup strength in goals per game for any skater set and goalie, as of a date (valued by xg/lineup)."""
 
     def __init__(self, logs: pd.DataFrame, snaps: dict, xga_pg: float):
         self.logs, self.snaps, self.xga = logs, snaps, xga_pg
@@ -66,52 +67,32 @@ class Strength:
         i = np.searchsorted(np.array(self.dates, dtype="datetime64[ns]"), np.datetime64(date), side="right") - 1
         return self.dates[i] if i >= 0 else None
 
-    def usage(self, d):
+    def snapshot(self, d) -> dict:
+        """The published ratings and ice time as of `d`, in the shape xg/lineup.py takes."""
         if d not in self._use:
             w = self.logs[(self.logs["date"] < d) & (self.logs["date"] >= d - WINDOW) & (self.logs["pos"] != "G")]
-            g = w.groupby("player_id")
-            self._use[d] = {"u": g[["toi_5v5", "toi_pp", "toi_pk"]].mean(), "ixg": g["ixg"].sum() / g.size()}
+            g, S = w.groupby("player_id"), self.snaps[d]
+            self._use[d] = {"use": g[["toi_5v5", "toi_pp", "toi_pk"]].mean().set_axis(["ev5", "pp", "pk"], axis=1),
+                            "ixg_pg": g["ixg"].sum() / g.size(), "ev": S["ev_net"].dropna(), "pp": S["pp"].dropna(),
+                            "pk": S["pk"].dropna(), "fin": S["fin"].dropna(), "q": S["gk_q"].dropna()}
         return self._use[d]
 
     def parts(self, skaters, goalie, date) -> dict[int, dict[str, float]]:
-        """Per-skater contributions (goals/game) and the goalie's, as of `date`'s snapshot. Keyed by player id."""
+        """Per-skater contributions (goals/game) as of `date`'s snapshot. Keyed by player id."""
         d = self.snap_date(date)
         if d is None:
             return {}
-        S, U = self.snaps[d], self.usage(d)
-        u = U["u"].reindex(skaters)
-        ev = u["toi_5v5"].to_numpy(float)
-        ev = np.where(np.isnan(ev), np.nanmedian(U["u"]["toi_5v5"]) if len(U["u"]) else 13.5, ev)
-        pp = np.nan_to_num(u["toi_pp"].to_numpy(float))
-        pk = np.nan_to_num(u["toi_pk"].to_numpy(float))
-        if ev.sum() > 0:
-            ev = ev * 5 * EV_MIN / ev.sum()
-        if pp.sum() > 0:
-            pp = pp * 5 * PP_MIN / pp.sum()
-        if pk.sum() > 0:
-            pk = pk * 4 * PP_MIN / pk.sum()
-        out = {}
-        self._unr = []
-        for i, p in enumerate(skaters):
-            r = S.loc[p] if p in S.index else None
-            if r is None or pd.isna(r["ev_net"]):
-                self._unr.append(p)
-                if self.unrated_q is not None and self.pool.get(d):
-                    out[p] = {"ev": _replacement(self, date, self.unrated_q), "pp": 0.0, "pk": 0.0, "fin": 0.0}
-                    continue
-            g = lambda c: 0.0 if r is None or pd.isna(r[c]) else float(r[c])   # noqa: E731
-            fin = 1.0 if r is None or pd.isna(r["fin"]) else float(r["fin"])
-            ixg = float(U["ixg"].get(p, 0.0))
-            out[p] = {"ev": g("ev_net") * ev[i] / 60, "pp": g("pp") * pp[i] / 60, "pk": g("pk") * pk[i] / 60, "fin": (fin - 1) * ixg}
+        s = self.snapshot(d)
+        out = skater_parts(s, skaters)
+        self._unr = [p for p in skaters if p not in s["ev"].index]
+        if self.unrated_q is not None and self.pool.get(d):
+            for p in self._unr:
+                out[p] = {"ev": _replacement(self, date, self.unrated_q), "pp": 0.0, "pk": 0.0, "fin": 0.0}
         return out
 
     def goalie(self, goalie, date) -> float:
         d = self.snap_date(date)
-        if d is None or goalie is None or pd.isna(goalie):
-            return 0.0
-        S = self.snaps[d]
-        q = 1.0 if goalie not in S.index or pd.isna(S.loc[goalie, "gk_q"]) else float(S.loc[goalie, "gk_q"])
-        return (1 - q) * self.xga
+        return 0.0 if d is None or goalie is None or pd.isna(goalie) else goalie_strength(self.snapshot(d), goalie, self.xga)
 
     def total(self, skaters, goalie, date) -> float:
         pr = self.parts(skaters, goalie, date)

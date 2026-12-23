@@ -307,7 +307,13 @@ to the shot model must also change `model.MODEL_VERSION`, which makes the next r
 (the time from a saved shot to the whistle when the goalie freezes it went from 0.74 to about 2.1 seconds). A longer gap
 since the previous event then partly meant "it went in", and the model learned it: goals got too much xG. The gaps behind
 `prev_seconds`, rebound, rush, turnover and flurries now count a goal from that much earlier (`shots.GOAL_CLOCK_LAG`).
-`nhl xg clock` measures the lag at the end of every nightly, without using goals, and fails the run if it moves.
+
+**Feed check.** `nhl xg feed`, last in the nightly, compares the last 60 games with `config/feed_normal.toml`: events per game,
+shot types, distances, missing values and the shot clock above. Anything outside its tolerance fails the run after the
+results are committed. Tolerances are 5 times the usual wobble between 60-game stretches (2016-17 on). Run over past
+seasons, that flags the 2023-24 clock and the 2024-25 giveaway change in every stretch, with no false alarm inside a season since 2020-21 (slow drift from one
+season to the next can still trip it).
+When it fails, check what the model does with that number, then set the new normal.
 
 **Accuracy** (2010-11 to now, 1.79M shots): log-loss 0.2089, AUC 0.787, total xG 1.01× goals.
 Logistic baseline (distance, angle, type, rebound, rush, state): 0.2173, AUC 0.761.
@@ -373,7 +379,7 @@ next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.
 
 ### Lineup-aware ELO (v2, from 2025-26)
 
-`src/nhl_elo/xg/lineup.py` turns the player ratings into a strength for each team's lineup in each game, in goals per
+`src/nhl_elo/xg/lineup.py` (the only place a lineup is valued: played games, forecasts and backtests all use it) turns the player ratings into a strength for each team's lineup in each game, in goals per
 game vs an average lineup: the dressed skaters' 5v5, PP and PK RAPM × their expected ice time, their finishing × expected
 ixG, and the starting goalie's talent × league xGA per game. Every input is fitted only on games before the game, in
 snapshots every 14 days (`snapshots`, `game_strengths`); the results are in `output/xg/lineup_strength.csv` (per game,

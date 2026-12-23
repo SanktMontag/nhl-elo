@@ -1,9 +1,8 @@
-"""The goal clock: goals are timed later than other shots since 2023-24 (shots.goal_clock, xg/clock.py)."""
+"""The goal clock: goals are timed later than other shots since 2023-24 (shots.goal_clock)."""
 
 import pytest
 from test_xg import HOME, _game, _play
 
-from nhl_elo.xg import clock as C
 from nhl_elo.xg.shots import clock_lag, goal_clock, parse_game
 
 
@@ -49,13 +48,3 @@ def test_only_goals_move():
     rows = _parse([_shot(1, "shot-on-goal", "05:00"), _shot(2, "shot-on-goal", "05:04")])
     assert rows[1]["prev_seconds"] == 4 and not rows[1]["rebound"]
 
-
-def test_freeze_gaps_and_check():
-    plays = [_shot(1, "shot-on-goal", "05:00"), _play(2, "stoppage", 1, "05:02", {"reason": "goalie-stopped-after-sog"}),
-             _shot(3, "shot-on-goal", "06:00"), _play(4, "stoppage", 1, "06:09", {"reason": "icing"}),
-             _shot(5, "goal", "07:00"), _play(6, "stoppage", 1, "07:03", {"reason": "goalie-stopped-after-sog"})]
-    assert C.freeze_gaps(_game(plays)) == [2]
-    assert C.check([2, 2, 2, 3] * 100, 20262027)[0]
-    ok, line = C.check([1, 1, 0, 1] * 100, 20262027)            # back on the old clock
-    assert not ok and "GOAL_CLOCK_LAG" in line
-    assert C.check([0] * 10, 20262027)[0]                       # too few to tell

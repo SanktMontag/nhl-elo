@@ -158,12 +158,16 @@ def _get(s: dict, key: str, p: int) -> float:
     return 0.0 if np.isnan(x) else float(x)
 
 
-def team_strength(s: dict, skaters, goalie, xga_pg: float) -> dict[str, float]:
+def skater_parts(s: dict, skaters) -> dict[int, dict[str, float]]:
+    """Each dressed skater's goals per game (ev, pp, pk, fin) in this lineup, by the ratings of snapshot `s`.
+
+    The one place a lineup is valued: played games (team_strength), tonight's forecasts (pregame.py) and the backtests
+    (lineup_backtest.Strength) all come through here."""
     us = s["use"]
     ev_m = np.array([us["ev5"].get(p, np.nan) for p in skaters], dtype=float)
     ev_m = np.where(np.isnan(ev_m), np.nanmedian(us["ev5"]) if len(us) else 13.5, ev_m)
-    pp_m = np.array([us["pp"].get(p, 0.0) for p in skaters], dtype=float)
-    pk_m = np.array([us["pk"].get(p, 0.0) for p in skaters], dtype=float)
+    pp_m = np.nan_to_num(np.array([us["pp"].get(p, 0.0) for p in skaters], dtype=float))
+    pk_m = np.nan_to_num(np.array([us["pk"].get(p, 0.0) for p in skaters], dtype=float))
     if ev_m.sum() > 0:
         ev_m *= 5 * EV_MIN / ev_m.sum()
     if pp_m.sum() > 0:
@@ -171,13 +175,21 @@ def team_strength(s: dict, skaters, goalie, xga_pg: float) -> dict[str, float]:
     if pk_m.sum() > 0:
         pk_m *= 4 * PP_MIN / pk_m.sum()
     rapm = "ev" in s
-    out = {
-        "ev": sum(_get(s, "ev", p) * m / 60 for p, m in zip(skaters, ev_m)) if rapm else 0.0,
-        "pp": sum(_get(s, "pp", p) * m / 60 for p, m in zip(skaters, pp_m)) if rapm else 0.0,
-        "pk": sum(_get(s, "pk", p) * m / 60 for p, m in zip(skaters, pk_m)) if rapm else 0.0,
-        "fin": sum((s["fin"].get(p, 1.0) - 1) * s["ixg_pg"].get(p, 0.0) for p in skaters),
-        "gk": (1 - s["q"].get(goalie, 1.0)) * xga_pg,
-    }
+    return {p: {"ev": _get(s, "ev", p) * e / 60 if rapm else 0.0, "pp": _get(s, "pp", p) * m / 60 if rapm else 0.0,
+                "pk": _get(s, "pk", p) * k / 60 if rapm else 0.0,
+                "fin": (s["fin"].get(p, 1.0) - 1) * s["ixg_pg"].get(p, 0.0)}
+            for p, e, m, k in zip(skaters, ev_m, pp_m, pk_m)}
+
+
+def goalie_strength(s: dict, goalie, xga_pg: float) -> float:
+    """Goals per game the goalie saves against an average one; an unknown goalie counts as average."""
+    return (1 - s["q"].get(goalie, 1.0)) * xga_pg
+
+
+def team_strength(s: dict, skaters, goalie, xga_pg: float) -> dict[str, float]:
+    parts = skater_parts(s, skaters).values()
+    out = {k: sum(v[k] for v in parts) for k in ("ev", "pp", "pk", "fin")}
+    out["gk"] = goalie_strength(s, goalie, xga_pg)
     out["skaters"] = out["ev"] + out["pp"] + out["pk"] + out["fin"]
     out["total"] = out["skaters"] + out["gk"]
     return out
