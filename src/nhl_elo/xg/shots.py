@@ -27,7 +27,7 @@ Pre-shot context (public data has no passes, so these are proxies):
 
 The goal clock: since 2023-24 the feed stamps saves, misses and blocks about 1.4 seconds earlier than it used to,
 and goals as before. Left alone, a longer gap since the previous event would partly mean "this one went in", so the
-gaps above count a goal from GOAL_CLOCK_LAG earlier (goal_clock). `t` stays the official time. clock.py measures the
+gaps above count a goal from GOAL_CLOCK_LAG earlier (goal_clock). `t` stays the official time. feed.py measures the
 lag without using goals and checks it every night.
 """
 
@@ -52,7 +52,7 @@ FLURRY_BREAKERS = {"stoppage", "faceoff", "goal", "period-end", "penalty", "peri
 CONTEXT_TYPES = {"faceoff", "hit", "giveaway", "takeaway", "shot-on-goal", "missed-shot", "blocked-shot",
                  "goal", "stoppage", "penalty", "delayed-penalty"}
 
-# Season -> how much earlier than before 2022-23 the feed stamps shots that aren't goals, in seconds (clock.py: the
+# Season -> how much earlier than before 2022-23 the feed stamps shots that aren't goals, in seconds (feed.py: the
 # time from a saved shot to the whistle when the goalie freezes it). Later seasons use the latest value.
 GOAL_CLOCK_LAG = {20222023: 0.21, 20232024: 1.31, 20242025: 1.39, 20252026: 1.36, 20262027: 1.40}
 

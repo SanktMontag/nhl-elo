@@ -1,0 +1,75 @@
+# What the NHL feed's numbers normally look like, for `nhl xg feed` (src/nhl_elo/xg/feed.py).
+#
+# normal     2026-27 average, 600 games through 2026-12-22
+# tolerance  5 times the standard deviation of 60-game averages within a season, 2016-17 to 2026-27
+#            (missing values: a flat 1 percentage point)
+# Per game, both teams together; shares and distances (feet) are of unblocked shots with a goalie in net.
+# The shot clock isn't here: its normal follows shots.GOAL_CLOCK_LAG.
+
+[hits]
+normal = 43.9
+tolerance = 9.27
+
+[giveaways]
+normal = 31.2
+tolerance = 5.41
+
+[takeaways]
+normal = 8.0
+tolerance = 3.57
+
+[blocked_shots]
+normal = 29.9
+tolerance = 4.47
+
+[shots_on_goal]
+normal = 55.3
+tolerance = 5.73
+
+[missed_shots]
+normal = 28.6
+tolerance = 4.01
+
+[faceoffs]
+normal = 57.1
+tolerance = 5.87
+
+[goals]
+normal = 5.91
+tolerance = 1.58
+
+[shot_distance]
+normal = 34.2
+tolerance = 2.94
+
+[goal_distance]
+normal = 21.2
+tolerance = 4.89
+
+[snap_share]
+normal = 0.272
+tolerance = 0.081
+
+[slap_share]
+normal = 0.113
+tolerance = 0.037
+
+[backhand_share]
+normal = 0.071
+tolerance = 0.019
+
+[tip_share]
+normal = 0.118
+tolerance = 0.029
+
+[goals_without_type]
+normal = 0.003
+tolerance = 0.010
+
+[others_without_type]
+normal = 0.000
+tolerance = 0.010
+
+[attempts_without_location]
+normal = 0.000
+tolerance = 0.010
