@@ -13,6 +13,7 @@ const TOC = [
   ["nightly", "What happens every night, step by step"],
   ["xg", "Expected goals"],
   ["players", "Player ratings"],
+  ["goalie-talent", "How goalie talent works"],
   ["usual", "A skater's usual range"],
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
@@ -23,7 +24,7 @@ const TOC = [
 export default function Model() {
   const { hash } = useLocation();
   // a link to a section from another page opens its fold, then scrolls to the heading once it's drawn
-  const want = hash.slice(1), fold = want === "usual" ? "players" : want;
+  const want = hash.slice(1), fold = want === "usual" || want === "goalie-talent" ? "players" : want;
   const initial = TOC.some(([id]) => id === want) ? [fold] : [];
   useEffect(() => { if (want) setTimeout(() => (document.getElementById(want) ?? document.getElementById(`fold-${fold}`))?.scrollIntoView(), 80); }, [want]);
   // the latest season's scores, kept current by the nightly run; the sentence is left out until (or unless) they load
@@ -154,7 +155,8 @@ export default function Model() {
         <List.Item><b>Goaltending.</b> The same idea for goals allowed per expected goal faced, with a much heavier pull
           (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
           equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
-          worse at every setting, so the seasons stay equal.</List.Item>
+          worse at every setting, so the seasons stay equal.{" "}
+          <Anchor href="#goalie-talent" size="sm">Worked example and limits below.</Anchor></List.Item>
         <List.Item><b>Goals saved above expected (GSAx).</b> Expected goals minus goals allowed, this season only, luck
           included. The xG model learns from earlier seasons, so a season can run a few percent high or low. Goalies' expected goals are
           scaled each season to match the goals allowed, which puts the average goalie at 0. Talent and pELO use the unscaled values.</List.Item>
@@ -175,6 +177,46 @@ export default function Model() {
           everything else it's coloured only when the range excludes 0; this early in a season most players are grey.</List.Item>
         <List.Item><b>Standard errors.</b> Every rating comes with one, which is where the ± and the colours come from.{" "}
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
+      </List>
+
+      <Title order={3} id="goalie-talent">How goalie talent works</Title>
+      <Text>
+        Talent is our estimate of how many goals a goalie saves on every 100 expected goals he faces, compared with an
+        average goalie. +5 means about 5 fewer goals allowed; 0 is average.
+      </Text>
+      <List spacing={6} size="sm">
+        <List.Item><b>What counts.</b> Every unblocked shot he has faced since 2021-22, at every strength, playoffs
+          included. Shots that miss the net count, because expected goals (xG) includes the chance of missing. Empty-net
+          shots, penalty shots and shootouts don't.</List.Item>
+        <List.Item><b>The formula.</b> Add up his goals allowed and the xG he faced, then add 500 to each. Their ratio, q, is
+          his goals allowed per expected goal:
+          <F>q = (500 + goals) ÷ (500 + xG)</F>
+          <F>talent = (1 − q) × 100</F>
+          Adding 500 to both is like starting him with 500 expected goals of exactly average goaltending.</List.Item>
+        <List.Item><b>How strong the pull is.</b> A starter faces about 140 to 165 xG in a season, so after one season his
+          own record is roughly a quarter of the rating. It is half at 500 xG, after about three seasons, and two thirds
+          at 1,000. A new goalie starts at 0.</List.Item>
+        <List.Item><b>Example.</b> Through December 22, 2026, Igor Shesterkin had allowed 795 goals on 953.7 xG, or 16.6
+          fewer per 100 than expected. With the pull, q = (500 + 795) ÷ (500 + 953.7) = 0.891, a talent of +10.9.</List.Item>
+        <List.Item><b>Its range.</b> The more he has faced, the narrower it gets. Its standard error is
+          <F>100 × √(500 + goals) ÷ (500 + xG)</F>
+          For Shesterkin that is 2.5, so his 90% range is +6.8 to +15.0. All of it is above 0, so he shows blue. A goalie
+          whose range includes 0 shows grey.</List.Item>
+        <List.Item><b>Why it moves slowly.</b> A goalie with no earlier record who saves 20 goals above expected on 165 xG,
+          an excellent season, gets a talent of +3.0. One season's results vary by about ±17 goals per 100 xG between
+          goalies, while true talent varies by only about ±3, so most of a single season is luck.</List.Item>
+        <List.Item><b>Talent and GSAx can disagree.</b> GSAx is what happened this season, luck included. Talent uses every
+          season since 2021-22, so a goalie can be having a poor year and still rate well.</List.Item>
+        <List.Item><b>Where it's used.</b> His pELO is talent times the xG he has faced this season, per game. In the team
+          model, the starting goalie adds talent ÷ 100 times the xG an average team allows in a game, about 3. A +5 goalie
+          is therefore worth about 0.15 goals a game, or 20 ELO points.</List.Item>
+        <List.Item><b>Older seasons.</b> The open dots on a goalie's rating chart use the same formula on the five seasons up
+          to that point, regular season only, so they can differ a little from the current rating.</List.Item>
+        <List.Item><b>What it can't tell you.</b> Even pooled over three seasons and pulled toward average, past results
+          correlate only about 0.2 with the next season's, so small gaps between goalies mean little. The xG model can't
+          see screens or shot speed, so some of what looks like talent may be the shots his team allows. Our tests
+          disagree on how well a goalie's record follows him to a new team. The rating has no adjustment for team or
+          age.</List.Item>
       </List>
 
       <Title order={3} id="roles">Roles: how they were found and how they are assigned</Title>
