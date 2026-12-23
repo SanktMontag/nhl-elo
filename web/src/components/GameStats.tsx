@@ -7,6 +7,7 @@ import { fmt, mmss, niceDate, pct } from "../format";
 import { gameFiles, lastGames, splitByTeam, type Split } from "../lib/games";
 import { Loading } from "./States";
 import { Th } from "./HeadTip";
+import { PLAYER_TIPS } from "../lib/glossary";
 
 export interface Who { id: number; name: string; teams: string }
 
@@ -125,7 +126,7 @@ export function GameLog({ season, who, n = 10 }: { season: string; who: Who; n?:
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Date</Table.Th><Table.Th>Team</Table.Th><Table.Th>Opp</Table.Th>
-            <Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
+            <Th ta="right">G</Th><Th ta="right" tips={PLAYER_TIPS}>A</Th><Th ta="right" tips={PLAYER_TIPS}>PTS</Th><Th ta="right">TOI</Th><Th ta="right">Shots</Th><Th ta="right">ixG</Th>
             <Th ta="right">5v5 xGF</Th><Th ta="right">5v5 xGA</Th>
           </Table.Tr>
         </Table.Thead>

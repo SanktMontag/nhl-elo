@@ -57,5 +57,11 @@ export function tipsFrom(terms: { term: string; def: string }[]): Map<string, st
   return out;
 }
 
+/** For tables of one skater's numbers, where PTS is goals plus assists rather than standings points. */
+export const PLAYER_TIPS = new Map([
+  ["PTS", "Points: goals plus assists, all situations."],
+  ["A", "Assists, all situations."],
+]);
+
 /** The tip for a header label: the page's own definition first, then the site glossary. */
 export const tipFor = (label: string, page?: Map<string, string>) => page?.get(label) ?? GLOSSARY[label];
