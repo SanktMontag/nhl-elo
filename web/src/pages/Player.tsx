@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { StickyName } from "../components/StickyName";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
-import { loadCsv, seasonLabel, useLoad, useMeta, type GoalieRow, type GoalieSeasonRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type GoalieRow, type GoalieSeasonRow, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { fmt, mmss, niceDate, pct, Signed, z } from "../format";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
@@ -26,6 +26,7 @@ import { Th } from "../components/HeadTip";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
 import { Answer, PartRows } from "../components/Answer";
 import { CareerCompare } from "../components/CareerCompare";
+import type { CareerFile } from "../lib/career";
 import { PlayerRole } from "../components/PlayerRole";
 
 function age(birth: string | null, on: string): string {
@@ -85,24 +86,28 @@ export default function Player() {
 
   const cur = String(meta.data.current_season);
   const who = me ? { id, name: me.name, teams: me.teams } : null;
+  const onDefence = posGroup(info?.position ?? latest?.sk?.pos ?? "") === "D";   // their own comparison groups
+  const careerFile = onDefence ? "career_d.json" : "career.json";
+  const impactNow = rating && String(rating.season) === cur
+    ? [[rating.ev_net, rating.ev_net_se], [rating.ev_off, rating.ev_off_se], [rating.ev_def, rating.ev_def_se]] as ImpactParts : null;
   const bySeason = (
     <>
-        <Table.ScrollContainer minWidth={560}>
+        <Table.ScrollContainer minWidth={goalie ? 560 : 880}>
           <Table striped fz="sm" verticalSpacing={4} withTableBorder>
             <Table.Thead>
               {goalie ? (
                 <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">Sv%</Th><Th ta="right">GSAx</Th><Th ta="right">xGA</Th></Table.Tr>
               ) : (
-                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th></Table.Tr>
+                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th><Th ta="right">5v5 Impact</Th><Th ta="right">Off Impact</Th><Th ta="right">Def Impact</Th></Table.Tr>
               )}
             </Table.Thead>
             <Table.Tbody>
               {[...rows].reverse().map(({ season, sk, gk }) => goalie && gk ? (
                 <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={gk.teams} /></Table.Td><Table.Td ta="right">{gk.gp}</Table.Td><Table.Td ta="right">{gk.ga + (gk.ps_ga ?? 0)}</Table.Td><Table.Td ta="right" className="num">{pct(gk.sv_pct)}</Table.Td><Table.Td ta="right"><Signed v={gk.gsax} digits={1} margin={z() * Math.sqrt(gk.xga_faced)} /></Table.Td><Table.Td ta="right" className="num">{fmt(gk.xga_faced, 1)}</Table.Td></Table.Tr>
               ) : sk ? (
-                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
+                <Table.Tr key={season}><Table.Td>{seasonLabel(season)}</Table.Td><Table.Td ta="right">{seasonAge(season)}</Table.Td><Table.Td><TeamCodes teams={sk.teams} /></Table.Td><Table.Td ta="right">{sk.gp}</Table.Td><Table.Td ta="right">{sk.g}</Table.Td><Table.Td ta="right">{sk.a ?? "–"}</Table.Td><Table.Td ta="right">{sk.a == null ? "–" : sk.g + sk.a}</Table.Td><Table.Td ta="right" className="num">{mmss(sk.toi / sk.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(sk.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(sk.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={sk.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td><ImpactCells id={id} file={careerFile} season={season} now={season === cur ? impactNow : null} /></Table.Tr>
               ) : null)}
-              {!goalie && <EarlierSeasons id={id} seasonAge={seasonAge} />}
+              {!goalie && <EarlierSeasons id={id} file={careerFile} seasonAge={seasonAge} />}
               {goalie && <EarlierGoalieSeasons id={id} seasonAge={seasonAge} />}
             </Table.Tbody>
           </Table>
@@ -110,7 +115,7 @@ export default function Player() {
         <Text size="xs" c="dimmed" className="prose">
           {goalie
             ? "Raw results, luck included. Sv% is saves over shots on goal. Seasons go back to 2010-11."
-            : "Raw results. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Seasons go back to 2010-11."}
+            : "Raw results, except Impact. Rel xGF%: his 5v5 xG share minus the team's with him off, in points. Impact: expected goals per 60 minutes against an average skater, adjusted for linemates and opponents, coloured only when clearly above or below average. Past seasons need 200 5v5 minutes and start in 2011-12; the rest go back to 2010-11."}
         </Text>
     </>
   );
@@ -189,7 +194,6 @@ export default function Player() {
       );
     })(),
   } : null;
-  const onDefence = posGroup(info?.position ?? latest?.sk?.pos ?? "") === "D";   // their own comparison groups
   const careerFold: Fold | null = !goalie && info?.birth_date ? {
     id: "career", title: "For his age and experience", hint: `Points, ixG, offence and defence against ${onDefence ? "defencemen" : "forwards"} the same age, or as far into their careers`,
     body: <CareerCompare defence={onDefence} id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null}
@@ -200,7 +204,7 @@ export default function Player() {
   const thisSeason = (list: Fold[]) => list.map((f) => ({ ...f, group: `This season, ${seasonLabel(cur)}` }));
   const longView = (list: Fold[]) => list.map((f) => ({ ...f, group: "Career" }));
   const history: Fold[] = rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
-    body: <RatingHistory playerId={id} goalie={false} past={onDefence ? "career_d.json" : "career.json"} /> }] : [];
+    body: <RatingHistory playerId={id} goalie={false} past={careerFile} /> }] : [];
   const folds: Fold[] = goalie ? [
     ...thisSeason(gkWho ? [
       { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
@@ -280,11 +284,25 @@ const FIRST_TABLE = 20242025;   // the site's own season tables start here
 
 type Earlier = { season: number; player_id: number; team: string; gp: number; g: number; a: number; toi: number; ixg: number; oi_xgf_pct_5v5: number | null; rel_xgf_pct_5v5: number | null };
 
+type ImpactFile = "career.json" | "career_d.json";
+type ImpactParts = [number | null | undefined, number | null | undefined][];   // [value, standard error]: 5v5, offence, defence
+
+/** The three Impact cells of a "By season" row: `now` this season, the rebuilt end-of-season ratings in career.json for
+ *  finished ones. 2010-11 is left out, as on the charts: the first season of the chain has no prior. */
+function ImpactCells({ id, file, season, now }: { id: number; file: ImpactFile; season: number | string; now?: ImpactParts | null }) {
+  const past = useLoad(`season-impact-${file}`, () => loadJson<CareerFile>(file));
+  const r = Number(season) > 20102011 ? past.data?.players[id]?.i?.find((x) => x[0] === Number(season)) : undefined;
+  const parts: ImpactParts = now ?? (r ? [[r[2], r[3]], [r[5], r[6]], [r[7], r[8]]] : [[null, null], [null, null], [null, null]]);
+  return parts.map(([v, se], i) => (
+    <Table.Td key={i} ta="right"><Signed v={v} margin={se == null ? null : z() * se} /></Table.Td>
+  ));
+}
+
 /** "By season" rows from before the site's season tables, from career_history.csv. */
-function EarlierSeasons({ id, seasonAge }: { id: number; seasonAge: (s: string) => number | string }) {
+function EarlierSeasons({ id, file, seasonAge }: { id: number; file: ImpactFile; seasonAge: (s: string) => number | string }) {
   const all = useLoad("career-history", () => loadCsv<Earlier>("career_history.csv"));
   return (all.data ?? []).filter((r) => r.player_id === id).reverse().map((r) => (
-    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a}</Table.Td><Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(r.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td></Table.Tr>
+    <Table.Tr key={r.season}><Table.Td>{seasonLabel(String(r.season))}</Table.Td><Table.Td ta="right">{seasonAge(String(r.season))}</Table.Td><Table.Td><TeamCodes teams={r.team} /></Table.Td><Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a}</Table.Td><Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{fmt(r.ixg, 1)}</Table.Td><Table.Td ta="right" className="num">{pct(r.oi_xgf_pct_5v5)}</Table.Td><Table.Td ta="right"><Signed v={r.rel_xgf_pct_5v5} scale={100} digits={1} /></Table.Td><ImpactCells id={id} file={file} season={r.season} /></Table.Tr>
   ));
 }
 
