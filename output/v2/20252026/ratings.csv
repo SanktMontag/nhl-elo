@@ -22,12 +22,12 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 21,29,San Jose Sharks,SJS,Western,Pacific,1492,82,39,35,8,86,251,292,0,0,1500,1507,-8
 22,18,St. Louis Blues,STL,Western,Central,1491,82,37,33,12,86,231,258,0,0,1500,1501,-9
 23,34,Nashville Predators,NSH,Western,Central,1490,82,38,34,10,86,247,269,0,0,1500,1504,-10
-24,22,New York Islanders,NYI,Eastern,Metropolitan,1486,82,43,34,5,91,233,241,0,0,1500,1507,-14
+24,22,New York Islanders,NYI,Eastern,Metropolitan,1487,82,43,34,5,91,233,241,0,0,1500,1507,-13
 25,14,Los Angeles Kings,LAK,Western,Pacific,1483,82,35,27,20,90,225,247,0,4,1500,1508,-17
 26,39,Seattle Kraken,SEA,Western,Pacific,1483,82,34,37,11,79,226,263,0,0,1500,1508,-17
 27,11,Chicago Blackhawks,CHI,Western,Central,1480,82,29,39,14,72,213,275,0,0,1500,1508,-20
 28,21,Calgary Flames,CGY,Western,Pacific,1477,82,34,39,9,77,212,259,0,0,1500,1500,-23
-29,35,Winnipeg Jets,WPG,Western,Central,1472,82,35,35,12,82,231,260,0,0,1500,1503,-28
+29,35,Winnipeg Jets,WPG,Western,Central,1471,82,35,35,12,82,231,260,0,0,1500,1503,-29
 30,10,New York Rangers,NYR,Eastern,Metropolitan,1465,82,34,39,9,77,238,250,0,0,1500,1501,-35
 31,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1458,82,32,36,14,78,253,299,0,0,1500,1502,-42
 32,20,Vancouver Canucks,VAN,Western,Pacific,1452,82,25,49,8,58,216,316,0,0,1500,1501,-48
