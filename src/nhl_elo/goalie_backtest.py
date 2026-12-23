@@ -15,8 +15,7 @@ from .engine import load_games
 from .lineup_backtest import Strength, load_logs, load_snapshots, team_games
 
 
-def candidates(logs, T):
-    gl = logs[logs["pos"] == "G"][["game_id", "team", "player_id", "toi"]]
+def candidates(T):
     rows = []
     for team, g in T.groupby("team", sort=False):
         g = g.reset_index(drop=True)
@@ -67,7 +66,7 @@ def main():
     logs = load_logs()
     games = load_games()
     T = team_games(logs, games[games["season"] >= settings.first_season])
-    C = candidates(logs, T)
+    C = candidates(T)
     feats = ["last", "prev2", "share_s", "share_10", "rest", "b2b", "b2b_last", "b2b_share"]
     C["fit"] = 0.0
     for test_season in (20252026, 20262027):
