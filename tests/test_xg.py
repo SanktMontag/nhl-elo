@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from nhl_elo.xg import model as M
-from nhl_elo.xg.rink import adjust
+from nhl_elo.xg.rink import adjust, snap_shares
 from nhl_elo.xg.shots import _strength, parse_game
 
 HOME, AWAY = 10, 20
@@ -89,6 +89,42 @@ def test_rink_adjust_removes_a_shift():
     assert raw[1] - raw[2:].mean() == pytest.approx(5, abs=0.6)
     assert abs(m[1] - m[2:].mean()) < 1.0
     assert np.allclose(89 - s["x_adj"], s["dist_adj"])   # straight-on shots keep their angle
+
+
+def _labelled(season, rink, snaps, wrists, is_home=False):
+    n = snaps + wrists
+    return pd.DataFrame({"season": season, "team": rink if is_home else 99, "opp": 99 if is_home else rink, "is_home": is_home,
+                         "unblocked": True, "state": "EV", "shot_type": ["snap"] * snaps + ["wrist"] * wrists,
+                         "dist": 30.0, "x": 59.0, "y": 0.0})
+
+
+def test_snap_shares_use_visitors_and_last_season():
+    s = pd.concat([_labelled(20252026, 1, 900, 100), _labelled(20252026, 2, 100, 900),
+                   _labelled(20262027, 1, 0, 100), _labelled(20262027, 2, 50, 50), _labelled(20262027, 1, 500, 0, is_home=True)], ignore_index=True)
+    sh = snap_shares(s)
+    assert sh[(20252026, 1)] == pytest.approx((900 + 300 * 0.5) / 1300)            # no season before: the league's share
+    assert sh[(20262027, 1)] == pytest.approx(300 * sh[(20252026, 1)] / 400)       # the home team's own shots don't count
+    out = adjust(s)
+    assert out.loc[(out["season"] == 20262027) & (out["rink"] == 1), "rink_snap"].unique() == pytest.approx([sh[(20262027, 1)]])
+
+
+def test_snap_residual_reads_the_label_against_the_rink():
+    s = pd.DataFrame({"shot_type": ["snap", "wrist", "slap", None, "snap"], "rink_snap": [0.9, 0.9, 0.9, 0.9, np.nan]})
+    assert M.snap_residual(s).tolist() == pytest.approx([0.1, -0.9, 0, 0, 0])
+    assert M.snap_residual(s.drop(columns="rink_snap")).tolist() == [0] * 5
+
+
+def test_new_shot_model_rebuilds_finished_seasons(tmp_path, monkeypatch):
+    from nhl_elo.xg import pipeline as PL
+
+    path = tmp_path / "s.parquet"
+    path.write_bytes(b"")
+    PL._mark(path, PL._fingerprint([1, 2]))                    # as written before the model had a version
+    assert not PL._fresh(path, PL._shot_inputs([1, 2]))
+    PL._mark(path, PL._shot_inputs([1, 2]))
+    assert PL._fresh(path, PL._shot_inputs([2, 1]))
+    monkeypatch.setattr(M, "MODEL_VERSION", "next")
+    assert not PL._fresh(path, PL._shot_inputs([1, 2]))
 
 
 def test_train_window_is_earlier_seasons():

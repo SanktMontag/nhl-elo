@@ -295,6 +295,14 @@ the latest one. That cut the rebound over-prediction from 1.25-1.5× to 1.0-1.3�
 ±4% except 2019-20 (+10%, the first season after the change). An in-season recalibration was tried and
 didn't help (log-loss 0.20872 vs 0.20879), so it isn't used.
 
+**Snap shots.** Snap shots score more often than wrist shots from the same range, but scorekeepers use the label
+very differently (2026-27: Montreal calls 95% of visitors' wrist and snap shots "snap", San Jose 7%). A separate snap
+type would hand extra xG to shooters in snap-happy rinks, so the two stay merged and `snap_resid` says how telling the
+label is at that rink (`rink.snap_shares`: visitors' shots, last season's share counting as 300 shots). On 2021-22 to
+2026-27 (655,000 shots) it lowers log-loss by 0.0006 (95% CI 0.0005 to 0.0007), lower in all six seasons; snap goals per xG in
+2024-25 on go from 1.16 to 1.01 at even strength and 1.24 to 1.05 on the power play. ELO log-loss is unchanged. A change
+to the shot model must also change `model.MODEL_VERSION`, which makes the next run score finished seasons again.
+
 **Accuracy** (2010-11 to now, 1.79M shots): log-loss 0.2089, AUC 0.787, total xG 1.01× goals.
 Logistic baseline (distance, angle, type, rebound, rush, state): 0.2173, AUC 0.761.
 

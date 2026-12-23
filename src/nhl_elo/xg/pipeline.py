@@ -6,8 +6,8 @@
     4. 5v5 and 5-on-4 stints per season                                                    (data/cache/xg/stints_<ev|pp>_<s>.pkl)
     5. lineups, usage, rating snapshots, strengths     -> output/xg/lineup_strength.csv, team_lineup_strength.csv
 
-Finished seasons are cached at steps 2 and 4; each cache records which games' play-by-play / shift charts it was
-built from and is rebuilt when that set changes (a download that failed or a chart posted late), so a recovered
+Finished seasons are cached at steps 2 and 4; each cache records which games' play-by-play / shift charts (and which
+shot model, model.MODEL_VERSION) it was built from and is rebuilt when that changes (a download that failed or a chart posted late), so a recovered
 game is never left out. The current season is redone each run. All writes are atomic (xg/io.py).
 A first run downloads about 10,000 play-by-play files and 3,000+ shift charts (≈ 40 min at 3 workers).
 """
@@ -74,15 +74,16 @@ def _mark(path, fp: str) -> None:
     write_json({"inputs": fp}, _sidecar(path))
 
 
-def _pbp_inputs(games: pd.DataFrame) -> str:
-    return _fingerprint(g.game_id for g in games.itertuples() if pbp_path(g.game_id, g.season).exists())
+def _shot_inputs(game_ids) -> str:
+    """What a season's scored shots were built from: the games and the version of the shot model."""
+    return f"{_fingerprint(game_ids)}|model:{M.MODEL_VERSION}"
 
 
 def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     path = XG_CACHE / f"shots_xg_{season}.parquet"
     games = final_games(season - 5 * 10001)
     games = games[games["season"] <= season]
-    fp = _pbp_inputs(games)
+    fp = _shot_inputs(g.game_id for g in games.itertuples() if pbp_path(g.game_id, g.season).exists())
     if season < current and _fresh(path, fp):
         return pd.read_parquet(path)
     previous = _marked(path)
@@ -95,7 +96,7 @@ def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     write_parquet(u, path)
     # Record the games that actually parsed, not the files present: a file that failed to parse leaves the
     # cache stale, so the next run tries again rather than keeping the gap.
-    _mark(path, _fingerprint(shots["game_id"].unique()))
+    _mark(path, _shot_inputs(shots["game_id"].unique()))
     # The current season always refreshes its game_xg.csv rows; a finished season only when it was rebuilt
     # because its inputs changed (a recovered game), not on a first build, so its existing rows stay as they are.
     if season == current or (previous is not None and previous != fp):
