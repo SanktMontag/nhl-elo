@@ -317,6 +317,8 @@ offense; xG/60 is regressed on offense and defense terms for every skater plus c
 (weight = stint length). Each season is shrunk toward 75% of the previous season's estimates (λ 30,000 for the
 first season, 80,000 after; 5-fold CV by game). Shift charts come from `api.nhle.com/stats/rest/en/shiftcharts`
 (cached in `data/cache/shifts/`; about 5% of games since 2024-25 have none).
+Right after a game the NHL's chart can cover only part of it, so every run compares each stored chart's ice time with the
+box score and asks again (chart API, then HTML reports) for any more than 0.5% off, keeping the closer one.
 
 Out-of-sample checks (gain in stint-level weighted MSE over a model with context only):
 

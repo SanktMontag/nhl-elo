@@ -53,7 +53,7 @@ from . import player as P
 from .io import write_csv, write_json, write_parquet
 from ..fetch import load_games
 from .pbp import final_games, load_pbp, pbp_path
-from .pipeline import (FIRST_STINT_SEASON, STATE_PATH, XG_CACHE, _fingerprint, _fresh, _marked, _mark, _seasons)
+from .pipeline import (FIRST_STINT_SEASON, STATE_PATH, XG_CACHE, _fingerprint, _fresh, _marked, _mark, _seasons, _shift_inputs)
 from .players import fetch_players, load_players
 
 OUT = OUTPUT_DIR / "players"
@@ -111,7 +111,7 @@ def season_game_rows(season: int, current: int, workers: int = 3) -> pd.DataFram
         # Season totals without these games would be understated: fail, so the nightly keeps yesterday's files.
         raise RuntimeError(f"{season}: no box score for {missing} final games (download failed); not exporting")
     shots_path = XG_CACHE / f"shots_xg_{season}.parquet"
-    fp = (_fingerprint(ids) + "|shifts:" + _fingerprint(i for i in ids if (P.SHIFTS_DIR / f"{i}.json.gz").exists())
+    fp = (_fingerprint(ids) + "|shifts:" + _shift_inputs(ids)
           + "|shots:" + str(_marked(shots_path)) + "|pbp:" + _fingerprint(i for i in ids if pbp_path(i, season).exists())
           + "|cols:g")   # a column added to the rows rebuilds finished seasons
     if season < current and _fresh(path, fp):
