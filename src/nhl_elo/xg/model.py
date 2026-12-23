@@ -26,7 +26,7 @@ SCORE_FEATURES = ["score_diff"]
 
 # Part of each season's cache fingerprint (pipeline.scored_shots). Change it with anything that changes a shot's xG:
 # finished seasons are then scored again on the next run, with the stints and ratings built from them.
-MODEL_VERSION = "snap-resid-1"
+MODEL_VERSION = "goal-clock-1"
 
 # The NHL has relabelled shot types over time (snap vs wrist from 2024-25; bat, poke, between-legs from
 # 2022-23; tip-in vs deflected), so labels that have traded places are merged. A missing type is
@@ -71,7 +71,7 @@ def features(shots: pd.DataFrame) -> pd.DataFrame:
     X["x_adj"] = shots["x_adj"]
     X["y_abs"] = shots["y_adj"].abs()
     X["off_wing"] = shots["off_wing"].astype(float) if "off_wing" in shots else np.nan
-    X["prev_seconds"] = shots["prev_seconds"].clip(upper=120)
+    X["prev_seconds"] = shots["prev_seconds"].clip(1, 120)   # 0 and 1 together: goal_clock() can't tell them apart
     X["prev_dist"] = shots["prev_dist"]
     for c in ("prev_same_team", "rebound", "rush", "off_turnover", "own_net_empty", "overtime"):
         X[c] = shots[c].astype(float)

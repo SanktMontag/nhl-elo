@@ -303,6 +303,12 @@ label is at that rink (`rink.snap_shares`: visitors' shots, last season's share 
 2024-25 on go from 1.16 to 1.01 at even strength and 1.24 to 1.05 on the power play. ELO log-loss is unchanged. A change
 to the shot model must also change `model.MODEL_VERSION`, which makes the next run score finished seasons again.
 
+**Goal clock.** From 2023-24 the feed stamps saves, misses and blocks about 1.4 seconds earlier than before, but not goals
+(the time from a saved shot to the whistle when the goalie freezes it went from 0.74 to about 2.1 seconds). A longer gap
+since the previous event then partly meant "it went in", and the model learned it: goals got too much xG. The gaps behind
+`prev_seconds`, rebound, rush, turnover and flurries now count a goal from that much earlier (`shots.GOAL_CLOCK_LAG`).
+`nhl xg clock` measures the lag at the end of every nightly, without using goals, and fails the run if it moves.
+
 **Accuracy** (2010-11 to now, 1.79M shots): log-loss 0.2089, AUC 0.787, total xG 1.01× goals.
 Logistic baseline (distance, angle, type, rebound, rush, state): 0.2173, AUC 0.761.
 

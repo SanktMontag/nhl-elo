@@ -24,11 +24,17 @@ Pre-shot context (public data has no passes, so these are proxies):
     off_turnover  a takeaway by the shooter's team or a giveaway by the other team within TURNOVER_SECONDS
     flurry_id     consecutive unblocked shots by one team, each within FLURRY_SECONDS of the last,
                   with no stoppage, faceoff or goal between them
+
+The goal clock: since 2023-24 the feed stamps saves, misses and blocks about 1.4 seconds earlier than it used to,
+and goals as before. Left alone, a longer gap since the previous event would partly mean "this one went in", so the
+gaps above count a goal from GOAL_CLOCK_LAG earlier (goal_clock). `t` stays the official time. clock.py measures the
+lag without using goals and checks it every night.
 """
 
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass
 
 import numpy as np
@@ -45,6 +51,24 @@ FLURRY_SECONDS = 3
 FLURRY_BREAKERS = {"stoppage", "faceoff", "goal", "period-end", "penalty", "period-start", "delayed-penalty"}
 CONTEXT_TYPES = {"faceoff", "hit", "giveaway", "takeaway", "shot-on-goal", "missed-shot", "blocked-shot",
                  "goal", "stoppage", "penalty", "delayed-penalty"}
+
+# Season -> how much earlier than before 2022-23 the feed stamps shots that aren't goals, in seconds (clock.py: the
+# time from a saved shot to the whistle when the goalie freezes it). Later seasons use the latest value.
+GOAL_CLOCK_LAG = {20222023: 0.21, 20232024: 1.31, 20242025: 1.39, 20252026: 1.36, 20262027: 1.40}
+
+
+def clock_lag(season: int) -> float:
+    past = [s for s in GOAL_CLOCK_LAG if s <= season]
+    return GOAL_CLOCK_LAG[max(past)] if past else 0.0
+
+
+def goal_clock(t: int, before: int, season: int, game_id: int, event_id: int | None) -> int:
+    """A goal's time on the clock the season's other shots are stamped with, never earlier than `before` (the event
+    ahead of it). Whole seconds, because a fraction would itself mark the shot as a goal: a lag of 1.4 is 1 second for
+    60% of goals and 2 for the rest, picked by game and event so every rebuild gives the same answer."""
+    lag = clock_lag(season)
+    k = int(lag) + (random.Random(game_id * 10000 + (event_id or 0)).random() < lag - int(lag))
+    return min(t, max(t - k, before))
 
 
 @dataclass
@@ -137,6 +161,7 @@ def parse_game(pbp: dict, game_type: int | None = None) -> list[dict]:
     prev_shot: dict | None = None   # last unblocked shot row, for rebounds and flurries
     flurry = 0
     last_turnover: dict[int, int] = {}   # team that gained the puck -> time
+    at, ahead = 0, 0                     # times of this play and the one ahead of it
     for p in plays:
         typ = p["typeDescKey"]
         per_d = p["periodDescriptor"]
@@ -145,12 +170,14 @@ def parse_game(pbp: dict, game_type: int | None = None) -> list[dict]:
             continue
         d = p.get("details", {}) or {}
         t = _seconds(per, p.get("timeInPeriod", "00:00"))
+        ahead, at = max(at, (per - 1) * 1200), t
         if typ == "period-start":
             prev, prev_shot = None, None
             continue
 
         if typ in SHOT_TYPES:
             team = roster.get(_shooter(d))
+            tc = goal_clock(t, ahead, season, gid, p.get("eventId")) if typ == "goal" else t   # for the gaps below
             x, y = d.get("xCoord"), d.get("yCoord")
             s = sign.get((per, team)) if team is not None else None
             st = _strength(p.get("situationCode"), team == home, per, gt) if team is not None else None
@@ -181,19 +208,19 @@ def parse_game(pbp: dict, game_type: int | None = None) -> list[dict]:
                         row["prev_dist"], row["prev_zone"] = np.nan, "unknown"
                     row["prev_type"] = prev.type
                     row["prev_same_team"] = same
-                    row["prev_seconds"] = t - prev.t
+                    row["prev_seconds"] = tc - prev.t
                 else:
                     row.update(prev_type="none", prev_same_team=False, prev_seconds=np.nan,
                                prev_dist=np.nan, prev_zone="unknown")
                 dt = row["prev_seconds"]
                 row["rebound"] = bool(prev_shot is not None and prev is not None and prev.type in UNBLOCKED
-                                      and prev_shot["team"] == team and t - prev_shot["t"] <= REBOUND_SECONDS)
+                                      and prev_shot["team"] == team and tc - prev_shot["t"] <= REBOUND_SECONDS)
                 row["angle_change"] = abs(angle - prev_shot["angle"]) if row["rebound"] else 0.0
                 row["rush"] = bool(prev is not None and row["prev_zone"] in ("N", "D") and dt <= RUSH_SECONDS)
                 lt = last_turnover.get(team)
-                row["off_turnover"] = bool(lt is not None and t - lt <= TURNOVER_SECONDS)
+                row["off_turnover"] = bool(lt is not None and tc - lt <= TURNOVER_SECONDS)
                 if row["unblocked"]:
-                    cont = (prev_shot is not None and prev_shot["team"] == team and t - prev_shot["t"] <= FLURRY_SECONDS
+                    cont = (prev_shot is not None and prev_shot["team"] == team and tc - prev_shot["t"] <= FLURRY_SECONDS
                             and prev is not None and prev.type in SHOT_TYPES)
                     if not cont:
                         flurry += 1
