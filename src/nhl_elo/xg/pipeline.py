@@ -32,7 +32,7 @@ from . import rapm as R
 from .build import game_totals, parse_all
 from .io import write_csv, write_json, write_parquet, write_pickle
 from .pbp import fetch_pbp, final_games, load_pbp, pbp_path
-from .player import SHIFTS_DIR, load_shifts
+from .player import SHIFTS_DIR, load_shifts, refresh_shifts
 from .players import add_handedness, fetch_players
 from .rink import adjust
 
@@ -138,6 +138,32 @@ def fetch_shifts(games: pd.DataFrame, workers: int = 3) -> int:
         return sum(n == 0 for n in ex.map(one, todo))
 
 
+def check_shifts(games: pd.DataFrame, workers: int = 3) -> dict[str, list[int]]:
+    """player.refresh_shifts for every game: charts that don't match the box score are asked for again. -> ids by result."""
+    from ..api import Client
+
+    ids, local = [int(g) for g in games["game_id"]], threading.local()
+
+    def one(gid):
+        if not hasattr(local, "c"):
+            local.c = Client()
+        return refresh_shifts(gid, local.c)
+
+    out: dict[str, list[int]] = {"ok": [], "fixed": [], "short": [], "unknown": []}
+    with ThreadPoolExecutor(workers) as ex:
+        for gid, res in zip(ids, ex.map(one, ids)):
+            out[res].append(gid)
+    return out
+
+
+def _shift_inputs(game_ids) -> str:
+    """Fingerprint of the cached shift charts: which games have one, and each file's size, so a chart that is replaced
+    by a fuller one rebuilds what was built from it."""
+    files = ((int(g), SHIFTS_DIR / f"{int(g)}.json.gz") for g in sorted(game_ids))
+    have = [f"{g}:{p.stat().st_size}" for g, p in files if p.exists()]
+    return f"{len(have)}:" + hashlib.sha1(",".join(have).encode()).hexdigest()[:16]
+
+
 def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     path = XG_CACHE / f"stints_{season}.pkl"
     g = final_games(season)
@@ -145,7 +171,7 @@ def season_stints(season: int, current: int, shots: pd.DataFrame) -> tuple[pd.Da
     # stint rows carry shot xG, so the season's scored-shot generation is part of the inputs
     fp = _fingerprint(x.game_id for x in g.itertuples()
                       if (SHIFTS_DIR / f"{int(x.game_id)}.json.gz").exists() and pbp_path(x.game_id, x.season).exists()) \
-        + "|shots:" + str(_marked(XG_CACHE / f"shots_xg_{season}.parquet"))
+        + "|charts:" + _shift_inputs(g["game_id"]) + "|shots:" + str(_marked(XG_CACHE / f"shots_xg_{season}.parquet"))
     if season < current and _fresh(path, fp):
         with open(path, "rb") as f:
             return pickle.load(f)
@@ -227,8 +253,11 @@ def build_lineups(workers: int = 3, log=print) -> dict:
 
     reg = final_games(FIRST_SHOT_SEASON)
     reg = reg[reg["game_type"] == 2]
-    empty = fetch_shifts(reg[reg["season"] >= FIRST_STINT_SEASON], workers)
-    lap(f"shift charts: {empty} games still without one")
+    charted = reg[reg["season"] >= FIRST_STINT_SEASON]
+    empty = fetch_shifts(charted, workers)
+    chk = check_shifts(charted, workers)
+    lap(f"shift charts: {empty} games still without one; {len(chk['fixed'])} incomplete ones replaced, "
+        f"{len(chk['short'])} still incomplete" + (f" {chk['short'][:10]}" if chk["short"] else ""))
 
     stint_seasons = _seasons(FIRST_STINT_SEASON, current)
     ev, pp = zip(*(season_stints(s, current, shots) for s in stint_seasons))

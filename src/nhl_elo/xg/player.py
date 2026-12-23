@@ -181,6 +181,73 @@ def load_shifts(gid: int, client=None) -> pd.DataFrame:
     })
 
 
+CHART_TOLERANCE = 0.005   # a finished chart matches the box score's ice time almost to the second
+
+
+def chart_gap(rows: list[dict], box: dict) -> float:
+    """How far a shift chart's ice time is from the box score's: the players' absolute differences added up, as a share
+    of all ice time. 0 = the same, 1 = an empty chart. inf when the box score has no ice time to compare with."""
+    toi = {}
+    for side in ("awayTeam", "homeTeam"):
+        for grp in ("forwards", "defense", "goalies"):
+            for p in box.get("playerByGameStats", {}).get(side, {}).get(grp, []):
+                toi[p["playerId"]] = _toi(p.get("toi"))
+    total = sum(toi.values())
+    if not total:
+        return float("inf")
+    mine: dict[int, float] = {}
+    for r in rows:
+        mine[r["playerId"]] = mine.get(r["playerId"], 0.0) + _toi(r["endTime"]) - _toi(r["startTime"])
+    return sum(abs(mine.get(p, 0.0) - toi.get(p, 0.0)) for p in mine.keys() | toi.keys()) / total
+
+
+def refresh_shifts(gid: int, client=None) -> str:
+    """Check the cached shift chart against the box score, and ask the NHL again if they disagree.
+
+    Right after a game the chart can be only part of the game. The chart API is asked first, then the HTML reports; the
+    cached chart is replaced only by one that is closer to the box score, so a worse or failed answer changes nothing.
+    -> "ok" (already complete), "fixed", "short" (still incomplete; the next run asks again) or "unknown" (no chart, or no
+    box score to check against)."""
+    p = SHIFTS_DIR / f"{gid}.json.gz"
+    if not p.exists():
+        return "unknown"
+    with gzip.open(p, "rt", encoding="utf-8") as f:
+        have = _shift_rows(json.load(f))
+    try:
+        box = load_box(gid, client)
+    except Exception:  # noqa: BLE001 - nothing to check against this run
+        return "unknown"
+    best = chart_gap(have, box)
+    if best == float("inf"):
+        return "unknown"
+    if best <= CHART_TOLERANCE:
+        return "ok"
+    from ..api import Client
+
+    c = client or Client()
+
+    def api():
+        data = c._download(SHIFT_URL.format(gid=gid))
+        return data, _shift_rows(data)
+
+    def html():
+        rows = _shift_rows({"data": html_shift_rows(gid, c)})
+        return {"data": rows, "source": "html"}, rows
+
+    for ask in (api, html):
+        try:
+            data, rows = ask()
+        except Exception:  # noqa: BLE001 - keep what we have; the next run asks again
+            continue
+        gap = chart_gap(rows, box)
+        if rows and gap < best:
+            write_json_gz(data, p)
+            best = gap
+        if best <= CHART_TOLERANCE:
+            return "fixed"
+    return "short"
+
+
 def _toi(mmss: str | None) -> float:
     if not mmss:
         return 0.0
