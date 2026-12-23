@@ -182,6 +182,12 @@ def cmd_xg(a) -> int:
 
         build_history(workers=a.workers)
         return 0
+    if a.action == "clock":
+        from .xg.clock import check_recent
+
+        ok, line = check_recent()
+        print(line if ok else f"::error::{line}")
+        return 0 if ok else 1
     from .xg import build as B
     from .xg.evaluate import predictive_table
     from .xg.pbp import fetch_pbp
@@ -252,10 +258,11 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     x = sub.add_parser("xg", help="expected goals: download play-by-play, build shot models, evaluate")
-    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export", "history"],
+    x.add_argument("action", choices=["fetch", "build", "evaluate", "all", "lineups", "export", "history", "clock"],
                    help="lineups: rebuild player ratings and lineup strength for the lineup-aware v2; "
                         "export: write player tables and ratings to output/players/ (after lineups); "
-                        "history: earlier seasons and age / games comparison groups (yearly, once the next season starts)")
+                        "history: earlier seasons and age / games comparison groups (yearly, once the next season starts); "
+                        "clock: check that the feed still times shots the way the shot model assumes")
     x.add_argument("--workers", type=int, default=3)
     x.set_defaults(func=cmd_xg)
 

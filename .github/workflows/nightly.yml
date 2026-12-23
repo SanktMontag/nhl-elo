@@ -178,3 +178,9 @@ jobs:
             echo "::error::Player export failed; output/players/ was left as it was."
           fi
           exit 1
+
+      # Results are already committed. A red run here means the feed has changed how it times shots, so xG can no
+      # longer be trusted until shots.GOAL_CLOCK_LAG is measured again (2023-24's change went unnoticed for three years).
+      - name: Check the shot clock
+        if: steps.lineup.outcome == 'success'
+        run: nhl xg clock
