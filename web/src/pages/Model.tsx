@@ -110,7 +110,8 @@ export default function Model() {
           off wing, the score, period and time, skaters on each side, and the event before the shot: its type, team,
           distance and how long before. From those: rebounds (an unblocked shot by the same team within 3 seconds, and how
           far the angle changed), rushes (the previous event in the neutral or defensive zone within 4 seconds) and shots
-          off a turnover (within 5 seconds).</List.Item>
+          off a turnover (within 5 seconds). A snap or wrist label is read against how often that rink's scorer says "snap",
+          because rinks differ a lot.</List.Item>
         <List.Item><b>The model.</b> A gradient-boosted tree model (LightGBM), one per strength state: even strength,
           power play, shorthanded and empty net.</List.Item>
         <List.Item><b>Always out of sample.</b> Each season is scored by models trained on the five seasons before it,

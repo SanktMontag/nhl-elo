@@ -21,12 +21,18 @@ TRAIN_SEASONS = 5
 CATEGORICAL = ["shot_type", "prev_type", "prev_zone", "shooter_pos"]
 NUMERIC = ["dist_adj", "angle", "x_adj", "y_abs", "off_wing", "prev_seconds", "prev_dist", "prev_same_team",
            "rebound", "angle_change", "rush", "off_turnover", "score_diff", "period", "period_seconds",
-           "own_sk", "opp_sk", "own_net_empty", "overtime", "playoff"]
+           "own_sk", "opp_sk", "own_net_empty", "overtime", "playoff", "snap_resid"]
 SCORE_FEATURES = ["score_diff"]
+
+# Part of each season's cache fingerprint (pipeline.scored_shots). Change it with anything that changes a shot's xG:
+# finished seasons are then scored again on the next run, with the stints and ratings built from them.
+MODEL_VERSION = "snap-resid-1"
 
 # The NHL has relabelled shot types over time (snap vs wrist from 2024-25; bat, poke, between-legs from
 # 2022-23; tip-in vs deflected), so labels that have traded places are merged. A missing type is
 # set to the most common one: in recent seasons it appears almost only on goals, which would leak.
+# Snap shots do score more than wrist shots, but rinks use the two labels very differently, so a separate snap type
+# moves xG to snap-happy rinks. snap_resid carries the label instead, read against the rink's habit (rink.snap_shares).
 SHOT_TYPE_MAP = {"wrist": "wrist_snap", "snap": "wrist_snap", "unknown": "wrist_snap",
                  "tip-in": "tip", "deflected": "tip", "bat": "tip",
                  "wrap-around": "wrap", "cradle": "wrap", "poke": "other", "between-legs": "other",
@@ -43,6 +49,15 @@ GBM_PARAMS = dict(objective="binary", learning_rate=0.03, num_leaves=31, min_chi
                   verbose=-1, seed=7, num_threads=0)
 GBM_ROUNDS = 3000
 EARLY_STOP = 100
+
+
+def snap_residual(shots: pd.DataFrame) -> np.ndarray:
+    """How telling the wrist / snap label is at this rink: 1 − share for a snap, −share for a wrist, where share is how
+    often the rink says "snap". 0 for every other type, a missing type, or an unknown rink."""
+    if "rink_snap" not in shots:
+        return np.zeros(len(shots))
+    t, share = shots["shot_type"].astype("string").fillna("unknown"), shots["rink_snap"].to_numpy(float)
+    return np.nan_to_num(np.where(t == "snap", 1 - share, np.where(t == "wrist", -share, 0.0)))
 
 
 def features(shots: pd.DataFrame) -> pd.DataFrame:
@@ -68,6 +83,7 @@ def features(shots: pd.DataFrame) -> pd.DataFrame:
     X["opp_sk"] = shots["opp_sk"]
     X["playoff"] = (shots["game_type"] == 3).astype(float)
     X["season_year"] = (shots["season"] // 10000).astype(float)
+    X["snap_resid"] = snap_residual(shots)
     return X
 
 
