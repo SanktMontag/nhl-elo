@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { loadCsv, useLoad } from "../data";
 import { Answer } from "../components/Answer";
 import { FoldSections, type Fold } from "../components/FoldSections";
+import { Explainers } from "../components/Explainers";
 import { SectionLink } from "../components/SectionLink";
 import { MODEL_SECTIONS } from "../lib/modelSections";
 import { pregame, type SeasonAccuracy } from "../lib/overview";
@@ -103,6 +104,7 @@ export default function Model() {
         A shot's expected goals (xG) is the chance an average shooter scores on an average goalie from that situation.
         It knows nothing about who shot or who was in net; that's what lets it measure players afterwards.
       </Text>
+      <Explainers of={["xg", "call"]} />
       <List spacing={6} size="sm">
         <List.Item><b>What it looks at.</b> Distance (rink-corrected) and angle, shot type, whether the shooter is on his
           off wing, the score, period and time, skaters on each side, and the event before the shot: its type, team,
@@ -133,6 +135,7 @@ export default function Model() {
         Raw on-ice numbers credit a player with everything that happens while he's out there, including his linemates,
         his opponents and where his shifts start. The ratings separate those.
       </Text>
+      <Explainers of={["impact", "xgf", "rel"]} />
       <List spacing={6} size="sm">
         <List.Item><b>Stints.</b> A stint is a stretch of 5-on-5 with no change of players, score or faceoff. Each stint
           gives two rows, one with each team on offence: the offence's flurry-adjusted xG per 60 minutes, weighted by the
@@ -182,6 +185,7 @@ export default function Model() {
         Finishing is our estimate of how many goals a skater scores for every expected goal on his own shots. 1.10× means
         about 10% more goals than an average finisher would score on the same chances; 1.00× is average.
       </Text>
+      <Explainers of={["finishing"]} />
       <List spacing={6} size="sm">
         <List.Item><b>What counts.</b> Every unblocked shot he has taken since 2021-22, at every strength, playoffs
           included. Empty-net shots, penalty shots and shootouts don't. Expected goals (xG) already covers where the shot
@@ -223,6 +227,7 @@ export default function Model() {
         Talent is our estimate of how many goals a goalie saves on every 100 expected goals he faces, compared with an
         average goalie. +5 means about 5 fewer goals allowed; 0 is average.
       </Text>
+      <Explainers of={["talent", "gsax"]} />
       <List spacing={6} size="sm">
         <List.Item><b>What counts.</b> Every unblocked shot he has faced since 2021-22, at every strength, playoffs
           included. Shots that miss the net count, because expected goals (xG) includes the chance of missing. Empty-net
@@ -263,6 +268,7 @@ export default function Model() {
         A role is a label for how a skater is used, not a rating of how good he is. The roles come from grouping skaters
         by similarity, and a player's label is the group he sits closest to.
       </Text>
+      <Explainers of={["roles", "shape"]} />
       <List spacing={6} size="sm">
         <List.Item><b>Who is grouped.</b> Skaters with at least 400 minutes of 5-on-5 in a season (150 in the season in
           progress), from 2016-17 on, leaving out 2020-21. Forwards and defencemen are grouped separately.</List.Item>
@@ -296,6 +302,7 @@ export default function Model() {
         his team's 5-on-5 expected goals for minus against while he was on the ice. It is raw, so linemates and opponents
         are in it.
       </Text>
+      <Explainers of={["breakdown"]} />
       <List spacing={6} size="sm">
         <List.Item><b>Typical night.</b> His rate per minute in his other games this season with the same team (3 or more
           5v5 minutes; at least 5 such games), times the minutes he played that night.</List.Item>
@@ -332,6 +339,7 @@ export default function Model() {
         Every team has one number. 1500 is average. Before each game the ratings give each side a win chance; after it,
         the winner takes points from the loser, more when the result was a surprise.
       </Text>
+      <Explainers of={["elo"]} />
 
       <Title order={3}>1. The win chance before the game</Title>
       <F>E = 1 ÷ (1 + 10^(−(home rating + 30 − away rating) ÷ 400))</F>
@@ -423,6 +431,7 @@ export default function Model() {
         The odds on the <Anchor component={Link} to="/outlook">Season outlook</Anchor> page come from playing the rest of
         the season 10,000 times and counting what happens.
       </Text>
+      <Explainers of={["odds"]} />
       <Timeline active={6} bulletSize={22} lineWidth={2} className="steps">
         <Timeline.Item bullet={1} title="Start from today">
           <Text size="sm">Current standings (points, wins, regulation wins, goal differential), current ratings, and every

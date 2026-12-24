@@ -520,3 +520,16 @@ button.rs-row { cursor: pointer; }
 .rz-rink > .nz { padding: 0; background: var(--zone); border-inline: 3px solid #1d5fd1; }
 .rz-rink > .oz { text-align: right; font-weight: 600; }
 .rz-rink > i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--mantine-color-text); }
+
+/* Short explainer videos on How the model works (components/Explainers.tsx) */
+.explainers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+.explainer { display: flex; align-items: center; gap: 12px; padding: 8px; }
+.explainer:hover, .explainer[aria-expanded="true"] { border-color: var(--mantine-color-text); }
+.explainer-pic { position: relative; flex: none; width: 64px; height: 80px; border-radius: 4px; overflow: hidden; outline: 1px solid var(--mantine-color-default-border); }
+.explainer-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.explainer-pic svg { position: absolute; inset: 0; margin: auto; padding: 5px; box-sizing: content-box; border-radius: 50%; background: rgba(15, 17, 19, 0.78); color: #fff; }
+.explainer-player { scroll-margin: 64px 0 12px; margin: 8px 0 0; padding: 8px; width: 100%; max-width: 440px; }
+.explainer-player video { display: block; width: 100%; height: auto; border-radius: 4px; }
+.explainer-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.explainer-player figcaption { margin-top: 8px; font-size: var(--mantine-font-size-sm); }
+.explainer-player summary { cursor: pointer; }
