@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -30,6 +31,33 @@ from .io import write_csv
 
 FIRST_IMPACT = 20112012          # 2010-11 starts the rating chain without a prior; left out, as on the player pages
 SPLIT_COLS = ["season", "player_id", "team", "gp", "g", "a", "toi", "ixg"]
+
+
+@lru_cache(maxsize=None)
+def _own_games(season: int) -> pd.DataFrame:
+    """Every skater's games of a season from our per-game files; empty before 2024-25, which have none."""
+    cols = ["game_id", "date", "player_id", "team", "toi", "g", "a"]
+    files = sorted(OUT.glob(f"games_{season}_*.csv"))
+    d = pd.concat([pd.read_csv(f, usecols=cols) for f in files]) if files else pd.DataFrame(columns=cols)
+    return d[d["toi"] > 0]
+
+
+def season_log(download, player_id: int, season: int) -> list[dict]:
+    """A player's NHL game log of a regular season. The NHL answers without one for a few seasons it does list games
+    for (two 2024-25 call-ups, Dec 2026): those come from our per-game files. Neither has it: a warning and no games,
+    rather than losing a run of hours."""
+    d = download(f"https://api-web.nhle.com/v1/player/{player_id}/game-log/{season}/2")
+    if "gameLog" in d:
+        return d["gameLog"]
+    own = _own_games(season)
+    own = own[own["player_id"] == player_id]
+    print(f"  {player_id} {season}: no NHL game log, {len(own)} games from our own files", flush=True)
+    out = []
+    for x in own.itertuples():
+        m, sec = divmod(round(x.toi * 60), 60)
+        out.append({"gameId": int(x.game_id), "gameDate": x.date, "teamAbbrev": x.team, "goals": int(x.g),
+                    "assists": int(x.a), "points": int(x.g + x.a), "toi": f"{m}:{sec:02d}"})
+    return out
 
 
 def split_season(log: list[dict], game_x: dict[int, float]) -> dict[str, list[float]]:
@@ -46,9 +74,11 @@ def split_season(log: list[dict], game_x: dict[int, float]) -> dict[str, list[fl
     return out
 
 
-def traded_seasons(history: pd.DataFrame, shots: pd.DataFrame, download, workers: int = 3) -> pd.DataFrame:
+def traded_seasons(history: pd.DataFrame, shots: pd.DataFrame, download, workers: int = 3,
+                   previous: pd.DataFrame | None = None) -> pd.DataFrame:
     """The rows of `history` (career_history.csv) with more than one team, one row per team. `shots` has shooter,
-    game_id, xg; `download` fetches a URL as JSON and must be safe to call from several threads."""
+    game_id, xg; `download` fetches a URL as JSON and must be safe to call from several threads. A season
+    without a game log keeps its rows from `previous` (the last traded_seasons.csv)."""
     from concurrent.futures import ThreadPoolExecutor
 
     todo = history[history["team"].str.contains("/", na=False)]
@@ -58,7 +88,10 @@ def traded_seasons(history: pd.DataFrame, shots: pd.DataFrame, download, workers
         game_x[int(pid)][int(gid)] = float(x)
 
     def one(r) -> list[tuple]:
-        log = download(f"https://api-web.nhle.com/v1/player/{r.player_id}/game-log/{r.season}/2")["gameLog"]
+        log = season_log(download, r.player_id, r.season)
+        if not log and previous is not None:
+            old = previous[(previous["season"] == r.season) & (previous["player_id"] == r.player_id)]
+            return list(old[SPLIT_COLS].itertuples(index=False, name=None))
         teams = split_season(log, game_x[int(r.player_id)])
         got = [sum(v[k] for v in teams.values()) for k in range(3)]
         if got != [r.gp, r.g, r.a]:
