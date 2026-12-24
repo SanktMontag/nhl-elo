@@ -109,6 +109,23 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
   console.log(`elo_franchise_<id>.csv: ${by.size} franchises, ${[...by.values()].reduce((n, r) => n + r.length, 0)} team games`);
 }
 
+// Franchise leaders on the team pages: one small file per franchise, `franchise_skaters_<id>.csv`.
+{
+  const src = join(out, "franchise_skaters.csv");
+  if (existsSync(src)) {
+    const [head, ...lines] = readFileSync(src, "utf8").trim().split("\n");
+    const by = new Map();
+    for (const l of lines) {
+      const fr = l.slice(0, l.indexOf(","));
+      if (!by.has(fr)) by.set(fr, []);
+      by.get(fr).push(l);
+    }
+    for (const [fr, rows] of by) writeFileSync(join(out, `franchise_skaters_${fr}.csv`), [head, ...rows].join("\n") + "\n");
+    rmSync(src);
+    console.log(`franchise_skaters_<id>.csv: ${by.size} franchises, ${lines.length} skaters`);
+  }
+}
+
 // PWHL (built by `python -m nhl_elo.pwhl`, git-ignored). Without the file the site shows no league switch.
 {
   const src = join(root, "output", "pwhl", "site.json");

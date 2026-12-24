@@ -552,3 +552,8 @@ the next-season scoring ranges
 and on-ice 5v5 xG shares back to 2010-11 (the player pages' "By season" rows before
 2024-25 and "For his age and experience"). A season only counts once the next one has final games, so the
 "Yearly career history" workflow runs it on October 20 and opens a pull request; the nightly job doesn't run it.
+
+It also writes `franchise_skaters.csv`, every skater's totals with each franchise since 2010-11 (moves and renames
+followed), for "Franchise leaders" on the team pages, and `traded_seasons.csv`, which splits the 2010-11 to 2023-24 seasons
+shared between teams (NHL game logs, our own ixG of the shots). The site adds the seasons after `through` from
+`games_<season>_<team>.csv` and `ratings.csv`. How the Impact ranges are added up: `src/nhl_elo/xg/franchise.py`.
