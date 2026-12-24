@@ -371,9 +371,26 @@ average skater.
 next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.9; 2026-27 held out +4.1). Talent varies
 ±3 goals per 100 xGA between goalies; one season's GSAx/100 xGA varies ±17. Year-to-year r of GSAx/xGA: 0.15.
 
+- Output: talent = `gk_saved_per100` = (1 − q) × 100, goals saved per 100 xGA vs average. Its standard error is
+  `gk_q_sd` × 100, with `gk_q_sd` = √(500 + ΣGA) / (500 + ΣxGA), the posterior SD.
+- Input: all strengths, regular season and playoffs; penalty shots and shootouts are dropped in `shots.py`. xGA is the raw
+  shot xG, not flurry-adjusted and not scaled to the season's goals. (The published `xga_faced` and `gsax` are scaled, by
+  `xga_scale`, so they don't sum to `gk_xga`.)
+- Weight on his own record = xGA / (500 + xGA): about 25% after one starter season (165 xGA), 50% at 500, 67% at 1,000. A
+  goalie with no shots faced is q = 1.
+- Example (ratings of 2026-12-23): Shesterkin, GA 795, xGA 953.65: q = 1295 / 1453.65 = 0.8909, talent +10.9, SE 2.5, 90%
+  range +6.8 to +15.0. Unshrunk he is +16.6.
+- "Average" is the xG model's, q = 1. Ratings are not re-centred, so seasons in which the model runs high or low shift them:
+  the 84 goalies rated on 2026-12-23 together allowed 0.971 goals per xGA.
+- Uses: the starter's lineup term (1 − q) × league xGA per team-game (`lineup.goalie_strength`) and pELO, (1 − q) × his own
+  unscaled xGA per game × 139 (`web/src/lib/pelo.ts`). Refitted every run for the site and upcoming games; past games use
+  the 14-day snapshots.
+- `goalie_history.csv` (`history.goalie_history`) uses the same formula over the last five seasons, regular season only, so
+  its `talent` differs from `ratings.csv`.
 - Goalies who change teams: past GSAx predicts nothing (gain −0.5, 95% CI −7 to +7, vs +34.5 [10, 60] for goalies who
   stay). A joint goalie + team Poisson ridge (`fit_joint`) does not help (+30.05 vs +29.88): team terms don't carry over
-  to a new goalie either.
+  to a new goalie either. A later check (2026-12-18, even strength) found GSAx/100 repeating about as well after a move
+  (r 0.23, n = 58) as without one (0.25, n = 174), so this is unsettled.
 - Shooter-adjusted xGA (each shot × its shooter's prior-season finishing, normalized per season): no gain (+29.46 vs +29.89).
 
 
