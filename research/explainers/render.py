@@ -3,6 +3,7 @@
     python research/explainers/render.py                 # check the numbers and draw every cover, no video
     python research/explainers/render.py --reels         # 1080 x 1920 for Instagram, into build/
     python research/explainers/render.py --site          # 720 x 900, light and dark, into web/public/explainers/
+    python research/explainers/render.py --cards         # post cards and link previews, into web/public/explainers/cards/
     python research/explainers/render.py --site xg elo   # only these films
 """
 import argparse, os, shutil, subprocess, sys
@@ -26,6 +27,7 @@ def main():
     a.add_argument("films", nargs="*", metavar="film", help=", ".join(FILES))
     a.add_argument("--reels", action="store_true")
     a.add_argument("--site", action="store_true")
+    a.add_argument("--cards", action="store_true")
     o = a.parse_args()
     names = o.films or list(FILES)
     if bad := set(names) - set(FILES):
@@ -43,6 +45,13 @@ def main():
         jobs = [(n, {"TALL": "1", "SITE": ""}) for n in names if o.reels] + [(n, {"TALL": "", "SITE": s}) for n in names if o.site for s in ("light", "dark")]
         if bad := [e for e in ex.map(lambda j: film(*j), jobs) if e]:
             sys.exit("\n".join(bad))
+    if o.cards:
+        if bad := [e for e in map(lambda n: film(n, {"TALL": "", "SITE": ""}, "card"), names) if e]:
+            sys.exit("\n".join(bad))
+        (SITE / "cards").mkdir(parents=True, exist_ok=True)
+        for n in names:
+            for shape in ("portrait", "landscape"):
+                shutil.copy(BUILD / "cards" / f"{n}-{shape}.png", SITE / "cards" / f"{FILES[n]}-{shape}.png")
     for n in names if o.site else []:
         for s in ("light", "dark"):
             to = SITE / f"{FILES[n]}-{s}"

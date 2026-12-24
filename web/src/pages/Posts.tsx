@@ -28,6 +28,7 @@ import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { RACE_FPS, RACE_H, RACE_W, raceCaption, raceData, raceFrame, raceFrames, type RaceRow } from "../lib/posts/race";
 import { canMakeVideo, makeVideo } from "../lib/posts/video";
+import { EXPLAINER_POSTS, explainerImage, explainerVideo } from "../lib/posts/explainerPosts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -523,6 +524,32 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
   );
 }
 
+/** Cards that explain one stat or idea each. Not tied to a night, never scheduled: posted by hand, in any order. */
+function ExplainerCards({ platform }: { platform: Platform }) {
+  const phone = usePhone();
+  const [open, setOpen] = useState<string | null>(null);
+  const [show, setShow] = useState(false);
+  return (
+    <details onToggle={(e) => setShow(e.currentTarget.open)}>
+      <summary style={{ cursor: "pointer" }}><Title order={2} component="span">Explainers</Title> <Text span size="sm" c="dimmed">{EXPLAINER_POSTS.length} cards</Text></summary>
+      {show && (
+        <Stack gap="sm" mt="xs">
+          <Text size="sm" c="dimmed">One stat or idea each, for any day. They are never on the schedule. In order, each builds on the ones before. Numbers run through Dec 22, 2026.</Text>
+          <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"}>
+            {EXPLAINER_POSTS.map((e) => {
+              const img = explainerImage(e.key, platformInfo(platform).format === "landscape" ? "landscape" : "portrait"), caption = formatCaption(e.parts, platform);
+              const video = <Anchor href={explainerVideo(e.key)} download={`greyarea-${e.key}.mp4`} size="sm" onClick={(ev) => ev.stopPropagation()}>Video</Anchor>;
+              if (phone && open !== e.key) return <PostRow key={e.key} title={e.title} badge={null} src={explainerImage(e.key, "portrait").src} caption={caption} platform={platform} onOpen={() => setOpen(e.key)} />;
+              return <PostCard key={e.key} title={e.title} badge={video} src={img.src} width={img.width} height={img.height} alt={e.alt} caption={caption} parts={e.parts}
+                platform={platform} download={`greyarea-${e.key}.png`} onClose={phone ? () => setOpen(null) : undefined} />;
+            })}
+          </SimpleGrid>
+        </Stack>
+      )}
+    </details>
+  );
+}
+
 /** Not linked from the menu: the day's post cards for review, plus a maker for one-off posts. */
 export default function Posts() {
   const [platform, setPlatform] = usePlatform();
@@ -594,6 +621,7 @@ export default function Posts() {
           </Stack>
         );
       })()}
+      <ExplainerCards platform={platform} />
       <PostMaker platform={platform} />
     </Stack>
   );
