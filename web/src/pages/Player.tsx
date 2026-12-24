@@ -23,6 +23,7 @@ import { FoldSections, type Fold } from "../components/FoldSections";
 import { verdictOf, goalsOnExpected, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { Th } from "../components/HeadTip";
+import { PLAYER_TIPS } from "../lib/glossary";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
 import { Answer, PartRows } from "../components/Answer";
 import { CareerCompare } from "../components/CareerCompare";
@@ -98,7 +99,7 @@ export default function Player() {
               {goalie ? (
                 <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">GA</Th><Th ta="right">Sv%</Th><Th ta="right">GSAx</Th><Th ta="right">xGA</Th></Table.Tr>
               ) : (
-                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right">A</Th><Th ta="right">PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th><Th ta="right">5v5 Impact</Th><Th ta="right">Off Impact</Th><Th ta="right">Def Impact</Th></Table.Tr>
+                <Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th><Th ta="right">GP</Th><Th ta="right">G</Th><Th ta="right" tips={PLAYER_TIPS}>A</Th><Th ta="right" tips={PLAYER_TIPS}>PTS</Th><Th ta="right">TOI/GP</Th><Th ta="right">ixG</Th><Th ta="right">5v5 xGF%</Th><Th ta="right">Rel xGF%</Th><Th ta="right">5v5 Impact</Th><Th ta="right">Off Impact</Th><Th ta="right">Def Impact</Th></Table.Tr>
               )}
             </Table.Thead>
             <Table.Tbody>
