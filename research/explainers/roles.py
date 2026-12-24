@@ -16,6 +16,10 @@ print(len(PT),{k:len(v) for k,v in IM.items()})
 CMP=json.load(open(BUILD/"roles_compare.json"))
 def draw(g,t):
     g.base("What are player roles?")
+    if t<0:   # the still card: all six forward roles
+        for i,(n,d,p) in enumerate(F):
+            y=402+i*133;g.rect(64,y,952,118,"white",1,14);g.rect(64,y,952,118,"line",1,14,stroke=3);g.text(94,y+54,n,46,HB);g.text(94,y+98,d,31,B,"text2");g.text(988,y+52,p,33,HS,"gm",1)
+        g.note("Examples from this season. A best fit, not a rating.");return
     g.head(t,0,7,"Two forwards. Two different jobs.","Where each ranks among NHL forwards this season. Further right means more of it.",.9)
     a=win(t,.3,7)
     if a>0:

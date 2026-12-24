@@ -33,6 +33,7 @@ import { aboveCard } from "../../src/lib/posts/above.ts";
 import { matterCard, type LeverageRow } from "../../src/lib/posts/matter.ts";
 import { zFor } from "../../src/lib/confidence.ts";
 import type { GameRow, PlayerInfo, RatingRow } from "../../src/data.ts";
+import { EXPLAINER_POSTS } from "../../src/lib/posts/explainerPosts.ts";
 import { allCaptions, captionLength, platformInfo, type Platform } from "../../src/lib/posts/platforms.ts";
 
 const { Resvg } = resvg as unknown as { Resvg: typeof import("@resvg/resvg-js").Resvg };
@@ -161,6 +162,11 @@ if (existsSync(join(DATA, "pwhl.json"))) {
   } catch (e) {
     console.warn(`::warning::PWHL cards skipped: ${(e as Error).message}`);
   }
+}
+
+// The explainer cards aren't part of the day's posts (only /posts lists them), but their captions have to fit too.
+for (const e of EXPLAINER_POSTS) for (const [k, c] of Object.entries(allCaptions(e.parts))) {
+  if (captionLength(c, k as Platform) > platformInfo(k as Platform).limit) throw new Error(`explainer ${e.key}: ${k} caption is over the limit`);
 }
 
 mkdirSync(OUT, { recursive: true });

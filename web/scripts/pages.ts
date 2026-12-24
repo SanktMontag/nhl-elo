@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import Papa from "papaparse";
 import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
 import { MODEL_SECTIONS } from "../src/lib/modelSections.ts";
+import { EXPLAINER_POSTS, explainerImage } from "../src/lib/posts/explainerPosts.ts";
 import type { GoalieRow, RatingRow, SkaterRow } from "../src/data.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -78,6 +79,12 @@ function main() {
   };
   for (const [p, [t, d]] of Object.entries(fixed)) pages.push([p, t, d]);
   for (const s of MODEL_SECTIONS) pages.push([`/model/${s.id}`, s.title, s.description]);
+  // a section's link preview shows its explainer card; where a section has several, the one named here
+  const lead: Record<string, string> = { xg: "xg", players: "impact", "goalie-talent": "talent", roles: "roles" };
+  for (const e of EXPLAINER_POSTS) {
+    const section = e.parts.link!.split("/").pop()!;
+    if ((lead[section] ?? e.key) === e.key) images[`/model/${section}`] = { src: explainerImage(e.key, "landscape").src, alt: e.alt };
+  }
 
   // teams
   type Team = { Rank: number; Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number };

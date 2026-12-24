@@ -99,8 +99,39 @@ COVER={"xg":("What is xG?","Not every shot is equal.",12.5,460),"impact":("What 
 "elo":("What is ELO?","They won, and their rating went down.",5.8,470),"shape":("What is team shape?","Same total. Different build.",16.8,455),
 "odds":("Will Buffalo make it?","Where our season odds come from.",16.4,400),"roles":("What are player roles?","How he plays, not how good he is.",12.2,440)}
 HOLD,FADE=1.5,.4
+# The still cards for social posts. A card has to make sense on its own, so it carries the definition, not a teaser.
+# name: (title, definition, moment in the film whose picture is shown, top of that picture)
+_buf=next(r for r in rows(V2/"simulation.csv") if r["Abbrev"]=="BUF")
+CARD={"xg":("What is xG?","How often a shot like that goes in. Each dot is one shot; dark dots are goals.",12.5,460),
+"impact":("What is Impact?","How much a skater tilts the chances, once linemates and opponents are taken out.",19.8,510),
+"talent":("What is Talent?","Goals a goalie saves per 100 expected, once luck is allowed for. One great season moves it a little.",20,500),
+"finishing":("What is Finishing?","Goals per expected goal, once luck is allowed for. The hottest shooters mostly cool off.",12.5,440),
+"gsax":("What is GSAx?","Goals saved above expected. Joel Hofer faced 28 shots and allowed 3 goals twice. One night was harder.",13.4,450),
+"xgf":("What is xGF%?","Your team's share of the chances at 5-on-5.",14.2,460),
+"rel":("What is Rel xGF%?","His team's share of the chances with him on the ice, minus its share with him on the bench.",20.8,488),
+"call":("Who was better?","The Jets won, 4\u20133. Replay the same shots and the Flyers win 9 times in 10.",19.8,420),
+"breakdown":("A big night. For him?","Dots are Matvei Michkov's other games. The bar is December 8, well past his usual range.",19,485),
+"elo":("What is ELO?","One number for how strong a team is. The Jets won 4\u20133 and their rating went down.",21.3,440),
+"shape":("What is team shape?","Every skater lined up by Impact. These two add up to the same total, built differently.",16.8,455),
+"odds":("Will Buffalo make it?",f"They have {_buf['PTS']} points. We played out the rest of the season 10,000 times.",27.6,440),
+"roles":("What are player roles?","How a skater plays, not how good he is. Forwards fall into six groups.",-1,400)}
+def cards(draw,name):
+    ti,df,pt,top=CARD[name];p=G();draw(p,pt);p.sf.flush();bot=1250;(BUILD/"cards").mkdir(exist_ok=True)
+    g=G();g.base("Explained");z=112
+    while g.wid(ti,HB,z)>952: z-=2
+    g.text(64,238,ti,z,HB);y=g.para(64,304,df,40,BM,"text2",952,50)
+    check(y-34<=top,f"{name}: the card's definition runs into its picture (shorten it)")
+    c=g.c;c.save();c.rectangle(0,top,W,bot-top);c.clip();c.set_source_surface(p.sf,0,0);c.paint();c.restore();g.sf.write_to_png(str(BUILD/"cards"/f"{name}-portrait.png"))
+    # wide: Discord, and the link preview for the section's page
+    w,h=1200,630;g.sf=K.ImageSurface(K.FORMAT_ARGB32,w,h);g.c=c=K.Context(g.sf);c.set_source_rgb(*rgb("ice"));c.paint()
+    g.mark(48,40,56);x=g.text(116,68,"Grey ",32,HS);g.text(116+x,68,"Area",32,HS,"gm")
+    y=g.para(48,190,ti,72,HB,"ink",430,76);g.para(48,y+2,df,31,BM,"text2",430,41)
+    g.text(48,592,"greyareahockey.com",22,BM,"grey");g.text(1152,592,"Not affiliated with the NHL.",20,B,"grey",1)
+    s=min(.62,510/(bot-top));c.save();c.translate(1168-1030*s,44+(510-(bot-top)*s)/2);c.scale(s,s);c.rectangle(40,0,1010,bot-top);c.clip();c.set_source_surface(p.sf,0,-top);c.get_source().set_filter(K.FILTER_BEST);c.paint();c.restore()
+    g.sf.write_to_png(str(BUILD/"cards"/f"{name}-landscape.png"))
 def run(draw,dur,name):
     BUILD.mkdir(exist_ok=True)
+    if sys.argv[1:]==["card"]: return cards(draw,name)
     ti,hk,pt,top=COVER[name];name+=SUF;g=G();cv=G();p2=G();draw(p2,pt);p2.sf.flush()
     cv.base("Explained");z=128
     while cv.wid(ti,HB,z)>952: z-=2
