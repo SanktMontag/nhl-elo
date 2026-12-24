@@ -4,16 +4,26 @@ import { useEffect, type ReactNode } from "react";
 import { loadCsv, useLoad } from "../data";
 import { Answer } from "../components/Answer";
 import { FoldSections, type Fold } from "../components/FoldSections";
+import { SectionLink } from "../components/SectionLink";
 import { pregame, type SeasonAccuracy } from "../lib/overview";
 
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
 
+/** A heading inside a section, with its own link. Its id also goes in TOC and, for the fold that holds it, IN_PLAYERS. */
+const Sub = ({ id, children }: { id: string; children: string }) => (
+  <Title order={3} id={id}><span>{children}</span><SectionLink id={id} title={children} /></Title>
+);
+
+const IN_PLAYERS = ["finishing", "goalie-talent", "roles", "usual"];
+
 const TOC = [
   ["nightly", "What happens every night, step by step"],
   ["xg", "Expected goals"],
   ["players", "Player ratings"],
+  ["finishing", "How finishing works"],
   ["goalie-talent", "How goalie talent works"],
+  ["roles", "Roles: how they were found and how they are assigned"],
   ["usual", "A skater's usual range"],
   ["elo", "How the team ratings (ELO) work"],
   ["sim", "How the season simulation works"],
@@ -24,7 +34,7 @@ const TOC = [
 export default function Model() {
   const { hash } = useLocation();
   // a link to a section from another page opens its fold, then scrolls to the heading once it's drawn
-  const want = hash.slice(1), fold = want === "usual" || want === "goalie-talent" ? "players" : want;
+  const want = hash.slice(1), fold = IN_PLAYERS.includes(want) ? "players" : want;
   const initial = TOC.some(([id]) => id === want) ? [fold] : [];
   useEffect(() => { if (want) setTimeout(() => (document.getElementById(want) ?? document.getElementById(`fold-${fold}`))?.scrollIntoView(), 80); }, [want]);
   // the latest season's scores, kept current by the nightly run; the sentence is left out until (or unless) they load
@@ -151,10 +161,11 @@ export default function Model() {
           counting 0.8 as much per year, pulled toward 1.00× until the evidence is strong:
           <F>finishing = (50 + goals) ÷ (50 + ixG)</F>
           The 50 means it takes about 50 expected goals of shots before his own record counts as much as the league
-          average.</List.Item>
+          average.{" "}
+          <Anchor href="#finishing" size="sm">Worked example and limits below.</Anchor></List.Item>
         <List.Item><b>Goaltending.</b> The same idea for goals allowed per expected goal faced, with a much heavier pull
-          (500 expected goals faced), because save results are noisier, with every season since 2021-22 counting
-          equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
+          (500 expected goals faced), because goalies differ less from each other than shooters do, so it takes many more
+          shots to tell them apart. Every season since 2021-22 counts equally. Weighting recent seasons more was tested (Nov 2026) and predicted the next season's goals allowed
           worse at every setting, so the seasons stay equal.{" "}
           <Anchor href="#goalie-talent" size="sm">Worked example and limits below.</Anchor></List.Item>
         <List.Item><b>Goals saved above expected (GSAx).</b> Expected goals minus goals allowed, this season only, luck
@@ -179,7 +190,48 @@ export default function Model() {
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
       </List>
 
-      <Title order={3} id="goalie-talent">How goalie talent works</Title>
+      <Sub id="finishing">How finishing works</Sub>
+      <Text>
+        Finishing is our estimate of how many goals a skater scores for every expected goal on his own shots. 1.10× means
+        about 10% more goals than an average finisher would score on the same chances; 1.00× is average.
+      </Text>
+      <List spacing={6} size="sm">
+        <List.Item><b>What counts.</b> Every unblocked shot he has taken since 2021-22, at every strength, playoffs
+          included. Empty-net shots, penalty shots and shootouts don't. Expected goals (xG) already covers where the shot
+          came from and what kind it was, so finishing is what's left: his release, his accuracy, and luck.</List.Item>
+        <List.Item><b>Older seasons count less.</b> This season counts in full, last season 0.8 as much, the one before
+          0.64, and so on. Goals and xG are both discounted this way before they are added up.</List.Item>
+        <List.Item><b>The formula.</b> Add 50 to each total and divide:
+          <F>finishing = (50 + goals) ÷ (50 + xG)</F>
+          Adding 50 to both is like starting him with 50 expected goals of exactly average shooting.</List.Item>
+        <List.Item><b>How strong the pull is.</b> A regular forward's shots are worth about 20 xG in a season, so after one
+          season his own record is a bit under a third of the rating. It is half at 50 xG. A regular defenceman gets
+          about 6 or 7 xG a season, so his rating stays close to 1.00× for years. A new player starts at 1.00×.</List.Item>
+        <List.Item><b>Example.</b> Through December 22, 2026, Leon Draisaitl had about 170 goals on 115 xG once older
+          seasons are discounted, or 1.48 goals per expected goal. With the pull, (50 + 170) ÷ (50 + 115) = 1.33×.</List.Item>
+        <List.Item><b>Its range.</b> The more he has shot, the narrower it gets. Its standard error is
+          <F>√(50 + goals) ÷ (50 + xG)</F>
+          For Draisaitl that is 0.09, so his 90% range is 1.18× to 1.48×. All of it is above 1.00×, so he shows blue. A
+          player whose range includes 1.00× shows grey.</List.Item>
+        <List.Item><b>Why a hot season moves it only a little.</b> A forward with no earlier record who scores 30 goals on
+          20 xG gets 1.14×, not 1.50×. That is about right: the fifth of skaters with the hottest seasons scored 1.47
+          goals per expected goal, then 1.12 the next season. The fifth rated highest by this formula averaged 1.13×, and
+          scored 1.13 the next season (tested on 2015-16 to 2025-26, empty-net shots included).</List.Item>
+        <List.Item><b>Finishing and G − ixG can disagree.</b> G − ixG is what happened this season, luck included.
+          Finishing uses every season since 2021-22, so a good finisher can be having a cold year and still rate
+          well.</List.Item>
+        <List.Item><b>Compared with goalies.</b> It is the same method as goalie talent, below, with a tenth of the pull.
+          Forwards differ in finishing much more than goalies differ in stopping shots, so a shooter's record tells us
+          more, sooner.</List.Item>
+        <List.Item><b>Where it's used.</b> His pELO adds (finishing − 1) times his ixG this season, per game. In the team
+          model, each skater in the lineup adds (finishing − 1) times the ixG he is expected to have in a game.</List.Item>
+        <List.Item><b>What it can't tell you.</b> The rating correlates only about 0.3 with a forward's results the next
+          season, and under 0.1 for a defenceman, so small gaps mean little and a defenceman's number means least. The xG
+          model can't see screens, shot speed or the pass before the shot, so some of what looks like finishing may be the
+          chances his linemates create.</List.Item>
+      </List>
+
+      <Sub id="goalie-talent">How goalie talent works</Sub>
       <Text>
         Talent is our estimate of how many goals a goalie saves on every 100 expected goals he faces, compared with an
         average goalie. +5 means about 5 fewer goals allowed; 0 is average.
@@ -219,7 +271,7 @@ export default function Model() {
           age.</List.Item>
       </List>
 
-      <Title order={3} id="roles">Roles: how they were found and how they are assigned</Title>
+      <Sub id="roles">Roles: how they were found and how they are assigned</Sub>
       <Text>
         A role is a label for how a skater is used, not a rating of how good he is. The roles come from grouping skaters
         by similarity, and a player's label is the group he sits closest to.
@@ -251,7 +303,7 @@ export default function Model() {
           describe how a player is used and how a roster is put together.</List.Item>
       </List>
 
-      <Title order={3} id="usual">A skater's usual range</Title>
+      <Sub id="usual">A skater's usual range</Sub>
       <Text>
         Game pages and cards also ask a smaller question: was this night, or this stretch, unusual for him? The measure is
         his team's 5-on-5 expected goals for minus against while he was on the ice. It is raw, so linemates and opponents
@@ -498,7 +550,7 @@ export default function Model() {
       <Answer kicker="In short"
         title="One chain of steps reruns every night: shots → expected goals → player ratings → team ELO → 10,000 seasons."
         sub={<>Each step uses only what came before it, and every game is scored with ratings built from earlier games. Open a section for the formulas, settings and a worked example. Sources and how AI was used: <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>; other public models: <Anchor component={Link} to="/compare-models">How we compare</Anchor>.</>} />
-      <FoldSections items={folds} initial={initial} />
+      <FoldSections items={folds} initial={initial} links />
 
     </Stack>
   );

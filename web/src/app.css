@@ -175,6 +175,10 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
   background: var(--mantine-color-default-hover); border-radius: 4px; overflow-x: auto; white-space: nowrap; width: fit-content; max-width: 100%; }
 .toc { padding: 10px 14px; border: 1px solid var(--mantine-color-default-border); border-radius: var(--mantine-radius-sm); max-width: 420px; }
 .model-page h2[id], .model-page h3[id] { scroll-margin-top: 64px; }
+.model-page h3[id] { display: flex; align-items: center; gap: 4px; }
+.section-link { flex: none; }
+.fold-row { display: flex; align-items: center; padding-right: 6px; }
+.fold-row > :first-child { flex: 1; min-width: 0; }
 .steps { max-width: 72ch; }
 .legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 
