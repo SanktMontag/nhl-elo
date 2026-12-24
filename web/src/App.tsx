@@ -10,6 +10,7 @@ import { LEVELS, setLevel, type Level } from "./lib/confidence";
 import { Loading } from "./components/States";
 import { PageBoundary } from "./components/PageBoundary";
 import { lazyPage } from "./lib/lazyPage";
+import { MODEL_SECTIONS } from "./lib/modelSections";
 import { useRouteTitle } from "./lib/usePageTitle";
 import { usePwhl } from "./lib/pwhl";
 
@@ -106,6 +107,7 @@ function pageName(pathname: string): string | undefined {
   const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
   if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
   if (path === "/posts") return "Posts";
+  if (path.startsWith("/model/")) return MODEL_SECTIONS.find((s) => path === `/model/${s.id}`)?.title ?? "How the model works";
   return NAV.find((n) => n.to === path)?.label ?? "Page not found";
 }
 
@@ -234,7 +236,7 @@ export default function App() {
           <Route path="/game/:id" element={<Game />} />
           <Route path="/accuracy" element={<Accuracy />} />
           <Route path="/about" element={<About />} />
-          <Route path="/model" element={<Model />} />
+          <Route path="/model/:section?" element={<Model />} />
           <Route path="/compare-models" element={<CompareModels />} />
           <Route path="/credits" element={<Credits />} />
           <Route path="/posts" element={<Posts />} />

@@ -1,41 +1,28 @@
 import { Anchor, List, Stack, Table, Text, Timeline, Title } from "@mantine/core";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { useEffect, type ReactNode } from "react";
 import { loadCsv, useLoad } from "../data";
 import { Answer } from "../components/Answer";
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { SectionLink } from "../components/SectionLink";
+import { MODEL_SECTIONS } from "../lib/modelSections";
 import { pregame, type SeasonAccuracy } from "../lib/overview";
 
 /** A formula on its own line. */
 const F = ({ children }: { children: ReactNode }) => <div className="formula">{children}</div>;
 
-/** A heading inside a section, with its own link. Its id also goes in TOC and, for the fold that holds it, IN_PLAYERS. */
+/** A heading inside a section, with its own link. List it in lib/modelSections.ts too. */
 const Sub = ({ id, children }: { id: string; children: string }) => (
-  <Title order={3} id={id}><span>{children}</span><SectionLink id={id} title={children} /></Title>
+  <Title order={3} id={id}><span>{children}</span><SectionLink to={`/model/${id}`} title={children} /></Title>
 );
 
-const IN_PLAYERS = ["finishing", "goalie-talent", "roles", "usual"];
-
-const TOC = [
-  ["nightly", "What happens every night, step by step"],
-  ["xg", "Expected goals"],
-  ["players", "Player ratings"],
-  ["finishing", "How finishing works"],
-  ["goalie-talent", "How goalie talent works"],
-  ["roles", "Roles: how they were found and how they are assigned"],
-  ["usual", "A skater's usual range"],
-  ["elo", "How the team ratings (ELO) work"],
-  ["sim", "How the season simulation works"],
-  ["preview", "Game previews: injuries, call-ups and projected lineups"],
-  ["limits", "Limits"],
-];
-
 export default function Model() {
-  const { hash } = useLocation();
-  // a link to a section from another page opens its fold, then scrolls to the heading once it's drawn
-  const want = hash.slice(1), fold = IN_PLAYERS.includes(want) ? "players" : want;
-  const initial = TOC.some(([id]) => id === want) ? [fold] : [];
+  // /model/finishing, or the older /model#finishing (also links within the page), opens that fold, then scrolls to the
+  // heading once it's drawn
+  const { hash } = useLocation(), { section } = useParams();
+  const at = MODEL_SECTIONS.find((s) => s.id === (hash.slice(1) || section?.toLowerCase()));
+  const want = at?.id, fold = at?.in ?? want;
+  const initial = fold ? [fold] : [];
   useEffect(() => { if (want) setTimeout(() => (document.getElementById(want) ?? document.getElementById(`fold-${fold}`))?.scrollIntoView(), 80); }, [want]);
   // the latest season's scores, kept current by the nightly run; the sentence is left out until (or unless) they load
   const acc = useLoad("model-accuracy", () => loadCsv<SeasonAccuracy>("elo_accuracy.csv"));
@@ -550,7 +537,7 @@ export default function Model() {
       <Answer kicker="In short"
         title="One chain of steps reruns every night: shots → expected goals → player ratings → team ELO → 10,000 seasons."
         sub={<>Each step uses only what came before it, and every game is scored with ratings built from earlier games. Open a section for the formulas, settings and a worked example. Sources and how AI was used: <Anchor component={Link} to="/credits">Credits &amp; sources</Anchor>; other public models: <Anchor component={Link} to="/compare-models">How we compare</Anchor>.</>} />
-      <FoldSections items={folds} initial={initial} links />
+      <FoldSections items={folds} initial={initial} links="/model" />
 
     </Stack>
   );

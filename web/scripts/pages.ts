@@ -2,13 +2,14 @@
 // description and link-preview tags. Link previews (X, Bluesky, Reddit, iMessage…) and search engines read these
 // without running the app; the app then loads as usual. Cloudflare Pages serves dist/player/123.html at /player/123,
 // and any path without a file still falls back to index.html.
-// Pages: the main pages, every team, every player with games in any season we have player tables for (described by his
+// Pages: the main pages, every section of How the model works, every team, every player with games in any season we have player tables for (described by his
 // latest season), and every game of this season (played or not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import Papa from "papaparse";
 import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
+import { MODEL_SECTIONS } from "../src/lib/modelSections.ts";
 import type { GoalieRow, RatingRow, SkaterRow } from "../src/data.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -76,6 +77,7 @@ function main() {
     "/credits": ["Credits", `Data sources, contact and credits for Grey Area.`],
   };
   for (const [p, [t, d]] of Object.entries(fixed)) pages.push([p, t, d]);
+  for (const s of MODEL_SECTIONS) pages.push([`/model/${s.id}`, s.title, s.description]);
 
   // teams
   type Team = { Rank: number; Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number };
