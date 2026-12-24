@@ -5,9 +5,9 @@ import { SectionLink } from "./SectionLink";
 export interface Fold { id: string; title: string; hint: string; body: ReactNode; group?: string; aside?: ReactNode }   // rows next to each other with the same group share a heading
 
 /** Page sections as fold-open rows, closed unless named in `initial`; any number can be open. A body is built when its row is first
- *  opened (charts need a visible width, and closed rows then load no files), and kept after that. `links` adds a copy-link button to
- *  each row; the page has to open the row its #id names. */
-export function FoldSections({ items, initial = [], links = false }: { items: Fold[]; initial?: string[]; links?: boolean }) {
+ *  opened (charts need a visible width, and closed rows then load no files), and kept after that. `links` is a path such as "/model":
+ *  each row then gets a button that copies /model/<id>, an address the page has to open and scripts/pages.ts has to write. */
+export function FoldSections({ items, initial = [], links }: { items: Fold[]; initial?: string[]; links?: string }) {
   const [open, setOpen] = useState<string[]>(initial);   // rows a link points straight at
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set(initial));
   const target = initial.join();
@@ -42,7 +42,7 @@ export function FoldSections({ items, initial = [], links = false }: { items: Fo
                       {f.aside}
                     </span>
                   </Accordion.Control>
-                  {links && <SectionLink id={f.id} title={f.title} />}
+                  {links && <SectionLink to={`${links}/${f.id}`} title={f.title} />}
                 </div>
                 <Accordion.Panel>{seen.has(f.id) && <Stack gap="sm">{f.body}</Stack>}</Accordion.Panel>
               </Accordion.Item>
