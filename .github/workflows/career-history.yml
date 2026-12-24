@@ -47,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files="output/players/career.json output/players/career_d.json output/players/career_history.csv output/players/goalie_history.csv"
+          files="output/players/career.json output/players/career_d.json output/players/career_history.csv output/players/goalie_history.csv output/players/traded_seasons.csv output/players/franchise_skaters.csv"
           # The run takes hours and main can move meanwhile. GitHub refuses a branch from the old main if a workflow
           # file changed since, so carry the new files over to the latest one.
           mkdir "$RUNNER_TEMP/career" && cp $files "$RUNNER_TEMP/career/"

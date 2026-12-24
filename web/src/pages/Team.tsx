@@ -11,6 +11,7 @@ import { LoadError, Loading } from "../components/States";
 import { TeamOverview } from "../components/TeamOverview";
 import { FoldSections } from "../components/FoldSections";
 import { FranchiseHistory } from "../components/FranchiseHistory";
+import { FranchiseLeaders } from "../components/FranchiseLeaders";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
@@ -96,6 +97,7 @@ export default function Team() {
   const skaters = useMemo(() => sortSkaters((data.data?.merged ?? [])
     .filter((r) => r.team === code && (pos === "all" || posGroup(r.pos) === pos) && r.toi >= minToi)
     .map((r) => ({ ...r, age: data.data!.age(r.player_id) })), sortKey, skSort.direction), [data.data, code, sortKey, skSort.direction, pos, minToi]);
+  const roster = useMemo(() => new Set((data.data?.merged ?? []).filter((r) => r.team === code).map((r) => r.player_id)), [data.data, code]);
   const perGame = useMemo(() => typicalToiPerGame(data.data?.league ?? [], pos === "all" ? undefined : (pos as "F" | "D")), [data.data, pos]);
   // percentiles rank against the whole league, not the roster: over the ice-time filter, or the Skaters page's default minimum
   const pctMin = minToi || defaultMinToi(meta.data?.seasons[String(season)]?.games ?? 0);
@@ -232,6 +234,7 @@ export default function Team() {
         </>) },
         { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
         { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
+        { id: "leaders", group: history, title: "Franchise leaders", hint: "Points, goals, chances and Impact, in one sortable table", body: <FranchiseLeaders code={code} roster={roster} /> },
         { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06", body: <FranchiseHistory code={code} /> },
       ]} />
     </Stack>

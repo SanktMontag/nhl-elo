@@ -7,6 +7,7 @@ Runs once a year, after the next season has started (.github/workflows/career-hi
                         skaters_<season>.csv
     goalie_history.csv  one row per goalie per season, 2010-11 on: games, shots on goal faced, GA, xGA and talent at
                         season's end (see goalie_history)
+    traded_seasons.csv, franchise_skaters.csv   totals with each franchise (see franchise.py)
     career.json         forwards; career_d.json is the same for defencemen. `age`: points and ixG per 60 of every season (20+ games) by age on
                         Sept 15. `games`: the same through each player's first N career games (every 10 games to
                         100, every 25 to 300, then every 50), for debuts from 2010-11. `players`: each player's
@@ -33,6 +34,7 @@ from urllib.parse import quote
 import pandas as pd
 
 from ..config import CACHE_DIR
+from . import franchise as FR
 from . import goalies as GL
 from . import player as P
 from . import rapm as R
@@ -40,6 +42,7 @@ from .export import FIRST_TABLE_SEASON, OUT
 from .io import write_csv, write_json
 from .pbp import fetch_pbp, final_games
 from .pipeline import _seasons, fetch_shifts, scored_shots, season_stints
+from .players import fetch_players
 
 FIRST_SEASON = 20102011
 MIN_GP = 20                      # a season needs this many games to join an age group
@@ -337,6 +340,14 @@ def build_history(workers: int = 3) -> None:
     write_csv(table.sort_values(["season", "player_id"]), OUT / "career_history.csv")
     print(f"career_history.csv: {len(history)} rows")
 
+    def download(url: str) -> dict:
+        if not hasattr(local, "c"):
+            local.c = Client()
+        return local.c._download(url)
+
+    write_csv(FR.traded_seasons(table, shots, download, workers), OUT / "traded_seasons.csv")
+    fetch_players(table["player_id"].unique())    # names of those who never took a shot
+
     for name, group in groups.items():
         players = group["players"]
         impact_groups: dict[int, list] = {}
@@ -369,3 +380,4 @@ def build_history(workers: int = 3) -> None:
                     "typical": typical_career(span, GROUPS[name], last), "age": group["age"],
                     "impact": impact_groups, "projection": projection(players), "games": pools, "players": players}, OUT / name)
         print(f"{name}: {len(players)} players, typical career {typical_career(span, GROUPS[name], last)}")
+    FR.build()
