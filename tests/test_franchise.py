@@ -48,3 +48,23 @@ def test_time_with_another_team_carries_error_but_adds_nothing():
     s = [(20222023, 0.2, 0.09, 0.0125, 10.0), (20232024, 0.5, 0.09, 0.0125, 0.0)]
     value, var, link = F.total(s, 20232024)
     assert value == pytest.approx(2.0) and var == pytest.approx(0.81) and link > 0
+
+
+def test_a_missing_game_log_comes_from_our_own_files(monkeypatch):
+    own = pd.DataFrame({"game_id": [2024020836], "date": ["2025-02-02"], "player_id": [7], "team": ["PHI"],
+                        "toi": [8.133], "g": [1.0], "a": [2]})
+    monkeypatch.setattr(F, "_own_games", lambda season: own)
+    empty = lambda url: {"seasonId": 20242025, "gameTypeId": 2, "playerStatsSeasons": []}  # noqa: E731
+    assert F.season_log(empty, 7, 20242025) == [{"gameId": 2024020836, "gameDate": "2025-02-02", "teamAbbrev": "PHI",
+                                                 "goals": 1, "assists": 2, "points": 3, "toi": "8:08"}]
+    assert F.season_log(empty, 8, 20242025) == []
+    assert F.season_log(lambda url: {"gameLog": LOG}, 7, 20242025) == LOG
+
+
+def test_a_traded_season_without_any_log_keeps_its_earlier_split(monkeypatch):
+    monkeypatch.setattr(F, "_own_games", lambda season: pd.DataFrame({"player_id": []}))
+    hist = pd.DataFrame({"season": [20202021], "player_id": [7], "team": ["AAA/BBB"], "gp": [3], "g": [3], "a": [3]})
+    shots = pd.DataFrame({"shooter": [], "game_id": [], "xg": []})
+    old = pd.DataFrame([[20202021, 7, "AAA", 2, 1, 2, 20.0, 0.4], [20202021, 7, "BBB", 1, 2, 1, 20.0, 0.9]], columns=F.SPLIT_COLS)
+    out = F.traded_seasons(hist, shots, lambda url: {}, workers=1, previous=old)
+    assert out.reset_index(drop=True).equals(old)

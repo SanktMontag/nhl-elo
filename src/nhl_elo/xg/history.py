@@ -320,7 +320,7 @@ def build_history(workers: int = 3) -> None:
                        if x["gameTypeId"] == 2 and x["leagueAbbrev"] == "NHL" and x["season"] <= last}
             rows = []
             for season in sorted(seasons):
-                for g in local.c._download(f"{web}{pid}/game-log/{season}/2")["gameLog"]:
+                for g in FR.season_log(local.c._download, pid, season):
                     rows.append((g["gameDate"], g["gameId"], _toi_seconds(g.get("toi")), g["points"]))
             rows.sort()
             with gzip.open(path, "wt") as f:
@@ -345,7 +345,8 @@ def build_history(workers: int = 3) -> None:
             local.c = Client()
         return local.c._download(url)
 
-    write_csv(FR.traded_seasons(table, shots, download, workers), OUT / "traded_seasons.csv")
+    split = OUT / "traded_seasons.csv"
+    write_csv(FR.traded_seasons(table, shots, download, workers, pd.read_csv(split) if split.exists() else None), split)
     fetch_players(table["player_id"].unique())    # names of those who never took a shot
 
     for name, group in groups.items():
