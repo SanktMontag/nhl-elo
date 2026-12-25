@@ -79,6 +79,16 @@ def _shot_inputs(game_ids) -> str:
     return f"{_fingerprint(game_ids)}|model:{M.MODEL_VERSION}"
 
 
+def _last_season(season: int) -> pd.DataFrame | None:
+    """The season before's scored shots, for tip_level (seasons are scored in order). None before FIRST_SHOT_SEASON.
+
+    Its games are part of this season's inputs too (training window), so when it is rebuilt, this one is as well."""
+    if season - 10001 < FIRST_SHOT_SEASON:
+        return None
+    return pd.read_parquet(XG_CACHE / f"shots_xg_{season - 10001}.parquet",
+                           columns=["season", "state", "shot_type", "goal", "xg_model"])
+
+
 def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     path = XG_CACHE / f"shots_xg_{season}.parquet"
     games = final_games(season - 5 * 10001)
@@ -92,6 +102,7 @@ def scored_shots(season: int, current: int, workers: int = 4) -> pd.DataFrame:
     shots = adjust(add_handedness(shots))
     u = M.rolling_xg(shots, seasons_to_score=[season], with_baseline=False)
     u = u.loc[u["season"] == season].copy()
+    u = M.tip_level(u, games.set_index("game_id")["date"], _last_season(season))
     u["xg_flurry"] = M.flurry_adjust(u, "xg")
     write_parquet(u, path)
     # Record the games that actually parsed, not the files present: a file that failed to parse leaves the

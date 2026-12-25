@@ -15,6 +15,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .shots import BLUE_LINE, NET_X
+
 STATES = ("EV", "PP", "SH", "EN")
 TRAIN_SEASONS = 5
 
@@ -22,11 +24,13 @@ CATEGORICAL = ["shot_type", "prev_type", "prev_zone", "shooter_pos"]
 NUMERIC = ["dist_adj", "angle", "x_adj", "y_abs", "off_wing", "prev_seconds", "prev_dist", "prev_same_team",
            "rebound", "angle_change", "rush", "off_turnover", "score_diff", "period", "period_seconds",
            "own_sk", "opp_sk", "own_net_empty", "overtime", "playoff", "snap_resid"]
+SIDE = ["prev_y_side", "side_change", "prev_x", "net_sweep", "side_speed"]   # side_to_side()
+SIDE_STATES = ("EV", "PP")   # where they were tested
 SCORE_FEATURES = ["score_diff"]
 
 # Part of each season's cache fingerprint (pipeline.scored_shots). Change it with anything that changes a shot's xG:
 # finished seasons are then scored again on the next run, with the stints and ratings built from them.
-MODEL_VERSION = "goal-clock-1"
+MODEL_VERSION = "side-tips-1"
 
 # The NHL has relabelled shot types over time (snap vs wrist from 2024-25; bat, poke, between-legs from
 # 2022-23; tip-in vs deflected), so labels that have traded places are merged. A missing type is
@@ -51,6 +55,15 @@ GBM_ROUNDS = 3000
 EARLY_STOP = 100
 
 
+SIDE_SECONDS = 10
+
+# Scorers call more and more shots tips (9.7% of shots in 2021-22, 12.5% in 2026-27), and the extra ones are less
+# dangerous, so a model trained on earlier seasons rates tips too high (goals / xG 0.88 from 2022-23 on). tip_level()
+# corrects the level from games already played.
+TIP_STATES = ("EV", "PP")   # where it was tested
+TIP_PRIOR = 20.0            # goals (and xG) at no correction it starts from
+
+
 def snap_residual(shots: pd.DataFrame) -> np.ndarray:
     """How telling the wrist / snap label is at this rink: 1 − share for a snap, −share for a wrist, where share is how
     often the rink says "snap". 0 for every other type, a missing type, or an unknown rink."""
@@ -58,6 +71,25 @@ def snap_residual(shots: pd.DataFrame) -> np.ndarray:
         return np.zeros(len(shots))
     t, share = shots["shot_type"].astype("string").fillna("unknown"), shots["rink_snap"].to_numpy(float)
     return np.nan_to_num(np.where(t == "snap", 1 - share, np.where(t == "wrist", -share, 0.0)))
+
+
+def side_to_side(shots: pd.DataFrame) -> pd.DataFrame:
+    """Sideways puck movement from the previous recorded event to the shot (passes aren't recorded, so a clean
+    cross-ice pass with no event before it can't be seen).
+
+    prev_y_side   the previous event's y, positive on the shot's side of the ice
+    side_change   feet moved toward the shot's side (more than the shot's own |y| = crossed the middle)
+    prev_x        the previous event's x
+    net_sweep     degrees the puck moved around the net, previous event in the offensive zone only
+    side_speed    sideways feet per second, gaps of SIDE_SECONDS or less"""
+    y = shots["y_adj"].abs()
+    py = shots["prev_y"] * np.where(shots["y_adj"] >= 0, 1.0, -1.0)
+    X = pd.DataFrame({"prev_y_side": py, "side_change": y - py, "prev_x": shots["prev_x"]}, index=shots.index)
+    around = lambda x, across: np.degrees(np.arctan2(across, NET_X - x))
+    X["net_sweep"] = (around(shots["x_adj"], y) - around(shots["prev_x"], py)).abs().where(shots["prev_x"] > BLUE_LINE)
+    gap = shots["prev_seconds"]
+    X["side_speed"] = (X["side_change"].abs() / gap.clip(1, 120)).where(gap <= SIDE_SECONDS)
+    return X
 
 
 def features(shots: pd.DataFrame) -> pd.DataFrame:
@@ -84,7 +116,7 @@ def features(shots: pd.DataFrame) -> pd.DataFrame:
     X["playoff"] = (shots["game_type"] == 3).astype(float)
     X["season_year"] = (shots["season"] // 10000).astype(float)
     X["snap_resid"] = snap_residual(shots)
-    return X
+    return X.join(side_to_side(shots)) if "prev_y" in shots else X
 
 
 def _align_categories(X: pd.DataFrame, cats: dict[str, list]) -> pd.DataFrame:
@@ -175,6 +207,7 @@ def rolling_xg(shots: pd.DataFrame, drop: list[str] | None = None, states=STATES
         age = (newest // 10000 - u["season"] // 10000).clip(lower=0).to_numpy()
         w_all = decay ** age
         for st in states:
+            X_st = X_all if st in SIDE_STATES else X_all.drop(columns=SIDE, errors="ignore")
             tr = (u["season"].isin(win) & (u["state"] == st)).to_numpy()
             te = ((u["season"] == target) & (u["state"] == st)).to_numpy()
             if not te.any() or tr.sum() < 300:
@@ -184,13 +217,13 @@ def rolling_xg(shots: pd.DataFrame, drop: list[str] | None = None, states=STATES
             fit_mask = tr & (u["season"] != last).to_numpy()
             val_mask = tr & (u["season"] == last).to_numpy()
             if fit_mask.sum() >= 500 and val_mask.sum() >= 200:
-                _, _, best = fit_gbm(X_all[fit_mask], y_all[fit_mask], X_all[val_mask], y_all[val_mask],
+                _, _, best = fit_gbm(X_st[fit_mask], y_all[fit_mask], X_st[val_mask], y_all[val_mask],
                                      weight=w_all[fit_mask])
                 rounds = max(50, int(best * 1.1))
             else:
                 rounds = 300
-            model = fit_gbm(X_all[tr], y_all[tr], rounds=rounds, weight=w_all[tr])
-            u.loc[te, "xg"] = predict_gbm(model, X_all[te])
+            model = fit_gbm(X_st[tr], y_all[tr], rounds=rounds, weight=w_all[tr])
+            u.loc[te, "xg"] = predict_gbm(model, X_st[te])
         if with_baseline:
             trm = u["season"].isin(win).to_numpy()
             tem = (u["season"] == target).to_numpy()
@@ -200,6 +233,42 @@ def rolling_xg(shots: pd.DataFrame, drop: list[str] | None = None, states=STATES
         if progress:
             progress(target)
     u["xg_future_trained"] = u["season"] == first
+    return u
+
+
+def is_tip(shots: pd.DataFrame) -> pd.Series:
+    return (shots["shot_type"].astype("string").map(SHOT_TYPE_MAP) == "tip") & shots["state"].isin(TIP_STATES)
+
+
+def tip_level(u: pd.DataFrame, dates, earlier: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Adds xg_model (the model's own xG) and moves xg for tips by one shift on the log-odds scale:
+
+        log((goals + TIP_PRIOR) / (xg_model + TIP_PRIOR))   over last season's tips and this season's before that date
+
+    dates: game_id -> date. earlier: last season's scored shots when u doesn't hold them. Never uses the shot's own day
+    or later, so a played game's shift doesn't change as the season goes on."""
+    u = u.copy()
+    u["xg_model"] = u["xg"]
+    tip = is_tip(u) & u["xg"].notna()
+    d = u.loc[tip, ["season", "goal", "xg_model"]].assign(date=pd.to_datetime(u.loc[tip, "game_id"].map(dates)))
+    if d.empty:
+        return u
+    if d["date"].isna().any():
+        raise ValueError("tip_level: a game has no date")
+    total = d.groupby("season")[["goal", "xg_model"]].sum()
+    if earlier is not None and len(earlier):
+        e = earlier.loc[is_tip(earlier) & earlier["xg_model"].notna()]
+        total = pd.concat([total, e[~e["season"].isin(total.index)].groupby("season")[["goal", "xg_model"]].sum()])
+    shift = pd.Series(0.0, index=d.index)
+    for season, g in d.groupby("season"):
+        day = g.groupby("date")[["goal", "xg_model"]].sum().sort_index()
+        before = day.cumsum() - day
+        if season - 10001 in total.index:
+            before = before + total.loc[season - 10001]
+        level = np.log((before["goal"] + TIP_PRIOR) / (before["xg_model"] + TIP_PRIOR))
+        shift[g.index] = g["date"].map(level)
+    p = d["xg_model"].clip(1e-6, 1 - 1e-6)
+    u.loc[d.index, "xg"] = 1 / (1 + np.exp(-(np.log(p / (1 - p)) + shift)))
     return u
 
 

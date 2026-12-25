@@ -97,6 +97,7 @@ def build(fetch_hands: bool = True, workers: int = 4, log=print) -> dict:
     log(f"rink + handedness done ({time.time() - t0:.0f}s)")
 
     u = M.rolling_xg(shots, progress=lambda s: log(f"  season {s} ({time.time() - t0:.0f}s)"))
+    u = M.tip_level(u, games.set_index("game_id")["date"])
     u["xg_flurry"] = M.flurry_adjust(u, "xg")
     u.to_parquet(XG_CACHE / "shots_xg.parquet")
 

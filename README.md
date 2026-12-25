@@ -280,7 +280,7 @@ attempts only (blocked shots are recorded where the block happened). Shootouts a
 - Rolling: each season is predicted by a model trained on the 5 seasons before it, so every value is out of
   sample. 2009-10 has no earlier data and uses the 5 seasons after it.
 - Features: distance and angle (rink-adjusted), x/|y|, shot type, off-wing, previous event (type, team,
-  seconds, distance, zone), rebound + angle change, rush, off a turnover, score state, period, skaters.
+  seconds, distance, zone, spot and sideways movement from it), rebound + angle change, rush, off a turnover, score state, period, skaters.
 - **Rink bias**: each rink's road-team shot distances are quantile-matched to road-team shots everywhere else
   (Schuckers & Curro). MSG records shots ~2.4 ft too close, Minnesota ~2.5 ft too far. The spread has shrunk
   from ~1.9 ft to ~0.7 ft since tracking arrived in 2023-24 (`rink_bias.csv`).
@@ -307,6 +307,16 @@ to the shot model must also change `model.MODEL_VERSION`, which makes the next r
 (the time from a saved shot to the whistle when the goalie freezes it went from 0.74 to about 2.1 seconds). A longer gap
 since the previous event then partly meant "it went in", and the model learned it: goals got too much xG. The gaps behind
 `prev_seconds`, rebound, rush, turnover and flurries now count a goal from that much earlier (`shots.GOAL_CLOCK_LAG`).
+
+**Side to side.** `model.side_to_side` adds five inputs to the EV and PP models from the previous recorded event's spot: its y toward the shot's side,
+the sideways change, its x, the angle swept around the net and the sideways speed. Passes aren't in the feed, so a clean
+cross-ice pass with no event before it is still invisible. On 2021-22 to 2026-27 (635,000 even-strength and power-play shots) it
+lowers log-loss by 0.0009 (95% CI 0.0008 to 0.0010), lower in all six seasons, and by 0.0005 with every timing input left out.
+
+**Tip level.** Scorers call more shots tips every year (9.7% of shots in 2021-22, 12.5% in 2026-27) and the extra ones are less
+dangerous, so tips scored 0.88 goals per xG from 2022-23 on. `model.tip_level` shifts tips (EV and PP) on the log-odds scale by
+log((goals + 20) / (xG + 20)) over last season's tips and this season's before that date, which brings it to 0.97. The model's own
+value stays in the shot cache as `xg_model`. Displayed GSAx is centred on the season's average goalie, so it barely moves.
 
 **Feed check.** `nhl xg feed`, last in the nightly, compares the last 60 games with `config/feed_normal.toml`: events per game,
 shot types, distances, missing values and the shot clock above. Anything outside its tolerance fails the run after the
