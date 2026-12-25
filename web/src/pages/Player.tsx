@@ -27,7 +27,9 @@ import { PLAYER_TIPS } from "../lib/glossary";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
 import { Answer, PartRows } from "../components/Answer";
 import { CareerCompare } from "../components/CareerCompare";
-import type { CareerFile } from "../lib/career";
+import { PlayerOutlook } from "../components/PlayerOutlook";
+import { seasonAge as ageInSeason, type CareerFile, type Now } from "../lib/career";
+import { AGES } from "../lib/outlook";
 import { PlayerRole } from "../components/PlayerRole";
 
 function age(birth: string | null, on: string): string {
@@ -195,11 +197,16 @@ export default function Player() {
       );
     })(),
   } : null;
+  const impactParts: Now["impact"] = rating && rating.ev_net != null && rating.ev_net_se != null && rating.ev_off != null && rating.ev_off_se != null && rating.ev_def != null && rating.ev_def_se != null
+    ? { net: { v: rating.ev_net, se: rating.ev_net_se }, off: { v: rating.ev_off, se: rating.ev_off_se }, def: { v: rating.ev_def, se: rating.ev_def_se }, minutes: rating.ev_toi ?? 0 } : null;
   const careerFold: Fold | null = !goalie && info?.birth_date ? {
     id: "career", title: "For his age and experience", hint: `Points, ixG, offence and defence against ${onDefence ? "defencemen" : "forwards"} the same age, or as far into their careers`,
-    body: <CareerCompare defence={onDefence} id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null}
-      impact={rating && rating.ev_net != null && rating.ev_net_se != null && rating.ev_off != null && rating.ev_off_se != null && rating.ev_def != null && rating.ev_def_se != null
-        ? { net: { v: rating.ev_net, se: rating.ev_net_se }, off: { v: rating.ev_off, se: rating.ev_off_se }, def: { v: rating.ev_def, se: rating.ev_def_se }, minutes: rating.ev_toi ?? 0 } : null} />,
+    body: <CareerCompare defence={onDefence} id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} impact={impactParts} />,
+  } : null;
+  const outlookAge = info?.birth_date ? ageInSeason(info.birth_date, meta.data.current_season) : 0;
+  const outlookFold: Fold | null = me && info?.birth_date && outlookAge >= AGES[0] && outlookAge <= AGES[1] ? {
+    id: "outlook", title: "Where players like him ended up", hint: `The ${onDefence ? "defencemen" : "forwards"} most like him at his age, and their offence and defence a few years later`,
+    body: <PlayerOutlook defence={onDefence} id={id} name={name} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} impact={impactParts} />,
   } : null;
   // two groups, so the page doesn't jump between this season and the long view
   const thisSeason = (list: Fold[]) => list.map((f) => ({ ...f, group: `This season, ${seasonLabel(cur)}` }));
@@ -244,7 +251,7 @@ export default function Player() {
         ) },
       ] : []),
     ]),
-    ...longView([seasonsFold, ...(careerFold ? [careerFold] : []), ...history]),
+    ...longView([seasonsFold, ...(careerFold ? [careerFold] : []), ...(outlookFold ? [outlookFold] : []), ...history]),
   ];
 
   return (
