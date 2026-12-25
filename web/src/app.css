@@ -533,3 +533,6 @@ button.rs-row { cursor: pointer; }
 .explainer-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .explainer-player figcaption { margin-top: 8px; font-size: var(--mantine-font-size-sm); }
 .explainer-player summary { cursor: pointer; }
+
+/* player page: offence and defence of the players most like him, side by side when there is room */
+.outlook-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px 32px; }

@@ -12,7 +12,7 @@ type SkaterLine = { player_id: number; gp: number; g: number; a: number; toi: nu
 type GameLine = { game_id: number; date: string; player_id: number; toi: number; g: number; a: number; ixg: number };
 
 /** This season from the site's own files. League ixG is scaled to league goals, as the comparison groups are. */
-async function loadNow(id: number, season: number, teams: string | null, impact: Now["impact"]): Promise<Now | null> {
+export async function loadNow(id: number, season: number, teams: string | null, impact: Now["impact"]): Promise<Now | null> {
   if (!teams) return null;
   const league = await loadCsv<SkaterLine>(`skaters_${season}.csv`);
   const me = league.find((r) => r.player_id === id);
