@@ -21,6 +21,11 @@ import { compareShapeCard } from "../lib/posts/compareShape";
 import { useGames } from "../components/GameStats";
 import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
 import { goalieCard, goalieCardData } from "../lib/posts/goalieCard";
+import { ageOn } from "../lib/age";
+import { seasonAge, type CareerFile } from "../lib/career";
+import { AGES, outlook } from "../lib/outlook";
+import { outlookCard } from "../lib/posts/outlookCard";
+import { loadNow } from "../components/CareerCompare";
 import type { RoleRow } from "../lib/roleMix";
 import { shapePost } from "../lib/posts/shapeFromPreview";
 import { deploymentFor, type ContextRow } from "../lib/context";
@@ -237,7 +242,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     return { season, teams, games, xg, history, ratings, preds, st, stp, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "shape" | "compare" | "player" | "race">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "shape" | "compare" | "player" | "outlook" | "race">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -290,6 +295,22 @@ function PostMaker({ platform }: { platform: Platform }) {
   const cardOptions = useMemo(() => [...playerOptions, ...(cmp.data?.goalies ?? []).filter((r) => r.gp > 0).map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.team}, Goalie)` }))]
     .sort((x, y) => x.label.localeCompare(y.label)), [cmp.data, playerOptions]);
 
+  // players like him: skaters young enough for the Player page's section (same ages, same matches)
+  const young = (id: number) => {
+    const birth = cmp.data?.info.get(id)?.birth_date, age = birth && base.data ? seasonAge(birth, base.data.season) : 0;
+    return age >= AGES[0] && age <= AGES[1];
+  };
+  const youngOptions = useMemo(() => playerOptions.filter((p) => young(Number(p.value))), [playerOptions]);
+  const like = useLoad(`postmaker-outlook-${base.data?.season}-${kind === "outlook" && cmp.data ? pa : null}`, async () => {
+    const row = cmp.data?.league.find((x) => String(x.player_id) === pa), birth = row && cmp.data?.info.get(row.player_id)?.birth_date;
+    if (kind !== "outlook" || !base.data || !row || !birth || !young(row.player_id)) return null;
+    const rt = base.data.ratings.find((x) => x.player_id === row.player_id && x.season === base.data!.season);
+    const impact = rt && rt.ev_net != null && rt.ev_net_se != null && rt.ev_off != null && rt.ev_off_se != null && rt.ev_def != null && rt.ev_def_se != null
+      ? { net: { v: rt.ev_net, se: rt.ev_net_se }, off: { v: rt.ev_off, se: rt.ev_off_se }, def: { v: rt.ev_def, se: rt.ev_def_se }, minutes: rt.ev_toi ?? 0 } : null;
+    const [file, now] = await Promise.all([loadJson<CareerFile>(row.pos === "D" ? "career_d.json" : "career.json"), loadNow(row.player_id, base.data.season, String(row.teams), impact)]);
+    return { row, birth, o: outlook(file, row.player_id, birth, now) };
+  });
+
   const [withForm, setWithForm] = useState(false);
   const [formMetric, setFormMetric] = useState<FormMetric>("share");
   const [withDeploy, setWithDeploy] = useState(false);
@@ -304,6 +325,12 @@ function PostMaker({ platform }: { platform: Platform }) {
 
   // cards always at 90%, whatever the colour key is set to on this device: a card travels without the key
   const post = useMemo(() => atLevel(POST_LEVEL, () => {
+    if (kind === "outlook") {
+      if (!cmp.data || !base.data || !like.data?.o || String(like.data.row.player_id) !== pa) return null;
+      const { row, birth, o } = like.data, m = cmp.data.meta;
+      return outlookCard({ o, id: row.player_id, name: row.name, team: String(row.teams), pos: row.pos, age: ageOn(birth, m.as_of), gp: row.gp,
+        season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), names: new Map([...cmp.data.info].map(([k, p]) => [k, p.name ?? `Player ${k}`])) });
+    }
     if (kind === "player") {
       if (!cmp.data || !pa || !base.data) return null;
       if (pickedGoalie) {
@@ -353,7 +380,7 @@ function PostMaker({ platform }: { platform: Platform }) {
       rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel(), st: base.data.st, stp: base.data.stp });
     const fmt = platformInfo(platform).format;
     return kind === "game" ? teamGameCard(withPrelim ? preliminary(d) : d, getLevel(), b, fmt) : breakdownCard(b);
-  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, shotData.data, roster.data]);
+  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, shotData.data, roster.data, like.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -388,7 +415,7 @@ function PostMaker({ platform }: { platform: Platform }) {
           <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
@@ -402,7 +429,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         const next = radios[(at + step + radios.length) % radios.length];
         next.focus(); next.click();
       }}>
-        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Team shape by role" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
+        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Team shape by role" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "outlook", label: "Players like him" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
           <Button key={o.value} size="xs" radius="xl" variant={kind === o.value ? "filled" : "default"} role="radio" aria-checked={kind === o.value}
             tabIndex={kind === o.value ? 0 : -1} onClick={() => setKind(o.value as typeof kind)}>{o.label}</Button>
         ))}
@@ -416,6 +443,9 @@ function PostMaker({ platform }: { platform: Platform }) {
           {withForm && <SegmentedControl size="xs" mt={24} value={formMetric} onChange={(v) => setFormMetric(v as FormMetric)} data={[{ value: "share", label: "xG share" }, { value: "ixg", label: "His xG/60" }]} />}
           </>}
         </Group>
+      ) : kind === "outlook" ? (
+        <Select label="Player" description={`Skaters who were ${AGES[0]} to ${AGES[1]} when the season started`} placeholder="Search a name" searchable clearable limit={40} w={300} data={youngOptions}
+          value={youngOptions.some((p) => p.value === pa) ? pa : null} onChange={setPa} nothingFoundMessage="No skater that age by that name" />
       ) : kind === "compare" ? (
         <Group gap="sm" wrap="wrap">
           <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
@@ -436,7 +466,8 @@ function PostMaker({ platform }: { platform: Platform }) {
       </Group>
       )}
       {err && <Text size="sm" c="red">{err}</Text>}
-      {kind === "race" ? <RaceMaker history={base.data.history} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && rows.error ? <LoadError message={rows.error} /> : kind === "player" && !post ? <Text size="sm" c="dimmed">{pickedRow && (pickedGoalie || !withDeploy) ? "Loading his games…" : !pa || !withDeploy ? "Pick a skater or goalie who has played this season."
+      {kind === "race" ? <RaceMaker history={base.data.history} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && kind !== "outlook" && rows.error ? <LoadError message={rows.error} /> : kind === "outlook" && !post ? (like.error ? <LoadError message={like.error} /> : <Text size="sm" c="dimmed">{!pa || !youngOptions.some((p) => p.value === pa) ? "Pick a young skater."
+        : like.data ? "Not enough to match him on yet: he needs 200 5v5 minutes this season or last, and enough past players his age." : "Finding the players most like him…"}</Text>) : kind === "player" && !post ? <Text size="sm" c="dimmed">{pickedRow && (pickedGoalie || !withDeploy) ? "Loading his games…" : !pa || !withDeploy ? "Pick a skater or goalie who has played this season."
         : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
         : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">{withShape && pa && pb ? "The league shape needs two forwards or two defensemen with ratings this season. Turn it off to compare any two skaters." : "Pick two skaters who have played this season."}</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : kind === "shape" && !post && (pid == null || pv.data) ? <Text size="sm" c="dimmed">{pid == null ? "This team has no upcoming games in the predictions." : "No rated lineup for this team yet."}</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
