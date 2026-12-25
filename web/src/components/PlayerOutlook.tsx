@@ -1,63 +1,37 @@
 import { Stack, Text } from "@mantine/core";
-import type { ReactNode } from "react";
 import { loadCsv, loadJson, useLoad, type PlayerInfo } from "../data";
 import { DEFENCEMEN, FORWARDS, type CareerFile, type Now } from "../lib/career";
 import { getLevel, z } from "../lib/confidence";
-import { middle, outlook, standouts, type End, type Est, type Match, type Outlook } from "../lib/outlook";
+import { call, dotRow, middle, outlook, SPAN, standouts, trend, type End, type Est, type Match, type Outlook } from "../lib/outlook";
 import { Answer } from "./Answer";
 import { loadNow } from "./CareerCompare";
 import { lastName, signed } from "./RoleParts";
 import { LoadError, Loading } from "./States";
 
-const W = 358, PAD = 8, SPAN = 0.4;            // the axis runs from -SPAN to +SPAN xG per 60
-const BIN = 0.025, R = 4.6, STEP = 10;         // one column per BIN, a dot every STEP px up it
+const W = 358, PAD = 8;
 const X = (v: number) => PAD + (Math.min(SPAN, Math.max(-SPAN, v)) + SPAN) / (2 * SPAN) * (W - 2 * PAD);
 const INK = "var(--mantine-color-text)", DIM = "var(--mantine-color-dimmed)";
 
-/** Same call as the role dots: blue or red when his range clears average, faded when it only leans, else grey. */
-function colour({ v, se }: Est): string {
-  const s = v / se, tone = s > 0 ? "var(--good)" : "var(--bad)";
-  return Math.abs(s) > z() ? tone : Math.abs(s) > 1 ? `color-mix(in srgb, ${tone} 50%, var(--mantine-color-body))` : "var(--mantine-color-gray-6)";
+function colour(est: Est): string {
+  const { side, lean } = call(est);
+  return side === "even" ? "var(--mantine-color-gray-6)" : lean ? `color-mix(in srgb, var(--${side}) 50%, var(--mantine-color-body))` : `var(--${side})`;
 }
 
-const bin = (v: number) => Math.min(SPAN / BIN - 1, Math.max(-SPAN / BIN, Math.floor(v / BIN)));
+const SIZE = { x: X, r: 4.6, step: 10, char: 5.6, line: 11, left: 0, right: W };
 
-/** One row of dots, a player each, the named ones outlined on top of their columns and, if `label`, named above. */
-function dotRow(rows: { id: number; est: Est }[], names: Map<number, string>, floor: number, label: boolean) {
-  const columns = new Map<number, { id: number; est: Est }[]>();
-  for (const r of rows) columns.set(bin(r.est.v), [...(columns.get(bin(r.est.v)) ?? []), r]);
-  const dots: ReactNode[] = [], tags: { x: number; top: number; text: string; v: number }[] = [];
-  for (const [b, col] of columns) {
-    const x = X((b + 0.5) * BIN);
-    col.sort((a, c) => Number(names.has(a.id)) - Number(names.has(c.id)) || a.est.v - c.est.v).forEach((r, i) => {
-      const y = floor - 2 - R - i * STEP, named = names.get(r.id);
-      dots.push(<circle key={r.id} cx={x} cy={y} r={R} fill={colour(r.est)} stroke={named ? INK : "none"} strokeWidth={1.5} />);
-      if (!named || !label) return;
-      const same = tags.find((t) => t.x === x);   // two in one column share a label
-      if (same) Object.assign(same, { top: y - R, text: `${same.text}, ${named}` });
-      else tags.push({ x, top: y - R, text: named, v: r.est.v });
-    });
-  }
-  // each label sits over its own column, lifted clear of taller columns beside it and of labels already placed
-  const placed: { x0: number; x1: number; y: number }[] = [], labels: ReactNode[] = [];
-  let highest = Math.min(floor, ...[...columns.values()].map((c) => floor - 2 - c.length * STEP));
-  for (const t of tags.sort((a, b) => Math.abs(b.v) - Math.abs(a.v))) {
-    const half = t.text.length * 2.8 + 3, cx = Math.min(W - half, Math.max(half, t.x)), x0 = cx - half, x1 = cx + half;
-    let y = t.top - 4;
-    for (const [b, col] of columns) {
-      const at = X((b + 0.5) * BIN);
-      if (at + R > x0 && at - R < x1) y = Math.min(y, floor - 2 - col.length * STEP - 3);
-    }
-    while (placed.some((p) => p.x0 < x1 && p.x1 > x0 && Math.abs(p.y - y) < 11)) y -= 2;
-    placed.push({ x0, x1, y });
-    highest = Math.min(highest, y - 9);
-    labels.push(
-      <g key={t.text + t.x}>
-        {t.top - y > 6 && <line x1={t.x} x2={t.x} y1={y + 2} y2={t.top - 1} stroke={DIM} strokeWidth={0.8} />}
-        <text x={cx} y={y} textAnchor="middle" fill={INK}>{t.text}</text>
-      </g>);
-  }
-  return { marks: <>{dots}{labels}</>, height: floor - highest };
+/** A row of dots and its names, standing on the line at `floor`. */
+function Row({ row, floor }: { row: ReturnType<typeof dotRow>; floor: number }) {
+  return (
+    <g transform={`translate(0,${floor})`}>
+      {row.dots.map((d) => <circle key={d.id} cx={d.x} cy={d.y} r={SIZE.r} fill={colour(d.est)} stroke={d.named ? INK : "none"} strokeWidth={1.5} />)}
+      {row.labels.map((l) => (
+        <g key={l.text}>
+          {l.dotTop - l.y > 6 && <line x1={l.dotX} x2={l.dotX} y1={l.y + 2} y2={l.dotTop - 1} stroke={DIM} strokeWidth={0.8} />}
+          <text x={l.cx} y={l.y} textAnchor="middle" fill={INK}>{l.text}</text>
+        </g>
+      ))}
+    </g>
+  );
 }
 
 /** His rating as the site's usual bar, then his matches at his age and later, all on one axis. */
@@ -65,10 +39,10 @@ function Strip({ o, end, me, names }: { o: Outlook; end: End; me: string; names:
   const own = o.me[end], half = z() * own.se, s = standouts(o, end);
   const tagged = new Map([...s.best, ...s.worst].map((m) => [m.id, names.get(m.id) ?? ""]));
   const at = (get: (m: Match) => Est) => o.shown.map((m) => ({ id: m.id, est: get(m) }));
-  const then = at((m) => m.then[end]), after = at((m) => m.later![end]);
+  const then = dotRow(at((m) => m.then[end]), tagged, SIZE, false), after = dotRow(at((m) => m.later![end]), tagged, SIZE, true);
   const LABEL = 15, barY = LABEL + 5;
-  const y1 = barY + 14 + LABEL + 8 + dotRow(then, tagged, 0, false).height;
-  const y2 = y1 + LABEL + 8 + dotRow(after, tagged, 0, true).height;
+  const y1 = barY + 14 + LABEL + 8 + then.height;
+  const y2 = y1 + LABEL + 8 + after.height;
   const H = y2 + 16, tone = Math.abs(own.v) > half ? colour(own) : "var(--mantine-color-gray-6)";
   const heading = (y: number, text: string) => <text x={0} y={y} fontSize={11} fontWeight={600} fill={INK}>{text}</text>;
   const mid = middle(o, end);
@@ -82,10 +56,10 @@ function Strip({ o, end, me, names }: { o: Outlook; end: End; me: string; names:
       <rect x={Math.min(X(0), X(own.v))} width={Math.abs(X(own.v) - X(0))} y={barY + 3.5} height={7} rx={3} fill={tone} />
       <line x1={X(0)} x2={X(0)} y1={barY} y2={barY + 14} stroke={DIM} strokeWidth={2} />
       {heading(barY + 14 + LABEL + 3, `His matches at ${o.age}`)}
-      {dotRow(then, tagged, y1, false).marks}
+      <Row row={then} floor={y1} />
       <line x1={0} x2={W} y1={y1} y2={y1} stroke={DIM} opacity={0.6} />
       {heading(y1 + LABEL, `The same players at ${o.from} to ${o.to}`)}
-      {dotRow(after, tagged, y2, true).marks}
+      <Row row={after} floor={y2} />
       <line x1={0} x2={W} y1={y2} y2={y2} stroke={DIM} opacity={0.6} />
       <text x={0} y={H - 3} fill={DIM}>← worse</text>
       <text x={X(0)} y={H - 3} textAnchor="middle" fill={DIM}>average skater</text>
@@ -94,12 +68,6 @@ function Strip({ o, end, me, names }: { o: Outlook; end: End; me: string; names:
   );
 }
 
-const MOVED = 0.03, MOST = 0.6;   // "usually": the middle match moved this much, and this share of them went that way
-function verb(o: Outlook, end: End): string {
-  const m = middle(o, end), d = m.later - m.then;
-  const rose = o.shown.filter((p) => p.later![end].v > p.then[end].v).length / o.shown.length;
-  return d > MOVED && rose >= MOST ? "usually improved" : d < -MOVED && rose <= 1 - MOST ? "usually slipped" : "mostly held steady";
-}
 const Swatch = ({ kind }: { kind: string }) => <i className={`rs-dot ${kind}`} />;
 
 export function PlayerOutlook({ id, name, birth, season, teams, impact, defence }: { id: number; name: string; birth: string; season: number; teams: string | null; impact: Now["impact"]; defence: boolean }) {
@@ -115,7 +83,7 @@ export function PlayerOutlook({ id, name, birth, season, teams, impact, defence 
 
   const me = lastName(name), last = new Map([...names].map(([k, v]) => [k, lastName(v)]));
   const total = o.shown.length + o.gone.length;
-  const off = middle(o, "off"), def = middle(o, "def"), a = verb(o, "off"), b = verb(o, "def");
+  const off = middle(o, "off"), def = middle(o, "def"), a = trend(o, "off"), b = trend(o, "def");
   const change = (m: Match, end: End) => `${names.get(m.id)} (${signed(m.then[end].v)} to ${signed(m.later![end].v)})`;
   return (
     <Stack gap="md">

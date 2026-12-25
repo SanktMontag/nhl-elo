@@ -1,6 +1,7 @@
 /** "Where players like him ended up": the players most like him at his age, then and a few years later. Everything comes
  *  from career.json. Tested on past players (rated 2011-12 to 2020-21, ages 19 to 25): the middle match's later offence and defence
  *  missed by less than the middle of everyone that age, and on the whole by less than assuming his rating stays put. */
+import { z } from "./confidence.ts";
 import { seasonsOf, seasonAge, quantile, type CareerFile, type Now } from "./career.ts";
 
 export const AGES = [19, 25] as const;         // younger: too few to match with; older: more leave the league than develop
@@ -91,4 +92,56 @@ export function standouts(o: Outlook, end: End) {
   const by = [...o.shown].sort((a, b) => b.later![end].v - a.later![end].v);
   const moved = [...o.shown].sort((a, b) => (b.later![end].v - b.then[end].v) - (a.later![end].v - a.then[end].v));
   return { best: by.slice(0, 2), worst: by.slice(-2).reverse(), rose: moved[0], fell: moved[moved.length - 1] };
+}
+
+const MOVED = 0.03, MOST = 0.6;   // "usually": the middle match moved this much, and this share of them went that way
+export function trend(o: Outlook, end: End): "usually improved" | "usually slipped" | "mostly held steady" {
+  const m = middle(o, end), d = m.later - m.then;
+  const rose = o.shown.filter((p) => p.later![end].v > p.then[end].v).length / o.shown.length;
+  return d > MOVED && rose >= MOST ? "usually improved" : d < -MOVED && rose <= 1 - MOST ? "usually slipped" : "mostly held steady";
+}
+
+/** Same call as the role dots: better or worse when his range clears average, `lean` when it only leans, else even. */
+export function call({ v, se }: Est): { side: "good" | "bad" | "even"; lean: boolean } {
+  const s = Math.abs(v / se), clear = s > z(), lean = !clear && s > 1;
+  return { side: clear || lean ? (v > 0 ? "good" : "bad") : "even", lean };
+}
+
+// ---- drawing: one row of dots, for the player page and the post card
+export const SPAN = 0.4;                      // the axis runs from -SPAN to +SPAN xG per 60; further out sits at the edge
+const BIN = 0.025;                            // one column of dots per BIN
+const bin = (v: number) => Math.min(SPAN / BIN - 1, Math.max(-SPAN / BIN, Math.floor(v / BIN)));
+
+export interface RowSize { x: (v: number) => number; r: number; step: number; char: number; line: number; left: number; right: number }
+export interface RowDot { id: number; x: number; y: number; est: Est; named: boolean }
+export interface RowLabel { text: string; cx: number; y: number; half: number; dotX: number; dotTop: number }
+
+/** Dots a player each, stacked in columns with the named ones on top. With `label`, each name sits over its own column,
+ *  lifted clear of taller columns beside it and of names already placed; two in one column share a label.
+ *  y is measured up from the row's axis (negative); `size.char` is a letter's rough width, `size.line` a label's height. */
+export function dotRow(rows: { id: number; est: Est }[], names: Map<number, string>, size: RowSize, label: boolean) {
+  const { r, step } = size, columns = new Map<number, { id: number; est: Est }[]>();
+  for (const p of rows) columns.set(bin(p.est.v), [...(columns.get(bin(p.est.v)) ?? []), p]);
+  const at = (b: number) => size.x((b + 0.5) * BIN), top = (n: number) => -2 - n * step;
+  const dots: RowDot[] = [], tags: { x: number; top: number; text: string; v: number }[] = [];
+  for (const [b, col] of columns) {
+    col.sort((a, c) => Number(names.has(a.id)) - Number(names.has(c.id)) || a.est.v - c.est.v).forEach((p, i) => {
+      const x = at(b), y = -2 - r - i * step, name = names.get(p.id);
+      dots.push({ id: p.id, x, y, est: p.est, named: name !== undefined });
+      if (name === undefined || !label) return;
+      const same = tags.find((t) => t.x === x);
+      if (same) Object.assign(same, { top: y - r, text: `${same.text}, ${name}` });
+      else tags.push({ x, top: y - r, text: name, v: p.est.v });
+    });
+  }
+  const labels: RowLabel[] = [];
+  for (const t of tags.sort((a, b) => Math.abs(b.v) - Math.abs(a.v))) {
+    const half = t.text.length * size.char / 2 + 3, cx = Math.min(size.right - half, Math.max(size.left + half, t.x));
+    let y = t.top - 0.4 * size.line;
+    for (const [b, col] of columns) if (at(b) + r > cx - half && at(b) - r < cx + half) y = Math.min(y, top(col.length) - 0.3 * size.line);
+    while (labels.some((p) => p.cx - p.half < cx + half && p.cx + p.half > cx - half && Math.abs(p.y - y) < size.line)) y -= 2;
+    labels.push({ text: t.text, cx, y, half, dotX: t.x, dotTop: t.top });
+  }
+  const height = -Math.min(0, ...[...columns.values()].map((c) => top(c.length)), ...labels.map((l) => l.y - 0.8 * size.line));
+  return { dots, labels, height };
 }
