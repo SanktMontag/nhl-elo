@@ -17,7 +17,8 @@ Strength state, from the shooting team's point of view:
 Shootouts and penalty shots are dropped.
 
 Pre-shot context (public data has no passes, so these are proxies):
-    prev_*        the previous event in the period: type, same team, seconds, distance, zone
+    prev_*        the previous event in the period: type, same team, seconds, distance, zone, and its spot (prev_x,
+                  prev_y, turned so the shooter attacks +x); model.side_to_side reads the sideways movement from it
     rebound       previous event is an unblocked shot by the same team within REBOUND_SECONDS
     angle_change  change in shot angle from the shot being rebounded (degrees, rebounds only)
     rush          previous event in the neutral or defensive zone within RUSH_SECONDS
@@ -203,15 +204,17 @@ def parse_game(pbp: dict, game_type: int | None = None) -> list[dict]:
                         # put the previous event in the shooter's frame
                         px, py = prev.x * s, prev.y * s
                         row["prev_dist"] = math.hypot(nx - px, ny - py)
+                        row["prev_x"], row["prev_y"] = px, py
                         row["prev_zone"] = "O" if px > BLUE_LINE else ("D" if px < -BLUE_LINE else "N")
                     else:
                         row["prev_dist"], row["prev_zone"] = np.nan, "unknown"
+                        row["prev_x"], row["prev_y"] = np.nan, np.nan
                     row["prev_type"] = prev.type
                     row["prev_same_team"] = same
                     row["prev_seconds"] = tc - prev.t
                 else:
                     row.update(prev_type="none", prev_same_team=False, prev_seconds=np.nan,
-                               prev_dist=np.nan, prev_zone="unknown")
+                               prev_dist=np.nan, prev_zone="unknown", prev_x=np.nan, prev_y=np.nan)
                 dt = row["prev_seconds"]
                 row["rebound"] = bool(prev_shot is not None and prev is not None and prev.type in UNBLOCKED
                                       and prev_shot["team"] == team and tc - prev_shot["t"] <= REBOUND_SECONDS)
