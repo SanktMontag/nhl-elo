@@ -27,6 +27,8 @@ export const EXPLAINERS = {
     about: "Matvei Michkov's other games set his usual range. On Dec 8 he was +1.5 expected goals, past that range, so his bar is blue. Doing the same for every Flyer makes the card." },
   elo: { file: "elo", title: "What is ELO?", hint: "They won, and their rating went down", seconds: 35,
     about: "Ratings, home ice and lineups made Flyers at Jets on Dec 8 a coin flip. The Jets gained 0.8 for winning 4–3 and lost 1.7 for being outchanced 5.0 to 2.0, so their rating fell 0.9." },
+  pelo: { file: "player-elo", title: "What is player ELO?", hint: "Change the goalie, change the odds", seconds: 45,
+    about: "Leon Draisaitl's 5-on-5, special teams and finishing add up to 11.7 goals above average in 39 games. That is 0.30 a game, or +42 points on the team ELO scale. Everyone playing adds up to tonight's lineup, which sits on top of the team's rating. On Dec 6 in Montréal, Ottawa's win chance was 48% with its backup in net; with Linus Ullmark it would have been 55%. The team rating doesn't move for who is missing." },
   odds: { file: "season-odds", title: "Where season odds come from", hint: "Will Buffalo make it?", seconds: 35,
     about: "Buffalo has 43 points after 37 games. The rest of the season is played 10,000 times: 8 in 10 runs end with 88 to 106 points, and they make the playoffs in 6,593 of them, so the site shows 66%." },
 } satisfies Record<string, Explainer>;

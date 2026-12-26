@@ -6,6 +6,7 @@ export const MODEL_SECTIONS: ModelSection[] = [
   { id: "nightly", title: "What happens every night", description: "Every step of Grey Area's nightly run, from the NHL's play-by-play to season odds." },
   { id: "xg", title: "How expected goals work", description: "How Grey Area gives every NHL shot its chance of becoming a goal, and what the model can't see." },
   { id: "players", title: "How player ratings work", description: "How Grey Area rates NHL players: 5v5 and special-teams Impact, finishing, goaltending and pELO." },
+  { id: "pelo", in: "players", title: "How player ELO works", description: "What one NHL player adds to his team, in the same points as team ELO, and how tonight's lineup and goalie change the win chance." },
   { id: "finishing", in: "players", title: "How finishing works", description: "Which NHL skaters score more than their chances say they should, and how much of a hot season is skill. The formula, a worked example and the limits." },
   { id: "goalie-talent", in: "players", title: "How goalie talent works", description: "How Grey Area separates a goalie's skill from a hot or cold season. The formula, a worked example and the limits." },
   { id: "roles", in: "players", title: "How player roles work", description: "How Grey Area groups NHL skaters into roles, from slot scorer to shutdown D, and how steady those labels are." },

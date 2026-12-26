@@ -1,6 +1,6 @@
 # Explainer films
 
-Draws the 13 short, silent videos on How the model works and their Instagram versions. Run by hand; the nightly job doesn't touch them.
+Draws the 14 short, silent videos on How the model works and their Instagram versions. Run by hand; the nightly job doesn't touch them.
 
 ## Redraw with fresh numbers
 
@@ -26,7 +26,7 @@ python research/explainers/render.py --site --reels --cards     # everything; a 
 
 ## Fixed on purpose
 
-- The example games: Flyers at Jets on Dec 8, 2026, and Hofer's Nov 27 and Dec 2 starts. They need this season's shot files, so pick new ones next season.
+- The example games: Flyers at Jets on Dec 8, 2026, Hofer's Nov 27 and Dec 2 starts, and Ottawa in Montréal on Dec 6. They need this season's shot files, so pick new ones next season.
 - xG by spot (0.02, 0.07, 0.15), the hot-year test (1.47 to 1.12) and scenes marked as examples or illustrations.
 
 ## House rules

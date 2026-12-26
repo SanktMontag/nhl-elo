@@ -13,7 +13,7 @@ from facts import BUILD, DAY, ROOT
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = ROOT / "web/public/explainers"
 FILES = {"xg": "xg", "impact": "impact", "talent": "talent", "finishing": "finishing", "gsax": "gsax", "xgf": "xgf-pct", "rel": "rel-xgf-pct",
-         "call": "calling-a-game", "breakdown": "player-breakdown", "elo": "elo", "shape": "team-shape", "odds": "season-odds", "roles": "player-roles"}
+         "call": "calling-a-game", "breakdown": "player-breakdown", "elo": "elo", "pelo": "player-elo", "shape": "team-shape", "odds": "season-odds", "roles": "player-roles"}
 
 
 def film(name, env, *args):

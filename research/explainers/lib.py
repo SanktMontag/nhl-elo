@@ -96,6 +96,7 @@ COVER={"xg":("What is xG?","Not every shot is equal.",12.5,460),"impact":("What 
 "talent":("What is Talent?","How much of a great season was skill?",12,540),"finishing":("What is Finishing?","30 goals on 20 expected. Skill, or a hot year?",12.5,440),
 "gsax":("What is GSAx?","Same save percentage. Different night.",21,430),"xgf":("What is xGF%?","Your share of the chances.",7.6,440),"rel":("What is Rel xGF%?","Same 51%. Two different seasons.",13.5,440),
 "call":("Who was better?","The Jets won, 4–3. Here's how we call it.",19.8,420),"breakdown":("A big night. For him?","How we build the player breakdown.",19,485),
+"pelo":("What is player ELO?","What one player is worth to his team.",7.8,440),
 "elo":("What is ELO?","They won, and their rating went down.",5.8,470),"shape":("What is team shape?","Same total. Different build.",16.8,455),
 "odds":("Will Buffalo make it?","Where our season odds come from.",16.4,400),"roles":("What are player roles?","How he plays, not how good he is.",12.2,440)}
 HOLD,FADE=1.5,.4
@@ -111,6 +112,7 @@ CARD={"xg":("What is xG?","How often a shot like that goes in. Each dot is one s
 "rel":("What is Rel xGF%?","His team's share of the chances with him on the ice, minus its share with him on the bench.",20.8,488),
 "call":("Who was better?","The Jets won, 4\u20133. Replay the same shots and the Flyers win 9 times in 10.",19.8,420),
 "breakdown":("A big night. For him?","Dots are Matvei Michkov's other games. The bar is December 8, well past his usual range.",19,485),
+"pelo":("What is player ELO?","What one player adds to his team, in the same points as team ELO. Change the goalie and the odds change.",-1,430),
 "elo":("What is ELO?","One number for how strong a team is. The Jets won 4\u20133 and their rating went down.",21.3,440),
 "shape":("What is team shape?","Every skater lined up by Impact. These two add up to the same total, built differently.",16.8,455),
 "odds":("Will Buffalo make it?",f"They have {_buf['PTS']} points. We played out the rest of the season 10,000 times.",27.6,440),
