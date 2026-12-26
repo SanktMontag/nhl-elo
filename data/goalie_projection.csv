@@ -3,8 +3,9 @@ game_id,team,player_id,name,p,basis
 2026020601,FLA,8481033,Akira Schmid,0.23,model
 2026020601,TBL,8476883,Andrei Vasilevskiy,0.637,model
 2026020601,TBL,8483710,Dennis Hildeby,0.363,model
-2026020602,BOS,8480280,Jeremy Swayman,0.69,model
-2026020602,BOS,8480022,Michael DiPietro,0.31,model
+2026020602,BOS,8480280,Jeremy Swayman,0.643,model
+2026020602,BOS,8480022,Michael DiPietro,0.289,model
+2026020602,BOS,8485538,,0.068,model
 2026020602,NYI,8473575,Semyon Varlamov,0.773,model
 2026020602,NYI,8486136,,0.227,model
 2026020603,BUF,8479312,Alex Lyon,0.214,model
@@ -63,8 +64,9 @@ game_id,team,player_id,name,p,basis
 2026020615,DAL,8479193,Casey DeSmith,0.367,model
 2026020616,NJD,8474596,Jake Allen,0.466,chain
 2026020616,NJD,8476945,Connor Hellebuyck,0.534,chain
-2026020616,BOS,8480280,Jeremy Swayman,0.566,chain
-2026020616,BOS,8480022,Michael DiPietro,0.434,chain
+2026020616,BOS,8480280,Jeremy Swayman,0.448,chain
+2026020616,BOS,8480022,Michael DiPietro,0.32,chain
+2026020616,BOS,8485538,,0.231,chain
 2026020617,NYI,8473575,Semyon Varlamov,0.416,chain
 2026020617,NYI,8486136,,0.584,chain
 2026020617,OTT,8481035,Samuel Ersson,0.237,model
@@ -157,8 +159,9 @@ game_id,team,player_id,name,p,basis
 2026020638,FLA,8481033,Akira Schmid,0.209,chain
 2026020638,BUF,8479312,Alex Lyon,0.166,chain
 2026020638,BUF,8481551,Colten Ellis,0.834,chain
-2026020639,BOS,8480280,Jeremy Swayman,0.762,chain
-2026020639,BOS,8480022,Michael DiPietro,0.238,chain
+2026020639,BOS,8480280,Jeremy Swayman,0.715,chain
+2026020639,BOS,8480022,Michael DiPietro,0.221,chain
+2026020639,BOS,8485538,,0.064,chain
 2026020639,EDM,8477465,Tristan Jarry,0.237,chain
 2026020639,EDM,8482221,Devon Levi,0.763,chain
 2026020640,VAN,8482447,Leevi Meriläinen,0.67,chain
@@ -209,8 +212,9 @@ game_id,team,player_id,name,p,basis
 2026020650,FLA,8481033,Akira Schmid,0.207,chain
 2026020651,CHI,8481519,Spencer Knight,0.666,chain
 2026020651,CHI,8482123,Drew Commesso,0.334,chain
-2026020651,BOS,8480280,Jeremy Swayman,0.732,chain
-2026020651,BOS,8480022,Michael DiPietro,0.268,chain
+2026020651,BOS,8480280,Jeremy Swayman,0.695,chain
+2026020651,BOS,8480022,Michael DiPietro,0.236,chain
+2026020651,BOS,8485538,,0.069,chain
 2026020652,ANA,8480843,Lukas Dostal,0.471,chain
 2026020652,ANA,8478024,Ville Husso,0.529,chain
 2026020652,NJD,8474596,Jake Allen,0.252,chain
@@ -247,8 +251,9 @@ game_id,team,player_id,name,p,basis
 2026020659,NSH,8481020,Justus Annunen,0.632,chain
 2026020660,CBJ,8482982,Jet Greaves,0.567,chain
 2026020660,CBJ,8475660,Cam Talbot,0.433,chain
-2026020660,BOS,8480280,Jeremy Swayman,0.487,chain
-2026020660,BOS,8480022,Michael DiPietro,0.513,chain
+2026020660,BOS,8480280,Jeremy Swayman,0.385,chain
+2026020660,BOS,8480022,Michael DiPietro,0.378,chain
+2026020660,BOS,8485538,,0.237,chain
 2026020661,MIN,8482661,Jesper Wallstedt,0.481,chain
 2026020661,MIN,8479406,Filip Gustavsson,0.519,chain
 2026020661,STL,8480981,Joel Hofer,0.739,chain
@@ -339,8 +344,9 @@ game_id,team,player_id,name,p,basis
 2026020682,CBJ,8475660,Cam Talbot,0.418,chain
 2026020682,NYR,8482193,Dylan Garand,0.472,chain
 2026020682,NYR,8476914,Joonas Korpisalo,0.528,chain
-2026020683,BOS,8480280,Jeremy Swayman,0.773,chain
-2026020683,BOS,8480022,Michael DiPietro,0.227,chain
+2026020683,BOS,8480280,Jeremy Swayman,0.731,chain
+2026020683,BOS,8480022,Michael DiPietro,0.206,chain
+2026020683,BOS,8485538,,0.064,chain
 2026020683,BUF,8479312,Alex Lyon,0.689,chain
 2026020683,BUF,8481551,Colten Ellis,0.311,chain
 2026020684,NSH,8477424,Juuse Saros,0.834,chain
@@ -369,8 +375,9 @@ game_id,team,player_id,name,p,basis
 2026020689,MIN,8479406,Filip Gustavsson,0.18,chain
 2026020690,MTL,8484170,Jacob Fowler,0.625,chain
 2026020690,MTL,8482487,Jakub Dobes,0.375,chain
-2026020690,BOS,8480280,Jeremy Swayman,0.386,chain
-2026020690,BOS,8480022,Michael DiPietro,0.614,chain
+2026020690,BOS,8480280,Jeremy Swayman,0.314,chain
+2026020690,BOS,8480022,Michael DiPietro,0.424,chain
+2026020690,BOS,8485538,,0.262,chain
 2026020691,COL,8475809,Scott Wedgewood,0.511,chain
 2026020691,COL,8484996,Ilya Nabokov,0.489,chain
 2026020691,OTT,8481035,Samuel Ersson,0.558,chain
