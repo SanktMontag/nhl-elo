@@ -190,11 +190,11 @@ export default function Model() {
         <List.Item><b>Its range</b> combines the parts' standard errors. Like everything else it's coloured only when the range
           excludes 0; early in a season most players are grey.</List.Item>
         <List.Item><b>From players to a lineup.</b> Before each game the same parts are added up for everyone dressed, using the ice
-          time each is expected to play, plus the starting goalie. That lineup sits on top of the team's rating, so a different
+          time each is expected to play, plus the starting goalie. That lineup sits on top of the team's base rating, so a different
           goalie or a missing star changes that night's win chance. A player's share on one night can differ a little from his
           season pELO.</List.Item>
-        <List.Item><b>What stays with the team.</b> The team's own rating holds what the lineup doesn't explain, such as coaching and
-          system. The result is judged against that night's lineup, so missing players don't drag the rating down.{" "}
+        <List.Item><b>What stays with the team.</b> The team's base rating holds what the lineup doesn't explain, such as coaching and
+          system. The result is judged against that night's lineup, so missing players don't drag the base down.{" "}
           <Anchor component={Link} to="/model/elo" size="sm">The full formula</Anchor></List.Item>
         <List.Item><b>What it can't tell you.</b> It measures against an average player, not a replacement, and it leaves out
           penalties and passing. It's this season's value, not a career rating.</List.Item>
@@ -386,14 +386,21 @@ export default function Model() {
       <F>E′ = 1 ÷ (1 + e^−(ln(E ÷ (1 − E)) + 0.8 × (L home − L away)))</F>
       <Text size="sm">
         A quarter of a goal per game better on paper turns a 50–50 game into about 55–45. In 2025-26 every team's rating
-        was reset to 1500, so from then on the team rating holds only what the lineup doesn't explain: coaching, system,
+        was reset to 1500, so from then on the team rating, the base, holds only what the lineup doesn't explain: coaching, system,
         depth, and everything the player ratings miss.
       </Text>
       <Text size="sm">
-        <b>Injuries don't lower the rating.</b> A missing player lowers that game's win chance through L, not the team's
-        rating. The update after the game (below) compares the result with this lineup-adjusted chance, so a team without its
-        best players isn't marked down for losing as the underdog, and gets more credit for winning. The rating stays a
-        measure of the team at its usual strength, and the lineup is what separates it from tonight's strength.
+        <b>The ELO we show</b> is the base plus the team's usual lineup, so it says how strong the team normally is. The usual
+        lineup is who dressed in its last 30 games this season (fewer early on), all valued at today's player ratings and
+        compared with the league's average, so 1500 stays average:
+        <F>ELO = base + 139 × (usual L − league average usual L)</F>
+        Win chances use the base and the lineup expected that night, not the usual one. Rating history charts show the base.
+      </Text>
+      <Text size="sm">
+        <b>Injuries don't lower the base.</b> A missing player lowers that game's win chance through L, not the team's
+        base. The update after the game (below) compares the result with this lineup-adjusted chance, so a team without its
+        best players isn't marked down for losing as the underdog, and gets more credit for winning. If a
+        player stays out, the usual lineup slowly weakens, and the ELO we show slips with it.
       </Text>
 
       <Title order={3}>2. The update after the game</Title>
@@ -419,7 +426,7 @@ export default function Model() {
       <Title order={3}>A real game: Edmonton 3, Seattle 2 (OT), Nov 28</Title>
       <Table withTableBorder verticalSpacing={4} fz="sm" maw={720}>
         <Table.Tbody>
-          <Table.Tr><Table.Td w={220}>Ratings before</Table.Td><Table.Td>SEA 1488 (home), EDM 1500</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td w={220}>Base ratings before</Table.Td><Table.Td>SEA 1488 (home), EDM 1500</Table.Td></Table.Tr>
           <Table.Tr><Table.Td>Ratings alone</Table.Td><Table.Td>1488 + 30 − 1500 = +18 for Seattle → E = 52.6%</Table.Td></Table.Tr>
           <Table.Tr><Table.Td>Lineups</Table.Td><Table.Td>Edmonton's dressed lineup was 0.53 goals per game stronger → E′ = 42.0% for Seattle</Table.Td></Table.Tr>
           <Table.Tr><Table.Td>Result</Table.Td><Table.Td>Overtime loss → S = 0.25; one-goal margin → G = 0.70</Table.Td></Table.Tr>

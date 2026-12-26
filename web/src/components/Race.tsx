@@ -32,7 +32,7 @@ export function Race({ sim, hist, initial, more = true }: { sim: (SimTeam & { Co
           </div>
         ))}
       </div>
-      <KeyLine items={[[<Glyph kind="band" />, "points in 8 of 10 seasons"], [<Glyph kind="cut" />, "last playoff spot"], [<Glyph kind="settled" />, "settled"]]} />
+      <KeyLine items={[[<Glyph kind="band" />, "points in 8 of 10 seasons"], [<Glyph kind="cut" />, "last playoff spot"], [<Glyph kind="settled" />, "settled"], ["▲▼", "ELO change from results, past week"]]} />
     </Stack>
   );
 }

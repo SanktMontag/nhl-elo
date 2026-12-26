@@ -410,7 +410,9 @@ next-season goals allowed, 2022-23 … 2025-26; best k 500, decay 1.0: gain +29.
 game vs an average lineup: the dressed skaters' 5v5, PP and PK RAPM × their expected ice time, their finishing × expected
 ixG, and the starting goalie's talent × league xGA per game. Every input is fitted only on games before the game, in
 snapshots every 14 days (`snapshots`, `game_strengths`); the results are in `output/xg/lineup_strength.csv` (per game,
-home − away) and `output/xg/team_lineup_strength.csv` (per team-game).
+home − away) and `output/xg/team_lineup_strength.csv` (per team-game). `output/xg/usual_lineup.csv` holds
+each team's usual lineup: who dressed in its last 30 games this season, all valued at the latest ratings. The site's team ELO
+is the v2 team rating plus that, against the league average (`web/src/lib/teamElo.ts`); predictions don't use it.
 
 v2 adds the lineup to its expectation, `E' = 1 / (1 + exp(−(logit E + 0.8 × L)))`, and uses E' in the update, so
 from 2025-26 (when every team restarts at 1500, `lineup.start_regression = 1`) the team rating learns only what the

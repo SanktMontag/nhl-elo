@@ -2,7 +2,7 @@ import { ActionIcon, Anchor, Group, Select, Stack, Text, Title } from "@mantine/
 import { IconX } from "@tabler/icons-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router";
-import { FORWARD, loadCsv, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
+import { FORWARD, loadCsv, loadSim, loadTeamElo, seasonLabel, useLoad, useMeta, type HistoryRow, type Meta, type RatingRow, type SkaterRow } from "../data";
 import { niceDate, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { codeByName, type EloPrediction, type EloTeam, type SimTeam, type TeamXgGame } from "../lib/teams";
@@ -158,8 +158,8 @@ export default function Overview() {
     if (!season) return null;
     const [r, sk, teams, games, preds, xg, sim, hist, acc, cal, tg, then, gg] = await Promise.all([
       loadCsv<RatingRow>("ratings.csv"), loadCsv<SkaterRow>(`skaters_${season}.csv`),
-      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
-      loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<Sim>("elo_simulation.csv"), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
+      loadTeamElo(), loadCsv<EloGame>("elo_games.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
+      loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadSim<Sim>(), loadCsv<SimSnapshot>("elo_simulation_history.csv"),
       loadCsv<SeasonAccuracy>("elo_accuracy.csv").catch(() => [] as SeasonAccuracy[]),
       loadCsv<CalibrationBin>("elo_calibration.csv").catch(() => [] as CalibrationBin[]),
       loadCsv<TeamGameRow>("elo_team_games.csv"),

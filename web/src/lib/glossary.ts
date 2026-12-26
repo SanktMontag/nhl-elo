@@ -2,6 +2,7 @@
 // A page's own "What the columns mean" list takes precedence over these (see components/HeadTip.tsx).
 
 import { PELO_HELP } from "./pelo.ts";
+import { ELO_HELP } from "./teamElo.ts";
 
 export const GLOSSARY: Record<string, string> = {
   pELO: PELO_HELP,
@@ -33,7 +34,7 @@ export const GLOSSARY: Record<string, string> = {
   "5v5 xG%": "Share of the expected goals at 5-on-5 (flurry-adjusted). 50% is an equal split.",
   "Rel xGF%": "His on-ice 5v5 xGF% minus his team's xGF% without him.",
   Rel: "Relative to his team without him on the ice.",
-  ELO: "Team strength rating. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice.",
+  ELO: ELO_HELP,
   "ELO swing": "How much the team's ELO moved after this game.",
   "W–L–OTL": "Wins, regulation losses, and overtime or shootout losses.",
   PTS: "Standings points: 2 for a win, 1 for an overtime or shootout loss.",

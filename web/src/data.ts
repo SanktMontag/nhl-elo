@@ -1,6 +1,8 @@
 // Loads the CSV/JSON files the nightly pipeline publishes (copied to /data at build time).
 import Papa from "papaparse";
 import { useEffect, useState } from "react";
+import { withUsual, type UsualLineup } from "./lib/teamElo";
+import type { EloTeam, SimTeam } from "./lib/teams";
 
 export type Num = number | null;
 
@@ -112,6 +114,12 @@ export function loadJson<T>(file: string): Promise<T> {
   if (!cache.has(file)) remember(file, fetchText(file).then((t) => JSON.parse(t) as T));
   return cache.get(file) as Promise<T>;
 }
+
+const loadUsual = () => loadCsv<UsualLineup>("usual_lineup.csv").catch(() => [] as UsualLineup[]);
+/** elo_ratings.csv as the site shows it: ELO = the team's base + its usual lineup, ranked by that (lib/teamElo.ts). */
+export const loadTeamElo = async () => withUsual(await loadCsv<EloTeam>("elo_ratings.csv"), await loadUsual());
+/** elo_simulation.csv with the same ELO as loadTeamElo. */
+export const loadSim = async <T extends SimTeam = SimTeam>() => withUsual(await loadCsv<T>("elo_simulation.csv"), await loadUsual()) as T[];
 
 export interface Loaded<T> { data: T | null; error: string | null }
 

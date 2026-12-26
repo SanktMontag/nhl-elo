@@ -1,7 +1,7 @@
 import { Anchor, Button, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { loadCsv, loadJson, seasonLabel, useLoad, useMeta, type Meta } from "../data";
+import { loadCsv, loadJson, loadTeamElo, seasonLabel, useLoad, useMeta, type Meta } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
@@ -55,7 +55,7 @@ export default function Games() {
   const data = useLoad("games-page", async () => {
     const season = (await loadJson<Meta>("meta.json")).current_season;
     const [ratings, games, preds, xg] = await Promise.all([
-      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"),
+      loadTeamElo(), loadCsv<EloGame>("elo_games.csv"),
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
       loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]),
     ]);

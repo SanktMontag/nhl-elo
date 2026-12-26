@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import CACHE_DIR, OUTPUT_DIR
+from ..config import CACHE_DIR, OUTPUT_DIR, TEAMS_CSV
 from ..fetch import load_games
 from . import lineup as LU
 from . import model as M
@@ -299,6 +299,11 @@ def build_lineups(workers: int = 3, log=print) -> dict:
         latest = LU.snapshot(now, current, L, shots, ev, pp, use, priors.get(current))
     else:
         latest = None
+    # Each team's usual lineup at today's ratings: the site adds it to the team rating (web/src/lib/teamElo.ts).
+    # Written even when empty (before the first game of a season), so last season's never lingers.
+    U = LU.usual_strengths(L if latest is not None else L.iloc[:0], latest or {}, xga, current)
+    U["team"] = U["team"].map(pd.read_csv(TEAMS_CSV).set_index("team_id")["tricode"])
+    write_csv(U.round(5), XG_OUT / "usual_lineup.csv")
     write_pickle({"snapshots": snaps, "latest": latest, "lineups": L, "current": current,
                   "stint_seasons": stint_seasons, "xga_pg": xga}, STATE_PATH)
     lap("saved player-rating state for `nhl xg export`")

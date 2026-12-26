@@ -3,13 +3,13 @@ import { Anchor, Badge, Button, CopyButton, Group, SegmentedControl, Select, Sim
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { IconChevronDown, IconChevronRight, IconShare } from "@tabler/icons-react";
 import { useMediaQuery } from "@mantine/hooks";
-import { loadCsv, loadJson, seasonLabel, useLoad, type GameRow, type GoalieRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
+import { loadCsv, loadJson, loadTeamElo, seasonLabel, useLoad, type GameRow, type GoalieRow, type Meta, type PlayerInfo, type RatingRow, type SkaterRow } from "../data";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { atLevel, getLevel, POST_LEVEL, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
 import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
-import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
+import { codeByName, type EloPrediction, type TeamXgGame } from "../lib/teams";
 import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
 import type { StpRow, StRow } from "../lib/specialTeams";
 import { breakdown, breakdownCard } from "../lib/posts/breakdown";
@@ -233,7 +233,7 @@ function PostMaker({ platform }: { platform: Platform }) {
     const meta = await loadJson<Meta>("meta.json");
     const season = meta.current_season;
     const [teams, games, xg, history, ratings, preds, st, stp] = await Promise.all([
-      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
+      loadTeamElo(), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
       loadCsv<SimSnapshot>("elo_simulation_history.csv"), loadCsv<RatingRow>("ratings.csv"),
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
       // optional: without them the cards leave special teams out
