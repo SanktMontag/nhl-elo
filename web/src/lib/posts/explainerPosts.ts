@@ -25,7 +25,7 @@ export const EXPLAINER_POSTS: ExplainerPost[] = [
     "Bars for the change in the Jets' base rating on Dec 8: plus 0.8 for winning, minus 1.8 for being outchanced 4.9 to 2.1, minus 1.0 in all.", ["WPG", "PHI"]),
   post("pelo", "pelo", "What is player ELO?",
     ["Same team, same skaters, different goalie. How much does that change the odds?", "Ottawa in Montréal, Dec 6: 48% with the backup. 55% if Linus Ullmark had started.", "Player ELO puts every player in the same points as team ELO, so we can add up any lineup."],
-    "Ottawa in Montréal, Dec 6. With Linus Ullmark, plus 24: tonight's lineup plus 58, 55% to win. With Samuel Ersson, minus 24, who did start: lineup plus 10, 48% to win. The base is 1525 both times.", ["OTT", "MTL"]),
+    "Ottawa in Montréal, Dec 6. With Linus Ullmark, plus 24: tonight's lineup plus 59, 55% to win. With Samuel Ersson, minus 24, who did start: lineup plus 10, 48% to win. The base is 1525 both times.", ["OTT", "MTL"]),
   post("breakdown", "usual", "A big night. For him?",
     ["Matvei Michkov was +1.5 expected goals on Dec 8. Is that a lot for him?", "Yes: his ordinary nights run from about −0.8 to +0.7.", "Everyone gets measured against his own usual night."],
     "Dots for Michkov's other games sit mostly between minus 0.8 and plus 0.7, his usual range. The Dec 8 bar reaches plus 1.5, in blue.", ["PHI"]),
