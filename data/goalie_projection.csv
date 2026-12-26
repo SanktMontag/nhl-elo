@@ -8,9 +8,8 @@ game_id,team,player_id,name,p,basis
 2026020602,NYI,8478009,Ilya Sorokin,0.712,model
 2026020602,NYI,8473575,Semyon Varlamov,0.222,model
 2026020602,NYI,8486136,,0.065,model
-2026020603,BUF,8480045,Ukko-Pekka Luukkonen,0.624,model
-2026020603,BUF,8479312,Alex Lyon,0.08,model
-2026020603,BUF,8481551,Colten Ellis,0.295,model
+2026020603,BUF,8479312,Alex Lyon,0.214,model
+2026020603,BUF,8481551,Colten Ellis,0.786,model
 2026020603,NJD,8474596,Jake Allen,0.288,model
 2026020603,NJD,8476945,Connor Hellebuyck,0.712,model
 2026020604,MTL,8484170,Jacob Fowler,0.585,model
@@ -80,9 +79,8 @@ game_id,team,player_id,name,p,basis
 2026020619,MIN,8479406,Filip Gustavsson,0.187,chain
 2026020619,VGK,8478499,Adin Hill,0.437,chain
 2026020619,VGK,8479394,Carter Hart,0.563,chain
-2026020620,BUF,8480045,Ukko-Pekka Luukkonen,0.441,chain
-2026020620,BUF,8479312,Alex Lyon,0.077,chain
-2026020620,BUF,8481551,Colten Ellis,0.482,chain
+2026020620,BUF,8479312,Alex Lyon,0.156,chain
+2026020620,BUF,8481551,Colten Ellis,0.844,chain
 2026020620,DET,8480193,Daniil Tarasov,0.319,chain
 2026020620,DET,8476434,John Gibson,0.241,chain
 2026020620,DET,8485545,Michal Postava,0.368,chain
@@ -160,9 +158,8 @@ game_id,team,player_id,name,p,basis
 2026020637,WSH,8479292,Charlie Lindgren,0.094,chain
 2026020638,FLA,8474593,Jacob Markstrom,0.791,chain
 2026020638,FLA,8481033,Akira Schmid,0.209,chain
-2026020638,BUF,8480045,Ukko-Pekka Luukkonen,0.516,chain
-2026020638,BUF,8479312,Alex Lyon,0.078,chain
-2026020638,BUF,8481551,Colten Ellis,0.405,chain
+2026020638,BUF,8479312,Alex Lyon,0.166,chain
+2026020638,BUF,8481551,Colten Ellis,0.834,chain
 2026020639,BOS,8480280,Jeremy Swayman,0.762,chain
 2026020639,BOS,8480022,Michael DiPietro,0.238,chain
 2026020639,EDM,8477465,Tristan Jarry,0.237,chain
@@ -241,9 +238,8 @@ game_id,team,player_id,name,p,basis
 2026020656,MTL,8482487,Jakub Dobes,0.373,chain
 2026020657,TBL,8476883,Andrei Vasilevskiy,0.673,chain
 2026020657,TBL,8483710,Dennis Hildeby,0.327,chain
-2026020657,BUF,8480045,Ukko-Pekka Luukkonen,0.494,chain
-2026020657,BUF,8479312,Alex Lyon,0.083,chain
-2026020657,BUF,8481551,Colten Ellis,0.424,chain
+2026020657,BUF,8479312,Alex Lyon,0.171,chain
+2026020657,BUF,8481551,Colten Ellis,0.829,chain
 2026020658,WSH,8480313,Logan Thompson,0.91,chain
 2026020658,WSH,8479292,Charlie Lindgren,0.09,chain
 2026020658,OTT,8481035,Samuel Ersson,0.195,chain
@@ -309,9 +305,8 @@ game_id,team,player_id,name,p,basis
 2026020673,SEA,8478916,Joey Daccord,0.541,chain
 2026020673,VAN,8482447,Leevi Meriläinen,0.449,chain
 2026020673,VAN,8480947,Kevin Lankinen,0.551,chain
-2026020674,BUF,8480045,Ukko-Pekka Luukkonen,0.505,chain
-2026020674,BUF,8479312,Alex Lyon,0.081,chain
-2026020674,BUF,8481551,Colten Ellis,0.414,chain
+2026020674,BUF,8479312,Alex Lyon,0.164,chain
+2026020674,BUF,8481551,Colten Ellis,0.836,chain
 2026020674,WPG,8479973,Stuart Skinner,0.901,chain
 2026020674,WPG,8483711,,0.099,chain
 2026020675,MTL,8484170,Jacob Fowler,0.625,chain
@@ -350,9 +345,8 @@ game_id,team,player_id,name,p,basis
 2026020682,NYR,8476914,Joonas Korpisalo,0.528,chain
 2026020683,BOS,8480280,Jeremy Swayman,0.773,chain
 2026020683,BOS,8480022,Michael DiPietro,0.227,chain
-2026020683,BUF,8480045,Ukko-Pekka Luukkonen,0.37,chain
-2026020683,BUF,8479312,Alex Lyon,0.254,chain
-2026020683,BUF,8481551,Colten Ellis,0.376,chain
+2026020683,BUF,8479312,Alex Lyon,0.689,chain
+2026020683,BUF,8481551,Colten Ellis,0.311,chain
 2026020684,NSH,8477424,Juuse Saros,0.834,chain
 2026020684,NSH,8481020,Justus Annunen,0.166,chain
 2026020684,EDM,8477465,Tristan Jarry,0.211,chain
