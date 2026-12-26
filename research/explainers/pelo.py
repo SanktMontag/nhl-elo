@@ -16,15 +16,17 @@ OE,ME=float(G_["Away ELO Prior"]),float(G_["Home ELO Prior"]);mt=float(M["total"
 pB=100-float(G_["Home Win %"]);lo=math.log(pB/(100-pB))+(tA-tB)*math.log(10)/400;pA=100/(1+math.exp(-lo))
 check(abs(float(r1["total"])*PER-tA)<6 and gA>15 and gB<-15 and pA>52 and pB<50,"Ottawa Dec 5 and 6: same skaters, the goalie swap turns a small edge into less than 50%")
 print(PE,half,goals,P,"| OTT",OE,tA,tB,gA,gB,sk_,pA,pB,"MTL",ME,mt)
+TE,LM=team_elo();OT=TE["OTT"];cA,cB=tA-LM,tB-LM   # tonight's lineup on the site's scale: against the league's average usual lineup
+check(OE+cB<OT[0]<OE+cA,"Ottawa's usual ELO sits between the two goalies' nights")
 def draw(g,t):
     g.base("What is player ELO?")
     if t<0:   # the still card: both goalies side by side
         g.text(110,490,"Ottawa in Montréal, December 6",38,BM,"grey")
-        for i,(n,w,v,l,p,c) in enumerate((("Linus Ullmark","if he had started",gA,tA,pA,"zone"),("Samuel Ersson","who did start",gB,tB,pB,"ink"))):
+        for i,(n,w,v,l,p,c) in enumerate((("Linus Ullmark","if he had started",gA,cA,pA,"zone"),("Samuel Ersson","who did start",gB,cB,pB,"ink"))):
             y=585+i*305;x=g.text(110,y,n,50,HS);g.text(126+x,y,w,34,B,"grey");g.text(970,y+2,sg(v),62,HB,"ink",1)
             g.rect(110,y+30,860,100,"white",1,8);g.rect(110,y+30,860,100,"line",1,8,stroke=3);g.rect(110,y+30,860*p/100,100,c,1,8)
             g.text(134,y+101,f"{p:.0f}%",70,HB,"white" if i else "ink");g.text(290,y+97,"to win",38,BM,"white" if i else "ink")
-            g.text(110,y+182,f"Lineup {sg(l)}, team rating {OE:.0f}",36,BM,"text2")
+            g.text(110,y+182,f"Tonight's lineup {sg(l)}, base {OE:.0f}",36,BM,"text2")
         g.line(540,600,540,725,"mid",4,1,[9,8]);g.line(540,905,540,1030,"mid",4,1,[9,8]);g.text(540,1140,"dashed line: 50%",30,B,"grey",.5)
         g.note("Same skaters both times. Goalie numbers are for this one game.");return
     g.head(t,0,8.4,"Start with goals above average.",f"{NAME} this season: what he adds beyond an average player.",.8)
@@ -46,37 +48,35 @@ def draw(g,t):
         q=e(t,12.2,1);g.circ(X(1500),y,20,"white",o);g.circ(X(1500),y,20,"mid",o,6);g.text(X(1500),y-48,"average team",34,BM,"grey",.5,o)
         o2=a*e(t,12.2,.3);g.rect(X(1500)+24,y-6,max(0,(X(1500+PE)-X(1500))*q-24),12,"blue",o2);g.circ(X(1500+PE*q),y,22,"blue",o2);g.text(X(1500+PE),y-48,f"with him: {1500+PE:.0f}",40,HS,"ink",.5,a*e(t,13,.4))
         g.note(f"90% range: {sg(PE-half)} to {sg(PE+half)}. All of it is above average, so he's blue.",a*e(t,11,.4))
-    g.head(t,15.2,22.4,"Add up everyone who's playing tonight.","That's the lineup. It sits on top of the team's own rating.",16)
+    g.head(t,15.2,22.4,"Add up a team's usual lineup.","Put it on top of the team's base and you have the ELO we show.",16)
     a=win(t,15.4,22.4)
     if a>0:
-        g.text(110,470,"Ottawa, with Linus Ullmark in net",40,HS,"ink",0,a)
+        g.text(110,470,"Ottawa's last 30 games",40,HS,"ink",0,a)
         for j in range(18):
             o=a*e(t,16+j*.07,.3);g.circ(140+(j%9)*76,540+(j//9)*76,28,"zone",o)
-        o=a*e(t,17.4,.4);g.circ(900,578,46,"ink",o);g.text(900,592,"G",42,HB,"white",.5,o);g.text(444,706,"18 skaters",36,BM,"text2",.5,a*e(t,17,.4));g.text(900,706,"Linus Ullmark",36,BM,"text2",.5,o)
-        g.text(444,776,sg(sk_),70,HB,"ink",.5,a*e(t,17.2,.4));g.text(900,776,sg(gA),70,HB,"ink",.5,o)
-        for i,(l,v,t0,c) in enumerate((("Team rating",f"{OE:.0f}",18.6,"text2"),("Tonight's lineup",sg(tA),19.3,"text2"),("Strength tonight",f"{OE+tA:.0f}",20.1,"ink"))):
+        o=a*e(t,17.4,.4);g.circ(900,578,46,"ink",o);g.text(900,592,"G",42,HB,"white",.5,o);g.text(444,706,"18 skaters",36,BM,"text2",.5,a*e(t,17,.4));g.text(900,706,"goalie",36,BM,"text2",.5,o)
+        for i,(l,v,t0,c) in enumerate((("Base",str(OT[1]),18.2,"text2"),("Usual lineup",sg(OT[2]),18.9,"text2"),("Ottawa's ELO",str(OT[0]),19.7,"ink"))):
             y=890+i*92+(14 if i==2 else 0);o=a*e(t,t0,.4)
             if i==2: g.line(110,y-66,970,y-66,"mid",3,o)
             g.text(110,y,l,44,HS if i==2 else BM,c,0,o);g.text(970,y+4,v,76 if i==2 else 62,HB,"ink",1,o)
-        g.note("Against a lineup of average players. Skaters count by ice time. Rounded.",a*e(t,17,.4))
-    g.head(t,22.4,31.4,"Change one player and the odds change.","On December 6 in Montréal, Ottawa's backup started instead. Same skaters.",23.2)
+        g.note(f"Against the league's average lineup, by ice time. Through {DAY}.",a*e(t,17,.4))
+    g.head(t,22.4,31.4,"For tonight's odds, use tonight's lineup.","On December 6 in Montréal, Ottawa's backup started instead. Same skaters.",23.2)
     a=win(t,22.6,31.4)
     if a>0:
         q=e(t,25,.8)
         for i,(n,v,al,dx) in enumerate((("Linus Ullmark",gA,1-.72*q,0),("Samuel Ersson",gB,q,(1-q)*90))):
             y=540+i*104;g.circ(142+dx,y-14,32,"ink" if i else "gm",a*al);g.text(142+dx,y-2,"G",32,HB,"white",.5,a*al);g.text(196+dx,y,n,44,HS,"ink",0,a*al);g.text(970,y+4,sg(v),60,HB,"ink",1,a*al)
             if i==0 and q>.5: g.line(190,y-14,196+g.wid(n,HS,44)+8,y-14,"ink",4,a*(q-.5)*2)
-        o=a*e(t,23.6,.4);g.text(110,775,"Lineup",42,BM,"text2",0,o);g.text(970,780,sg(lerp(tA,tB,e(t,26.2,.8))),62,HB,"ink",1,o);g.text(110,850,"Team rating",42,BM,"text2",0,o);g.text(970,855,f"{OE:.0f}",62,HB,"ink",1,o)
-        o2=a*e(t,28.8,.4);g.text(196+g.wid("Team rating",BM,42)-60,850,"doesn't move",36,HS,"grey",0,o2)
+        o=a*e(t,23.6,.4);g.text(110,775,"Tonight's lineup",42,BM,"text2",0,o);g.text(970,780,sg(lerp(cA,cB,e(t,26.2,.8))),62,HB,"ink",1,o);g.text(110,850,"Base",42,BM,"text2",0,o);g.text(970,855,f"{OE:.0f}",62,HB,"ink",1,o)
+        o2=a*e(t,28.8,.4);g.text(132+g.wid("Base",BM,42),850,"doesn't move",36,HS,"grey",0,o2)
         p=lerp(pA,pB,e(t,26.8,1));o=a*e(t,24.2,.5);g.text(110,960,"Ottawa's win chance",42,HS,"ink",0,o);w=860*p/100;g.rect(110,990,w-3,96,"ink",o,8);g.rect(110+w+3,990,860-w-3,96,"zone",o,8);g.text(134,1058,f"{p:.0f}%",66,HB,"white",0,o);g.line(540,972,540,1104,"mid",4,o,[9,8]);g.text(540,1140,"50%",30,B,"grey",.5,o)
         g.note("First, the same game with Ullmark in net. Goalie numbers are for this one game.",a*e(t,24.2,.4))
-    g.head(t,31.4,38,"The team isn't blamed for who's missing.","The result is judged against that night's lineup, so a rest day or an injury doesn't sink the rating.",32.2)
+    g.head(t,31.4,38,"The team isn't blamed for who's missing.","The result is judged against that night's lineup, so a rest day or an injury doesn't sink the base.",32.2)
     a=win(t,31.6,38)
     if a>0:
-        for i,(n,d,c) in enumerate((("Team ELO","What the players don't explain: coaching, system, everything our ratings miss",0),("Tonight's lineup","Every skater and the goalie, added up",0),("Win chance","Both teams' totals, plus home ice",1))):
+        for i,(n,d,c) in enumerate((("Base","What the players don't explain: coaching, system, everything our ratings miss",0),("Base + usual lineup","The ELO we show: how strong they normally are",0),("Base + tonight's lineup","The win chance: who is actually playing",1))):
             y=510+i*215;t0=32.6+i*.9;o=a*e(t,t0,.5);dy=(1-e(t,t0,.5))*24;g.rect(110,y+dy,860,182,"ink" if c else "white",o,16)
             if not c: g.rect(110,y+dy,860,182,"line",o,16,stroke=3)
             g.text(146,y+66+dy,n,54,HB,"white" if c else "ink",0,o);g.para(146,y+112+dy,d,33,B,"white" if c else "text2",790,42,o)
-            if i: g.circ(540,y-16+dy,27,"ice",o);g.text(540,y-1+dy,"+" if i==1 else "=",44,HB,"ink",.5,o)
     g.end(t,38,"pELO","What one player adds to his team's strength, in the same points as team ELO.","greyareahockey.com/model/pelo")
 run(draw,43,"pelo")

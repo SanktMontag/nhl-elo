@@ -44,3 +44,14 @@ def example_game():
     check(d["share"] >= .75 and round(d["share"] * 10) == 9 and d["change"] < 0 and abs(d["wpg_win"] - 50) < 3,
           "Flyers at Jets: a coin flip the Jets won, the Flyers take 9 replays in 10, and the Jets' rating fell")
     return d
+
+
+def team_elo():
+    """What the site shows (web/src/lib/teamElo.ts): code -> (ELO, base, usual lineup), and the league's average usual lineup in ELO points."""
+    per = .8 / (2.302585092994046 / 400)
+    u = {r["team"]: float(r["total"]) * per for r in rows(OUT / "xg" / "usual_lineup.csv")}
+    base = {r["Abbrev"]: round(float(r["ELO"])) for r in rows(V2 / "simulation.csv")}
+    check(all(k in u for k in base), "every team has a usual lineup (the site shows the base alone until then)")
+    mean = sum(u[k] for k in base) / len(base)
+    up = {k: int((u[k] - mean + .5) // 1) for k in base}
+    return {k: (base[k] + up[k], base[k], up[k]) for k in base}, mean

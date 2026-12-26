@@ -112,8 +112,8 @@ CARD={"xg":("What is xG?","How often a shot like that goes in. Each dot is one s
 "rel":("What is Rel xGF%?","His team's share of the chances with him on the ice, minus its share with him on the bench.",20.8,488),
 "call":("Who was better?","The Jets won, 4\u20133. Replay the same shots and the Flyers win 9 times in 10.",19.8,420),
 "breakdown":("A big night. For him?","Dots are Matvei Michkov's other games. The bar is December 8, well past his usual range.",19,485),
-"pelo":("What is player ELO?","What one player adds to his team, in the same points as team ELO. Change the goalie and the odds change.",-1,430),
-"elo":("What is ELO?","One number for how strong a team is. The Jets won 4\u20133 and their rating went down.",21.3,440),
+"pelo":("What is player ELO?","What one player adds to his team, in the same points as team ELO. Change the goalie, change the odds.",-1,430),
+"elo":("What is ELO?","How strong a team is with its usual lineup. The Jets won 4\u20133, but their base rating went down.",29.3,440),
 "shape":("What is team shape?","Every skater lined up by Impact. These two add up to about the same, built differently.",16.8,455),
 "odds":("Will Buffalo make it?",f"They have {_buf['PTS']} points. We played out the rest of the season 10,000 times.",27.6,440),
 "roles":("What are player roles?","How a skater plays, not how good he is. Forwards fall into six groups.",-1,400)}
