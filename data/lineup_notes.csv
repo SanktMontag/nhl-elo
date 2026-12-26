@@ -16,22 +16,21 @@ BUF,8480045,Ukko-Pekka Luukkonen,G,injured,out; Luukkonen remains day-to-day; so
 BUF,8484255,Jason Polin,R,recalled,added to the roster,2026-12-20
 CBJ,8484166,Adam Fantilli,C,day-to-day,day-to-day,2026-12-26
 CBJ,8481716,Dmitri Voronkov,LW,day-to-day,day-to-day,2026-12-26
-CGY,8484768,Zayne Parekh,D,day-to-day,day-to-day,2026-12-26
 CGY,8482747,Brennan Othmann,LW,injured,injured reserve; ir,2026-12-26
 CGY,8480860,Kevin Bahl,D,injured,injured reserve; Bahl suffered the injury in pregame warmups before Friday's 5-3 loss to Anaheim. He will finish the 202,2026-12-26
+CGY,8484768,Zayne Parekh,D,injured,out; Parekh will miss his third straight game; but he should rejoin his Calgary teammates for Sunday's practice. He has ,2026-12-26
 CHI,8481519,Spencer Knight,G,day-to-day,day-to-day,2026-12-26
 CHI,8481524,Bowen Byram,D,injured,injured reserve; Byram accompanied his teammates to Germany for the 2026 NHL Global Series; but he will miss his 29th st,2026-12-26
 CHI,8484144,Connor Bedard,C,injured,injured reserve; Bedard and the Blackhawks elected to go the surgical route rather than rehabbing with respect to the 21,2026-12-26
-CHI,8474141,Patrick Kane,RW,injured,injured reserve; Kane made the trip with the Blackhawks to Germany for the 2026 NHL Global Series; but it appears he wil,2026-12-26
 CHI,8477484,Spencer Martin,G,recalled,added to the roster,2026-12-20
 COL,8476312,Josh Manson,D,injured,injured reserve; Manson has been out since he got injured Oct. 28 versus the Devils. This update has him tracking to ret,2026-12-26
 COL,8481186,Logan O'Connor,RW,injured,out,2026-12-26
 COL,8478406,Mackenzie Blackwood,G,injured,out; Blackwood has dealt with an ankle injury since early December; and while he was initially ruled out for at least a ,2026-12-26
-DAL,8480027,Jason Robertson,LW,day-to-day,day-to-day,2026-12-26
+DAL,8480027,Jason Robertson,LW,injured,out; Robertson exited Tuesday's 5-2 win over Calgary due to the injury. He scored a goal before sustaining the injury to,2026-12-26
 DAL,8475168,Matt Duchene,C,injured,injured reserve; Duchene has been sidelined since the start of the regular season due to a lower-body injury; and he und,2026-12-26
-DAL,8478420,Mikko Rantanen,RW,injured,injured reserve; ir,2026-12-26
+DAL,8478420,Mikko Rantanen,RW,injured,injured reserve; Head coach Glen Gulutzan revealed that Rantanen's procedure was similar to the one Oskar Back underwent,2026-12-26
 DAL,8476889,Radek Faksa,C,injured,injured reserve; Faksa won't require surgery after suffering a lower-body injury in Tuesday's 4-2 win over Seattle; but ,2026-12-26
-DAL,8475794,Tyler Seguin,C,injured,injured reserve; Seguin has already missed two games and is currently on injured reserve; but this latest update speaks ,2026-12-26
+DAL,8475794,Tyler Seguin,C,injured,injured reserve; Seguin has missed Dallas' past three games due to the injury. He has five goals and 13 points in 33 app,2026-12-26
 DAL,8486130,Dylan Hryckowian,R,recalled,added to the roster,2026-12-20
 DAL,8483514,Matthew Seminoff,R,recalled,added to the roster,2026-12-20
 DET,8475279,Ben Chiarot,D,day-to-day,day-to-day,2026-12-26
@@ -50,11 +49,12 @@ MIN,8484231,Charlie Stramel,C,recalled,added to the roster,2026-12-21
 MTL,8484984,Ivan Demidov,RW,injured,out,2026-12-26
 MTL,8482087,Kaiden Guhle,D,injured,injured reserve; Guhle will have served the required seven days on IR before Friday's matchup with Buffalo; so it's poss,2026-12-26
 NJD,8477488,Brett Pesce,D,injured,injured reserve; Pesce has missed New Jersey's past two games after fracturing his throat when he was struck by a stick ,2026-12-26
+NJD,8479996,Cody Glass,C,injured,out; Glass is considered day-to-day after getting injured against the Rangers on Tuesday. He has contributed three goals,2026-12-26
 NJD,8480192,Johnathan Kovacevic,D,injured,injured reserve; Kovacevic has already missed the required 10 games for LTIR; so his shift won't significantly impact hi,2026-12-26
-NYI,8478009,Ilya Sorokin,G,day-to-day,day-to-day,2026-12-26
 NYI,8481014,Alexander Romanov,D,injured,injured reserve; ir,2026-12-26
 NYI,8477407,Anthony Duclair,LW,injured,injured reserve; Duclair was hurt Saturday in Philadelphia after an awkward fall. The Islanders recalled Pierre Engvall ,2026-12-26
 NYI,8477500,Bo Horvat,C,injured,injured reserve; Horvat will be out for 4-6 weeks after suffering a lower-body injury in Friday's 3-2 overtime win over ,2026-12-26
+NYI,8478009,Ilya Sorokin,G,injured,out,2026-12-26
 NYI,8475151,Kyle Palmieri,C,injured,injured reserve; Palmieri is done for the season based on that timetable. If the Islanders have a very deep playoff run;,2026-12-26
 NYI,8482070,Mitchell Chaffee,RW,injured,out; Chaffee was injured during Friday's 3-2 overtime win in Vegas. The Islanders also announced that Bo Horvat (lower b,2026-12-26
 NYI,8477506,Ryan Pulock,D,injured,injured reserve; Pulock has been out for one month with a shoulder issue; but he'll ultimately move to IR to likely open,2026-12-26
@@ -96,7 +96,6 @@ TBL,8482929,Emil Lilleberg,D,injured,injured reserve; ir,2026-12-26
 TBL,8480995,Pontus Holmberg,RW,injured,injured reserve; ir,2026-12-26
 TBL,8476826,Yanni Gourde,C,injured,out; It's unclear when Gourde will be ready to return; but he will miss his first game of what could be an extended abse,2026-12-26
 TBL,8481592,Jakob Pelletier,L,recalled,added to the roster,2026-12-19
-TOR,8475690,Chris Tanev,D,injured,injured reserve; Tanev will participate in the morning skate; but it's unclear if he will be activated from injured rese,2026-12-26
 TOR,8483546,Marshall Rifai,D,injured,injured reserve; ir,2026-12-26
 TOR,8477425,Miles Wood,LW,injured,injured reserve; This move was necessary to create cap space for the activation of Dakota Joshua (abdomen) from LTIR. Wo,2026-12-26
 UTA,8483472,Maveric Lamoureux,D,injured,injured reserve; ir,2026-12-26
@@ -112,6 +111,7 @@ VGK,8478109,Victor Olofsson,LW,day-to-day,day-to-day,2026-12-26
 VGK,8479353,Brett Howden,C,injured,injured reserve; ir,2026-12-26
 VGK,8485138,Viliam Kmec,D,recalled,added to the roster,2026-12-26
 WPG,8483510,Elias Salomonsson,D,day-to-day,day-to-day,2026-12-26
+WPG,8481043,Cole Koepke,LW,injured,out; Koepke has five goals; seven points; 10 PIM and 90 hits in 33 appearances in 2026-27. Winnipeg might dress 11 forwa,2026-12-26
 WPG,8476331,Dylan DeMelo,D,injured,injured reserve; DeMelo has been sidelined since mid-November due to his lower-body injury; and while it's encouraging t,2026-12-26
 WPG,8480014,Gabriel Vilardi,C,injured,injured reserve; ir,2026-12-26
 WPG,8482076,Nico Daws,G,injured,injured reserve; ir,2026-12-26

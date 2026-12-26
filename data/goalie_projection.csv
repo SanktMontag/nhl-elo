@@ -5,9 +5,8 @@ game_id,team,player_id,name,p,basis
 2026020601,TBL,8483710,Dennis Hildeby,0.363,model
 2026020602,BOS,8480280,Jeremy Swayman,0.69,model
 2026020602,BOS,8480022,Michael DiPietro,0.31,model
-2026020602,NYI,8478009,Ilya Sorokin,0.712,model
-2026020602,NYI,8473575,Semyon Varlamov,0.222,model
-2026020602,NYI,8486136,,0.065,model
+2026020602,NYI,8473575,Semyon Varlamov,0.773,model
+2026020602,NYI,8486136,,0.227,model
 2026020603,BUF,8479312,Alex Lyon,0.214,model
 2026020603,BUF,8481551,Colten Ellis,0.786,model
 2026020603,NJD,8474596,Jake Allen,0.288,model
@@ -66,9 +65,8 @@ game_id,team,player_id,name,p,basis
 2026020616,NJD,8476945,Connor Hellebuyck,0.534,chain
 2026020616,BOS,8480280,Jeremy Swayman,0.566,chain
 2026020616,BOS,8480022,Michael DiPietro,0.434,chain
-2026020617,NYI,8478009,Ilya Sorokin,0.216,chain
-2026020617,NYI,8473575,Semyon Varlamov,0.569,chain
-2026020617,NYI,8486136,,0.215,chain
+2026020617,NYI,8473575,Semyon Varlamov,0.416,chain
+2026020617,NYI,8486136,,0.584,chain
 2026020617,OTT,8481035,Samuel Ersson,0.237,model
 2026020617,OTT,8476999,Linus Ullmark,0.763,model
 2026020618,ANA,8480843,Lukas Dostal,0.602,model
@@ -151,9 +149,8 @@ game_id,team,player_id,name,p,basis
 2026020636,ANA,8478024,Ville Husso,0.605,chain
 2026020636,TOR,8475683,Sergei Bobrovsky,0.569,chain
 2026020636,TOR,8476932,Anthony Stolarz,0.431,chain
-2026020637,NYI,8478009,Ilya Sorokin,0.65,chain
-2026020637,NYI,8473575,Semyon Varlamov,0.289,chain
-2026020637,NYI,8486136,,0.062,chain
+2026020637,NYI,8473575,Semyon Varlamov,0.857,chain
+2026020637,NYI,8486136,,0.143,chain
 2026020637,WSH,8480313,Logan Thompson,0.906,chain
 2026020637,WSH,8479292,Charlie Lindgren,0.094,chain
 2026020638,FLA,8474593,Jacob Markstrom,0.791,chain
@@ -282,9 +279,8 @@ game_id,team,player_id,name,p,basis
 2026020667,COL,8484996,Ilya Nabokov,0.494,chain
 2026020668,SEA,8475831,Philipp Grubauer,0.599,chain
 2026020668,SEA,8478916,Joey Daccord,0.401,chain
-2026020668,NYI,8478009,Ilya Sorokin,0.58,chain
-2026020668,NYI,8473575,Semyon Varlamov,0.349,chain
-2026020668,NYI,8486136,,0.071,chain
+2026020668,NYI,8473575,Semyon Varlamov,0.775,chain
+2026020668,NYI,8486136,,0.225,chain
 2026020669,PIT,8481668,Arturs Silovs,0.537,chain
 2026020669,PIT,8483703,Sergei Murashov,0.463,chain
 2026020669,EDM,8477465,Tristan Jarry,0.548,chain
@@ -361,9 +357,8 @@ game_id,team,player_id,name,p,basis
 2026020686,OTT,8476999,Linus Ullmark,0.802,chain
 2026020687,VAN,8482447,Leevi Meriläinen,0.688,chain
 2026020687,VAN,8480947,Kevin Lankinen,0.312,chain
-2026020687,NYI,8478009,Ilya Sorokin,0.626,chain
-2026020687,NYI,8473575,Semyon Varlamov,0.304,chain
-2026020687,NYI,8486136,,0.07,chain
+2026020687,NYI,8473575,Semyon Varlamov,0.826,chain
+2026020687,NYI,8486136,,0.174,chain
 2026020688,SEA,8475831,Philipp Grubauer,0.62,chain
 2026020688,SEA,8478916,Joey Daccord,0.38,chain
 2026020688,TBL,8476883,Andrei Vasilevskiy,0.725,chain
