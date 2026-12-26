@@ -9,9 +9,9 @@ import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { FoldSections } from "../components/FoldSections";
 import { MatchupShape } from "../components/MatchupShape";
 import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
-import { loadCsv, loadJson, useLoad, useMeta } from "../data";
+import { loadCsv, loadJson, loadTeamElo, useLoad, useMeta } from "../data";
 import { niceDate, Signed, z } from "../format";
-import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
+import { codeByName, type EloPrediction, type TeamXgGame } from "../lib/teams";
 import { favouriteWord, type Absence, type OutStatus, type PreviewTeam } from "../lib/posts/preview";
 
 const STATUS: Record<OutStatus, string> = {
@@ -101,7 +101,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
   const data = useLoad(`upcoming-game-${pred.game_id}`, async () => {
     const s = loadJson<{ current_season: number }>("meta.json").then((m) => m.current_season);
     const [teams, preds, xg] = await Promise.all([
-      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloPrediction>("elo_predictions.csv"),
+      loadTeamElo(), loadCsv<EloPrediction>("elo_predictions.csv"),
       s.then((x) => loadCsv<TeamXgGame>(`team_xg_${x}.csv`).catch(() => [] as TeamXgGame[])),
     ]);
     return { teams, preds, xg };
@@ -117,6 +117,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
   if (meta.error || data.error) return <LoadError message={(meta.error ?? data.error)!} />;
   if (!meta.data || !data.data) return <Loading />;
   const A = c(pred.Away), H = c(pred.Home);
+  const elo = (t: string) => data.data!.teams.find((x) => x.Abbrev === t)?.ELO ?? "–";   // with the usual lineup, as everywhere on the site
   const g = previews.get(pred.game_id) ?? null;
   const ac = g ? 1 - g.adjHome : pred["Away Win %"] / 100, hc = 1 - ac;
   const fav = ac > hc ? A : H, favP = Math.max(ac, hc);
@@ -164,7 +165,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
       </div>
 
       <Text size="sm" c="dimmed" className="num prose" style={{ whiteSpace: "normal" }}>
-        <b style={{ color: "var(--mantine-color-text)" }}>ELO</b> {pred["Away ELO"]}–{pred["Home ELO"]}
+        <b style={{ color: "var(--mantine-color-text)" }}>ELO</b> {elo(A)}–{elo(H)}
         {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>Records</b> {g.away.record}, {g.home.record}</>}
         {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>5v5 xG share</b> {share(g.away)} ({verdictWord(g.away)}), {share(g.home)} ({verdictWord(g.home)})</>}
         {g && <> · <b style={{ color: "var(--mantine-color-text)" }}>Lineup vs model</b> <Signed v={g.away.effect.elo} digits={0} neutral /> / <Signed v={g.home.effect.elo} digits={0} neutral /> ELO</>}

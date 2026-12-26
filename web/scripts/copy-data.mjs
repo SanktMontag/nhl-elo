@@ -33,6 +33,8 @@ if (existsSync(shotsDir)) {
 }
 cpSync(join(root, "data", "players.csv"), join(out, "player_info.csv"));
 cpSync(join(root, "data", "teams.csv"), join(out, "teams.csv"));
+// Each team's usual lineup in goals per game, added to the team rating by src/lib/teamElo.ts (absent before its first nightly)
+if (existsSync(join(root, "output", "xg", "usual_lineup.csv"))) cpSync(join(root, "output", "xg", "usual_lineup.csv"), join(out, "usual_lineup.csv"));
 for (const f of ["player_roles.csv", "team_zone_time.csv", "line_tiers.json"]) {
   if (existsSync(join(root, "data", f))) cpSync(join(root, "data", f), join(out, f));
 }

@@ -31,6 +31,7 @@ from . import rapm as R
 SNAPSHOT_DAYS = 14
 EV_MIN, PP_MIN = 48.5, 2.15       # 5v5 and 5-on-4 minutes per team-game (2024-25 on)
 WINDOW_DAYS = 365
+USUAL_GAMES = 30                 # a team's usual lineup: who dressed in its last 30 games this season
 
 
 # ---------------------------------------------------------------- inputs
@@ -193,6 +194,20 @@ def team_strength(s: dict, skaters, goalie, xga_pg: float) -> dict[str, float]:
     out["skaters"] = out["ev"] + out["pp"] + out["pk"] + out["fin"]
     out["total"] = out["skaters"] + out["gk"]
     return out
+
+
+def usual_strengths(lineups: pd.DataFrame, s: dict, xga_pg: float, season: int, games: int = USUAL_GAMES) -> pd.DataFrame:
+    """Each team's usual lineup in goals per game: the lineups (skaters and starting goalie) of its last `games` games this
+    season, all valued with the one snapshot `s`, then averaged. So it moves with who plays and with today's ratings, never
+    with what a player was rated in October. A team with no game this season has no row."""
+    L = lineups[lineups["season"] == season].sort_values(["date", "game_id"])
+    sides = pd.concat([L[["date", "game_id", side, f"{side}_sk", f"{side}_g"]].set_axis(["date", "game_id", "team", "sk", "g"], axis=1)
+                       for side in ("home", "away")]).sort_values(["date", "game_id"])
+    rows = []
+    for team, g in sides.groupby("team"):
+        v = pd.DataFrame([team_strength(s, r.sk, r.g, xga_pg) for r in g.tail(games).itertuples(index=False)])
+        rows.append({"team": team, "season": season, "games": len(v), **v[["skaters", "gk", "total"]].mean().to_dict()})
+    return pd.DataFrame(rows, columns=["team", "season", "games", "skaters", "gk", "total"])
 
 
 def game_strengths(lineups: pd.DataFrame, snaps: dict, xga_pg: float, typical_games: int = 10) -> tuple[pd.DataFrame, pd.DataFrame]:

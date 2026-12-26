@@ -11,13 +11,14 @@ import { Answer, EloRows, Glyph, KeyLine, TeamRows } from "../components/Answer"
 import { getLevel } from "../lib/confidence";
 import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
+import { ELO_HELP } from "../lib/teamElo";
 import { LoadError, Loading } from "../components/States";
 import { useTeamElo } from "../components/TeamOverview";
 import { xgShare, type XgShare } from "../lib/teams";
 import { realOrGrey } from "../lib/overview";
 
 interface Row {
-  code: string; name: string; conf: string; div: string; rank: number; elo: number; delta: number; gp: number;
+  code: string; name: string; conf: string; div: string; rank: number; elo: number; base: number; lineup: number | null; delta: number; gp: number;
   record: string; pts: number; x5: XgShare; x5v: number | null; proj: number | null; po: number | null; cup: number | null;
 }
 
@@ -40,7 +41,7 @@ export default function Teams() {
       const s = sim.find((x) => x.Abbrev === t.Abbrev);
       const x5 = xgShare(xg.filter((r) => r.team === t.Abbrev), true);
       return {
-        code: t.Abbrev, name: t.Team, conf: t.Conference, div: t.Division, rank: t.Rank, elo: t.ELO,
+        code: t.Abbrev, name: t.Team, conf: t.Conference, div: t.Division, rank: t.Rank, elo: t.ELO, base: t.base ?? t.ELO, lineup: t.lineup ?? null,
         delta: t["Season +/-"], gp: t.GP, record: `${t.W}–${t.L}–${t.OTL}`, pts: t.PTS, x5, x5v: x5.share,
         proj: s ? s["Proj PTS"] : null, po: s ? s.Playoffs : null, cup: s ? s["Stanley Cup"] : null,
       };
@@ -81,13 +82,16 @@ export default function Teams() {
   };
 
   const guide: Term[] = [
-        { term: "ELO", def: "The team's strength rating after its latest game. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice. It moves after every game by how surprising the result was, using goals, expected goals and the lineups that played." },
-        { term: "Season +/−", def: "ELO change since the start of the season (each team starts pulled part of the way back toward 1500)." },
+        { term: "ELO", def: ELO_HELP },
+        { term: "Base", def: "The team's own rating: what results and chances say beyond its players' ratings. It moves after every game by how surprising the result was." },
+        { term: "Lineup", def: "ELO points the usual lineup adds, against the league's average: who dressed in the last 30 games, at today's player ratings." },
+        { term: "Season +/−", def: "Change in the base since the start of the season (each team starts pulled part of the way back toward 1500)." },
         { term: "W–L–OTL, PTS", def: "Wins, regulation losses, overtime or shootout losses, and standings points." },
         { term: "5v5 xG%", def: "Share of the expected goals at 5-on-5 (flurry-adjusted). 50% is an equal split. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level; grey under 10 games." },
         { term: "Proj PTS", def: "Average final points over 10,000 simulated seasons." },
         { term: "Playoffs, Cup", def: "Share of the 10,000 simulated seasons in which the team makes the playoffs / wins the Stanley Cup." },
       ];
+  const split = rows.some((r) => r.lineup != null);   // false until every team has played this season
   const top = shown.length ? [...shown].sort((a, b) => b.elo - a.elo) : [];
   const g = (v: "good" | "even" | "bad") => grey.teams.filter((t) => t.verdict === v && t.xg.share != null).sort((a, b) => b.xg.share! - a.xg.share!);
   const winning = g("good"), losing = g("bad"), even = g("even");
@@ -100,9 +104,9 @@ export default function Teams() {
         <Stack gap={6}>
           <Answer kicker={`ELO ranking · ${group === "NHL" ? "the league" : group}`} to="/outlook" more="Playoff odds"
             title={`${top[0].name} on top at ${top[0].elo}, ${top[0].elo - top[1].elo} ahead of ${top[1].code}.`}
-            sub={`${top.filter((t) => t.elo >= 1500).length} of ${top.length} are above average. 100 ELO points make a team about a 64% favourite.`} />
-          <EloRows teams={top.map((t) => ({ code: t.code, rank: t.rank, elo: t.elo, delta: t.delta, record: t.record, pts: t.pts }))} />
-          <KeyLine items={[["Bar", "ELO from 1500 (average)"], ["Small number", "change this season"]]} />
+            sub={`${top.filter((t) => t.elo >= 1500).length} of ${top.length} are above average. 100 ELO points make a team about a 64% favourite.${split ? " Counts the usual lineup: the last 30 games, at today's player ratings." : ""}`} />
+          <EloRows teams={top.map((t) => ({ code: t.code, rank: t.rank, elo: t.elo, base: t.base, lineup: t.lineup, delta: t.delta, record: t.record, pts: t.pts }))} />
+          <KeyLine items={[["Bar", "ELO from 1500 (average)"], split ? ["Small numbers", "team base, then what its usual lineup adds"] : ["Small number", "change this season"]]} />
           {!table && <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={() => setTable(true)}>Full table: sort by points, odds and more</Button>}
         </Stack>
       )}
@@ -124,6 +128,10 @@ export default function Teams() {
             } },
           { accessor: "div", title: "Division", sortable: true },
           { accessor: "elo", title: "ELO", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.elo}</span> },
+          ...(split ? [
+            { accessor: "base" as const, title: "Base", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{r.base}</span> },
+            { accessor: "lineup" as const, title: "Lineup", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{r.lineup == null ? "–" : signed(r.lineup)}</span> },
+          ] : []),
           { accessor: "rank", title: "Rank", sortable: true, textAlign: "right", render: (r) => <span className="num">#{r.rank}</span> },
           { accessor: "delta", title: "Season +/−", sortable: true, textAlign: "right", render: (r) => <span className="num">{signed(r.delta)}</span> },
           { accessor: "record", title: "W–L–OTL", textAlign: "right", render: (r) => <span className="num">{r.record}</span> },

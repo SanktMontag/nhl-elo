@@ -3,11 +3,13 @@
 
 import { z } from "./confidence.ts";
 
-/** elo_ratings.csv: one row per team, current ELO and record. */
+/** elo_ratings.csv: one row per team, current ELO (the base) and record. The site shows it through loadTeamElo. */
 export interface EloTeam {
   Rank: number; franchise: number; Team: string; Abbrev: string; Conference: string; Division: string;
   ELO: number; GP: number; W: number; L: number; OTL: number; PTS: number; GF: number; GA: number;
   "Start ELO": number; "Peak ELO": number; "Season +/-": number;
+  /** Added by withUsual (lib/teamElo.ts): ELO above is then base + lineup, while Start / Peak / Season +/- stay the base's. */
+  base?: number; lineup?: number | null; usualRaw?: number | null;
 }
 
 /** elo_team_games.csv: one row per team per game, with the ELO before and after. */
@@ -19,7 +21,7 @@ export interface EloTeamGame {
 
 /** elo_simulation.csv: season simulation (10,000 runs) per team. Odds are 0–1. */
 export interface SimTeam {
-  Abbrev: string; Team: string; ELO: number; PTS: number; "Proj PTS": number; "PTS p10": number; "PTS p90": number;
+  Abbrev: string; Team: string; ELO: number; base?: number; lineup?: number | null; PTS: number; "Proj PTS": number; "PTS p10": number; "PTS p90": number;
   Playoffs: number; "Div Title": number; Presidents: number; "Round 2": number; "Conf Final": number;
   "Cup Final": number; "Stanley Cup": number; "R1 Opp": string; "R1 Opp %": number;
 }

@@ -137,7 +137,7 @@ export default function Team() {
       <TeamTop code={code} season={season!} />
 
       <FoldSections key={code} initial={initial} items={[
-        { id: "elo", group: thisSeason, title: "ELO this season", hint: "The rating, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
+        { id: "elo", group: thisSeason, title: "ELO this season", hint: "The team base, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
         { id: "recent", group: thisSeason, title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
         { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
         { id: "roster", group: thisSeason, title: "Team shape and roles", hint: "Against an average NHL team", aside: <MiniShape code={code} season={season!} />, body: <TeamRoster code={code} season={season!} /> },
