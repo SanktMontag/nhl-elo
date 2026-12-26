@@ -3,6 +3,7 @@
     python research/explainers/render.py                 # check the numbers and draw every cover, no video
     python research/explainers/render.py --reels         # 1080 x 1920 for Instagram, into build/
     python research/explainers/render.py --site          # 720 x 900, light and dark, into web/public/explainers/
+    python research/explainers/render.py --posts         # the 1080 x 1920 videos offered on /posts, into web/public/explainers/reels/
     python research/explainers/render.py --cards         # post cards and link previews, into web/public/explainers/cards/
     python research/explainers/render.py --site xg elo   # only these films
 """
@@ -12,7 +13,7 @@ from facts import BUILD, DAY, ROOT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = ROOT / "web/public/explainers"
-FILES = {"xg": "xg", "impact": "impact", "talent": "talent", "finishing": "finishing", "gsax": "gsax", "xgf": "xgf-pct", "rel": "rel-xgf-pct",
+FILES = {"intro": "intro", "xg": "xg", "impact": "impact", "talent": "talent", "finishing": "finishing", "gsax": "gsax", "xgf": "xgf-pct", "rel": "rel-xgf-pct",
          "call": "calling-a-game", "breakdown": "player-breakdown", "elo": "elo", "pelo": "player-elo", "shape": "team-shape", "odds": "season-odds", "roles": "player-roles"}
 
 
@@ -28,6 +29,7 @@ def main():
     a.add_argument("--reels", action="store_true")
     a.add_argument("--site", action="store_true")
     a.add_argument("--cards", action="store_true")
+    a.add_argument("--posts", action="store_true")
     o = a.parse_args()
     names = o.films or list(FILES)
     if bad := set(names) - set(FILES):
@@ -42,9 +44,14 @@ def main():
         if bad := [e for e in ex.map(lambda j: film(*j), jobs) if e]:
             sys.exit("\n".join(bad))
         print(f"{len(names)} films match the numbers through {DAY}")
-        jobs = [(n, {"TALL": "1", "SITE": ""}) for n in names if o.reels] + [(n, {"TALL": "", "SITE": s}) for n in names if o.site for s in ("light", "dark")]
+        jobs = [(n, {"TALL": "1", "SITE": ""}) for n in names if o.reels or o.posts] + [(n, {"TALL": "", "SITE": s}) for n in names if o.site for s in ("light", "dark")]
         if bad := [e for e in ex.map(lambda j: film(*j), jobs) if e]:
             sys.exit("\n".join(bad))
+    if o.posts:   # the reels again, smaller: the app they are posted to compresses them anyway
+        (SITE / "reels").mkdir(parents=True, exist_ok=True)
+        for n in names:
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", BUILD / f"{n}_tall.mp4", "-c:v", "libx264", "-crf", "26", "-preset", "slow", "-pix_fmt", "yuv420p",
+                            "-movflags", "+faststart", SITE / "reels" / f"{FILES[n]}.mp4"], check=True)
     if o.cards:
         if bad := [e for e in map(lambda n: film(n, {"TALL": "", "SITE": ""}, "card"), names) if e]:
             sys.exit("\n".join(bad))

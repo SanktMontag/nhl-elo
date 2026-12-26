@@ -6,7 +6,8 @@
 import { EXPLAINERS, type ExplainerKey } from "../explainers.ts";
 import type { CaptionParts } from "./platforms.ts";
 
-export interface ExplainerPost { key: ExplainerKey; title: string; parts: CaptionParts; alt: string }
+/** `about` is the video's alt text where it differs from the card's. */
+export interface ExplainerPost { key: ExplainerKey | "intro"; about?: string; title: string; parts: CaptionParts; alt: string }
 
 const SITE = "greyareahockey.com/model";
 const post = (key: ExplainerKey, section: string, title: string, lines: string[], alt: string, teams?: string[]): ExplainerPost =>
@@ -58,9 +59,24 @@ export const EXPLAINER_POSTS: ExplainerPost[] = [
     "100 dots, 68 of them dark: Buffalo makes the playoffs in 68% of 10,000 simulated seasons, through Dec 22.", ["BUF"]),
 ];
 
-export const explainerImage = (key: ExplainerKey, format: "portrait" | "landscape") => ({
-  src: `/explainers/cards/${EXPLAINERS[key].file}-${format}.png`,
+/** What the site is: for a pinned post. Its counts run through Dec 22, 2026. */
+export const INTRO_POST: ExplainerPost = {
+  key: "intro", title: "Pinned post: what we do",
+  parts: { must: 3, link: "greyareahockey.com", lines: ["Hockey numbers, honestly.", "Team ELO, player ratings, expected goals and playoff odds, updated nightly.",
+    "Blue or red when it's clear. Grey when it isn't."] },
+  alt: "618 dots, one per NHL skater with 200+ minutes at 5-on-5: 56 blue, clearly above average; 25 red, clearly below; 537 grey, can't tell yet.",
+  about: "What Grey Area does, in 30 seconds. Of 618 skaters, 56 are clearly above average, 25 clearly below, and 537 can't be told apart from average yet. Every player rating shows its range. The Jets beat the Flyers 4–3 on Dec 8, but the Flyers win 89% of replays, so the win is called against the play. A goalie change moves Ottawa's win chance from 55% to 48%. Updated nightly, free, not a betting site.",
+};
+
+const fileOf = (key: ExplainerPost["key"]) => (key === "intro" ? "intro" : EXPLAINERS[key].file);
+/** The video's description, for its alt text. */
+export const videoAlt = (e: ExplainerPost) => e.about ?? (e.key === "intro" ? e.alt : `${EXPLAINERS[e.key].title} ${EXPLAINERS[e.key].about}`);
+export const explainerImage = (key: ExplainerPost["key"], format: "portrait" | "landscape") => ({
+  src: `/explainers/cards/${fileOf(key)}-${format}.png`,
   ...(format === "portrait" ? { width: 1080, height: 1350 } : { width: 1200, height: 630 }),
 });
-/** The 4:5 video that goes with a card. */
-export const explainerVideo = (key: ExplainerKey) => `/explainers/${EXPLAINERS[key].file}-light.mp4`;
+/** The video that goes with a card: full-screen 9:16 for Instagram, 4:5 for the feeds. */
+export const explainerVideo = (key: ExplainerPost["key"], tall: boolean) => ({
+  src: tall ? `/explainers/reels/${fileOf(key)}.mp4` : `/explainers/${fileOf(key)}-light.mp4`, poster: `/explainers/${fileOf(key)}-light.jpg`,
+  ...(tall ? { width: 1080, height: 1920 } : { width: 720, height: 900 }),
+});

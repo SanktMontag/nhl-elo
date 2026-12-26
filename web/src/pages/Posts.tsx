@@ -33,7 +33,7 @@ import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { RACE_FPS, RACE_H, RACE_W, raceCaption, raceData, raceFrame, raceFrames, type RaceRow } from "../lib/posts/race";
 import { canMakeVideo, makeVideo } from "../lib/posts/video";
-import { EXPLAINER_POSTS, explainerImage, explainerVideo } from "../lib/posts/explainerPosts";
+import { EXPLAINER_POSTS, INTRO_POST, explainerImage, explainerVideo, videoAlt } from "../lib/posts/explainerPosts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -74,8 +74,10 @@ function useRecentLines(): [string[], (line: string) => void] {
 }
 
 /** One card's image on a phone is a preview: small enough that the caption and the buttons stay on screen. */
-function PostCard({ title, badge, src, width, height, alt, caption, parts, download, platform, onClose }: {
+function PostCard({ title, badge, src, poster, width, height, alt, caption, parts, download, platform, onClose }: {
   title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
+  /** Set for a video: `src` is the video, this its preview picture. */
+  poster?: string;
   /** The caption's pieces, so a line added here is fitted with the rest; without them the card has no "Your line" box. */
   parts?: CaptionParts;
   /** On a phone the card opens from a row; this folds it back. */
@@ -89,8 +91,8 @@ function PostCard({ title, badge, src, width, height, alt, caption, parts, downl
   const text = line.trim();
   const fitted = parts && text ? formatCaption({ ...parts, hook: { text, at } }, platform) : caption;
   const n = captionLength(fitted, platform);
-  const fmt = width > height ? "landscape" : width === height ? "square" : "portrait";
-  const share = useShareFile(src, download);
+  const fmt = width > height ? "landscape" : width === height ? "square" : "portrait", wrong = !poster && fmt !== info.format;
+  const share = useShareFile(poster && !phone ? null : src, download, poster ? "video/mp4" : "image/png");   // a computer shows every card at once: don't fetch every video
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const onShare = () => {
     if (!share) return;
@@ -109,7 +111,7 @@ function PostCard({ title, badge, src, width, height, alt, caption, parts, downl
   );
   const download_ = (primary: boolean) => (
     <Button component="a" href={src ?? undefined} download={download} size={phone ? "md" : "xs"} variant={primary ? "filled" : "light"} disabled={!src}
-      style={phone ? { flex: 1 } : undefined}>Download image</Button>
+      style={phone ? { flex: 1 } : undefined}>{poster ? "Download video" : "Download image"}</Button>
   );
   const altBox = (
     <>
@@ -129,13 +131,16 @@ function PostCard({ title, badge, src, width, height, alt, caption, parts, downl
         </Group>
         {badge}
       </Group>
-      {src ? (
+      {src && poster ? (
+        <video key={src} src={src} poster={poster} width={width} height={height} controls muted playsInline preload="none" aria-label={alt}
+          style={{ width: "100%", maxWidth: phone ? 230 : 440, margin: "0 auto", height: "auto", aspectRatio: `${width} / ${height}`, objectFit: "contain", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
+      ) : src ? (
         <Anchor href={src} target="_blank" rel="noopener noreferrer">
           <img src={src} alt={alt} width={width} height={height}
             style={{ width: "100%", maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined, height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
         </Anchor>
       ) : <div style={{ aspectRatio: `${width} / ${height}`, maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined }}><Loading /></div>}
-      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{fmt !== info.format ? ` (this card only comes ${fmt})` : ""}{phone ? " · tap to enlarge" : ""}</Text>
+      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{wrong ? ` (this card only comes ${fmt})` : ""}{poster ? " · video, no sound" : phone ? " · tap to enlarge" : ""}</Text>
       {parts && (
         <div style={{ marginTop: 12 }}>
           <Text size="sm" fw={600}>Your line (optional)</Text>
@@ -211,18 +216,18 @@ function PostRow({ title, badge, src, caption, platform, onOpen }: {
  * The card's image as a File the phone's share sheet can take, or null where sharing files isn't supported (most
  * desktop browsers). Fetched ahead of the tap: browsers only allow share() straight from a click.
  */
-function useShareFile(src: string | null, name: string): File | null {
+function useShareFile(src: string | null, name: string, type = "image/png"): File | null {
   const [file, setFile] = useState<File | null>(null);
   useEffect(() => {
     setFile(null);
     if (!src || typeof navigator === "undefined" || !navigator.canShare) return;
     let live = true;
     fetch(src).then((r) => r.blob()).then((b) => {
-      const f = new File([b], name, { type: "image/png" });
+      const f = new File([b], name, { type });
       if (live && navigator.canShare({ files: [f] })) setFile(f);
     }).catch(() => {});
     return () => { live = false; };
-  }, [src, name]);
+  }, [src, name, type]);
   return file;
 }
 
@@ -555,24 +560,32 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
   );
 }
 
-/** Cards that explain one stat or idea each. Not tied to a night, never scheduled: posted by hand, in any order. */
+/**
+ * Cards and videos that explain one stat or idea each, and one that says what the site is, for a pinned post. Not tied to a
+ * night, never scheduled: posted by hand, in any order.
+ */
 function ExplainerCards({ platform }: { platform: Platform }) {
   const phone = usePhone();
   const [open, setOpen] = useState<string | null>(null);
   const [show, setShow] = useState(false);
+  const [media, setMedia] = useState<"video" | "picture">("video");
+  const all = [INTRO_POST, ...EXPLAINER_POSTS];
   return (
     <details onToggle={(e) => setShow(e.currentTarget.open)}>
-      <summary style={{ cursor: "pointer" }}><Title order={2} component="span">Explainers</Title> <Text span size="sm" c="dimmed">{EXPLAINER_POSTS.length} cards</Text></summary>
+      <summary style={{ cursor: "pointer" }}><Title order={2} component="span">Explainers</Title> <Text span size="sm" c="dimmed">{all.length} videos and cards</Text></summary>
       {show && (
         <Stack gap="sm" mt="xs">
           <Text size="sm" c="dimmed">One stat or idea each, for any day. They are never on the schedule. In order, each builds on the ones before. Numbers run through Dec 22, 2026.</Text>
+          <SegmentedControl value={media} onChange={(v) => setMedia(v as "video" | "picture")} aria-label="Video or picture" style={{ alignSelf: "flex-start" }}
+            data={[{ value: "video", label: "Video" }, { value: "picture", label: "Picture" }]} />
           <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"}>
-            {EXPLAINER_POSTS.map((e) => {
-              const img = explainerImage(e.key, platformInfo(platform).format === "landscape" ? "landscape" : "portrait"), caption = formatCaption(e.parts, platform);
-              const video = <Anchor href={explainerVideo(e.key)} download={`greyarea-${e.key}.mp4`} size="sm" onClick={(ev) => ev.stopPropagation()}>Video</Anchor>;
+            {all.map((e) => {
+              const caption = formatCaption(e.parts, platform);
               if (phone && open !== e.key) return <PostRow key={e.key} title={e.title} badge={null} src={explainerImage(e.key, "portrait").src} caption={caption} platform={platform} onOpen={() => setOpen(e.key)} />;
-              return <PostCard key={e.key} title={e.title} badge={video} src={img.src} width={img.width} height={img.height} alt={e.alt} caption={caption} parts={e.parts}
-                platform={platform} download={`greyarea-${e.key}.png`} onClose={phone ? () => setOpen(null) : undefined} />;
+              const video = media === "video";
+              const m = video ? explainerVideo(e.key, platform === "instagram") : { poster: undefined, ...explainerImage(e.key, platformInfo(platform).format === "landscape" ? "landscape" : "portrait") };
+              return <PostCard key={e.key} title={e.title} badge={null} {...m} alt={video ? videoAlt(e) : e.alt} caption={caption} parts={e.parts}
+                platform={platform} download={`greyarea-${e.key}.${video ? "mp4" : "png"}`} onClose={phone ? () => setOpen(null) : undefined} />;
             })}
           </SimpleGrid>
         </Stack>
