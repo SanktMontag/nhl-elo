@@ -3,7 +3,9 @@ import csv,glob
 def sh(gid):
     r=[(float(x["x"]),float(x["y"]),float(x["xg"]),x["result"]=="G") for x in csv.DictReader(open(SHOTS/f"{gid}.csv")) if x["goalie"].split(".")[0]=="8480981" and x["result"] in "SMG" and x["state"]!="EN"]
     return r
-N=[("Nov 27 at Dallas",sh(2026020403),3.423),("Dec 2 vs Pittsburgh",sh(2026020446),2.129)]
+HG={r["game_id"]:r for r in rows(PLAYERS/f"games_{SEASON}_STL.csv") if r["name"]=="Joel Hofer"};h1,h2=HG["2026020403"],HG["2026020446"]
+check(h1["sog_faced"][:2]==h2["sog_faced"][:2]=="28" and h1["ga"][:1]==h2["ga"][:1]=="3" and float(h1["xga_faced"])-float(h2["xga_faced"])>.8,"Hofer: same shots and goals, one night harder")
+N=[("Nov 27 at Dallas",sh(2026020403),float(h1["xga_faced"])),("Dec 2 vs Pittsburgh",sh(2026020446),float(h2["xga_faced"]))]
 gm=sorted((x["date"],float(x["xga_faced"]),float(x["ga"])) for x in csv.DictReader(open(PLAYERS/f"games_{SEASON}_STL.csv")) if x["player_id"].split(".")[0]=="8480981" and x["ga"]!="")
 cum=[(0,0)];xs=0
 for _,x,a in gm: xs+=x;cum.append((cum[-1][0]+x-a,1.645*math.sqrt(xs)))

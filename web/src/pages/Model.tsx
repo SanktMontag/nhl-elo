@@ -218,11 +218,11 @@ export default function Model() {
         <List.Item><b>How strong the pull is.</b> A regular forward's shots are worth about 20 xG in a season, so after one
           season his own record is a bit under a third of the rating. It is half at 50 xG. A regular defenceman gets
           about 6 or 7 xG a season, so his rating stays close to 1.00× for years. A new player starts at 1.00×.</List.Item>
-        <List.Item><b>Example.</b> Through December 22, 2026, Leon Draisaitl had about 170 goals on 115 xG once older
-          seasons are discounted, or 1.48 goals per expected goal. With the pull, (50 + 170) ÷ (50 + 115) = 1.33×.</List.Item>
+        <List.Item><b>Example.</b> Through December 22, 2026, Leon Draisaitl had about 170 goals on 114 xG once older
+          seasons are discounted, or 1.48 goals per expected goal. With the pull, (50 + 170) ÷ (50 + 114) = 1.34×.</List.Item>
         <List.Item><b>Its range.</b> The more he has shot, the narrower it gets. Its standard error is
           <F>√(50 + goals) ÷ (50 + xG)</F>
-          For Draisaitl that is 0.09, so his 90% range is 1.18× to 1.48×. All of it is above 1.00×, so he shows blue. A
+          For Draisaitl that is 0.09, so his 90% range is 1.19× to 1.49×. All of it is above 1.00×, so he shows blue. A
           player whose range includes 1.00× shows grey.</List.Item>
         <List.Item><b>Why a hot season moves it only a little.</b> A forward with no earlier record who scores 30 goals on
           20 xG gets 1.14×, not 1.50×. That is about right: the fifth of skaters with the hottest seasons scored 1.47
