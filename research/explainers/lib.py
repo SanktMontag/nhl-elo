@@ -92,7 +92,8 @@ def rng(g,X,y,lo,m,hi,c,a,grow=1,h=34):
     l=X(m)+(X(lo)-X(m))*grow;r=X(m)+(X(hi)-X(m))*grow;g.rect(l,y-h/2,r-l,h,c,a*.3,h/2);g.rect(X(m)-5,y-h/2-9,10,h+18,c,a,4)
 # The opening cover: apps such as Discord, X and iMessage show a video's first frame as its preview, so frame 0 has to say what it is.
 # name: (title, hook, moment in the film whose picture is shown, top of that picture)
-COVER={"xg":("What is xG?","Not every shot is equal.",12.5,460),"impact":("What is Impact?","Him, or the company he keeps?",13,440),
+COVER={"intro":("Hockey numbers, honestly.","Who's clearly good, who isn't, and who we can't call yet.",6.5,420),
+"xg":("What is xG?","Not every shot is equal.",12.5,460),"impact":("What is Impact?","Him, or the company he keeps?",13,440),
 "talent":("What is Talent?","How much of a great season was skill?",12,540),"finishing":("What is Finishing?","30 goals on 20 expected. Skill, or a hot year?",12.5,440),
 "gsax":("What is GSAx?","Same save percentage. Different night.",21,430),"xgf":("What is xGF%?","Your share of the chances.",7.6,440),"rel":("What is Rel xGF%?","Same 51%. Two different seasons.",13.5,440),
 "call":("Who was better?","The Jets won, 4–3. Here's how we call it.",19.8,420),"breakdown":("A big night. For him?","How we build the player breakdown.",19,485),
@@ -103,7 +104,8 @@ HOLD,FADE=1.5,.4
 # The still cards for social posts. A card has to make sense on its own, so it carries the definition, not a teaser.
 # name: (title, definition, moment in the film whose picture is shown, top of that picture)
 _buf=next(r for r in rows(V2/"simulation.csv") if r["Abbrev"]=="BUF")
-CARD={"xg":("What is xG?","How often a shot like that goes in. Each dot is one shot; dark dots are goals.",12.5,460),
+CARD={"intro":("Hockey numbers, honestly.","We rate NHL skaters, then say how sure we are. Most are too close to average to call yet.",-1,400),
+"xg":("What is xG?","How often a shot like that goes in. Each dot is one shot; dark dots are goals.",12.5,460),
 "impact":("What is Impact?","How much a skater tilts the chances, once linemates and opponents are taken out.",19.8,510),
 "talent":("What is Talent?","Goals a goalie saves per 100 expected, once luck is allowed for. One great season moves it a little.",20,500),
 "finishing":("What is Finishing?","Goals per expected goal, once luck is allowed for. The hottest shooters mostly cool off.",12.5,440),
@@ -119,7 +121,7 @@ CARD={"xg":("What is xG?","How often a shot like that goes in. Each dot is one s
 "roles":("What are player roles?","How a skater plays, not how good he is. Forwards fall into six groups.",-1,400)}
 def cards(draw,name):
     ti,df,pt,top=CARD[name];p=G();draw(p,pt);p.sf.flush();bot=1250;(BUILD/"cards").mkdir(exist_ok=True)
-    g=G();g.base("Explained");z=112
+    g=G();g.base("What we do" if name=="intro" else "Explained");z=112
     while g.wid(ti,HB,z)>952: z-=2
     g.text(64,238,ti,z,HB);y=g.para(64,304,df,40,BM,"text2",952,50)
     check(y-34<=top,f"{name}: the card's definition runs into its picture (shorten it)")
@@ -135,7 +137,7 @@ def run(draw,dur,name):
     BUILD.mkdir(exist_ok=True)
     if sys.argv[1:]==["card"]: return cards(draw,name)
     ti,hk,pt,top=COVER[name];name+=SUF;g=G();cv=G();p2=G();draw(p2,pt);p2.sf.flush()
-    cv.base("Explained");z=128
+    cv.base("What we do" if name.startswith("intro") else "Explained");z=128
     while cv.wid(ti,HB,z)>952: z-=2
     cv.text(64,250,ti,z,HB);cv.para(64,322,hk,48,BM,"text2",952,58)
     c=cv.c;c.save();c.rectangle(0,top,W,1200-top);c.clip();c.set_source_surface(p2.sf,0,-OY);c.paint();c.restore();cv.sf.flush()

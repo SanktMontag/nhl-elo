@@ -1,6 +1,6 @@
 # Explainer films
 
-Draws the 14 short, silent videos on How the model works and their Instagram versions. Run by hand; the nightly job doesn't touch them.
+Draws the 14 short, silent videos on How the model works, the pinned-post intro (`intro.py`), and their Instagram versions. Run by hand; the nightly job doesn't touch them.
 
 ## Redraw with fresh numbers
 
@@ -8,11 +8,12 @@ Draws the 14 short, silent videos on How the model works and their Instagram ver
 pip install cairocffi numpy pandas          # also needs ffmpeg and node, and `npm ci` in web/
 cp web/public/fonts/*.ttf ~/.fonts/ && fc-cache -f
 python research/explainers/render.py                    # checks the numbers, draws covers only
-python research/explainers/render.py --site --reels --cards     # everything; a few minutes
+python research/explainers/render.py --site --reels --cards --posts     # everything; a few minutes
 ```
 
 - `--site` writes 720 x 900 light and dark files to `web/public/explainers/`. A full set adds about 15 MB to the repo, so redraw only the films that need it, e.g. `--site odds elo shape`.
 - `--reels` writes 1080 x 1920 files to `build/` (not committed). Text stays clear of Instagram's top and bottom controls.
+- `--posts` writes smaller 1080 x 1920 files to `web/public/explainers/reels/`, which /posts offers for Instagram; the other platforms get the 4:5 site file.
 - `--cards` writes the post cards (1080 x 1350, and 1200 x 630 for Discord and link previews) to `web/public/explainers/cards/`. They show in the Explainers group on /posts, are never on the schedule, and the wide ones are the preview picture for `/model/<section>` links.
 - After a site redraw, update the matching text in `web/src/lib/explainers.ts` ("What the video shows") and the captions in `web/src/lib/posts/explainerPosts.ts`: both repeat some numbers.
 
