@@ -5,10 +5,11 @@
 // Pages: the main pages, every section of How the model works, every team, every player with games in any season we have player tables for (described by his
 // latest season), and every game of this season (played or not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import Papa from "papaparse";
 import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
+import { withUsual, type UsualLineup } from "../src/lib/teamElo.ts";
 import { MODEL_SECTIONS } from "../src/lib/modelSections.ts";
 import { EXPLAINER_POSTS, explainerImage } from "../src/lib/posts/explainerPosts.ts";
 import type { GoalieRow, RatingRow, SkaterRow } from "../src/data.ts";
@@ -88,7 +89,7 @@ function main() {
 
   // teams
   type Team = { Rank: number; Team: string; Abbrev: string; ELO: number; W: number; L: number; OTL: number };
-  const teams = csv<Team>("elo_ratings.csv");
+  const teams = withUsual(csv<Team>("elo_ratings.csv"), existsSync(join(DATA, "usual_lineup.csv")) ? csv<UsualLineup>("usual_lineup.csv") : []);
   const sim = new Map(csv<{ Abbrev: string; Playoffs: number; "Stanley Cup": number }>("elo_simulation.csv").map((s) => [s.Abbrev, s]));
   const nameOf = new Map(teams.map((t) => [t.Team, t]));
   for (const t of teams) {

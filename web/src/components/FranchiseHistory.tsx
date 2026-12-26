@@ -41,7 +41,7 @@ export function FranchiseHistory({ code }: { code: string }) {
   return (
     <div>
       <Answer small title={`Peak ELO ${top?.post ?? peak["Peak ELO"]}, ${top ? `${niceDate(top.date)}` : peak.Season}. Playoffs in ${poSeasons} of ${rows.length} seasons.`}
-        sub={`Best finish #${best} (${bestSeasons.join(", ")}).${names.length > 1 ? ` Followed through ${names.join(" → ")}.` : ""} Every game since ${rows[0].Season}.`} />
+        sub={`Best finish #${best} (${bestSeasons.join(", ")}).${names.length > 1 ? ` Followed through ${names.join(" → ")}.` : ""} Every game since ${rows[0].Season}. Ratings here are the team base; since 2025-26 it leaves out the lineup, so they don't match the ELO at the top.`} />
       <div style={{ height: 8 }} />
       {games.length > 0 && meta.data
         ? <FranchiseEloChart games={games} rows={rows} current={meta.data.current_season} />

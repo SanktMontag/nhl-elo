@@ -1,11 +1,11 @@
 import { Anchor, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { Link } from "react-router";
-import { loadCsv, loadJson, useLoad } from "../data";
+import { loadCsv, loadJson, loadSim, loadTeamElo, useLoad } from "../data";
 import { fmt, niceDate, pct } from "../format";
 import { getLevel, strength, z } from "../lib/confidence";
 import {
   codeByName, resultWord, shareVerdict, xgShare,
-  type EloPrediction, type EloTeam, type EloTeamGame, type SimTeam, type TeamXgGame,
+  type EloPrediction, type EloTeamGame, type SimTeam, type TeamXgGame,
 } from "../lib/teams";
 import { EloChart } from "./EloChart";
 import { EloBar, EloKey, hasParts } from "./EloParts";
@@ -13,6 +13,7 @@ import { StatTile } from "./StatTile";
 import { LoadError, Loading } from "./States";
 import { Th } from "./HeadTip";
 import { Answer } from "./Answer";
+import { ELO_HELP } from "../lib/teamElo";
 
 const signed = (v: number, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
 const odds = (p: number | undefined) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
@@ -22,8 +23,8 @@ export function useTeamElo(season: number | undefined) {
   return useLoad(`team-elo-${season}`, async () => {
     if (!season) return null;
     const [ratings, games, sim, preds] = await Promise.all([
-      loadCsv<EloTeam>("elo_ratings.csv"), loadCsv<EloTeamGame>("elo_team_games.csv"),
-      loadCsv<SimTeam>("elo_simulation.csv").catch(() => [] as SimTeam[]),
+      loadTeamElo(), loadCsv<EloTeamGame>("elo_team_games.csv"),
+      loadSim().catch(() => [] as SimTeam[]),
       loadCsv<EloPrediction>("elo_predictions.csv").catch(() => [] as EloPrediction[]),
     ]);
     const xg = await loadCsv<TeamXgGame>(`team_xg_${season}.csv`).catch(() => [] as TeamXgGame[]);
@@ -55,8 +56,8 @@ export function TeamOverview({ code, season, part }: { code: string; season: num
 
   if (part === "elo") return (
     <Stack gap={6}>
-      <Answer small title={`ELO ${t.ELO}: ${signed(t["Season +/-"])} since opening night.`}
-        sub={`Started at ${t["Start ELO"]}, peaked at ${t["Peak ELO"]}. 1500 is average; #${t.Rank} in the NHL, #${confRank} in the ${t.Conference}.`} />
+      <Answer small title={t.lineup == null ? `ELO ${t.ELO}: ${signed(t["Season +/-"])} since opening night.` : `ELO ${t.ELO}: base ${t.base}, usual lineup ${signed(t.lineup)}.`}
+        sub={`#${t.Rank} in the NHL, #${confRank} in the ${t.Conference}. The chart follows the ${t.lineup == null ? "rating" : "base, which moves with results"}: ${signed(t["Season +/-"])} since opening night (started at ${t["Start ELO"]}, peaked at ${t["Peak ELO"]}).`} />
       <EloChart games={mine} />
     </Stack>
   );
@@ -101,8 +102,8 @@ export function TeamOverview({ code, season, part }: { code: string; season: num
     <Stack gap="md">
       <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs">
         <StatTile label="ELO rating" value={t.ELO} sub={`#${t.Rank} in the NHL, #${confRank} in the ${t.Conference}`}
-          note={`${signed(t["Season +/-"])} this season (started at ${t["Start ELO"]})`}
-          help="The team's strength rating after its latest game. 1500 is average; a 100-point edge makes a team about a 64% favourite on neutral ice. It moves after every game by how surprising the result was, using goals, expected goals and the lineups that played." />
+          note={t.lineup == null ? `${signed(t["Season +/-"])} this season (started at ${t["Start ELO"]})` : `base ${t.base}, usual lineup ${signed(t.lineup)}`}
+          help={ELO_HELP} />
         <StatTile label="Record" value={`${t.W}–${t.L}–${t.OTL}`} sub={`${t.PTS} points in ${t.GP} games`}
           note={`Goals ${t.GF}–${t.GA}`}
           help="Wins, regulation losses and overtime or shootout losses, regular season. Two points for a win, one for an overtime or shootout loss." />

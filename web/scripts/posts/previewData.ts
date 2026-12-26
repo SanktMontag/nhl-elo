@@ -9,6 +9,7 @@ import { realOrGrey } from "../../src/lib/overview.ts";
 import { type EloTeam, type TeamXgGame } from "../../src/lib/teams.ts";
 import { getLevel } from "../../src/lib/confidence.ts";
 import { gamePreview, gamePreviewCard, type GoalieProj, type LiveLineups, type LineupNote } from "../../src/lib/posts/preview.ts";
+import { withUsual, type UsualLineup } from "../../src/lib/teamElo.ts";
 import type { Post } from "../../src/lib/posts/cards.ts";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -19,7 +20,7 @@ export const csv = <T>(f: string): T[] =>
 /** The preview data for an upcoming game (null when the game isn't in the predictions), with the files it was built from. */
 export async function buildPreview(gameId: number, start: string | null = null) {
   const meta = JSON.parse(readFileSync(join(DATA, "meta.json"), "utf8")) as { current_season: number };
-  const teams = csv<EloTeam & { W: number; L: number; OTL: number }>("elo_ratings.csv");
+  const teams = withUsual(csv<EloTeam>("elo_ratings.csv"), existsSync(join(DATA, "usual_lineup.csv")) ? csv<UsualLineup>("usual_lineup.csv") : []);
   const xg = csv<TeamXgGame>(`team_xg_${meta.current_season}.csv`);
   const play = realOrGrey(teams, xg).teams;
   const logs = new Map<string, GameRow[]>();
