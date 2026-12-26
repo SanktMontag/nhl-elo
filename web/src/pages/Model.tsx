@@ -168,17 +168,36 @@ export default function Model() {
           talent follow recent games made predictions worse. Hot and cold runs are real results but mostly luck, so they
           don't move his rating. Goalie pages show each 10-game run against what luck alone produces for an average
           goalie facing the same shots.</List.Item>
-        <List.Item><b>pELO, one number per player.</b> The parts add up to goals above an average player this season:
-          <F>goals = 5v5 Impact × 5v5 min ÷ 60 + PP Impact × PP min ÷ 60 + PK Impact × PK min ÷ 60 + (finishing − 1) × ixG</F>
-          (for goalies, goals saved per 100 expected goals × the expected goals he faced). Per game, that is his share of
-          the lineup strength the team model uses below, and the model moves a game's log-odds by 0.8 per goal of lineup
-          edge, which is 139 ELO points. So
-          <F>pELO = goals above average per game × 139</F>
-          is his share of his team's ELO rating, which is centred at 1500: an otherwise average team with him in place of
-          an average player would rate about 1500 + his pELO. Its range combines the parts' standard errors, and like
-          everything else it's coloured only when the range excludes 0; this early in a season most players are grey.</List.Item>
+        <List.Item><b>pELO, one number per player.</b> The parts add up to one number in the same points as team ELO.{" "}
+          <Anchor component={Link} to="/model/pelo" size="sm">How player ELO works</Anchor></List.Item>
         <List.Item><b>Standard errors.</b> Every rating comes with one, which is where the ± and the colours come from.{" "}
           <Anchor component={Link} to="/about" size="sm">About the numbers</Anchor> explains how to read them.</List.Item>
+      </List>
+
+      <Sub id="pelo">How player ELO works</Sub>
+      <Text>
+        Player ELO (pELO) is what one player adds to his team, in the same points as the team's ELO rating. 0 is an average
+        player. An otherwise average team, 1500, would rate about 1500 + his pELO with him in place of an average player.
+      </Text>
+      <Explainers of={["pelo"]} />
+      <List spacing={6} size="sm">
+        <List.Item><b>Add up his parts.</b> Goals above an average player this season:
+          <F>goals = 5v5 Impact × 5v5 min ÷ 60 + PP Impact × PP min ÷ 60 + PK Impact × PK min ÷ 60 + (finishing − 1) × ixG</F>
+          For goalies it's goals saved per 100 expected goals (talent) × the expected goals he faced ÷ 100.</List.Item>
+        <List.Item><b>Put it on the ELO scale.</b> The team model moves a game's log-odds by 0.8 per goal of lineup edge, which is
+          139 ELO points:
+          <F>pELO = goals above average per game × 139</F></List.Item>
+        <List.Item><b>Its range</b> combines the parts' standard errors. Like everything else it's coloured only when the range
+          excludes 0; early in a season most players are grey.</List.Item>
+        <List.Item><b>From players to a lineup.</b> Before each game the same parts are added up for everyone dressed, using the ice
+          time each is expected to play, plus the starting goalie. That lineup sits on top of the team's rating, so a different
+          goalie or a missing star changes that night's win chance. A player's share on one night can differ a little from his
+          season pELO.</List.Item>
+        <List.Item><b>What stays with the team.</b> The team's own rating holds what the lineup doesn't explain, such as coaching and
+          system. The result is judged against that night's lineup, so missing players don't drag the rating down.{" "}
+          <Anchor component={Link} to="/model/elo" size="sm">The full formula</Anchor></List.Item>
+        <List.Item><b>What it can't tell you.</b> It measures against an average player, not a replacement, and it leaves out
+          penalties and passing. It's this season's value, not a career rating.</List.Item>
       </List>
 
       <Sub id="finishing">How finishing works</Sub>
