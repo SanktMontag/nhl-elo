@@ -22,6 +22,8 @@ for r in csv.DictReader(open(PLAYERS/f"team_xg_{SEASON}.csv")):
     if WIN.get(r["game_id"])==r["home"] and r["replay"]: q=float(r["replay"]);V["c" if q>=.75 else "a" if q<=.25 else "m"]+=1
 N=sum(V.values());print(V,N)
 def score(g,x,y,z,p,w,a): g.text(x-z*.25,y,str(p),z,HB,"ink",1,a);g.text(x,y-z*.04,"–",z*.8,HB,"zone",.5,a);g.text(x+z*.25,y,str(w),z,HB,"ink",0,a)
+EX=example_game();XP=float(EX['phi'])/(float(EX['phi'])+float(EX['wpg']))
+check(abs(sh-EX['share'])<.02,'the replays here match the site')
 def draw(g,t):
     g.base("Calling a game")
     g.head(t,0,5.4,"The Jets won, 4–3. Did the better team win?","Flyers at Jets, December 8. Here's how we decide.",1.2)
@@ -29,8 +31,8 @@ def draw(g,t):
     if a>0:
         g.text(300,560,"Flyers",56,HS,"ink",.5,a);g.text(780,560,"Jets",56,HS,"ink",.5,a)
         g.text(300,790,"3",260,HB,"ink",.5,a*e(t,.7));g.text(780,790,"4",260,HB,"ink",.5,a*e(t,1))
-        o=a*e(t,2.4);g.text(300,930,"5.0",100,HB,"grey",.5,o);g.text(780,930,"2.0",100,HB,"grey",.5,o);g.text(540,922,"expected goals",36,BM,"grey",.5,o)
-        g.rect(110,985,860*.714*e(t,2.8,.9)-3,56,"ink",o,8);g.rect(110+860*.714+3,985,(860*.286-3)*e(t,3.4,.5),56,"zone",o,8)
+        o=a*e(t,2.4);g.text(300,930,EX["phi"],100,HB,"grey",.5,o);g.text(780,930,EX["wpg"],100,HB,"grey",.5,o);g.text(540,922,"expected goals",36,BM,"grey",.5,o)
+        g.rect(110,985,860*XP*e(t,2.8,.9)-3,56,"ink",o,8);g.rect(110+860*XP+3,985,(860*(1-XP)-3)*e(t,3.4,.5),56,"zone",o,8)
     g.head(t,5.4,13.4,"Play it again with the same shots.","Every shot gets its own roll of the dice. A 0.15 xG shot goes in 15 times in 100.",6.2)
     a=win(t,5.6,13.4)
     if a>0:

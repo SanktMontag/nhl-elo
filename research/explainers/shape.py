@@ -26,7 +26,7 @@ def draw(g,t):
         g.text(110,500,"Pile them up",42,HS,"ink",0,a*e(t,4.4));g.text(110,548,"and the team has a shape.",42,HS,"ink",0,a*e(t,4.4))
         g.circ(106,1130,11,"blue",a);g.text(126,1140,"clearly above average",29,B,"grey",0,a);g.circ(426,1130,11,"mid",a);g.text(446,1140,"can't tell",29,B,"grey",0,a);g.circ(600,1130,11,"red",a);g.text(620,1140,"clearly below",29,B,"grey",0,a)
         g.note(f"5-on-5 Impact, expected goals per hour. Through {DAY}.",a)
-    g.head(t,8,17.6,"Same total. Different build.","Per game, both rate about a quarter of a goal better than an average team.",8.8)
+    g.head(t,8,17.6,"About the same total. Different build.","Per game, both rate about a quarter of a goal better than an average team.",8.8)
     a=win(t,8.2,17.6)
     if a>0:
         for i,(n,k) in enumerate(A):

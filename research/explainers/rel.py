@@ -1,8 +1,8 @@
 from lib import *
 def onoff(n):
     on,r=100*float(SKATERS[n]["oi_xgf_pct_5v5"]),100*float(SKATERS[n]["rel_xgf_pct_5v5"]);return on,on-r
-P=[("Zach Werenski","Columbus",*onoff("Zach Werenski")),("Rasmus Andersson","Vegas",*onoff("Rasmus Andersson"))];SAME=f"{P[0][2]:.0f}%"
-check(round(P[0][2])==round(P[1][2]) and P[0][2]-P[0][3]>2 and P[1][2]-P[1][3]<-2,"Werenski and Andersson at the same share, one up on his team and one down")
+P=[("Roman Josi","Nashville",*onoff("Roman Josi")),("Rasmus Andersson","Vegas",*onoff("Rasmus Andersson"))];SAME=f"{P[0][2]:.0f}%"
+check(round(P[0][2])==round(P[1][2]) and P[0][2]-P[0][3]>2 and P[1][2]-P[1][3]<-2,"Josi and Andersson at the same share, one up on his team and one down")
 def draw(g,t):
     g.base("What is Rel xGF%?")
     g.head(t,0,6,f"Two defencemen. Both at {SAME} of the chances.","Same number. Are they having the same season?",2)

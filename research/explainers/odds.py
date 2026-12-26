@@ -14,7 +14,7 @@ for _ in range(140):
     y=[p0]
     for v in c: y.append(y[-1]+v)
     PA.append(y)
-check(.6<=po<=.72,"Buffalo around 2 in 3")
+check(.63<=po<=.71,"Buffalo around 2 in 3")
 def draw(g,t):
     g.base("Where season odds come from")
     X=lambda i:130+i/82*790;Y=lambda v:1090-v*5.2
@@ -53,5 +53,5 @@ def draw(g,t):
         for j in range(100):
             o=a*e(t,23+j*.012,.3);cx=112+(j%10)*56;cy=470+(j//10)*56;g.circ(cx,cy,20,"ink" if j<n else "zone",o)
         o=a*e(t,24.6,.5);g.text(1016,800,f"{n*e(t,24.4,.8):.0f}%",176,HB,"ink",1,o);g.text(1016,860,"make the playoffs",38,BM,"text2",1,o);g.note(f"Each dot is 100 seasons. Through {DAY}.",a)
-    g.end(t,28.4,"Season odds","The share of 10,000 simulated seasons where it happens. A 66% chance still misses 1 time in 3.","greyareahockey.com/outlook")
+    g.end(t,28.4,"Season odds",f"The share of 10,000 simulated seasons where it happens. A {po*100:.0f}% chance still misses 1 time in 3.","greyareahockey.com/outlook")
 run(draw,33.6,"odds")

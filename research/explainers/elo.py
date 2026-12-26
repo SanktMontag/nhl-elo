@@ -2,6 +2,7 @@ from lib import *
 import csv
 T=sorted((float(r["ELO"]),r["Abbrev"]) for r in csv.DictReader(open(V2/"simulation.csv")))
 L=[(r["Date"],float(r["ELO"]),float(r["ELO Post Game"])) for r in csv.DictReader(open(V2/"team_games.csv")) if r["Team"]=="Carolina Hurricanes" and r["Game Type"]=="REG"];L.sort();print(L[0],L[-1],len(L))
+EX=example_game();WJ=EX["wpg_win"]/100;s1=lambda v:f"{v:.1f}"
 def draw(g,t):
     g.base("What is ELO?")
     g.head(t,0,6.4,"Every team gets one number.","1500 is average. Win more than expected and it climbs.",.8)
@@ -18,20 +19,20 @@ def draw(g,t):
     g.head(t,6.4,13.4,"Before a game, ratings become a win chance.","Home ice and tonight's lineups count too. This one was a coin flip.",7.2)
     a=win(t,6.6,13.4)
     if a>0:
-        for i,(n,r) in enumerate((("Flyers",1505),("Jets",1488))):
+        for i,(n,r) in enumerate((("Flyers",EX["phi_elo"]),("Jets",EX["wpg_elo"]))):
             x=300+i*480;o=a*e(t,7+i*.3,.5);g.text(x,540,n,54,HS,"ink",.5,o);g.text(x,670,str(r),130,HB,"ink",.5,o)
         for i,l in enumerate(("+ home ice for the Jets","+ a slightly stronger lineup for the Flyers")): g.text(540,770+i*54,l,38,BM,"text2",.5,a*e(t,8.8+i*.6,.4))
-        o=a*e(t,10.2,.5);p=e(t,10.2,.8);g.rect(540-427*p,900,427*p-2,96,"ink",o,8);g.rect(542,900,427*p,96,"zone",o,8);g.text(134,966,"50%",60,HB,"white",0,a*e(t,10.9));g.text(946,966,"50%",60,HB,"ink",1,a*e(t,10.9));g.note("Flyers at Jets, December 8.",a)
+        o=a*e(t,10.2,.5);p=e(t,10.2,.8);m=110+860*(1-WJ);g.rect(m-(m-110)*p,900,(m-110)*p-2,96,"ink",o,8);g.rect(m+2,900,(970-m)*p-2,96,"zone",o,8);g.text(134,966,f"{100-round(WJ*100)}%",60,HB,"white",0,a*e(t,10.9));g.text(946,966,f"{round(WJ*100)}%",60,HB,"ink",1,a*e(t,10.9));g.note("Flyers at Jets, December 8.",a)
     g.head(t,13.4,22,"The Jets won 4–3. Their rating went down.","The score is 40% of the update. The chances are 60%, and the Flyers had far more of them.",15.4)
     a=win(t,13.6,22)
     if a>0:
         X=lambda v:540+v*190;g.text(540,470,"Jets' rating change",34,BM,"grey",.5,a)
-        for i,(l,v,c) in enumerate((("They won",.8,"ink"),("But were outchanced, 5.0 to 2.0",-1.7,"gm"),("Change",-.9,"ink"))):
+        for i,(l,v,c) in enumerate((("They won",EX["result"],"ink"),(f"But were outchanced, {EX['phi']} to {EX['wpg']}",EX["chances"],"gm"),("Change",EX["change"],"ink"))):
             y=545+i*205;t0=14.6+i*1.7;o=a*e(t,t0,.4);w=v*e(t,t0+.1,.8);x0,x1=sorted((X(0),X(w)))
             if i==2: g.line(110,y-52,970,y-52,"line",3,o)
             g.text(110 if v<0 else 520,y,l,40,BM if i<2 else HS,"text2" if i<2 else "ink",0 if v<0 else 1,o)
             g.rect(x0,y+24,x1-x0,84,c,o,6);g.line(X(0),y+14,X(0),y+118,"mid",3,o);g.text(X(v)+(18 if v>0 else -18),y+90,f"{v:+.1f}".replace("-","−"),66,HB,"ink",0 if v>0 else 1,a*e(t,t0+.6,.4))
-        g.note("The Flyers gained the same 0.9. Points only change hands.",a*e(t,19))
+        g.note(f"The Flyers gained the same {-EX['change']:.1f}. Points only change hands.",a*e(t,19))
     g.head(t,22,28.6,"One game is a nudge. A season adds up.","Carolina started high and has kept climbing.",22.8)
     a=win(t,22.2,28.6)
     if a>0:
