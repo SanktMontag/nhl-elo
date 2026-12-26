@@ -12,6 +12,8 @@
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
 // morning's cards instead of part of the new day.
+// After a day or more without games (Christmas, the All-Star break) the cards about the last night are out of date, so
+// none of them is due; the pregame preview is still built for today's games and is the only card to approve.
 // POSTS_THROUGH=YYYY-MM-DD builds them as of an earlier night (for previews and tests).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -76,6 +78,13 @@ function gameShots(id: number): GameShot[] {
 
 const postDay = night.date ? new Date(Date.parse(`${night.date}T12:00:00Z`) + 86400e3) : new Date();
 const weekday = postDay.getUTCDay();   // 1 = Monday, 3 = Wednesday
+// The day this build is for: the morning after the last night, or today (Pacific) when there were no games in between.
+// If a game in between is still without a result the data is behind, so nothing moves on to today.
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });   // YYYY-MM-DD
+const behind = unplayed.some((u) => u.Date > asOf && u.Date < today);
+const afterBreak = !process.env.POSTS_THROUGH && night.date != null && today > iso(postDay) && !behind;
+const sendDay = afterBreak ? today : iso(postDay);
 // Each post in both shapes where it has two: portrait for X / Bluesky / Threads / Instagram, landscape for Discord.
 const both = (make: (f: Format) => Post): Post[] => [make("portrait"), make("landscape")];
 const posts: Post[][] = [];
@@ -101,7 +110,7 @@ const TARGET_TEAMS = ["SEA", "TOR", "PIT"];
 let pregameStart: string | null = null;   // the featured game's start (ET), so the release can refuse to post once it is near
 if (night.date && !midOpener) {
   try {
-    const day = postDay.toISOString().slice(0, 10);
+    const day = sendDay;
     const file = join(here, "../../../data/games.csv");
     const todays = existsSync(file) ? Papa.parse<{ game_id: number; date: string; start_et: string; away: string; home: string; state: string }>(
       readFileSync(file, "utf8"), { header: true, dynamicTyping: true, skipEmptyLines: true }).data.filter((g) => g.date === day && g.state === "scheduled" && String(g.start_et).slice(11, 16) >= "18:00") : [];
@@ -169,6 +178,12 @@ for (const e of [INTRO_POST, ...EXPLAINER_POSTS]) for (const [k, c] of Object.en
   if (captionLength(c, k as Platform) > platformInfo(k as Platform).limit) throw new Error(`explainer ${e.key}: ${k} caption is over the limit`);
 }
 
+if (afterBreak) {
+  for (const set of posts) for (const p of set) {
+    if (p.due && p.kind !== "pregame") { p.due = false; p.why = `Was due ${iso(postDay)}. No games since, so it is not posted.`; }
+  }
+}
+
 mkdirSync(OUT, { recursive: true });
 const render = (p: Post) => {
   const file = `${p.kind}-${p.format}.png`;
@@ -177,7 +192,7 @@ const render = (p: Post) => {
   return { file, width: p.size[0], height: p.size[1] };
 };
 const manifest = {
-  built: new Date().toISOString(), through: asOf, post_day: postDay.toISOString().slice(0, 10),
+  built: new Date().toISOString(), through: asOf, post_day: sendDay,
   items: (midOpener ? [] : posts).map((set) => {
     const p = set[0];
     const images = Object.fromEntries(set.map((v) => [v.format, render(v)]));
