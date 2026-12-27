@@ -600,3 +600,13 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020600,2026-12-22,REG,Vegas Golden Knights,Anaheim Ducks,1,3,REG,False,1540,1473,44.5852,4.2,,,1536,1477,38,32
 2026020599,2026-12-22,REG,San Jose Sharks,Seattle Kraken,5,2,REG,False,1436,1461,57.9303,-6.1,,,1442,1455,29,39
 2026020601,2026-12-26,REG,Tampa Bay Lightning,Florida Panthers,1,4,REG,False,1533,1526,53.1887,4.9,,,1529,1531,31,33
+2026020602,2026-12-26,REG,New York Islanders,Boston Bruins,2,5,REG,False,1488,1494,55.1381,4.7,,,1483,1499,22,6
+2026020603,2026-12-26,REG,New Jersey Devils,Buffalo Sabres,1,5,REG,False,1544,1530,52.3348,5.4,,,1538,1535,23,19
+2026020604,2026-12-26,REG,Toronto Maple Leafs,Montréal Canadiens,2,3,OT,False,1435,1522,66.2204,0.5,,,1435,1523,5,1
+2026020606,2026-12-26,REG,Pittsburgh Penguins,Carolina Hurricanes,2,8,REG,False,1474,1618,73.0733,3.4,,,1471,1621,17,26
+2026020607,2026-12-26,REG,Detroit Red Wings,Nashville Predators,1,3,REG,False,1470,1503,58.8475,3.1,,,1467,1506,12,34
+2026020608,2026-12-26,REG,Winnipeg Jets,Minnesota Wild,3,2,REG,False,1496,1553,62.2713,-3.7,,,1499,1549,35,37
+2026020605,2026-12-26,REG,Columbus Blue Jackets,Washington Capitals,4,6,REG,False,1482,1524,60.1621,3.0,,,1479,1527,36,24
+2026020609,2026-12-26,REG,Vancouver Canucks,Calgary Flames,1,2,REG,False,1365,1440,64.6767,2.1,,,1363,1442,20,21
+2026020610,2026-12-26,REG,Utah Mammoth,Los Angeles Kings,0,4,REG,False,1499,1473,50.5319,5.6,,,1494,1478,40,14
+2026020611,2026-12-26,REG,Vegas Golden Knights,San Jose Sharks,3,4,SO,False,1536,1442,40.8111,2.1,,,1534,1444,38,29

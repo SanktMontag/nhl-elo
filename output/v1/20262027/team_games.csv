@@ -1201,3 +1201,23 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-22,REG,San Jose Sharks,1436,Seattle Kraken,1461,Away,42.0697,5,2,W,6.1,1442,,,2026020599,29,39
 2026-12-26,REG,Florida Panthers,1526,Tampa Bay Lightning,1533,Home,53.1887,4,1,W,4.9,1531,,,2026020601,33,31
 2026-12-26,REG,Tampa Bay Lightning,1533,Florida Panthers,1526,Away,46.8113,1,4,L,-4.9,1529,,,2026020601,31,33
+2026-12-26,REG,Boston Bruins,1494,New York Islanders,1488,Home,55.1381,5,2,W,4.7,1499,,,2026020602,6,22
+2026-12-26,REG,New York Islanders,1488,Boston Bruins,1494,Away,44.8619,2,5,L,-4.7,1483,,,2026020602,22,6
+2026-12-26,REG,Buffalo Sabres,1530,New Jersey Devils,1544,Home,52.3348,5,1,W,5.4,1535,,,2026020603,19,23
+2026-12-26,REG,New Jersey Devils,1544,Buffalo Sabres,1530,Away,47.6652,1,5,L,-5.4,1538,,,2026020603,23,19
+2026-12-26,REG,Montréal Canadiens,1522,Toronto Maple Leafs,1435,Home,66.2204,3,2,OTW,0.5,1523,,,2026020604,1,5
+2026-12-26,REG,Toronto Maple Leafs,1435,Montréal Canadiens,1522,Away,33.7796,2,3,OTL,-0.5,1435,,,2026020604,5,1
+2026-12-26,REG,Carolina Hurricanes,1618,Pittsburgh Penguins,1474,Home,73.0733,8,2,W,3.4,1621,,,2026020606,26,17
+2026-12-26,REG,Pittsburgh Penguins,1474,Carolina Hurricanes,1618,Away,26.9267,2,8,L,-3.4,1471,,,2026020606,17,26
+2026-12-26,REG,Nashville Predators,1503,Detroit Red Wings,1470,Home,58.8475,3,1,W,3.1,1506,,,2026020607,34,12
+2026-12-26,REG,Detroit Red Wings,1470,Nashville Predators,1503,Away,41.1525,1,3,L,-3.1,1467,,,2026020607,12,34
+2026-12-26,REG,Minnesota Wild,1553,Winnipeg Jets,1496,Home,62.2713,2,3,L,-3.7,1549,,,2026020608,37,35
+2026-12-26,REG,Winnipeg Jets,1496,Minnesota Wild,1553,Away,37.7287,3,2,W,3.7,1499,,,2026020608,35,37
+2026-12-26,REG,Washington Capitals,1524,Columbus Blue Jackets,1482,Home,60.1621,6,4,W,3.0,1527,,,2026020605,24,36
+2026-12-26,REG,Columbus Blue Jackets,1482,Washington Capitals,1524,Away,39.8379,4,6,L,-3.0,1479,,,2026020605,36,24
+2026-12-26,REG,Calgary Flames,1440,Vancouver Canucks,1365,Home,64.6767,2,1,W,2.1,1442,,,2026020609,21,20
+2026-12-26,REG,Vancouver Canucks,1365,Calgary Flames,1440,Away,35.3233,1,2,L,-2.1,1363,,,2026020609,20,21
+2026-12-26,REG,Los Angeles Kings,1473,Utah Mammoth,1499,Home,50.5319,4,0,W,5.6,1478,,,2026020610,14,40
+2026-12-26,REG,Utah Mammoth,1499,Los Angeles Kings,1473,Away,49.4681,0,4,L,-5.6,1494,,,2026020610,40,14
+2026-12-26,REG,San Jose Sharks,1442,Vegas Golden Knights,1536,Home,40.8111,4,3,SOW,2.1,1444,,,2026020611,29,38
+2026-12-26,REG,Vegas Golden Knights,1536,San Jose Sharks,1442,Away,59.1889,3,4,SOL,-2.1,1534,,,2026020611,38,29
