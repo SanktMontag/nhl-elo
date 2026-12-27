@@ -16,7 +16,7 @@ BUF,8480064,Josh Norris,C,injured,out,2026-12-27
 BUF,8480807,Mattias Samuelsson,D,injured,injured reserve; Both Samuelsson and Noah Ostlund (lower body) have similar timetables to resume skating; but Ruff indic,2026-12-27
 BUF,8483500,Noah Ostlund,C,injured,injured reserve; Based on his timeline; Ostlund could be in contention to return following the Christmas break. The 22-y,2026-12-27
 BUF,8484255,Jason Polin,R,recalled,added to the roster,2026-12-20
-CBJ,8484166,Adam Fantilli,C,day-to-day,day-to-day,2026-12-27
+CBJ,8484166,Adam Fantilli,C,injured,out,2026-12-27
 CBJ,8481716,Dmitri Voronkov,LW,injured,out,2026-12-27
 CGY,8484768,Zayne Parekh,D,day-to-day,day-to-day,2026-12-27
 CGY,8482747,Brennan Othmann,LW,injured,injured reserve; ir,2026-12-27
@@ -24,8 +24,8 @@ CGY,8480860,Kevin Bahl,D,injured,injured reserve; Bahl suffered the injury in pr
 CHI,8481524,Bowen Byram,D,injured,injured reserve; Byram accompanied his teammates to Germany for the 2026 NHL Global Series; but he will miss his 29th st,2026-12-27
 CHI,8484144,Connor Bedard,C,injured,injured reserve; Bedard and the Blackhawks elected to go the surgical route rather than rehabbing with respect to the 21,2026-12-27
 CHI,8477484,Spencer Martin,G,recalled,added to the roster,2026-12-20
-COL,8481186,Logan O'Connor,RW,day-to-day,day-to-day,2026-12-27
 COL,8476312,Josh Manson,D,injured,injured reserve; Manson has missed the last 23 games and didn't participate in Saturday's practice. It's unclear when he,2026-12-27
+COL,8481186,Logan O'Connor,RW,injured,out,2026-12-27
 COL,8478406,Mackenzie Blackwood,G,injured,out; Blackwood has dealt with an ankle injury since early December; and while he was initially ruled out for at least a ,2026-12-27
 DAL,8479193,Casey DeSmith,G,injured,out; DeSmith will be dealing with a family matter Sunday. According to Tiffin; everything is thankfully alright; so DeSm,2026-12-27
 DAL,8480027,Jason Robertson,LW,injured,injured reserve; Robertson is week-to-week after getting injured in Tuesday's 5-2 win over Calgary. He has generated 19 ,2026-12-27
@@ -38,29 +38,31 @@ DAL,8486130,Dylan Hryckowian,R,recalled,added to the roster,2026-12-20
 DAL,8483514,Matthew Seminoff,R,recalled,added to the roster,2026-12-20
 DET,8478042,Viktor Arvidsson,LW,day-to-day,day-to-day,2026-12-27
 DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is retroactive to Nov. 28; so he'll be eligible to return whenever he's healthy. N,2026-12-27
-EDM,8482166,Shakir Mukhamadullin,D,day-to-day,day-to-day,2026-12-27
 EDM,8480842,Filip Hallander,C,injured,injured reserve; The Oilers recalled Isaac Howard from AHL Bakersfield in a corresponding move. Hallander is week-to-wee,2026-12-27
 EDM,8475883,Frederik Andersen,G,injured,injured reserve; It's not clear when Andersen's on-ice work began. The 37-year-old presumably still has a lengthy recove,2026-12-27
+EDM,8482166,Shakir Mukhamadullin,D,injured,out,2026-12-27
 EDM,8479365,Trent Frederic,C,injured,injured reserve; Frederic was already ruled out for Thursday's game against Dallas; but this move will also keep him out,2026-12-27
 EDM,8475786,Zach Hyman,LW,injured,injured reserve; ir,2026-12-27
 EDM,8477035,Matt Tomkins,G,recalled,added to the roster,2026-12-20
 LAK,8475311,Darcy Kuemper,G,injured,injured reserve; Kuemper exited Thursday's game against Pittsburgh because of the injury. He's 11-8-1 with a 3.17 GAA an,2026-12-27
+LAK,8479998,Mikey Anderson,D,injured,injured reserve; ir,2026-12-27
 MIN,8475220,Marcus Foligno,LW,day-to-day,day-to-day; Smith reported that Foligno's injury is not related to his fight Saturday; but the veteran forward appears t,2026-12-27
 MIN,8478508,Yakov Trenin,C,injured,injured reserve; Based on Trenin's new timetable; the 29-year-old might be on the shelf until late February; even in a b,2026-12-27
 MIN,8474567,Zach Bogosian,D,injured,out; Bogosian will miss at least one game after getting hurt in Saturday's 3-2 loss to Winnipeg; but it's unclear when h,2026-12-27
 MIN,8484231,Charlie Stramel,C,recalled,added to the roster,2026-12-21
 MTL,8477946,Dylan Larkin,C,injured,injured reserve; Larkin is out indefinitely after being injured late in the third period against Toronto on Saturday. He,2026-12-27
 MTL,8484984,Ivan Demidov,RW,injured,out,2026-12-27
-MTL,8483515,Juraj Slafkovsky,LW,injured,out,2026-12-27
+MTL,8483515,Juraj Slafkovsky,LW,injured,out; Slafkovsky left Saturday's contest in the first period and was already ruled out for Sunday's tilt. It's a tough lo,2026-12-27
 MTL,8482087,Kaiden Guhle,D,injured,injured reserve; Guhle will have served the required seven days on IR before Friday's matchup with Buffalo; so it's poss,2026-12-27
-NJD,8477488,Brett Pesce,D,injured,injured reserve; Pesce has missed New Jersey's past two games after fracturing his throat when he was struck by a stick ,2026-12-27
+MTL,8482132,Brett Berard,L,recalled,added to the roster,2026-12-27
+NJD,8477488,Brett Pesce,D,injured,injured reserve; Pesce had been attempting to avoid surgery for the throat injury he sustained on Dec. 5; but after hear,2026-12-27
 NJD,8479996,Cody Glass,C,injured,out; Glass is considered day-to-day after getting injured against the Rangers on Tuesday. He has contributed three goals,2026-12-27
 NJD,8480192,Johnathan Kovacevic,D,injured,injured reserve; Kovacevic has already missed the required 10 games for LTIR; so his shift won't significantly impact hi,2026-12-27
 NJD,8484834,Ben Steeves,L,recalled,added to the roster,2026-12-26
 NSH,8482145,Mavrik Bourque,C,day-to-day,day-to-day,2026-12-27
-NYI,8478009,Ilya Sorokin,G,day-to-day,day-to-day,2026-12-27
 NYI,8477407,Anthony Duclair,LW,injured,injured reserve; Duclair was hurt Saturday in Philadelphia after an awkward fall. The Islanders recalled Pierre Engvall ,2026-12-27
 NYI,8477500,Bo Horvat,C,injured,injured reserve; Horvat will be out for 4-6 weeks after suffering a lower-body injury in Friday's 3-2 overtime win over ,2026-12-27
+NYI,8478009,Ilya Sorokin,G,injured,out,2026-12-27
 NYI,8475151,Kyle Palmieri,C,injured,injured reserve; Palmieri is done for the season based on that timetable. If the Islanders have a very deep playoff run;,2026-12-27
 NYI,8482070,Mitchell Chaffee,RW,injured,out; Chaffee was injured during Friday's 3-2 overtime win in Vegas. The Islanders also announced that Bo Horvat (lower b,2026-12-27
 NYI,8477506,Ryan Pulock,D,injured,injured reserve; Pulock has been out for one month with a shoulder issue; but he'll ultimately move to IR to likely open,2026-12-27
