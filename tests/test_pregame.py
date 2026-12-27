@@ -36,12 +36,39 @@ def _state(games):
 
 def test_forecast_uses_the_same_lineup_value_as_a_played_game(monkeypatch):
     monkeypatch.setattr(PG, "DATA_DIR", PG.DATA_DIR / "none")       # no roster file
+    monkeypatch.setattr(PG, "load_players", lambda: _players({6: "F", 7: "G", 8: "H", 9: "I"}))
     games, rows = _games(), []
     out = PG.upcoming_strengths(games, "2026-10-12", notes=pd.DataFrame(), state=_state(games), goalie_rows=rows)
     p = {r["player_id"]: r["p"] for r in rows if r["team"] == "SEA"}
     played = {g: LU.team_strength(_snapshot(), (1, 2), g, 3.0)["total"] for g in (8, 9)}
     assert set(p) == {8, 9} and sum(p.values()) == pytest.approx(1, abs=0.002)
     assert out[(2026020006, "SEA")] == pytest.approx(sum(p[g] * played[g] for g in p), abs=0.002)
+
+
+def _players(names):
+    return pd.DataFrame({"player_id": list(names), "name": list(names.values())})
+
+
+def test_goalies_missing_from_the_player_file_are_looked_up(monkeypatch):
+    asked = []
+    monkeypatch.setattr(PG, "load_players", lambda: _players({8: "Known Goalie", 9: None}))    # 9: an earlier lookup failed
+    monkeypatch.setattr(PG, "fetch_players", lambda ids: asked.append(ids) or _players({8: "Known Goalie", 9: "Nine", 10: "Ten"}))
+    assert PG.goalie_names([8, 9, 10, 10]) == {8: "Known Goalie", 9: "Nine", 10: "Ten"}
+    assert asked == [[9, 10]]
+    PG.goalie_names([8])
+    assert len(asked) == 1                                                                   # nothing new: no request
+
+
+def test_forecasts_survive_a_failed_name_lookup(monkeypatch):
+    def down(ids):
+        raise OSError("no network")
+    monkeypatch.setattr(PG, "DATA_DIR", PG.DATA_DIR / "none")
+    monkeypatch.setattr(PG, "load_players", lambda: _players({8: "Known Goalie"}))
+    monkeypatch.setattr(PG, "fetch_players", down)
+    games, rows = _games(), []
+    out = PG.upcoming_strengths(games, "2026-10-12", notes=pd.DataFrame(), state=_state(games), goalie_rows=rows)
+    assert (2026020006, "SEA") in out
+    assert {r["player_id"]: r["name"] for r in rows if r["team"] == "SEA"} == {8: "Known Goalie", 9: ""}
 
 
 def test_state_older_than_the_results_is_refused(tmp_path):

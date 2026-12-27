@@ -21,7 +21,7 @@ from .config import DATA_DIR
 from .goalie_backtest import candidates
 from .xg.lineup import goalie_strength, skater_parts
 from .xg.pipeline import FIRST_STINT_SEASON, STATE_PATH
-from .xg.players import load_players
+from .xg.players import fetch_players, load_players
 
 NOTES = DATA_DIR / "lineup_notes.csv"
 FEATS = ["last", "prev2", "share_s", "share_10", "rest", "b2b", "b2b_last", "b2b_share"]
@@ -104,6 +104,20 @@ def played_lineups(state: dict, games: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(out, ignore_index=True).sort_values(["team", "date", "game_id"]).reset_index(drop=True)
 
 
+def goalie_names(ids) -> dict[int, str]:
+    """{player id: name}. data/players.csv is filled from shooters, so a goalie new to the league is looked up here (and saved
+    there). A failed lookup leaves the name blank until the next run: it must never stop the forecasts."""
+    read = lambda d: d.dropna(subset=["name"]).drop_duplicates("player_id").set_index("player_id")["name"].to_dict()
+    names = read(load_players())
+    new = sorted({int(i) for i in ids} - set(names))
+    if new:
+        try:
+            names = read(fetch_players(new))
+        except Exception as ex:
+            print(f"goalie names not looked up ({type(ex).__name__}: {ex})")
+    return names
+
+
 def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes: pd.DataFrame | None = None,
                        state: dict | None = None, goalie_rows: list | None = None) -> dict[tuple[int, str], float]:
     """{(game_id, team_abbrev): strength} for upcoming games within horizon_days of today. If goalie_rows is a list, the
@@ -131,7 +145,6 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
         return {}
     known = C[C["game_id"].isin(set(T.loc[T["game_type"] == 2, "game_id"]))]   # playoff nets are a different question
     model = LogisticRegression(C=1.0, max_iter=2000).fit(known[FEATS], known["y"])
-    names = load_players().drop_duplicates("player_id").set_index("player_id")["name"].fillna("").to_dict()
     first_ids = {(x["game_id"], x["team"]) for x in nxt}
     cn = C[[(g, t) in first_ids for g, t in zip(C["game_id"], C["team"])]]
     roster_file = DATA_DIR / "roster_snapshot.csv"
@@ -166,7 +179,11 @@ def upcoming_strengths(games: pd.DataFrame, today, horizon_days: int = 14, notes
             chain[team] = (r.date, pr)
             g = float(sum(p * goalie_strength(snap, int(c), xga) for c, p in zip(pr["cand"], pr["p"]))) if len(pr) else goalie_strength(snap, last.at[team, "goalie"], xga)
             if goalie_rows is not None and len(pr):
-                goalie_rows += [{"game_id": int(r.game_id), "team": team, "player_id": int(c), "name": names.get(c, ""), "p": round(float(p), 3), "basis": basis}
+                goalie_rows += [{"game_id": int(r.game_id), "team": team, "player_id": int(c), "name": "", "p": round(float(p), 3), "basis": basis}
                                 for c, p in zip(pr["cand"], pr["p"])]
             res[(int(r.game_id), team)] = base + g
+    if goalie_rows:
+        names = goalie_names(x["player_id"] for x in goalie_rows)
+        for x in goalie_rows:
+            x["name"] = names.get(x["player_id"], "")
     return res
