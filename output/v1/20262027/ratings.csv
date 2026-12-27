@@ -7,9 +7,9 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 6,23,New Jersey Devils,NJD,Eastern,Metropolitan,1544,38,27,11,0,54,152,106,0,0,1483,1551,60
 7,15,Dallas Stars,DAL,Western,Central,1541,36,22,12,2,46,113,97,0,0,1535,1548,7
 8,38,Vegas Golden Knights,VGK,Western,Pacific,1536,38,20,9,9,49,129,114,0,0,1530,1548,6
-9,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1533,37,20,12,5,45,115,111,0,0,1543,1564,-9
+9,33,Florida Panthers,FLA,Eastern,Atlantic,1531,38,22,11,5,49,128,110,0,0,1503,1531,28
 10,19,Buffalo Sabres,BUF,Eastern,Atlantic,1530,37,19,13,5,43,121,121,0,0,1541,1539,-11
-11,33,Florida Panthers,FLA,Eastern,Atlantic,1526,37,21,11,5,47,124,109,0,0,1503,1530,23
+11,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1529,38,20,13,5,45,116,115,0,0,1543,1564,-14
 12,24,Washington Capitals,WSH,Eastern,Metropolitan,1524,34,19,15,0,38,121,112,0,0,1521,1532,2
 13,1,Montréal Canadiens,MTL,Eastern,Atlantic,1522,38,18,12,8,44,111,115,0,0,1529,1544,-6
 14,18,St. Louis Blues,STL,Western,Central,1519,39,21,14,4,46,132,127,0,0,1505,1519,14

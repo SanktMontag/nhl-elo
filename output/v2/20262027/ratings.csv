@@ -8,14 +8,14 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 7,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1515,39,15,17,7,37,108,123,0,0,1515,1516,-1
 8,19,Buffalo Sabres,BUF,Eastern,Atlantic,1514,37,19,13,5,43,121,121,0,0,1519,1520,-5
 9,25,Edmonton Oilers,EDM,Western,Pacific,1512,39,27,8,4,58,141,105,0,0,1501,1514,12
-10,33,Florida Panthers,FLA,Eastern,Atlantic,1507,37,21,11,5,47,124,109,0,0,1497,1509,10
-11,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1505,37,20,12,5,45,115,111,0,0,1511,1518,-7
-12,32,Anaheim Ducks,ANA,Western,Pacific,1504,39,18,18,3,39,140,141,0,0,1508,1512,-3
-13,34,Nashville Predators,NSH,Western,Central,1504,37,19,10,8,46,120,111,0,0,1493,1506,11
-14,18,St. Louis Blues,STL,Western,Central,1503,39,21,14,4,46,132,127,0,0,1495,1504,8
-15,40,Utah Mammoth,UTA,Western,Central,1503,39,20,14,5,45,124,130,0,0,1496,1510,7
-16,24,Washington Capitals,WSH,Eastern,Metropolitan,1500,34,19,15,0,38,121,112,0,0,1501,1505,-1
-17,1,Montréal Canadiens,MTL,Eastern,Atlantic,1499,38,18,12,8,44,111,115,0,0,1509,1511,-9
+10,33,Florida Panthers,FLA,Eastern,Atlantic,1511,38,22,11,5,49,128,110,0,0,1497,1511,14
+11,32,Anaheim Ducks,ANA,Western,Pacific,1504,39,18,18,3,39,140,141,0,0,1508,1512,-3
+12,34,Nashville Predators,NSH,Western,Central,1504,37,19,10,8,46,120,111,0,0,1493,1506,11
+13,18,St. Louis Blues,STL,Western,Central,1503,39,21,14,4,46,132,127,0,0,1495,1504,8
+14,40,Utah Mammoth,UTA,Western,Central,1503,39,20,14,5,45,124,130,0,0,1496,1510,7
+15,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1501,38,20,13,5,45,116,115,0,0,1511,1518,-10
+16,1,Montréal Canadiens,MTL,Eastern,Atlantic,1500,38,18,12,8,44,111,115,0,0,1509,1511,-9
+17,24,Washington Capitals,WSH,Eastern,Metropolitan,1500,34,19,15,0,38,121,112,0,0,1501,1505,-1
 18,15,Dallas Stars,DAL,Western,Central,1498,36,22,12,2,46,113,97,0,0,1500,1504,-2
 19,12,Detroit Red Wings,DET,Eastern,Atlantic,1496,37,14,18,5,33,101,115,0,0,1503,1502,-7
 20,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1495,37,15,19,3,33,115,127,0,0,1511,1515,-15

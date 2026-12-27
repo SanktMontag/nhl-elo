@@ -1199,3 +1199,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-22,REG,Vegas Golden Knights,1540,Anaheim Ducks,1473,Away,55.4148,1,3,L,-4.2,1536,,,2026020600,38,32
 2026-12-22,REG,Seattle Kraken,1461,San Jose Sharks,1436,Home,57.9303,2,5,L,-6.1,1455,,,2026020599,39,29
 2026-12-22,REG,San Jose Sharks,1436,Seattle Kraken,1461,Away,42.0697,5,2,W,6.1,1442,,,2026020599,29,39
+2026-12-26,REG,Florida Panthers,1526,Tampa Bay Lightning,1533,Home,53.1887,4,1,W,4.9,1531,,,2026020601,33,31
+2026-12-26,REG,Tampa Bay Lightning,1533,Florida Panthers,1526,Away,46.8113,1,4,L,-4.9,1529,,,2026020601,31,33
