@@ -29,8 +29,9 @@ export interface SkaterRow {
   // standard errors from game-to-game variation (blank under 10 shift-chart games; absent in files before Nov 30, 2026)
   oi_xgf_per60_5v5_se?: Num; oi_xga_per60_5v5_se?: Num; oi_xgf_pct_5v5_se?: Num; rel_xgf_pct_5v5_se?: Num;
   // penalties (minors and majors, no fights): drawn, taken, net vs an average F / D with his ice time and its standard error,
-  // and a forecast in goals per 82 games from this season and up to two before (absent in files before Dec 11, 2026)
-  pen_drawn?: Num; pen_taken?: Num; pen_net_rel?: Num; pen_net_rel_se?: Num; pen_fc_goals82?: Num; pen_fc_goals82_se?: Num;
+  // and a forecast in goals over a season of `pen_fc_games` games, from this season and up to two before (absent in files before
+  // Dec 11, 2026; files before Dec 29, 2026 have the ...82 columns, over 82 games)
+  pen_drawn?: Num; pen_taken?: Num; pen_net_rel?: Num; pen_net_rel_se?: Num; pen_fc_goals?: Num; pen_fc_goals_se?: Num; pen_fc_games?: Num; pen_fc_goals82?: Num; pen_fc_goals82_se?: Num;
 }
 
 /** One player in one game (games_<season>_<TEAM>.csv). */

@@ -159,24 +159,25 @@ export default function Player() {
   } : null;
   // penalties drawn and taken: a real, repeatable skill (claude/penalty-value-test.md), shown apart from pELO and the model
   const pen = sk && sk.pen_drawn != null && sk.pen_taken != null ? sk : null;
+  const worth = pen?.pen_fc_goals ?? pen?.pen_fc_goals82, worthSe = pen?.pen_fc_goals_se ?? pen?.pen_fc_goals82_se, worthGames = pen?.pen_fc_games ?? 82;
   const penaltiesFold: Fold | null = pen ? {
     id: "penalties", title: "Penalties drawn and taken",
-    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${pen.pen_fc_goals82 != null ? ` · about ${Math.abs(pen.pen_fc_goals82) < 0.05 ? "" : pen.pen_fc_goals82 > 0 ? "+" : "−"}${Math.abs(pen.pen_fc_goals82).toFixed(1)} goals a season` : ""}`,
+    hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${worth != null ? ` · about ${Math.abs(worth) < 0.05 ? "" : worth > 0 ? "+" : "−"}${Math.abs(worth).toFixed(1)} goals a season` : ""}`,
     body: (
       <>
         {(() => {
-          const g82 = pen.pen_fc_goals82, m82 = pen.pen_fc_goals82_se == null ? null : z() * pen.pen_fc_goals82_se;
-          const cls = g82 == null || m82 == null ? "even" : g82 - m82 > 0 ? "good" : g82 + m82 < 0 ? "bad" : "even";
+          const m = worthSe == null ? null : z() * worthSe;
+          const cls = worth == null || m == null ? "even" : worth - m > 0 ? "good" : worth + m < 0 ? "bad" : "even";
           const sg = (v: number, d: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(d)}`;
           return (
             <>
-              <Answer small title={g82 == null ? `${pen.pen_drawn} drawn, ${pen.pen_taken} taken` : <>{cls === "good" ? "Draws more than he takes" : cls === "bad" ? "Takes more than he draws" : "Can't tell from average yet"}: <span className={cls === "even" ? "" : cls}>{sg(g82, 1)}</span> goals a season</>}
+              <Answer small title={worth == null ? `${pen.pen_drawn} drawn, ${pen.pen_taken} taken` : <>{cls === "good" ? "Draws more than he takes" : cls === "bad" ? "Takes more than he draws" : "Can't tell from average yet"}: <span className={cls === "even" ? "" : cls}>{sg(worth, 1)}</span> goals a season</>}
                 sub={`${pen.pen_drawn} drawn, ${pen.pen_taken} taken this season.`} />
               <PartRows groups={[
                 { label: "This season", unit: "net penalties vs an average player with his minutes", rows: [
                   { label: "Drawn minus taken", v: pen.pen_net_rel ?? null, m: pen.pen_net_rel_se == null ? null : z() * pen.pen_net_rel_se, fmt: (x) => sg(x, 1) }] },
-                { label: "Worth", unit: "goals over 82 games, up to three seasons", rows: [
-                  { label: "Goals a season", v: g82 ?? null, m: m82, fmt: (x) => sg(x, 1), note: "× 0.18 goals per net penalty" }] },
+                { label: "Worth", unit: `goals over ${worthGames} games, up to three seasons`, rows: [
+                  { label: "Goals a season", v: worth ?? null, m, fmt: (x) => sg(x, 1), note: "× 0.18 goals per net penalty" }] },
               ]} />
             </>
           );

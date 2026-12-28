@@ -245,7 +245,7 @@ def season_tables(pg: pd.DataFrame, meta: pd.DataFrame | None = None, xga_scale:
 PEN_VALUE = 0.18        # goals per net penalty: league power-play goals minus short-handed goals, per opportunity
 PEN_SHRINK_HOURS = 20   # forecast pulled toward average as if 20 more hours at average (claude/penalty-value-test.md)
 PEN_SEASONS = 3         # the forecast uses this season and up to two before it
-PEN_COLS = ["pen_drawn", "pen_taken", "pen_net_rel", "pen_net_rel_se", "pen_fc_goals82", "pen_fc_goals82_se"]
+PEN_COLS = ["pen_drawn", "pen_taken", "pen_net_rel", "pen_net_rel_se", "pen_fc_goals", "pen_fc_goals_se", "pen_fc_games"]
 
 
 def penalties_in(pbp: dict) -> list[tuple[int, int]]:
@@ -258,6 +258,13 @@ def penalties_in(pbp: dict) -> list[tuple[int, int]]:
             continue
         out += [(int(d[k]), i) for i, k in enumerate(("drawnByPlayerId", "committedByPlayerId")) if d.get(k)]
     return out
+
+
+def season_length(season: int) -> int:
+    """Regular-season games per team in `season`'s schedule, played or not: 84 from 2026-27, 82 before."""
+    g = load_games()
+    g = g[(g["season"] == season) & (g["game_type"] == 2)]
+    return round(2 * len(g) / g["home_team_id"].nunique())
 
 
 def season_penalties(season: int) -> pd.DataFrame:
@@ -280,9 +287,9 @@ def season_penalties(season: int) -> pd.DataFrame:
     return pd.DataFrame([(k, *v) for k, v in n.items()], columns=["player_id", "pen_drawn", "pen_taken"])
 
 
-def penalty_columns(tables: dict[int, pd.DataFrame], pens: dict[int, pd.DataFrame], season: int) -> pd.DataFrame:
+def penalty_columns(tables: dict[int, pd.DataFrame], pens: dict[int, pd.DataFrame], season: int, games: int) -> pd.DataFrame:
     """For each skater of `season`: penalties drawn and taken, the net against an average forward or defenceman with his
-    ice time (and its Poisson standard error), and a forecast in goals per 82 games at his ice time from this season and
+    ice time (and its Poisson standard error), and a forecast in goals over that season's schedule (`games`) at his ice time from this season and
     up to two before it, pulled toward average (PEN_SHRINK_HOURS), with its standard error."""
     def rel(s: int) -> pd.DataFrame:
         t = tables[s][["player_id", "pos", "toi", "gp"]].merge(pens[s], on="player_id", how="left").fillna({"pen_drawn": 0, "pen_taken": 0})
@@ -307,11 +314,12 @@ def penalty_columns(tables: dict[int, pd.DataFrame], pens: dict[int, pd.DataFram
     fc_se = np.sqrt(ev_rate / (agg["hours"] + PEN_SHRINK_HOURS))
     if any(s not in tables for s in window if s >= FIRST_TABLE_SEASON):   # a season in the window failed: no forecast from part of it
         fc_rate = fc_rate * np.nan
-    h82 = now.set_index("player_id").eval("hours / gp * 82")
+    hours = now.set_index("player_id").eval("hours / gp") * games   # his ice time over a full season
     out = now[["player_id", "pen_drawn", "pen_taken", "net_rel"]].rename(columns={"net_rel": "pen_net_rel"})
     out["pen_net_rel_se"] = np.sqrt(np.maximum(now["pen_drawn"] + now["pen_taken"], now["exp_events"]))
-    out["pen_fc_goals82"] = out["player_id"].map(fc_rate * h82 * PEN_VALUE)
-    out["pen_fc_goals82_se"] = out["player_id"].map(fc_se * h82 * PEN_VALUE)
+    out["pen_fc_goals"] = out["player_id"].map(fc_rate * hours * PEN_VALUE)
+    out["pen_fc_goals_se"] = out["player_id"].map(fc_se * hours * PEN_VALUE)
+    out["pen_fc_games"] = games
     return out
 
 
@@ -652,7 +660,7 @@ def export_players(workers: int = 3, log=print) -> dict:
         try:     # optional: a failure leaves the penalty columns out rather than stopping the export
             if season >= current - (PEN_SEASONS - 1) * 10001:   # only the seasons the current forecast reads
                 tables[season], pens[season] = sk, season_penalties(season)
-                sk = sk.merge(penalty_columns(tables, pens, season), on="player_id", how="left")
+                sk = sk.merge(penalty_columns(tables, pens, season, season_length(season)), on="player_id", how="left")
         except Exception as e:  # noqa: BLE001
             log(f"warning: {season}: skipped the penalty columns ({type(e).__name__}: {e})")
         write_csv(_round(sk), OUT / f"skaters_{season}.csv")
