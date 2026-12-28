@@ -7,12 +7,12 @@
   "method": "v2",
   "params_hash": "3cffb599af65",
   "rates": {
-    "ot_or_so": 0.2247,
-    "so_share": 0.3371,
+    "ot_or_so": 0.2248,
+    "so_share": 0.337,
     "playoff_ot": 0.2269,
     "margins": {
       "1": 0.2496,
-      "2": 0.2586,
+      "2": 0.2587,
       "3": 0.2963,
       "4": 0.126,
       "5": 0.0443,
@@ -23,7 +23,7 @@
       "10": 0.0001
     }
   },
-  "remaining_games": 732,
+  "remaining_games": 730,
   "bracket_from_real_series": false,
   "playoff_cut": {
     "Eastern": 96.0,
