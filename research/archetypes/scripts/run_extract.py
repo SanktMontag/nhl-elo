@@ -1,9 +1,9 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import sys, os, gzip, json, time
 import pandas as pd, numpy as np
 from multiprocessing import Pool
-sys.path.insert(0, '/home/claude/work')
 import extract as X
-R = '/home/claude/work/raw'
+R = str(WORK / 'raw')
 xgmap = {}
 def init(path):
     global xgmap
@@ -18,7 +18,7 @@ def one(gid):
         return [{'_err': f'{gid} {e!r}'}]
 if __name__ == '__main__':
     seasons = [int(s) for s in sys.argv[1].split(',')]; xgp = sys.argv[2] if len(sys.argv) > 2 else None
-    out = sys.argv[3] if len(sys.argv) > 3 else '/home/claude/work/feat/rows.parquet'
+    out = sys.argv[3] if len(sys.argv) > 3 else str(WORK / 'feat/rows.parquet')
     ids = sorted(int(f.split('.')[0]) for f in os.listdir(f'{R}/pbp') if f.endswith('.json.gz')
                  and os.path.exists(f'{R}/sh/{f}') and int(f[:4]) * 10000 + int(f[:4]) + 1 in seasons)
     t0 = time.time(); rows = []; errs = []

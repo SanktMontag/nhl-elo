@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0, '/home/claude/work')
-import feats as F, arch as A, pandas as pd, numpy as np
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
+import sys; import feats as F, arch as A, pandas as pd, numpy as np
 from sklearn.cluster import KMeans
 LOWRATE = ['hits60', 'blocks60', 'give60', 'take60', 'att60', 'ixg60', 'pts60', 'dist', 'close_sh', 'pen_drawn60', 'pen_taken60', 'fo60']
 K = {'F': 6, 'D': 5}
@@ -70,10 +70,10 @@ def fit_group(x, grp, k=None, seed=1):
     return g, cent.rename(index=nm), nm, km, st, reg
 
 if __name__ == '__main__':
-    x = pd.read_parquet('/home/claude/work/feat/ps_all.parquet')
+    x = pd.read_parquet(str(WORK / 'feat/ps_all.parquet'))
     out = []
     for grp in ('F', 'D'):
         g, cent, nm, km, st, reg = fit_group(x, grp)
         print(grp, nm); out.append(g)
-    ps = pd.concat(out); ps.to_parquet('/home/claude/work/feat/ps_arch.parquet')
+    ps = pd.concat(out); ps.to_parquet(str(WORK / 'feat/ps_arch.parquet'))
     print(ps.groupby(['grp', 'arch']).size())

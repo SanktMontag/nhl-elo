@@ -1,13 +1,13 @@
-import sys; sys.path.insert(0,'/home/claude/work')
-import pandas as pd, numpy as np, statsmodels.api as sm
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
+import sys; import pandas as pd, numpy as np, statsmodels.api as sm
 import teams as T, stage3 as S
 pd.set_option('display.width',280); pd.set_option('display.max_columns',60)
 ORDER=[20162017,20172018,20182019,20192020,20212022,20222023,20232024,20242025,20252026,20262027]
 PREV=dict(zip(ORDER[1:],ORDER[:-1]))
 
 def build():
-    d=pd.read_parquet('/home/claude/work/feat/rows_adj.parquet')
-    ps=pd.read_parquet('/home/claude/work/feat/ps_arch.parquet')
+    d=pd.read_parquet(str(WORK / 'feat/rows_adj.parquet'))
+    ps=pd.read_parquet(str(WORK / 'feat/ps_arch.parquet'))
     tp=T.team_players(d)
     # prior-season production quality for each player-season
     ps=ps.copy()
@@ -29,7 +29,7 @@ def build():
         k=[c for c in df.columns if c in ('F_talent','D_talent')]
         df2=df[['season','team']+k].rename(columns={c:c.replace('_talent','_'+nm) for c in k}); pri=pri.merge(df2,on=['season','team'])
     tf=cur.merge(pri,on=['season','team']).merge(prsh,on=['season','team'])
-    tm=pd.read_csv('/home/claude/sanktmontag/nhl-elo/data/teams.csv').set_index('team_id')['tricode']; tf['tri']=tf.team.map(tm)
+    tm=pd.read_csv(str(REPO / 'data/teams.csv')).set_index('team_id')['tricode']; tf['tri']=tf.team.map(tm)
     tf=tf.fillna(0)
     for sfx in ('','_pr'):
         tf['star_prem'+sfx]=tf['F_top2'+sfx]-tf['F_talent'+sfx]
@@ -54,7 +54,7 @@ def cv_r2(df,y,xs):
         p=r.predict(sm.add_constant(te[xs].astype(float),has_constant='add')); res.append(((te[y]-p)**2).sum()); tot.append(((te[y]-tr[y].mean())**2).sum())
     return 1-sum(res)/sum(tot)
 if __name__=='__main__':
-    m,ps,tp=build(); m.to_parquet('/home/claude/work/feat/team_all.parquet'); print(m.shape)
+    m,ps,tp=build(); m.to_parquet(str(WORK / 'feat/team_all.parquet')); print(m.shape)
     full=m[(m.season<20262027)].copy()
     sets={'talent only':['F_talent','D_talent'],
           '+ shape':['F_talent','D_talent','F_gap','star_prem'],

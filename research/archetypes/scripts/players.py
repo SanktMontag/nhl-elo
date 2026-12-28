@@ -1,3 +1,4 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import numpy as np, pandas as pd
 FWD = ('C', 'L', 'R')
 SUM_COLS = None
@@ -7,7 +8,7 @@ RINK_COLS = ['hits', 'hits5', 'hits_taken', 'hits_taken5', 'oi_hits_f', 'oi_hits
 def rink_factors(d):
     """Scorer bias: per season and host, game totals in the host's own games vs the same team's road games (style cancels).
     Returns {col: DataFrame[season, host, f]}; f is 1.0 on average, shrunk toward 1."""
-    g = pd.read_csv('/home/claude/sanktmontag/nhl-elo/data/games.csv', usecols=['game_id', 'home_team_id', 'away_team_id'])
+    g = pd.read_csv(str(REPO / 'data/games.csv'), usecols=['game_id', 'home_team_id', 'away_team_id'])
     g = g.set_index('game_id')
     tot = d.groupby('game_id')[['hits', 'give', 'take']].sum()
     tot = tot.join(g, how='left'); tot['season'] = (tot.index // 1000000) * 10000 + (tot.index // 1000000) + 1

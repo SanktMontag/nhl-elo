@@ -1,6 +1,7 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import os, sys, time, pathlib
-os.chdir('/home/claude/sanktmontag/nhl-elo')
-sys.path.insert(0, '/home/claude/sanktmontag/nhl-elo/src')
+os.chdir(REPO)
+sys.path.insert(0, str(REPO / 'src'))
 import pandas as pd
 from nhl_elo.xg import model as M
 from nhl_elo.xg.build import parse_all
@@ -10,7 +11,7 @@ from nhl_elo.xg.rink import adjust
 FIRST = int(sys.argv[1]); TARGETS = [int(x) for x in sys.argv[2].split(',')]
 t0 = time.time()
 # link downloaded play-by-play into the repo cache layout (local only)
-raw = pathlib.Path('/home/claude/work/raw/pbp'); n = 0
+raw = pathlib.Path(str(WORK / 'raw/pbp')); n = 0
 for f in raw.glob('*.json.gz'):
     gid = int(f.name.split('.')[0]); y = gid // 1000000
     dst = pbp_path(gid, y * 10000 + y + 1)
@@ -28,6 +29,6 @@ u = M.rolling_xg(shots, seasons_to_score=TARGETS, with_baseline=False, progress=
 u = u[u['season'].isin(TARGETS)].copy()
 u['xg_flurry'] = M.flurry_adjust(u, 'xg')
 out = u[['game_id', 'event_id', 'season', 'team', 'shooter', 'state', 'xg', 'xg_flurry', 'goal', 'event']]
-os.makedirs('/home/claude/work/xg', exist_ok=True)
-out.to_parquet(sys.argv[3] if len(sys.argv) > 3 else '/home/claude/work/xg/shots_xg.parquet')
+os.makedirs(str(WORK / 'xg'), exist_ok=True)
+out.to_parquet(sys.argv[3] if len(sys.argv) > 3 else str(WORK / 'xg/shots_xg.parquet'))
 print('done', len(out), out['xg'].sum(), out['goal'].sum(), round(time.time() - t0), 's', flush=True)

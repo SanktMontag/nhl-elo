@@ -1,8 +1,9 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import sys, gzip, json, time, threading, os
 import pandas as pd, requests
 from concurrent.futures import ThreadPoolExecutor
-R='/home/claude/work/raw'
-g=pd.read_csv('/home/claude/sanktmontag/nhl-elo/data/games.csv')
+R=str(WORK / 'raw')
+g=pd.read_csv(str(REPO / 'data/games.csv'))
 g=g[(g.game_type==2)&(g.state=='final')]
 # jobs: "kind:season,season;kind:season..." in order
 jobs=[]

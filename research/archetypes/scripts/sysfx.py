@@ -1,6 +1,7 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import pandas as pd, numpy as np
 r=pd.read_parquet('feat/rows_adj.parquet')
-tm=pd.read_csv('/home/claude/sanktmontag/nhl-elo/data/teams.csv').set_index('team_id')['tricode']
+tm=pd.read_csv(str(REPO / 'data/teams.csv')).set_index('team_id')['tricode']
 r['tri']=r.team.map(tm)
 a=r.groupby(['season','tri','player_id','grp']).agg(toi=('toi_5v5','sum'),cf=('cf','sum'),ca=('ca','sum'),xgf=('xgf','sum'),xga=('xga','sum')).reset_index()
 a=a[a.toi>=250].copy()
