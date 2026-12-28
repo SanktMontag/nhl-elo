@@ -1227,3 +1227,11 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-27,REG,New York Rangers,1482,St. Louis Blues,1519,Away,40.4404,4,2,W,4.5,1487,,,2026020614,10,18
 2026-12-27,REG,Columbus Blue Jackets,1479,Edmonton Oilers,1555,Home,43.4241,3,4,OTL,-1.1,1478,,,2026020613,36,25
 2026-12-27,REG,Edmonton Oilers,1555,Columbus Blue Jackets,1479,Away,56.5759,4,3,OTW,1.1,1556,,,2026020613,25,36
+2026-12-27,REG,Montréal Canadiens,1523,Dallas Stars,1541,Home,51.6571,3,2,OTW,1.4,1524,,,2026020615,1,15
+2026-12-27,REG,Dallas Stars,1541,Montréal Canadiens,1523,Away,48.3429,2,3,OTL,-1.4,1540,,,2026020615,15,1
+2026-12-27,REG,New Jersey Devils,1538,Boston Bruins,1499,Home,59.9223,1,4,L,-6.3,1532,,,2026020616,23,6
+2026-12-27,REG,Boston Bruins,1499,New Jersey Devils,1538,Away,40.0777,4,1,W,6.3,1505,,,2026020616,6,23
+2026-12-27,REG,New York Islanders,1483,Ottawa Senators,1545,Home,45.4334,2,1,W,3.3,1487,,,2026020617,22,30
+2026-12-27,REG,Ottawa Senators,1545,New York Islanders,1483,Away,54.5666,1,2,L,-3.3,1542,,,2026020617,30,22
+2026-12-27,REG,Anaheim Ducks,1477,Colorado Avalanche,1583,Home,39.2339,4,3,W,3.6,1481,,,2026020618,32,27
+2026-12-27,REG,Colorado Avalanche,1583,Anaheim Ducks,1477,Away,60.7661,3,4,L,-3.6,1579,,,2026020618,27,32
