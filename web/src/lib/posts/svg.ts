@@ -52,6 +52,14 @@ export function mark(x: number, y: number, w = 40) {
     <rect x="31.25" y="2" width="1.5" height="36" fill="${C.red}"/></g>`;
 }
 
+/** The header with a date in place of the kicker, big enough to read in a feed (the daily recap). */
+export function dateHeader(W: number, pad: number, date: string, size: number) {
+  const big = text(W - pad, pad + 13 + size * 0.36, date, { size, family: HEAD, weight: 700, anchor: "end" });
+  return mark(pad, pad, 40)
+    + `<text x="${pad + 50}" y="${pad + 21}" font-family="${HEAD}" font-weight="600" font-size="24" fill="${C.ink}">Grey <tspan fill="${C.greyMark}">Area</tspan></text>`
+    + big + (pwhl ? text(pad + 156, pad + 21, "· PWHL", { size: 24, family: HEAD, weight: 600 }) : "");
+}
+
 /** Mark + wordmark on the left, a kicker on the right. */
 export function header(W: number, pad: number, kicker: string) {
   return mark(pad, pad, 40)

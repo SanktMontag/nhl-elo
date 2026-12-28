@@ -1,7 +1,7 @@
 // The recap, movers and Real or grey cards as SVG (the spotlight is in spotlight.ts), plus their captions and alt text. Numbers come from web/src/lib (the same code the
 // site uses), so a post never says something the site doesn't.
 
-import { C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, bandKey } from "./svg.ts";
+import { dateHeader, C, HEAD, BODY, chipWidth, coded, day, esc, fit, footer, header, para, pct, runs, svg, text, bandKey } from "./svg.ts";
 import { CLEAR_WORDS, VERDICT_WORDS, isUpset, type Mover, type NightGame, type RecordVsPlay } from "../overview.ts";
 import type { CaptionParts, Format } from "./platforms.ts";
 
@@ -65,11 +65,11 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
   // portrait: the sub-line wraps and the games run in one tall column; landscape: two columns on a busy night
   let top: number, intro: string;
   if (tall) {
-    const p = para(pad, 214, sub, { size: 23, max: W - 2 * pad, fill: C.text2, lines: 3 });
+    const p = para(pad, 214, sub, { size: 23, max: (W - 2 * pad) * 0.95, fill: C.text2, lines: 3 });
     intro = text(pad, 166, headline, { size: 56, family: HEAD, weight: 700, max: W - 2 * pad }) + p.svg;
     top = p.end + 36;
   } else {
-    const p = para(pad, 170, sub, { size: 18, lh: 23, max: W - 2 * pad, fill: C.text2, lines: 2 });
+    const p = para(pad, 170, sub, { size: 18, lh: 23, max: (W - 2 * pad) * 0.95, fill: C.text2, lines: 2 });
     intro = text(pad, 138, headline, { size: 44, family: HEAD, weight: 700, max: W - 2 * pad }) + p.svg;
     top = p.end + 22;
   }
@@ -150,7 +150,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
       + text(pad + 28, ky + 44, "HOW TO READ IT", { size: 15, weight: 600, fill: C.grey })
       + key.map(([k, v], i) => runs(pad + 28, ky + 90 + i * 38, [{ s: `${k}: `, weight: 700, family: HEAD }, { s: v, fill: C.text2 }], 24)).join("");
   }
-  const body = header(W, pad, `Last night · ${day(date)}`) + intro + rows
+  const body = dateHeader(W, pad, day(date, true), tall ? 44 : 38) + intro + rows
     + footer(W, H, pad, rich ? `Bar: expected goals, dark for the side that carried the play (wins ${CLEAR_WORDS} replays or more of the same chances). Tick: goals scored. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.` : `Carried play / against the play: the winner / loser wins ${CLEAR_WORDS} replays or more of the same chances. Solid chip: home. One game is mostly luck, so no result is coloured blue or red. Not affiliated with the NHL.`, tall);
 
   const parts: CaptionParts = {
@@ -162,7 +162,7 @@ export function recap(date: string, games: NightGame[], format: Format = "landsc
     must: 2, link: `${SITE}/games`,
     team: upsets[0]?.winner,                       // the biggest upset; no upset, no team tag
   };
-  const alt = `Table of last night's ${n === 1 ? "score" : `${n} scores`} with each side's expected goals and whether the winner carried the play, won against it, or it was close.`;
+  const alt = `Table of the ${n === 1 ? "score" : `${n} scores`} from ${day(date, true)}, with each side's expected goals and whether the winner carried the play, won against it, or it was close.`;
   return { kind: "recap", title: "Daily recap", due: n > 0, why: "Every morning after games", svg: svg(W, H, body), size: [W, H], format, parts, caption: fullCaption(parts), alt };
 }
 
