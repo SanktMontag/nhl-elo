@@ -17,7 +17,7 @@ import type { CaptionParts } from "./platforms.ts";
 import { C, HEAD, band, stripe, day, footer, header, para, pct, signed, svg, text } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
-const lastName = (n: string) => n.split(" ").slice(1).join(" ") || n;
+export const lastName = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
 /** How we know: "scratch" = on the game sheet's healthy-scratch list; "injured" = a note says so; "out" = a regular who isn't playing
  *  and isn't listed as a scratch (the game sheet lists healthy scratches only, so that means injured, on IR or not with the team). */
@@ -274,7 +274,7 @@ export function favouriteWord(c: number): string {
 }
 
 const RANK: Record<OutStatus, number> = { injured: 0, "day-to-day": 1, out: 1, "off roster": 2, scratch: 3 };
-const when = (start: string | null) =>
+export const when = (start: string | null) =>
   start ? new Date(start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" }) + " PT" : "";
 
 export function gamePreviewCard(g: GamePreview, level: number): Post {

@@ -180,7 +180,7 @@ function verdictBarColours(g: NightGame): [string, string] {
 // ------------------------------------------------------------------------------------------------ weekly movers
 
 const SIMS = 10_000;
-const MOVER_TRACK = "#E7ECF0", MOVER_BASE = "#A3ACB5";   // portrait bars: the empty track, and the part up to last week or now
+export const MOVER_TRACK = "#E7ECF0", MOVER_BASE = "#A3ACB5";   // portrait bars: the empty track, and the part up to last week or now
 /** The change that re-running 10,000 simulations alone could give (90%), as a share. */
 const simMargin = (m: Mover) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
 /** Is a change in playoff chance bigger than the simulations' own noise? */

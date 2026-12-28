@@ -496,7 +496,7 @@ after the last game). The card code is in `web/src/lib/posts/` (shared with the 
 License) in `web/public/fonts/`; images are rendered with resvg (`@resvg/resvg-js` in the build, `@resvg/resvg-wasm` in the
 browser). `/posts` also has **Make a post**: pick any team and any of its games this season for a one-team game card
 (score, xG battle, who drove it, goalie, season context), drawn in the browser and downloadable as PNG.
-Team game, spotlight, Real or grey?, player card, players like him and the playoff race also come as a 9:16 video for Reels (`web/src/lib/posts/*Reel.ts` draw the frames on `reelKit.ts`, `video.ts` encodes them in the browser; made by hand, never auto-posted). Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
+Team game, spotlight, game preview, playoff movers, Real or grey?, player card, players like him and the playoff race also come as a 9:16 video for Reels (`web/src/lib/posts/*Reel.ts` draw the frames on `reelKit.ts`, `video.ts` encodes them in the browser; made by hand, never auto-posted). Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
 morning's cards rather than part of the new day. `POSTS_THROUGH=YYYY-MM-DD npm run posts` previews them as of an earlier night.
 **Posting with approval** (`.github/workflows/social-post.yml`, `web/scripts/posts/publish.ts`). After each
 nightly-triggered deploy, the "Social posts" workflow takes that deploy's post cards (an artifact named `posts`), lists
