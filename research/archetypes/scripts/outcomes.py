@@ -1,5 +1,6 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import pandas as pd, numpy as np
-D='/home/claude/sanktmontag/nhl-elo/'
+D=str(REPO / '')
 def team_outcomes():
     g=pd.read_csv(D+'data/games.csv'); t=pd.read_csv(D+'data/teams.csv').set_index('team_id')['tricode']
     g=g[g.state=='final'].copy()
@@ -27,4 +28,4 @@ def team_outcomes():
     return reg.merge(po,on=['season','team'],how='left')
 if __name__=='__main__':
     o=team_outcomes(); print(o[o.season==20222023].sort_values('pts',ascending=False).head(8).to_string()); print(o[(o.team=='SEA')][['season','pts','pts_pct','gd_gp','xgd5_gp','rounds_won','po_games']].to_string())
-    o.to_csv('/home/claude/work/feat/team_outcomes.csv',index=False)
+    o.to_csv(str(WORK / 'feat/team_outcomes.csv'),index=False)

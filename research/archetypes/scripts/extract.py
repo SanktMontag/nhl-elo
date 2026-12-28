@@ -1,8 +1,9 @@
 """Per game, per player event counts, ice time by situation and on-ice 5v5 numbers from raw play-by-play + shift charts."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import gzip, json, math, sys, os
 import numpy as np, pandas as pd
 
-R = '/home/claude/work/raw'
+R = str(WORK / 'raw')
 ATT = ('shot-on-goal', 'missed-shot', 'blocked-shot', 'goal')
 
 def sec(period, clock):

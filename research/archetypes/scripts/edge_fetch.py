@@ -1,7 +1,8 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import sys, os, json, gzip, time, threading
 import pandas as pd, requests
 from concurrent.futures import ThreadPoolExecutor
-R = '/home/claude/work/raw/edge'; os.makedirs(R, exist_ok=True)
+R = str(WORK / 'raw/edge'); os.makedirs(R, exist_ok=True)
 pairs = pd.read_csv(sys.argv[1])  # season, player_id
 URL = {'zt': 'https://api-web.nhle.com/v1/edge/skater-zone-time/{p}/{s}/2', 'cmp': 'https://api-web.nhle.com/v1/edge/skater-comparison/{p}/{s}/2'}
 KINDS = sys.argv[2].split(',') if len(sys.argv) > 2 else ['zt', 'cmp']   # e.g. `edge_fetch.py pairs.csv zt` pulls zone time only

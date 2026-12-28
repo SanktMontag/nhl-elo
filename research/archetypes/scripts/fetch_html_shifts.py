@@ -1,11 +1,12 @@
 """Fill empty shift charts from the NHL's HTML time-on-ice reports (the repo's own fallback). Needs www.nhl.com reachable.
 Run from the repo root. Writes raw/sh/<gid>.json.gz in the stats-API row format, so extract.py works unchanged."""
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
 import os, sys, gzip, json, glob, time
-sys.path.insert(0, 'src')
+sys.path.insert(0, str(REPO / 'src'))
 import pandas as pd
 from nhl_elo.xg import player as PL
-RAW = '/home/claude/work/raw/sh'
-gm = pd.read_csv('data/games.csv'); gm = gm[(gm.game_type == 2) & (gm.state == 'final') & (gm.season >= int(sys.argv[1]) if len(sys.argv) > 1 else True)]
+RAW = str(WORK / 'raw/sh')
+gm = pd.read_csv(REPO / 'data' / 'games.csv'); gm = gm[(gm.game_type == 2) & (gm.state == 'final') & (gm.season >= int(sys.argv[1]) if len(sys.argv) > 1 else True)]
 todo = []
 for gid in gm.game_id.astype(int):
     p = f'{RAW}/{gid}.json.gz'

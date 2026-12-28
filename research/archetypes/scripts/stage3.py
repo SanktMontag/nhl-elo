@@ -1,11 +1,11 @@
-import sys; sys.path.insert(0,'/home/claude/work')
-import pandas as pd, numpy as np
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from paths import WORK, REPO
+import sys; import pandas as pd, numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 import outcomes as O
 FEAT=['F_talent','D_talent','F_gap','star_prem','F_scoring','F_checking','F_depth','F_c2w','D_off','D_def']
 def prep_team():
-    tf=pd.read_parquet('/home/claude/work/feat/team_feat0.parquet').fillna(0)
+    tf=pd.read_parquet(str(WORK / 'feat/team_feat0.parquet')).fillna(0)
     tf['star_prem']=tf.F_top2-tf.F_talent
     tf['F_scoring']=tf['F_sh_Star scorer']+tf['F_sh_Slot scorer']
     tf['F_checking']=tf['F_sh_4th-line grinder']+tf['F_sh_Defensive checker']

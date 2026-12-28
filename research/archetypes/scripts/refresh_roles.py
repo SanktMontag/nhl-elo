@@ -11,9 +11,9 @@ Without --write it only reports what would change (a dry run). Steps, current se
   5 re-pull NHL EDGE zone time for the season's regulars (edge_fetch.py, zone time only) and rebuild the team zone table
   6 write the two site files (regulars only: 400+ 5v5 minutes, 150+ in 2026-27) and print what changed
 
-Layout it expects: WORK (default /home/claude/work) holding the scripts in this folder plus raw/, feat/, xg/; REPO (default the repo this
-file sits in) a checkout of main with data/games.csv up to date (`git pull`). Absolute paths inside the older scripts still point at
-/home/claude/..., so run it in that workspace until they are tidied. Nothing is committed; review the diff and open a PR.
+Layout: ARCH_WORK (default /home/claude/work) is scratch space holding raw/, feat/, xg/ (past seasons' inputs must already be there,
+see paths.py); ARCH_REPO (default the repo this file sits in) a checkout of main with data/games.csv up to date. The scripts run from
+this folder and read paths from paths.py. Nothing is committed; review the diff and open a PR.
 """
 import argparse, glob, gzip, json, os, shutil, subprocess, sys, time
 from pathlib import Path
@@ -41,13 +41,12 @@ def main():
     ap.add_argument("--allow-gaps", action="store_true")
     a = ap.parse_args(); S = a.season; t0 = time.time()
     if S != CURRENT: sys.exit(f"stage2.py has {CURRENT} hard-coded (thresholds, centre-fit cutoff); update it before refreshing {S}")
-    for f in HERE.glob("*.py"):
-        if not (WORK / f.name).exists(): shutil.copy(f, WORK / f.name)
-    sys.path.insert(0, str(WORK))
+    for d in ("raw", "feat", "xg"): (WORK / d).mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(HERE))
     # 1 fetch
     if not a.skip_fetch:
-        sh([sys.executable, "fetch2.py", f"pbp:{S};sh:{S}"])
-        sh([sys.executable, WORK / "fetch_html_shifts.py", S], cwd=REPO)   # reads data/games.csv relative to the repo
+        sh([sys.executable, HERE / "fetch2.py", f"pbp:{S};sh:{S}"])
+        sh([sys.executable, HERE / "fetch_html_shifts.py", S])
     # 2 coverage
     g = pd.read_csv(REPO / "data" / "games.csv"); g = g[(g.game_type == 2) & (g.state == "final") & (g.season == S)]
     have_pbp = {int(Path(f).name.split(".")[0]) for f in glob.glob(f"{WORK}/raw/pbp/*.json.gz")}
@@ -65,8 +64,8 @@ def main():
     cur_rows = WORK / "feat" / f"rows_{S}.parquet"
     if not a.skip_xg:
         first = (S // 10000 - 5) * 10000 + (S // 10000 - 5) + 1        # xG trains on the five prior seasons
-        sh([sys.executable, "xg_run.py", str(first), str(S), WORK / "xg" / f"shots_{S}.parquet"])
-        sh([sys.executable, "run_extract.py", str(S), WORK / "xg" / f"shots_{S}.parquet", cur_rows])
+        sh([sys.executable, HERE / "xg_run.py", str(first), str(S), WORK / "xg" / f"shots_{S}.parquet"])
+        sh([sys.executable, HERE / "run_extract.py", str(S), WORK / "xg" / f"shots_{S}.parquet", cur_rows])
         old = pd.read_parquet(WORK / "feat" / "rows_all.parquet"); new = pd.read_parquet(cur_rows)
         keep = old[(old.game_id // 1000000) * 10000 + (old.game_id // 1000000) + 1 != S]
         shutil.copy(WORK / "feat" / "rows_all.parquet", WORK / "feat" / "rows_all.prev.parquet")
@@ -86,7 +85,7 @@ def main():
         for f in glob.glob(f"{edge}/zt_{S}_*.json.gz"): os.remove(f)      # this season's numbers move every week
         regs = ps[(ps.season == S) & (ps.toi_5v5 >= MIN_REG_CUR)][["season", "player_id"]].drop_duplicates()
         regs.to_csv(WORK / "edge_pairs_refresh.csv", index=False)
-        sh([sys.executable, "edge_fetch.py", WORK / "edge_pairs_refresh.csv", "zt"])
+        sh([sys.executable, HERE / "edge_fetch.py", WORK / "edge_pairs_refresh.csv", "zt"])
     tm = pd.read_csv(REPO / "data" / "teams.csv").set_index("team_id")["tricode"]
     ps["tri"] = ps.team.map(tm)
     reg_mask = ((ps.toi_5v5 >= MIN_REG) & (ps.season < CURRENT)) | ((ps.toi_5v5 >= MIN_REG_CUR) & (ps.season == CURRENT))
