@@ -166,7 +166,7 @@ const odd = (p: number) => (p > 0 && p < 0.005 ? "<1%" : p > 0.995 && p < 1 ? ">
 const sides = (d: TeamGame): [string, string] => (d.home ? [d.opp, d.team] : [d.team, d.opp]);
 
 /** Both sides' replay shares as shown: whole percentages that add to 100 (or <1% / >99%). */
-function replayWords(d: TeamGame): { away: number; awayText: string; homeText: string; team: string } | null {
+export function replayWords(d: TeamGame): { away: number; awayText: string; homeText: string; team: string } | null {
   if (!d.shots.length) return null;
   const [A] = sides(d), away = replayShare(d.shots, A);
   const shown = away > 0.995 && away < 1 ? 0.999 : away > 0 && away < 0.005 ? 0.001 : d.prelim ? Math.round(away * 20) / 20 : Math.round(away * 100) / 100;   // preliminary: nearest 5%
@@ -275,14 +275,14 @@ function race(d: TeamGame, x: number, y: number, w: number, h: number, o: { line
     { size: o.end, family: HEAD, weight: 700, fill: e.us ? C.ink : C.grey })).join("");
 }
 
-interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string;
+export interface BarRow { name: string; sub: string; sub2?: string | null; v: number; lo: number | null; hi: number | null; tick: number | null; call: string; value: string;
   /** The tag's word when it isn't the call itself, and a row on the special-teams scale. */
   word?: string; unit?: boolean }
-interface RowSize { h: number; name: number; sub: number; value: number; nameW: number; valueW: number; bar: number; pill: number }
+export interface RowSize { h: number; name: number; sub: number; value: number; nameW: number; valueW: number; bar: number; pill: number }
 
 /** The site's player bar (as on a game page): grey usual range, a bar from zero to tonight, a tick at his typical night.
  *  Fixed scales (the same on every card): bars stop at the outer tick (max) and end in an arrow past it. */
-function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max: number, ticks: number[], o: RowSize) {
+export function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max: number, ticks: number[], o: RowSize) {
   const out = r.call === "above" || r.call === "below";
   const col = r.call === "above" ? C.blue : r.call === "below" ? C.red : C.greyMark;
   const bx = x + o.nameW, bw = w - o.nameW - o.valueW, mid = bx + bw / 2;
@@ -309,7 +309,7 @@ function playerRow(r: BarRow, x: number, cy: number, w: number, ext: number, max
 }
 
 /** The skaters furthest outside their usual range, and every goalie the team used, as bar rows with their scales. */
-function playerRows(b: Breakdown | null | undefined, prelim = false) {
+export function playerRows(b: Breakdown | null | undefined, prelim = false) {
   const dp = prelim ? 1 : 2;   // preliminary cards show xG to one decimal at most
   const all = b ? [...b.forwards, ...b.defence] : [];
   const outside = all.filter((l) => l.call === "above" || l.call === "below")
@@ -339,11 +339,11 @@ function playerRows(b: Breakdown | null | undefined, prelim = false) {
 }
 
 /** A row on its own scale: a power play or kill runs 0 to 3 xG each way, a skater ±1.5. */
-const outsideRow = (r: BarRow, x: number, cy: number, w: number, o: RowSize) =>
+export const outsideRow = (r: BarRow, x: number, cy: number, w: number, o: RowSize) =>
   (r.unit ? playerRow(r, x, cy, w, UNIT_EXT, UNIT_MAX, UNIT_TICKS, o) : playerRow(r, x, cy, w, SKATER_EXT, SKATER_MAX, SKATER_TICKS, o));
 
 /** One line of key pictures: a usual night / unusually good / unusually bad (and, with room, the tick). */
-function rowKey(x: number, y: number, size: number, withTick: boolean) {
+export function rowKey(x: number, y: number, size: number, withTick: boolean) {
   const s = size / 17, items: [0 | 1 | -1 | "tick", string][] = [[0, "usual night"], [1, "unusually good"], [-1, "unusually bad"], ...(withTick ? [["tick", "tick: usual night"]] as [["tick", string]] : [])];
   let at = x, out = "";
   for (const [k, label] of items) {
