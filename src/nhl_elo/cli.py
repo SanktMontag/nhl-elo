@@ -272,7 +272,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     ap = sub.add_parser("archive-predictions", help="append tonight's pregame predictions to data/archive/ (after the model has run)")
     ap.set_defaults(func=cmd_archive_predictions)
+
+    co = sub.add_parser("coaches", help="add last night's head coaches to data/coaches.csv and rebuild output/v2/coach_*.csv (after `nhl run`)")
+    co.add_argument("--limit", type=int, help="ask for at most this many games (the first run asks for every game since 2009-10)")
+    co.set_defaults(func=cmd_coaches)
     return p
+
+
+def cmd_coaches(a) -> int:
+    from . import coaches
+    print({**coaches.update(limit=a.limit), **coaches.build()})
+    return 0
 
 
 def cmd_lineup(a) -> int:

@@ -24,6 +24,8 @@ for (const f of ["accuracy.csv", "calibration.csv", "history.csv", "checkpoints.
   const src = join(root, "output", "v2", f);
   if (existsSync(src)) { cpSync(src, join(out, `elo_${f}`)); nElo++; }
 }
+// Every head coach's time with each team since 2009-10 (Franchise history on the team pages; the pages do without it if missing)
+if (existsSync(join(root, "output", "v2", "coach_stints.csv"))) { cpSync(join(root, "output", "v2", "coach_stints.csv"), join(out, "coach_stints.csv")); nElo++; }
 // Per-game shot files for the game pages (current season): output/games/<season>/<game_id>.csv -> data/games/<season>/
 const shotsDir = join(root, "output", "games", String(current));
 let nShots = 0;

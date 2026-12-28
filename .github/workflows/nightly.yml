@@ -101,6 +101,14 @@ jobs:
         timeout-minutes: 25
         run: nhl xg export
 
+      # Head coach of each new game, and what every team's ELO did under each coach (team pages). A failure keeps yesterday's
+      # tables: the files are written at the end, and the next run asks for the missed games.
+      - name: Coaches
+        if: steps.lineup.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: nhl coaches
+
       # A dated copy of the pregame predictions, for scoring later. Only when the model finished on tonight's news.
       - name: Archive predictions
         if: steps.lineup.outcome == 'success'

@@ -1,11 +1,12 @@
 import { Anchor, Group, Select, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { niceDate } from "../format";
 import { useZoomPan } from "../lib/useZoomPan";
 import { ZoomControls } from "./ZoomControls";
 import { buildSeasons, extreme, gamePhrase, gamePhraseA, lowerBound, nearestGame, playoffText, seasonKey, seasonName, type FGame } from "../lib/franchiseElo";
+import { surname, type CoachStint } from "../lib/coaches";
 
 export interface SeasonRow {
   season: number; Season: string; Team: string; Rank: number; "Start ELO": number; "End ELO": number; "Peak ELO": number;
@@ -25,12 +26,16 @@ const gameLink = (g: FGame, current: number) => (!g.po && Math.floor(g.game_id /
  * A franchise's ELO after every game since 2005-06 (each off-season squeezed to the same short dashed step), playoff games heavier, a tag at the
  * end of each season (C = won the Cup, F = lost the Final, 1–3 = lost in that round, Q = lost the 2020 qualifier),
  * and the all-time high and low marked. Tap or drag to read a game; the season card below follows.
+ * With `coaches`: who was behind the bench is named along the top, the picked coach's games are heavier and shaded, a tap picks
+ * the coach, and the chart opens on the last five seasons; the caller draws the card below.
  */
-export function FranchiseEloChart(props: { games: FGame[]; rows: SeasonRow[]; current: number }) {
+export interface CoachView { stints: CoachStint[]; sel: number; onPick: (i: number) => void }
+
+export function FranchiseEloChart(props: { games: FGame[]; rows: SeasonRow[]; current: number; coaches?: CoachView }) {
   return props.games.length ? <Chart {...props} /> : null;
 }
 
-function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; current: number }) {
+function Chart({ games, rows, current, coaches }: { games: FGame[]; rows: SeasonRow[]; current: number; coaches?: CoachView }) {
   const { ref, width } = useElementSize();
   const seasons = useMemo(() => buildSeasons(games), [games]);
   // Time axis with the summers squeezed out: every off-season takes the same short gap, so seasons sit side by side
@@ -58,16 +63,42 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
   const [cursor, setCursor] = useState<number | null>(null);
   const firstPo = useMemo(() => seasons.map((s) => { for (let i = s.first; i <= s.last; i++) if (games[i].po) return i; return -1; }), [seasons, games]);
   const clipId = useId().replace(/:/g, "");
+  // each coach's first and last game on this chart; the latest coach runs to the last game even when his table is a night behind
+  const spans = useMemo(() => {
+    const at = new Map(games.map((g, i) => [g.game_id, i]));
+    return (coaches?.stints ?? []).map((s) => ({ a: at.get(s.first_game) ?? -1, b: s.current ? games.length - 1 : at.get(s.last_game) ?? -1 }));
+  }, [games, coaches?.stints]);
+  const chosen = coaches ? spans[coaches.sel] : undefined;
   const pick = (i: number) => { setCursor(i); setSel(seasons.find((s) => i >= s.first && i <= s.last)?.key ?? null); };
 
   const key = sel != null && seasons.some((s) => s.key === sel) ? sel : seasons[seasons.length - 1].key;
   const cur = seasons.find((s) => s.key === key)!;
   const row = rows.find((r) => r.season === key);
 
-  const W = Math.max(width, 280), H = 230, padL = 40, padR = 12, padT = 22, padB = 24;
+  const W = Math.max(width, 280), H = 230, padL = 40, padR = 12, padT = coaches ? 40 : 22, padB = 24;
   const t0 = times[0], t1 = times[times.length - 1];
   const zp = useZoomPan({ domain: [t0, t1], minSpan: 21 * DAY, W, padL, padR, resetKey: games[0].game_id,
-    onHover: (t) => pick(nearestGame(times, t)), onTap: (t) => pick(nearestGame(times, t)) });
+    onHover: (t) => { const i = nearestGame(times, t); if (coaches) setCursor(i); else pick(i); },
+    onTap: (t) => {
+      const i = nearestGame(times, t);
+      if (!coaches) { pick(i); return; }
+      setCursor(i);
+      const k = spans.findIndex((s) => i >= s.a && i <= s.b);
+      if (k >= 0) coaches.onPick(k);
+    } });
+  // opens on the last five seasons; a coach picked in the table who is out of view brings his games into view
+  const { setRange } = zp, byCoach = coaches != null;
+  useEffect(() => {
+    if (byCoach && seasons.length > 5) setRange(times[seasons[seasons.length - 5].first] - OFFSEASON / 2, times[times.length - 1]);
+  }, [byCoach, games, seasons, times, setRange]);
+  const pickedA = chosen?.a ?? -1, pickedB = chosen?.b ?? -1;
+  useEffect(() => {
+    if (pickedA < 0) return;
+    const a = times[pickedA], b = times[pickedB];
+    if (a < zp.view[0] || b > zp.view[1]) setRange(Math.min(a, zp.view[0]) - OFFSEASON, Math.max(b, zp.view[1]) + OFFSEASON);
+    // only when another coach is picked, not on every pan
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedA, pickedB]);
   const [va, vb] = zp.view;
   const X = (t: number) => padL + ((t - va) / Math.max(vb - va, 1)) * (W - padL - padR);
 
@@ -122,6 +153,21 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
     return [{ s, d: `M${all.join("L")}`, po: po ? `M${po.join("L")}` : null, gap }];
   });
 
+  // coach names along the top, centred on what shows of each; one that doesn't fit is left out, except the picked one
+  const labels: { k: number; x: number; name: string; on: boolean; w: number }[] = [];
+  if (coaches) {
+    const all = spans.flatMap((s, k) => {
+      if (s.a < 0) return [];
+      const a = Math.max(X(times[s.a]), padL), b = Math.min(X(times[s.b]), W - padR), name = surname(coaches.stints[k].coach), w = name.length * 6.2 + 6;
+      if (b <= a) return [];
+      return [{ k, name, w, room: b - a, on: k === coaches.sel, x: Math.min(Math.max((a + b) / 2, padL + w / 2), W - w / 2) }];
+    });
+    const picked = all.find((l) => l.on);
+    labels.push(...all.filter((l) => l.on || ((l.room >= l.w || l.k === spans.length - 1) && !(picked && Math.abs(l.x - picked.x) < (l.w + picked.w) / 2))));
+    const last = labels.at(-1), before = labels.at(-2);   // the latest coach keeps his name when there's room beside the one before
+    if (last && before && !last.on && last.x - before.x < (last.w + before.w) / 2) labels.pop();
+  }
+
   const cg = cursor != null ? games[cursor] : null;
   const anchorFor = (x: number) => (x < padL + 50 ? "start" : x > W - padR - 50 ? "end" : "middle");
   const hiG = games[hi.i], loG = games[lo.i];
@@ -133,7 +179,7 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
     <div>
       <div ref={ref} className="panel" style={{ padding: 8 }}>
         <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setCursor(null); }}
-          aria-label={`ELO after every game, ${seasons[0].label} to ${seasons[seasons.length - 1].label}: high ${games[hi.i].post} on ${hiG.date}, low ${games[lo.i].post} on ${loG.date}. Scroll to zoom, drag to pan, double-click to reset.`}
+          aria-label={`ELO after every game, ${seasons[0].label} to ${seasons[seasons.length - 1].label}: ${coaches ? "coaches named along the top, " : ""}high ${games[hi.i].post} on ${hiG.date}, low ${games[lo.i].post} on ${loG.date}. Scroll to zoom, drag to pan, double-click to reset.`}
           style={{ display: "block", touchAction: "pan-y", cursor: zp.dragging ? "grabbing" : "crosshair", userSelect: "none" }}>
           <defs><clipPath id={clipId}><rect x={padL} y={0} width={plotW} height={H - padB + 2} /></clipPath></defs>
           <g clipPath={`url(#${clipId})`}>
@@ -142,9 +188,10 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
               const xb = k < seasons.length - 1 ? X(times[s.last] + OFFSEASON / 2) : X(times[s.last]);
               if (xb < padL || xa > W - padR) return null;
               const on = s.key === key;
-              if (!on && k % 2 === 0) return null;
+              if (coaches || (!on && k % 2 === 0)) return null;   // by coach, only the picked coach is shaded
               return <rect key={s.key} x={xa} y={padT} width={Math.max(xb - xa, 1)} height={H - padT - padB} fill={on ? INK : BORDER} opacity={on ? 0.09 : 0.3} />;
             })}
+            {chosen && chosen.a >= 0 && <rect x={X(times[chosen.a])} y={18} width={Math.max(X(times[chosen.b]) - X(times[chosen.a]), 2)} height={H - 18 - padB} fill={INK} opacity={0.09} />}
           </g>
           {ticks.map((t) => (
             <g key={t}>
@@ -161,11 +208,27 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
             {paths.map(({ s, d, po, gap }) => (
               <g key={s.key}>
                 {gap && <path d={gap} fill="none" stroke={DIM} strokeWidth={1} strokeDasharray="2 2" />}
-                <path d={d} fill="none" stroke={INK} strokeWidth={s.key === key ? 1.8 : 1.2} strokeLinejoin="round" />
-                {po && <path d={po} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />}
+                <path d={d} fill="none" stroke={INK} strokeWidth={!coaches && s.key === key ? 1.8 : 1.2} opacity={chosen ? 0.55 : 1} strokeLinejoin="round" />
+                {po && <path d={po} fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" opacity={chosen ? 0.4 : 1} />}
               </g>
             ))}
+            {chosen && chosen.a >= 0 && seasons.map((s) => {
+              const a = Math.max(chosen.a, s.first), b = Math.min(chosen.b, s.last);
+              if (a > b) return null;
+              const from = a === s.first ? [`${X(times[a]).toFixed(1)},${Y(games[a].pre).toFixed(1)}`] : [];
+              const p = firstPo[seasons.indexOf(s)], line = (i: number) => games.slice(i, b + 1).map((g, j) => pt(g, i + j));
+              return (
+                <g key={s.key} fill="none" stroke={INK} strokeLinejoin="round">
+                  <path d={`M${[...from, ...line(a)].join("L")}`} strokeWidth={1.8} />
+                  {p >= a && p <= b && <path d={`M${line(Math.max(p - 1, a)).join("L")}`} strokeWidth={3.4} strokeLinecap="round" />}
+                </g>
+              );
+            })}
+            {spans.map((s, k) => (s.a >= 0 ? <line key={k} x1={X(times[s.a])} x2={X(times[s.a])} y1={6} y2={H - padB} stroke={DIM} strokeWidth={1} /> : null))}
           </g>
+          {labels.map((l) => (
+            <text key={l.k} x={l.x} y={14} textAnchor="middle" fontSize={12} fontWeight={l.on ? 700 : 500} fill={l.on ? INK : DIM} stroke={BODY} strokeWidth={l.on ? 3 : 0} paintOrder="stroke" pointerEvents="none">{l.name}</text>
+          ))}
           {seasons.some((s) => s.tag) && <text x={padL - 4} y={padT - 8} textAnchor="end" fontSize={9} fill={DIM}>Playoffs</text>}
           {1500 >= y0 && 1500 <= y1 && <text x={padL + 4} y={Y(1500) - 4} fontSize={10} fill={DIM} stroke={BODY} strokeWidth={3} paintOrder="stroke" pointerEvents="none">average</text>}
           {seasons.map((s, k) => {
@@ -211,7 +274,7 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
         <ZoomControls zoomed={zp.zoomed} onIn={() => zp.zoom(0.5)} onOut={() => zp.zoom(2)} onReset={zp.reset} />
       </Group>
 
-      <div className="panel" style={{ padding: "8px 10px", marginTop: 8 }}>
+      {!coaches && <div className="panel" style={{ padding: "8px 10px", marginTop: 8 }}>
         <Group gap="xs" wrap="nowrap" align="center" mb={2}>
         <Select aria-label="Season" size="xs" w={110} allowDeselect={false} value={String(key)}
           data={[...seasons].reverse().map((s) => ({ value: String(s.key), label: s.label }))} onChange={(v) => {
@@ -225,12 +288,12 @@ function Chart({ games, rows, current }: { games: FGame[]; rows: SeasonRow[]; cu
           {row && <>{row.W}–{row.L}–{row.OTL}, {row.PTS} pts · ELO {row["Start ELO"]} → <b>{row["End ELO"]}</b> (#{row.Rank}) · </>}
           high {seasonHi.post}, low {seasonLo.post} · {cur.series.length ? playoffText(cur) : missed ? "missed the playoffs" : isNow ? "in progress" : ""}
         </Text>
-      </div>
+      </div>}
 
-      <Text size="xs" c="dimmed" mt={6}>
+      {!coaches && <Text size="xs" c="dimmed" mt={6}>
         High {hiG.post} after {gamePhraseA(hiG)}, {niceDate(hiG.date, false)} ({seasonName(seasonKey(hiG.game_id))}){gameLink(hiG, current) && <> · <Anchor component={Link} to={gameLink(hiG, current)!} size="xs">game</Anchor></>}.
         {" "}Low {loG.post} after {gamePhraseA(loG)}, {niceDate(loG.date, false)} ({seasonName(seasonKey(loG.game_id))}){gameLink(loG, current) && <> · <Anchor component={Link} to={gameLink(loG, current)!} size="xs">game</Anchor></>}.
-      </Text>
+      </Text>}
     </div>
   );
 }

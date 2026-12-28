@@ -339,6 +339,13 @@ second half (524 team-seasons):
 Leaving score state out made no difference per shot but was worse here (0.534), so it stays in.
 
 
+### Coaches (`nhl coaches`)
+
+`data/coaches.csv` names the head coach of each side in every game since 2009-10 (NHL web API, `gamecenter/<id>/right-rail`).
+The nightly run adds the new games, then rebuilds `output/v2/coach_stints.csv` (one row per coach per team: record, 5v5 xG share,
+ELO won or lost in games, and the usual swing over that many games at each confidence level) and `coach_seasons.csv` (the same by
+season). It describes the team, not the coach: roster, goalies and luck are all in it. Code: `src/nhl_elo/coaches.py`.
+
 ### Adjusted player ratings (RAPM)
 
 `src/nhl_elo/xg/rapm.py` rates skaters by their 5v5 xG impact after removing teammates, opponents, zone

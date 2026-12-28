@@ -536,3 +536,9 @@ button.rs-row { cursor: pointer; }
 
 /* player page: offence and defence of the players most like him, side by side when there is room */
 .outlook-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px 32px; }
+
+/* ELO won or lost under a coach (SwingBar): always ink, full width of its card */
+.swing-bar { color: var(--mantine-color-text); }
+.swing-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--mantine-color-default-border); }
+.swing-bar .rbar-band { opacity: 1; }
+.swing-bar .rbar-fill { border-radius: 0; }
