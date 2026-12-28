@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--allow-gaps", action="store_true")
     a = ap.parse_args(); S = a.season; t0 = time.time()
     if S != CURRENT: sys.exit(f"stage2.py has {CURRENT} hard-coded (thresholds, centre-fit cutoff); update it before refreshing {S}")
-    for d in ("raw", "feat", "xg"): (WORK / d).mkdir(parents=True, exist_ok=True)
+    for d in ("raw/pbp", "raw/sh", "raw/edge", "feat", "xg"): (WORK / d).mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(HERE))
     # 1 fetch
     if not a.skip_fetch:
