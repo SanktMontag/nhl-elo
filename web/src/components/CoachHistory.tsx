@@ -1,5 +1,6 @@
-import { Group, Table, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Group, Table, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useConfidence } from "../format";
 import { headline, moved, movedVerb, recordText, signedInt, surname, swing, tenure, type CoachStint } from "../lib/coaches";
 import type { FGame } from "../lib/franchiseElo";
@@ -47,13 +48,22 @@ export function CoachHistory({ games, rows, current, stints }: { games: FGame[];
 }
 
 /** One coach's time with the team: record, 5v5 xG, and the ELO won or lost against the usual swing. */
-export function CoachCard({ s }: { s: CoachStint }) {
+function CoachCard({ s }: { s: CoachStint }) {
+  return (
+    <div className="panel" style={{ padding: "8px 10px", marginTop: 8, maxWidth: 620 }}>
+      <Group justify="space-between" gap="xs" align="baseline"><Anchor component={Link} to={`/coach/${s.slug}`} fw={600}>{s.coach}</Anchor><Text size="xs" c="dimmed">{tenure(s)}</Text></Group>
+      <Text size="sm">{recordText(s)} in the regular season. {(s.xg_pct * 100).toFixed(1)}% of the 5v5 xG.</Text>
+      <StintSwing s={s} />
+    </div>
+  );
+}
+
+/** ELO won or lost under him against the usual swing over as many games, and the verdict in words. */
+export function StintSwing({ s }: { s: CoachStint }) {
   const level = useConfidence(), [lo, hi] = swing(s, level), dir = moved(s, level);
   const span = Math.max(Math.abs(s.lo95), s.hi95, Math.abs(s.gain)) * 1.1;
   return (
-    <div className="panel" style={{ padding: "8px 10px", marginTop: 8, maxWidth: 620 }}>
-      <Group justify="space-between" gap="xs" align="baseline"><Text fw={600}>{s.coach}</Text><Text size="xs" c="dimmed">{tenure(s)}</Text></Group>
-      <Text size="sm">{recordText(s)} in the regular season. {(s.xg_pct * 100).toFixed(1)}% of the 5v5 xG.</Text>
+    <div>
       <Group justify="space-between" gap="xs" align="baseline" mt={4}><Text size="sm">ELO won or lost in games</Text><Text fw={700} className="num">{signedInt(s.gain)}</Text></Group>
       <SwingBar v={s.gain} lo={lo} hi={hi} span={span} label={`${signedInt(s.gain)} ELO; usual swing ${signedInt(lo)} to ${signedInt(hi)}`} />
       <Text size="sm" fw={600} mt={4}>{dir ? `The ELO ${movedVerb(dir, level)} under ${surname(s.coach)}.` : "Can't tell: inside the usual swing."}</Text>

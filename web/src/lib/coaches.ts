@@ -15,6 +15,9 @@ export interface CoachStint {
   lo50: number; hi50: number; lo68: number; hi68: number; lo80: number; hi80: number; lo90: number; hi90: number; lo95: number; hi95: number;
 }
 
+/** coach_seasons.csv: one stint's games in one season. */
+export type CoachSeason = Pick<CoachStint, "franchise" | "stint" | "coach" | "slug" | "gp" | "w" | "l" | "otl" | "gain" | "xg_pct"> & { season: number };
+
 /** The usual swing over as many games as he coached, at a confidence level. */
 export const swing = (s: CoachStint, l: Level = getLevel()): [number, number] => [s[`lo${l}`], s[`hi${l}`]];
 
@@ -42,6 +45,17 @@ export function headline(stints: CoachStint[], l: Level = getLevel()): string {
   return `The ELO ${[up.length ? `${movedVerb(1, l)} under ${and(up)}` : "", down.length ? `${movedVerb(-1, l)} under ${and(down)}` : ""].filter(Boolean).join("; it ")}.`;
 }
 
+/** For a coach's page: "The ELO clearly rose with the Colorado Avalanche.", or that it stayed inside the usual swing. */
+export function careerHeadline(stints: CoachStint[], team: (s: CoachStint) => string, l: Level = getLevel()): string {
+  const by = (dir: 1 | -1) => [...new Set(stints.filter((s) => moved(s, l) === dir).map((s) => `the ${team(s)}`))];
+  const up = by(1), down = by(-1);
+  if (!up.length && !down.length) {
+    return stints.length === 1 ? "The team's ELO stayed inside the usual swing under him."
+      : `ELO stayed inside the usual swing at ${stints.length === 2 ? "both stops" : `all ${stints.length} stops`}.`;
+  }
+  return `The ELO ${[up.length ? `${movedVerb(1, l)} with ${and(up)}` : "", down.length ? `${movedVerb(-1, l)} with ${and(down)}` : ""].filter(Boolean).join("; it ")}.`;
+}
+
 /** "+24", "−20", "0" */
 export const signedInt = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
 export const recordText = (s: { w: number; l: number; otl: number }) => `${s.w}–${s.l}–${s.otl}`;
@@ -49,3 +63,9 @@ export const recordText = (s: { w: number; l: number; otl: number }) => `${s.w}�
 const month = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 /** "Oct 2022 to Jan 2024", "Apr 2026 to now", "until Nov 2010" (already there when the names start) */
 export const tenure = (s: CoachStint) => (s.from_start ? (s.current ? "now" : `until ${month(s.end)}`) : `${month(s.start)} to ${s.current ? "now" : month(s.end)}`);
+/** "since October 2025", "October 2022 to January 2024" */
+export const tenureLong = (s: CoachStint) => {
+  const long = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  if (s.current) return s.from_start ? "since before 2009-10" : `since ${long(s.start)}`;
+  return s.from_start ? `until ${long(s.end)}` : `${long(s.start)} to ${long(s.end)}`;
+};

@@ -2,7 +2,7 @@
 // description and link-preview tags. Link previews (X, Bluesky, Reddit, iMessage…) and search engines read these
 // without running the app; the app then loads as usual. Cloudflare Pages serves dist/player/123.html at /player/123,
 // and any path without a file still falls back to index.html.
-// Pages: the main pages, every section of How the model works, every team, every player with games in any season we have player tables for (described by his
+// Pages: the main pages, every section of How the model works, every team, every head coach since 2009-10, every player with games in any season we have player tables for (described by his
 // latest season), and every game of this season (played or not). PWHL pages keep the generic tags for now. Usage: node scripts/pages.ts [outDir]
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -11,6 +11,8 @@ import Papa from "papaparse";
 import { goaliePelo, skaterPelo } from "../src/lib/pelo.ts";
 import { withUsual, type UsualLineup } from "../src/lib/teamElo.ts";
 import { MODEL_SECTIONS } from "../src/lib/modelSections.ts";
+import { seasonKey } from "../src/lib/franchiseElo.ts";
+import { recordText, tenureLong, type CoachStint } from "../src/lib/coaches.ts";
 import { EXPLAINER_POSTS, explainerImage } from "../src/lib/posts/explainerPosts.ts";
 import type { GoalieRow, RatingRow, SkaterRow } from "../src/data.ts";
 
@@ -97,6 +99,15 @@ function main() {
     const odds = s ? ` Playoff chance ${pct(s.Playoffs)}, Stanley Cup ${pct(s["Stanley Cup"])}.` : "";
     pages.push([`/teams/${t.Abbrev}`, t.Team,
       `${t.Team}, ${seasonLabel}: ${t.W}–${t.L}–${t.OTL}, ELO ${t.ELO} (${ord(t.Rank)} in the NHL).${odds} Player ratings, expected goals and lineup, updated nightly.`]);
+  }
+
+  // head coaches since 2009-10, described by the latest job
+  if (existsSync(join(DATA, "coach_stints.csv"))) {
+    const nameThen = new Map(csv<{ franchise: number; season: number; Team: string }>("elo_history.csv").map((h) => [`${h.franchise}-${h.season}`, h.Team]));   // Atlanta stays Atlanta
+    for (const c of csv<CoachStint>("coach_stints.csv").sort((a, b) => (a.start < b.start ? 1 : -1))) {
+      pages.push([`/coach/${c.slug}`, c.coach,
+        `${c.coach}, ${nameThen.get(`${c.franchise}-${seasonKey(c.last_game)}`)} head coach ${tenureLong(c)}: ${recordText(c)}. What the team's ELO and expected goals did under him, against the usual swing.`]);
+    }
   }
 
   // players with games this season

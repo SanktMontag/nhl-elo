@@ -20,6 +20,7 @@ const Goalies = lazyPage(() => import("./pages/Goalies"));
 const Player = lazyPage(() => import("./pages/Player"));
 const Teams = lazyPage(() => import("./pages/Teams"));
 const Team = lazyPage(() => import("./pages/Team"));
+const Coach = lazyPage(() => import("./pages/Coach"));
 const Compare = lazyPage(() => import("./pages/Compare"));
 const Outlook = lazyPage(() => import("./pages/Outlook"));
 const Games = lazyPage(() => import("./pages/Games"));
@@ -104,8 +105,8 @@ function pageName(pathname: string): string | undefined {
   const women = /^\/pwhl\/(player|game|teams)\/[^/]+$/.exec(path);
   if (women) return `PWHL ${{ player: "Player", game: "Game", teams: "Team" }[women[1] as "player" | "game" | "teams"]}`;
   if (isPwhl(path)) return `PWHL ${PWHL_NAV.find((n) => n.to === path)?.label ?? "Page not found"}`;
-  const detail = /^\/(player|game|teams)\/[^/]+$/.exec(path);
-  if (detail) return { player: "Player", game: "Game", teams: "Team" }[detail[1] as "player" | "game" | "teams"];
+  const detail = /^\/(player|game|teams|coach)\/[^/]+$/.exec(path);
+  if (detail) return { player: "Player", game: "Game", teams: "Team", coach: "Coach" }[detail[1] as "player" | "game" | "teams" | "coach"];
   if (path === "/posts") return "Posts";
   if (path.startsWith("/model/")) return MODEL_SECTIONS.find((s) => path === `/model/${s.id}`)?.title ?? "How the model works";
   return NAV.find((n) => n.to === path)?.label ?? "Page not found";
@@ -230,6 +231,7 @@ export default function App() {
           <Route path="/player/:id" element={<Player />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:code" element={<Team />} />
+          <Route path="/coach/:slug" element={<Coach />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/outlook" element={<Outlook />} />
           <Route path="/games" element={<Games />} />
