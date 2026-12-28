@@ -48,7 +48,6 @@ NYI,8477506,Ryan Pulock,D
 NYI,8481014,Alexander Romanov,D
 NYI,8485366,Matthew Schaefer,D
 NYI,8479378,Logan Stanley,D
-NYI,8486136,Joshua Kotai,G
 NYI,8478009,Ilya Sorokin,G
 NYI,8473575,Semyon Varlamov,G
 NYR,8477416,Oliver Bjorkstrand,R
@@ -64,7 +63,6 @@ NYR,8484210,Gabe Perreault,R
 NYR,8479390,Taylor Raddysh,R
 NYR,8482460,Matt Rempe,C
 NYR,8484136,Max Sasson,C
-NYR,8483669,Adam Sykora,L
 NYR,8475765,Vladimir Tarasenko,R
 NYR,8480009,Eeli Tolvanen,R
 NYR,8480813,Joseph Veleno,C
@@ -442,7 +440,6 @@ STL,8484230,Otto Stenberg,C
 STL,8480459,Pius Suter,C
 STL,8480023,Robert Thomas,C
 STL,8480281,Alexey Toropchenko,R
-STL,8477573,Nathan Walker,L
 STL,8482111,Justin Barron,D
 STL,8481598,Philip Broberg,D
 STL,8478443,Brandon Carlo,D
@@ -544,6 +541,7 @@ VAN,8480012,Elias Pettersson,C
 VAN,8484901,Jacob Quillan,C
 VAN,8481133,Cole Reinhardt,L
 VAN,8482079,Marco Rossi,C
+VAN,8480851,Akil Thomas,C
 VAN,8481163,Chase Wouters,C
 VAN,8478465,Guillaume Brisebois,D
 VAN,8484798,Zeev Buium,D
@@ -631,6 +629,7 @@ LAK,8474563,Drew Doughty,D
 LAK,8475208,Brian Dumoulin,D
 LAK,8476441,Joel Edmundson,D
 LAK,8476979,Erik Gustafsson,D
+LAK,8482922,Kirill Kirsanov,D
 LAK,8476341,Anton Forsberg,G
 LAK,8484857,Carter George,G
 LAK,8475311,Darcy Kuemper,G
@@ -638,6 +637,7 @@ SJS,8484801,Macklin Celebrini,C
 SJS,8484994,Igor Chernyshov,L
 SJS,8480848,Ty Dellandrea,C
 SJS,8478874,Adam Gaudette,R
+SJS,8480825,Patrick Giles,R
 SJS,8476624,Barclay Goodrow,C
 SJS,8484911,Collin Graf,R
 SJS,8483481,Cam Lund,C
@@ -691,6 +691,7 @@ MIN,8475220,Marcus Foligno,L
 MIN,8473422,Nick Foligno,L
 MIN,8477451,Ryan Hartman,R
 MIN,8478864,Kirill Kaprizov,L
+MIN,8483478,Rieger Lorenz,L
 MIN,8477446,Michael McCarron,C
 MIN,8485702,Maxim Shabanov,R
 MIN,8481477,Nico Sturm,C
