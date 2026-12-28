@@ -8,7 +8,7 @@ import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { atLevel, getLevel, POST_LEVEL, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
-import { nightGame, realOrGrey, resultWordFor, type EloGame, type RecordVsPlay, type SimSnapshot } from "../lib/overview";
+import { movers, nightGame, realOrGrey, resultWordFor, type EloGame, type RecordVsPlay, type SimSnapshot } from "../lib/overview";
 import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
 import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow, type TeamGame } from "../lib/posts/teamGame";
 import type { StpRow, StRow } from "../lib/specialTeams";
@@ -39,6 +39,8 @@ import { raceReel } from "../lib/posts/raceReel";
 import { realOrGreyReel } from "../lib/posts/realOrGreyReel";
 import { goalieReel, skaterReel } from "../lib/posts/playerReel";
 import { outlookReel } from "../lib/posts/outlookReel";
+import { previewReel } from "../lib/posts/previewReel";
+import { moversReel } from "../lib/posts/moversReel";
 import { spotlight } from "../lib/posts/spotlight";
 import { EXPLAINER_POSTS, INTRO_POST, explainerImage, explainerVideo, videoAlt } from "../lib/posts/explainerPosts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
@@ -390,7 +392,7 @@ function PostMaker({ platform }: { platform: Platform }) {
         goalies: pv.data.goalies, ratings: pv.data.ratings, logs: pv.data.logs, live: pv.data.live, notes: pv.data.notes, goalieProj: pv.data.goalieProj });
       if (g && kind === "shape") return { post: shapePost({ game: g, roles: pv.data.roles, ratings: pv.data.ratings, skaters: pv.data.skaters, season: base.data.season,
         games: pv.data.meta.seasons[String(base.data.season)]?.games ?? 0, names: new Map([...(pv.data.live?.roster.values() ?? [])].flat().map((p) => [p.id, p.name])) }) };
-      return { post: g ? gamePreviewCard(g, getLevel()) : null };
+      return g ? { post: gamePreviewCard(g, getLevel()), reel: previewReel(g) } : { post: null };
     }
     if (kind === "form") {
       if (!base.data || !rows.data || !roster.data) return { post: null };
@@ -436,7 +438,7 @@ function PostMaker({ platform }: { platform: Platform }) {
           <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Team game, Player card, Players like him and Playoff race also come as full-screen videos for Reels, and so do the daily Game spotlight and Real or grey? cards above. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Team game, Game preview, Player card, Players like him and Playoff race also come as full-screen videos for Reels, and so do the daily Game spotlight, Game preview, Real or grey? and Weekly playoff movers cards above. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
@@ -616,6 +618,37 @@ function RealOrGreyReel({ through, parts, platform }: { through: string; parts: 
   if (data.error) return <LoadError message={data.error} />;
   if (!data.data) return <Loading />;
   return reel && <ReelMaker reel={reel} title="Real or grey?" file={`greyarea-real-or-grey-${through}`} parts={parts} platform={platform} />;
+}
+
+/** The weekly playoff movers video: the same ten teams as the card. */
+function MoversReel({ through, parts, platform }: { through: string; parts: CaptionParts; platform: Platform }) {
+  const data = useLoad("movers-reel", () => loadCsv<SimSnapshot>("elo_simulation_history.csv"));
+  const reel = useMemo(() => {
+    const history = (data.data ?? []).filter((h) => String(h.Date) <= through);
+    return data.data ? moversReel(history, movers(history, 7, 5)) : null;
+  }, [data.data, through]);
+  if (data.error) return <LoadError message={data.error} />;
+  if (!data.data) return <Loading />;
+  return reel && <ReelMaker reel={reel} title="Weekly playoff movers" file={`greyarea-movers-${through}`} parts={parts} platform={platform} />;
+}
+
+/** The day's featured game as a video, found by its two teams and its day. */
+function PregameReel({ teams: [away, home], date, parts, platform }: { teams: string[]; date: string; parts: CaptionParts; platform: Platform }) {
+  const data = useLoad(`pregame-reel-${date}-${away}-${home}`, async () => {
+    const season = (await loadJson<Meta>("meta.json")).current_season;
+    const [teams, xg, preds, inputs] = await Promise.all([loadTeamElo(), loadCsv<TeamXgGame>(`team_xg_${season}.csv`), loadCsv<EloPrediction>("elo_predictions.csv"), loadPreviewInputs(season, [away, home])]);
+    const code = codeByName(teams), p = preds.find((x) => x.Date === date && code.get(x.Away) === away && code.get(x.Home) === home);
+    return { teams, xg, preds, inputs, id: p?.game_id ?? null };
+  });
+  const reel = useMemo(() => atLevel(POST_LEVEL, () => {
+    const d = data.data;
+    const g = d && d.id != null ? gamePreview({ gameId: d.id, pred: d.preds, teams: d.teams as never, play: realOrGrey(d.teams, d.xg).teams, teamGames: d.xg, ...d.inputs }) : null;
+    return g && previewReel(g);
+  }), [data.data]);
+  if (data.error) return <LoadError message={data.error} />;
+  if (!data.data) return <Loading />;
+  if (!reel) return <Text size="sm" c="dimmed">No video: this game is no longer in the upcoming predictions.</Text>;
+  return <ReelMaker reel={reel} title={`${away} at ${home} preview`} file={`greyarea-preview-${data.data.id}`} parts={parts} platform={platform} />;
 }
 
 /** The playoff race in the two shapes: full screen for Reels, 4:5 for a feed. Instagram starts on the first. */
@@ -805,7 +838,9 @@ export default function Posts() {
               download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`} badge={badge} />
           );
           const video = !p.parts ? null : spotId ? <SpotlightReel gameId={spotId} parts={p.parts} platform={platform} />
-            : p.kind === "real-or-grey" ? <RealOrGreyReel through={data.data!.through} parts={p.parts} platform={platform} /> : null;
+            : p.kind === "real-or-grey" ? <RealOrGreyReel through={data.data!.through} parts={p.parts} platform={platform} />
+            : p.kind === "movers" ? <MoversReel through={data.data!.through} parts={p.parts} platform={platform} />
+            : p.kind === "pregame" && p.parts.teams?.length === 2 ? <PregameReel teams={p.parts.teams} date={data.data!.post_day} parts={p.parts} platform={platform} /> : null;
           return video ? <Stack key={p.kind} gap="xs">{full}<Title order={3}>Video for Reels</Title>{video}</Stack> : full;
         };
         if (!phone) return <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">{items.map((p) => card(p, false))}</SimpleGrid>;
