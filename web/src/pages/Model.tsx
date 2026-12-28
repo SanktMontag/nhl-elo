@@ -402,6 +402,15 @@ export default function Model() {
         best players isn't marked down for losing as the underdog, and gets more credit for winning. If a
         player stays out, the usual lineup slowly weakens, and the ELO we show slips with it.
       </Text>
+      <Text size="sm">
+        <b>Goals, and what's behind the rating.</b> The Teams page can show the same rating as goals: 139 ELO points are one goal per
+        game, so +10 goals over an 84-game season is about 17 points. It also splits the rating into offence (5v5 expected goals,
+        plus a small share of finishing), defence (5v5 expected goals allowed), special teams (expected goals for and against
+        outside 5v5) and goaltending (goals saved above expected, plus the goalies' record from before this season). Each blends this season with last
+        season and is pulled toward average as far as past seasons say it should be. Everything else is the rest of the ELO: mostly the
+        current lineup and opponents, partly luck. The parts are for reading only; win chances and simulations don't use them.
+        Goaltending is the least certain part.
+      </Text>
 
       <Title order={3}>2. The update after the game</Title>
       <F>change for the home team = K × [ 0.4 × G × (S − E) + 0.6 × (X − E) ]</F>

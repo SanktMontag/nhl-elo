@@ -1,10 +1,10 @@
-import { Anchor, Button, Select, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Button, Group, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { TeamCell, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
-import { seasonLabel, useMeta } from "../data";
+import { loadCsv, seasonLabel, useLoad, useMeta } from "../data";
 import { niceDate, pct, useConfidence } from "../format";
 import { ColumnGuide, type Term } from "../components/Guide";
 import { Answer, EloRows, Glyph, KeyLine, TeamRows } from "../components/Answer";
@@ -13,6 +13,9 @@ import { withTips } from "../components/HeadTip";
 import { tipsFrom } from "../lib/glossary";
 import { ELO_HELP } from "../lib/teamElo";
 import { LoadError, Loading } from "../components/States";
+import { TeamParts } from "../components/TeamParts";
+import { ELO_PER_GOAL } from "../lib/pelo";
+import { eloIn, rating, savedUnit, saveUnit, signed as signedUnit, teamParts, type TeamPartsRow, type Unit } from "../lib/teamParts";
 import { useTeamElo } from "../components/TeamOverview";
 import { xgShare, type XgShare } from "../lib/teams";
 import { realOrGrey } from "../lib/overview";
@@ -23,12 +26,13 @@ interface Row {
 }
 
 const odds = (p: number | null) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
-const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(0);
 
 export default function Teams() {
   const meta = useMeta();
   const season = meta.data?.current_season;
   const d = useTeamElo(season);
+  const partRows = useLoad("team-parts", () => loadCsv<TeamPartsRow>("team_parts.csv").catch(() => [] as TeamPartsRow[]));
+  const [picked, setPicked] = useState<Unit>(savedUnit);
   const [params, setParams] = useSearchParams();
   const group = params.get("group") ?? "NHL";
   const [table, setTable] = useState(params.has("sort"));
@@ -74,17 +78,29 @@ export default function Teams() {
   const play = new Map(grey.teams.map((t) => [t.code, t]));   // verdicts and margins, as in "Real or grey?" below
 
   if (meta.error || d.error) return <LoadError message={(meta.error ?? d.error)!} />;
-  if (!meta.data || !d.data) return <Loading />;
+  if (!meta.data || !d.data || !partRows.data) return <Loading />;
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) (v == null ? next.delete(k) : next.set(k, v));
     setParams(next, { replace: true });
   };
 
+  // The parts and the goals unit need every team's row for this season; without them the page is in ELO points, as before.
+  const parts = teamParts(rows, partRows.data.filter((r) => r.season === season));
+  const games = partRows.data[0]?.season_games;
+  const all = d.data.ratings, goalsPg = all.reduce((n, t) => n + t.GF, 0) / all.reduce((n, t) => n + t.GP, 0);
+  const unit: Unit = parts ? picked : "elo", goals = unit === "goals";
+  const show = (elo: number) => rating(elo, unit, games);
+  const diff = (points: number) => signedUnit(eloIn(points, unit, games));
+  const inPoints = (g: number) => Math.round((g / games) * ELO_PER_GOAL);   // goals over a season as ELO points
+  const pickUnit = (v: string) => { setPicked(v as Unit); saveUnit(v as Unit); };
+
   const guide: Term[] = [
-        { term: "ELO", def: ELO_HELP },
+        goals
+          ? { term: "Goals", def: `The team's ELO as goals: how many better or worse than an average team over a ${games}-game season, with its usual lineup. 10 goals is about ${inPoints(10)} ELO points.` }
+          : { term: "ELO", def: ELO_HELP },
         { term: "Base", def: "The team's own rating: what results and chances say beyond its players' ratings. It moves after every game by how surprising the result was." },
-        { term: "Lineup", def: "ELO points the usual lineup adds, against the league's average: who dressed in the last 30 games, at today's player ratings." },
+        { term: "Lineup", def: "What the usual lineup adds, against the league's average: who dressed in the last 30 games, at today's player ratings." },
         { term: "Season +/−", def: "Change in the base since the start of the season (each team starts pulled part of the way back toward 1500)." },
         { term: "W–L–OTL, PTS", def: "Wins, regulation losses, overtime or shootout losses, and standings points." },
         { term: "5v5 xG%", def: "Share of the expected goals at 5-on-5 (flurry-adjusted). 50% is an equal split. Blue or red only when it's clear of 50% given how much it swings from game to game, at the chosen confidence level; grey under 10 games." },
@@ -98,15 +114,27 @@ export default function Teams() {
   return (
     <Stack gap="md">
       <PageTitleBlock season={season!} last={meta.data.last_game} />
-      <Select aria-label="Show" w={200} allowDeselect={false} value={group} data={groups}
-        onChange={(v) => set({ group: v === "NHL" ? null : v })} />
+      <Group gap="sm">
+        <Select aria-label="Show" w={150} allowDeselect={false} value={group} data={groups}
+          onChange={(v) => set({ group: v === "NHL" ? null : v })} />
+        {parts && (
+          <SegmentedControl aria-label="Show ratings in" color="var(--ink)" value={unit} onChange={pickUnit}
+            data={[{ value: "goals", label: "Goals" }, { value: "elo", label: "ELO" }]} />
+        )}
+      </Group>
       {top.length > 0 && (
         <Stack gap={6}>
-          <Answer kicker={`ELO ranking · ${group === "NHL" ? "the league" : group}`} to="/outlook" more="Playoff odds"
-            title={`${top[0].name} on top at ${top[0].elo}, ${top[0].elo - top[1].elo} ahead of ${top[1].code}.`}
-            sub={`${top.filter((t) => t.elo >= 1500).length} of ${top.length} are above average. 100 ELO points make a team about a 64% favourite.${split ? " Counts the usual lineup: the last 30 games, at today's player ratings." : ""}`} />
-          <EloRows teams={top.map((t) => ({ code: t.code, rank: t.rank, elo: t.elo, base: t.base, lineup: t.lineup, delta: t.delta, record: t.record, pts: t.pts }))} />
-          <KeyLine items={[["Bar", "ELO from 1500 (average)"], split ? ["Small numbers", "team base, then what its usual lineup adds"] : ["Small number", "change this season"]]} />
+          <Answer kicker={`${goals ? "Team ranking" : "ELO ranking"} · ${group === "NHL" ? "the league" : group}`} to="/outlook" more="Playoff odds"
+            title={`${top[0].name} on top at ${show(top[0].elo)}, ${goals ? Math.round(eloIn(top[0].elo - 1500, unit, games)) - Math.round(eloIn(top[1].elo - 1500, unit, games)) : top[0].elo - top[1].elo} ahead of ${top[1].code}.`}
+            sub={goals
+              ? `Goals better or worse than an average team over a full ${games}-game season. An average team scores about ${Math.round(goalsPg * games)} and allows the same; +20 is about a top-quarter team. Counts the usual lineup: the last 30 games, at today's player ratings.`
+              : `${top.filter((t) => t.elo >= 1500).length} of ${top.length} are above average. 100 ELO points make a team about a 64% favourite.${split ? " Counts the usual lineup: the last 30 games, at today's player ratings." : ""}`} />
+          <EloRows teams={top.map((t) => ({ code: t.code, rank: t.rank, elo: t.elo, base: t.base, lineup: t.lineup, delta: t.delta, record: t.record, pts: t.pts }))}
+            {...(goals ? { show, diff } : {})} />
+          <KeyLine items={[["Bar", goals ? "from an average team" : "ELO from 1500 (average)"], split ? ["Small numbers", "team base, then what its usual lineup adds"] : ["Small number", "change this season"],
+            ...(parts ? [["Close calls", goals
+              ? "a gap under 10 goals is near a coin flip for who does better from here; a gap over 40 usually holds up. This is strength, not a forecast of the final goal difference"
+              : `a gap under ${inPoints(10)} points is near a coin flip for who does better from here; a gap over ${inPoints(40)} usually holds up`] as [string, string]] : [])]} />
           {!table && <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={() => setTable(true)}>Full table: sort by points, odds and more</Button>}
         </Stack>
       )}
@@ -127,13 +155,13 @@ export default function Teams() {
                 label={`5v5 xG share ${pct(s)} against 50%`} />;
             } },
           { accessor: "div", title: "Division", sortable: true },
-          { accessor: "elo", title: "ELO", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.elo}</span> },
+          { accessor: "elo", title: goals ? "Goals" : "ELO", sortable: true, textAlign: "right", render: (r) => <span className="num">{show(r.elo)}</span> },
           ...(split ? [
-            { accessor: "base" as const, title: "Base", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{r.base}</span> },
-            { accessor: "lineup" as const, title: "Lineup", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{r.lineup == null ? "–" : signed(r.lineup)}</span> },
+            { accessor: "base" as const, title: "Base", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{show(r.base)}</span> },
+            { accessor: "lineup" as const, title: "Lineup", sortable: true, textAlign: "right" as const, render: (r: Row) => <span className="num">{r.lineup == null ? "–" : diff(r.lineup)}</span> },
           ] : []),
           { accessor: "rank", title: "Rank", sortable: true, textAlign: "right", render: (r) => <span className="num">#{r.rank}</span> },
-          { accessor: "delta", title: "Season +/−", sortable: true, textAlign: "right", render: (r) => <span className="num">{signed(r.delta)}</span> },
+          { accessor: "delta", title: "Season +/−", sortable: true, textAlign: "right", render: (r) => <span className="num">{diff(r.delta)}</span> },
           { accessor: "record", title: "W–L–OTL", textAlign: "right", render: (r) => <span className="num">{r.record}</span> },
           { accessor: "pts", title: "PTS", sortable: true, textAlign: "right" },
           { accessor: "proj", title: "Proj PTS", sortable: true, textAlign: "right", render: (r) => <span className="num">{r.proj == null ? "–" : Math.round(r.proj)}</span> },
@@ -143,6 +171,7 @@ export default function Teams() {
       <ColumnGuide terms={guide} />
         </>
       )}
+      {parts && <TeamParts teams={parts.filter((t) => shown.some((r) => r.code === t.code))} unit={unit} seasonGames={games} />}
       <div id="real-or-grey" style={{ scrollMarginTop: 72 }}>
         <Stack gap={6}>
           <Answer kicker="Real or grey? · 5v5 chances"
