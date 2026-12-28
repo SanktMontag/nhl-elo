@@ -8,11 +8,11 @@ import { niceDate } from "../format";
 import { LoadError, Loading } from "../components/States";
 import { atLevel, getLevel, POST_LEVEL, z } from "../lib/confidence";
 import { getTeam, subscribeTeam } from "../lib/myTeam";
-import { realOrGrey, resultWordFor, type EloGame, type SimSnapshot } from "../lib/overview";
-import { codeByName, type EloPrediction, type TeamXgGame } from "../lib/teams";
-import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow } from "../lib/posts/teamGame";
+import { nightGame, realOrGrey, resultWordFor, type EloGame, type RecordVsPlay, type SimSnapshot } from "../lib/overview";
+import { codeByName, type EloPrediction, type EloTeam, type TeamXgGame } from "../lib/teams";
+import { preliminary, teamGame, teamGameCard, teamGames, type ShotRow, type TeamGame } from "../lib/posts/teamGame";
 import type { StpRow, StRow } from "../lib/specialTeams";
-import { breakdown, breakdownCard } from "../lib/posts/breakdown";
+import { breakdown, breakdownCard, type Breakdown } from "../lib/posts/breakdown";
 import { formCard, teamForm } from "../lib/posts/formCard";
 import { gamePreview, gamePreviewCard } from "../lib/posts/preview";
 import { getRenderer } from "../lib/posts/render";
@@ -33,6 +33,8 @@ import { defaultMinToi, mergeRatings } from "../lib/skaters";
 import { loadPreviewInputs } from "../lib/previewData";
 import { RACE_FPS, RACE_H, RACE_W, raceCaption, raceData, raceFrame, raceFrames, type RaceRow } from "../lib/posts/race";
 import { canMakeVideo, makeVideo } from "../lib/posts/video";
+import { REEL_FPS, REEL_H, REEL_W, gameReel, type ReelKind } from "../lib/posts/reel";
+import { spotlight } from "../lib/posts/spotlight";
 import { EXPLAINER_POSTS, INTRO_POST, explainerImage, explainerVideo, videoAlt } from "../lib/posts/explainerPosts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
@@ -328,6 +330,18 @@ function PostMaker({ platform }: { platform: Platform }) {
   const pickedRow = picked ?? pickedGoalie;
   const pickedGames = useGames(String(base.data?.season ?? ""), pickedRow ? [{ id: pickedRow.player_id, name: pickedRow.name, teams: String(pickedRow.teams) }] : []);
 
+  // the picked game from the team's side, for its card and its video (at 90%, like every card)
+  const game = useMemo(() => atLevel(POST_LEVEL, () => {
+    if ((kind !== "game" && kind !== "breakdown") || !base.data || !rows.data || gid == null) return null;
+    if (kind === "game" && shotData.data?.gid !== gid) return null;   // wait for this game's shots
+    const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history,
+      shots: shotData.data?.shots, names: shotData.data?.names, stp: base.data.stp });
+    if (!d) return null;
+    const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
+      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel(), st: base.data.st, stp: base.data.stp });
+    return { d: kind === "game" && withPrelim ? preliminary(d) : d, b };
+  }), [base.data, rows.data, gid, code, kind, withPrelim, shotData.data]);
+
   // cards always at 90%, whatever the colour key is set to on this device: a card travels without the key
   const post = useMemo(() => atLevel(POST_LEVEL, () => {
     if (kind === "outlook") {
@@ -376,16 +390,9 @@ function PostMaker({ platform }: { platform: Platform }) {
       const f = teamForm({ code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, current, z: z(), level: getLevel() });
       return f ? formCard(f) : null;
     }
-    if (!base.data || !rows.data || gid == null) return null;
-    if (kind === "game" && shotData.data?.gid !== gid) return null;   // wait for this game's shots
-    const d = teamGame({ gameId: gid, code, teams: base.data.teams, games: base.data.games, xg: base.data.xg, rows: rows.data, play: base.data.play, history: base.data.history,
-      shots: shotData.data?.shots, names: shotData.data?.names, stp: base.data.stp });
-    if (!d) return null;
-    const b = breakdown({ gameId: d.id, team: d.team, opp: d.opp, home: d.home, date: d.date, gf: d.gf, ga: d.ga, extra: d.extra,
-      rows: rows.data, ratings: base.data.ratings, z: z(), level: getLevel(), st: base.data.st, stp: base.data.stp });
-    const fmt = platformInfo(platform).format;
-    return kind === "game" ? teamGameCard(withPrelim ? preliminary(d) : d, getLevel(), b, fmt) : breakdownCard(b);
-  }), [base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withPrelim, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, shotData.data, roster.data, like.data]);
+    if (!game) return null;
+    return kind === "game" ? teamGameCard(game.d, getLevel(), game.b, platformInfo(platform).format) : breakdownCard(game.b);
+  }), [game, base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, roster.data, like.data]);
 
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -419,7 +426,7 @@ function PostMaker({ platform }: { platform: Platform }) {
           <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600 }}>What each card is</summary>
           <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
-          played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
+          played again, how the chances added up, who was outside his usual range, the goalie and where the season stands; it also comes as a full-screen video for Reels. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
           so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
@@ -479,10 +486,106 @@ function PostMaker({ platform }: { platform: Platform }) {
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform}
             download={`greyarea-${post.kind}-${post.format}.png`} />
+          {kind === "game" && game && <GameReels d={game.d} b={game.b} teams={base.data.teams} parts={post.parts} platform={platform}
+            spotlightParts={() => spotlightCaption(game.d, base.data!)} />}
         </div>
       ) : <Loading />}
     </Stack>
   );
+}
+
+/** The spotlight card's caption for a game picked by hand. */
+function spotlightCaption(d: TeamGame, data: { teams: EloTeam[]; games: EloGame[]; xg: TeamXgGame[]; play: RecordVsPlay[] }): CaptionParts | null {
+  const g = data.games.find((x) => x.game_id === d.id), night = g && nightGame(g, data.xg, codeByName(data.teams));
+  return night ? spotlight(d.date, night, data.play.find((p) => p.code === night.winner) ?? null, d.shots, "portrait").parts : null;
+}
+
+/** The full-screen videos a game can have: the team's side, and the neutral spotlight when the winner was outchanced. */
+function GameReels({ d, b, teams, parts, spotlightParts, platform }: {
+  d: TeamGame; b: Breakdown; teams: EloTeam[]; parts: CaptionParts; spotlightParts: () => CaptionParts | null; platform: Platform;
+}) {
+  const [kind, setKind] = useState<ReelKind>("team");
+  const canSpot = d.verdict === "stole", which: ReelKind = canSpot ? kind : "team";
+  return (
+    <Stack gap="xs" mt="md">
+      <Title order={3}>Video for Reels</Title>
+      {canSpot && <SegmentedControl value={which} onChange={(v) => setKind(v as ReelKind)} aria-label="Which video" style={{ alignSelf: "flex-start" }}
+        data={[{ value: "team", label: `${d.team}'s side` }, { value: "spotlight", label: "Game spotlight" }]} />}
+      <ReelMaker d={d} b={b} kind={which} teams={teams} parts={(which === "spotlight" ? spotlightParts() : null) ?? parts} platform={platform} />
+    </Stack>
+  );
+}
+
+/** One game's video: its title frame and a button first; once made, the same card as any other post. */
+function ReelMaker({ d, b, kind, teams, parts, platform }: { d: TeamGame; b: Breakdown | null; kind: ReelKind; teams: EloTeam[]; parts: CaptionParts; platform: Platform }) {
+  const reel = useMemo(() => atLevel(POST_LEVEL, () => {
+    const name = (c: string) => teams.find((t) => t.Abbrev === c)?.Team ?? c;
+    return gameReel(d, kind, { team: name(d.team), opp: name(d.opp) }, b);
+  }), [d, b, kind, teams]);
+  const [still, setStill] = useState<string | null>(null);
+  const [video, setVideo] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const run = useRef(0);   // bumped when the game changes or the page closes, which stops a video still being made
+  useEffect(() => {
+    setVideo(null); setProgress(null); setMsg(null); setStill(null);
+    let live = true, url: string | null = null;
+    if (reel) getRenderer().then((r) => {
+      if (!live) return;
+      url = URL.createObjectURL(new Blob([r.render(reel.frame(0)) as BlobPart], { type: "image/png" }));
+      setStill(url);
+    }).catch((e: Error) => live && setMsg(`Couldn't draw the image: ${e.message}`));
+    return () => { live = false; run.current++; if (url) URL.revokeObjectURL(url); };
+  }, [reel]);
+  useEffect(() => () => { if (video) URL.revokeObjectURL(video); }, [video]);
+  if (!reel) return <Text size="sm" c="dimmed">No video for this game yet: its shot-by-shot data isn't published.</Text>;
+  const title = kind === "spotlight" ? "Game spotlight" : `${d.team} game`;
+  if (video && still) return (
+    <PostCard title={title} badge={<Badge color="gray" variant="light">Video</Badge>} src={video} poster={still} width={REEL_W} height={REEL_H} alt={reel.alt}
+      caption={formatCaption(parts, platform)} parts={parts} platform={platform} download={`greyarea-${kind === "spotlight" ? "spotlight" : d.team}-${d.id}.mp4`} />
+  );
+  const count = Math.round(reel.seconds * REEL_FPS);
+  const make = () => {
+    const mine = ++run.current, current = () => run.current === mine;
+    setMsg(null); setProgress(0);
+    makeVideo({ count, svg: (i) => reel.frame(i / REEL_FPS) }, REEL_W, REEL_H, REEL_FPS, (done) => { if (current()) setProgress(done); }, () => !current()).then(
+      (blob) => { if (current()) { setVideo(URL.createObjectURL(blob)); setProgress(null); } },
+      (e: Error) => { if (current()) { setProgress(null); setMsg(`Couldn't make the video: ${e.message}`); } });
+  };
+  return (
+    <div className="panel" style={{ padding: 12 }}>
+      <Group gap="md" wrap="nowrap" align="center">
+        <div style={{ width: 108, flex: "none", aspectRatio: `${REEL_W} / ${REEL_H}` }}>
+          {still && <img src={still} alt="The video's first frame" width={108} height={192} style={{ width: "100%", height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />}
+        </div>
+        <div>
+          <Text fw={600} ff="heading" size="lg">{title}</Text>
+          <Text size="xs" c="dimmed" mb="sm">{REEL_W} × {REEL_H} · {Math.round(reel.seconds)} seconds, no sound</Text>
+          <Button onClick={make} loading={progress != null} disabled={!canMakeVideo()}>Make video</Button>
+          {progress != null && <Text size="xs" c="dimmed" mt={6} aria-live="polite">{Math.floor((progress / count) * 100)}% done. Keep this page open.</Text>}
+          {!canMakeVideo() && <Text size="xs" c="dimmed" mt={6}>This browser can't make videos. Recent Chrome, Edge or Safari (iPhone included) can.</Text>}
+          {msg && <Text size="xs" c="dimmed" mt={6}>{msg}</Text>}
+        </div>
+      </Group>
+    </div>
+  );
+}
+
+/** The scheduled spotlight's video. The card is drawn at build time, so the game's data is loaded here when asked for. */
+function SpotlightReel({ gameId, parts, platform }: { gameId: number; parts: CaptionParts; platform: Platform }) {
+  const data = useLoad(`spotlight-reel-${gameId}`, async () => {
+    const season = (await loadJson<Meta>("meta.json")).current_season;
+    const [teams, games, xg, shots, info] = await Promise.all([loadTeamElo(), loadCsv<EloGame>("elo_games.csv"), loadCsv<TeamXgGame>(`team_xg_${season}.csv`),
+      loadCsv<ShotRow>(`games/${season}/${gameId}.csv`), loadCsv<PlayerInfo>("player_info.csv").catch(() => [] as PlayerInfo[])]);
+    const g = games.find((x) => x.game_id === gameId);
+    if (!g) return null;
+    const code = codeByName(teams).get(g["Home Score"] > g["Away Score"] ? g.Home : g.Away) ?? "";
+    return { teams, d: teamGame({ gameId, code, teams, games, xg, rows: [], play: [], history: [], shots, names: new Map(info.map((p) => [p.player_id, p.name ?? ""])) }) };
+  });
+  if (data.error) return <LoadError message={data.error} />;
+  if (!data.data) return <Loading />;
+  if (!data.data.d) return null;
+  return <ReelMaker d={data.data.d} b={null} kind="spotlight" teams={data.data.teams} parts={parts} platform={platform} />;
 }
 
 /** The playoff-race video for one team's division: a still of the last frame first, the video once asked for. */
@@ -648,11 +751,15 @@ export default function Posts() {
           const src = `/posts/${img.file}?v=${encodeURIComponent(data.data!.built)}`;
           const badge = p.due ? <Badge variant="filled">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>;
           if (asRow && openKind !== p.kind) return <PostRow key={p.kind} title={p.title} badge={p.due ? <Badge variant="filled" size="sm">Due</Badge> : null} src={src} caption={p.captions[platform]} platform={platform} onOpen={() => setOpenKind(p.kind)} />;
-          return (
+          const spotId = p.kind === "spotlight" ? Number(/game\/(\d+)/.exec(p.parts?.link ?? "")?.[1]) || null : null;
+          const full = (
             <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
               caption={p.captions[platform]} parts={p.parts} platform={platform} onClose={asRow ? () => setOpenKind(null) : undefined}
               download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`} badge={badge} />
           );
+          return spotId && p.parts ? (
+            <Stack key={p.kind} gap="xs">{full}<Title order={3}>Video for Reels</Title><SpotlightReel gameId={spotId} parts={p.parts} platform={platform} /></Stack>
+          ) : full;
         };
         if (!phone) return <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">{items.map((p) => card(p, false))}</SimpleGrid>;
         const due = items.filter((p) => p.due), rest = items.filter((p) => !p.due);
