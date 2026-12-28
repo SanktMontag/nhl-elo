@@ -142,5 +142,5 @@ export function matchupShapeCard(o: MatchupShapeInput): Post | null {
   const named = (l: Lineup) => l.players.filter((p) => Math.abs(p.v) > Z * p.se).map((p) => `${lastName(p.name)} ${p.v > 0 ? "clearly better" : "clearly worse"}`).join(", ") || "nobody clearly better or worse";
   const alt = `${an} and ${hn} expected lineups by role against an average NHL team at 5v5. ${an} ${signed(a.v, 2)} and ${hn} ${signed(h.v, 2)} expected goals per game. `
     + `Against an average skater, ${an}: ${named(away)}. ${hn}: ${named(home)}.`;
-  return { kind: "matchup-shape", title: `${an} at ${hn}: team shape by role`, due: false, why: "On trial", svg: svg(W, H, b), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
+  return { kind: "matchup-shape", title: `${an} at ${hn}: team shape by role`, due: false, why: "Every featured game", svg: svg(W, H, b), size: [W, H], format: "portrait", parts, caption: fullCaption(parts), alt };
 }
