@@ -69,7 +69,7 @@ export function partsHeadline(teams: TeamPartsView[]): string {
 
 const KEY = "nhl-elo:team-unit";
 export function savedUnit(): Unit {
-  try { return globalThis.localStorage?.getItem(KEY) === "elo" ? "elo" : "goals"; } catch { return "goals"; }
+  try { return globalThis.localStorage?.getItem(KEY) === "goals" ? "goals" : "elo"; } catch { return "elo"; }
 }
 export function saveUnit(u: Unit) {
   try { globalThis.localStorage?.setItem(KEY, u); } catch { /* private mode: keep it for this visit only */ }

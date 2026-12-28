@@ -119,7 +119,7 @@ export default function Teams() {
           onChange={(v) => set({ group: v === "NHL" ? null : v })} />
         {parts && (
           <SegmentedControl aria-label="Show ratings in" color="var(--ink)" value={unit} onChange={pickUnit}
-            data={[{ value: "goals", label: "Goals" }, { value: "elo", label: "ELO" }]} />
+            data={[{ value: "elo", label: "ELO" }, { value: "goals", label: "Goals" }]} />
         )}
       </Group>
       {top.length > 0 && (
