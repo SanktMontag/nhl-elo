@@ -645,8 +645,8 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20252026,2025-26,20,Vancouver Canucks,Vancouver Canucks,32,1500,1451,1501,82,25,49,8,58,0,0
 20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1541,1571,1574,37,28,6,3,59,0,0
 20262027,2026-27,37,Minnesota Wild,Minnesota Wild,2,1515,1534,1540,40,24,9,7,55,0,0
-20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1517,1530,1534,37,22,10,5,49,0,0
-20262027,2026-27,23,New Jersey Devils,New Jersey Devils,4,1499,1523,1531,40,27,13,0,54,0,0
+20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1517,1531,1535,37,22,10,5,49,0,0
+20262027,2026-27,23,New Jersey Devils,New Jersey Devils,4,1499,1522,1531,40,27,13,0,54,0,0
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,5,1517,1522,1531,39,23,11,5,51,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1516,1520,1525,39,20,9,10,50,0,0
 20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,7,1519,1516,1520,38,20,13,5,45,0,0
@@ -658,7 +658,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,24,Washington Capitals,Washington Capitals,13,1501,1502,1505,35,20,15,0,40,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,14,1495,1501,1504,40,21,15,4,46,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,15,1511,1501,1518,38,20,13,5,45,0,0
-20262027,2026-27,40,Utah Mammoth,Utah Mammoth,16,1496,1500,1510,40,20,15,5,45,0,0
+20262027,2026-27,40,Utah Mammoth,Utah Mammoth,16,1496,1501,1510,40,20,15,5,45,0,0
 20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,17,1509,1498,1511,40,20,12,8,48,0,0
 20262027,2026-27,15,Dallas Stars,Dallas Stars,18,1500,1497,1504,37,22,12,3,47,0,0
 20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,19,1482,1495,1495,40,20,15,5,45,0,0
@@ -667,7 +667,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,22,1491,1492,1494,36,16,17,3,35,0,0
 20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,23,1504,1489,1506,38,18,18,2,38,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,24,1497,1488,1496,41,20,18,3,43,0,0
-20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1485,1495,36,15,14,7,37,0,0
+20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1484,1495,36,15,14,7,37,0,0
 20262027,2026-27,6,Boston Bruins,Boston Bruins,26,1496,1483,1508,39,21,17,1,43,0,0
 20262027,2026-27,22,New York Islanders,New York Islanders,27,1490,1482,1492,39,19,13,7,45,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,28,1477,1479,1488,39,20,16,3,43,0,0
