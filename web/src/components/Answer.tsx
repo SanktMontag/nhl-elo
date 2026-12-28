@@ -295,18 +295,20 @@ export interface EloTeamRow {
   base?: number; lineup?: number | null;
   delta: number | null; record: string; pts: number | null;
 }
-export function EloRows({ teams, pwhl = false }: { teams: EloTeamRow[]; pwhl?: boolean }) {
+/** `show` writes the rating and `diff` its parts and changes in another unit (the Teams page's goals); ELO points without them. */
+export function EloRows({ teams, pwhl = false, show = String, diff }: { teams: EloTeamRow[]; pwhl?: boolean; show?: (elo: number) => string; diff?: (points: number) => string }) {
   const span = Math.max(40, ...teams.map((t) => Math.abs(t.elo - 1500)));
   const at = (v: number) => `${50 + ((v - 1500) / span) * 50}%`;
   const half = Math.ceil(teams.length / 2);
   const parts = teams.length > 8 ? [teams.slice(0, half), teams.slice(half)] : [teams];
-  const sg = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "±0");
+  const sg = diff ?? ((v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "±0"));
+  const label = diff ? "rating" : "ELO";
   return (
     <div className={`panel rows ${parts.length > 1 ? "group-cols" : ""}`}>
       {parts.map((p, i) => (
         <div key={i}>
           {p.map((t) => (
-            <Link key={t.code} to={`${pwhl ? "/pwhl" : ""}/teams/${t.code}`} className="row-link elo-row" aria-label={`#${t.rank} ${t.code}: ELO ${t.elo}${t.lineup != null ? `, base ${t.base}, usual lineup ${sg(t.lineup)}` : t.delta != null ? `, ${sg(t.delta)} this season` : ""}, ${t.record}`}>
+            <Link key={t.code} to={`${pwhl ? "/pwhl" : ""}/teams/${t.code}`} className="row-link elo-row" aria-label={`#${t.rank} ${t.code}: ${label} ${show(t.elo)}${t.lineup != null ? `, base ${show(t.base!)}, usual lineup ${sg(t.lineup)}` : t.delta != null ? `, ${sg(t.delta)} this season` : ""}, ${t.record}`}>
               <span className="er-rank num">{t.rank}</span>
               <span className="tr-team"><TeamChip pwhl={pwhl} code={t.code} home /><span className="tr-sub num">{t.record}{t.pts != null ? ` · ${t.pts} pts` : ""}</span></span>
               <span className="race-bar" aria-hidden>
@@ -314,7 +316,7 @@ export function EloRows({ teams, pwhl = false }: { teams: EloTeamRow[]; pwhl?: b
                 <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
                 <span className="er-fill" style={{ left: at(Math.min(t.elo, 1500)), width: `calc(${at(Math.max(t.elo, 1500))} - ${at(Math.min(t.elo, 1500))})` }} />
               </span>
-              <span className="er-elo num"><b>{t.elo}</b>{t.lineup != null ? <span style={{ whiteSpace: "nowrap" }}>{t.base} {sg(t.lineup)}</span> : t.delta != null && <span>{sg(t.delta)}</span>}</span>
+              <span className="er-elo num"><b>{show(t.elo)}</b>{t.lineup != null ? <span style={{ whiteSpace: "nowrap" }}>{show(t.base!)} {sg(t.lineup)}</span> : t.delta != null && <span>{sg(t.delta)}</span>}</span>
             </Link>
           ))}
         </div>

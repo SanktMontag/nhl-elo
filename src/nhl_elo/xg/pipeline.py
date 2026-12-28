@@ -24,10 +24,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import CACHE_DIR, OUTPUT_DIR, TEAMS_CSV
+from ..config import CACHE_DIR, OUTPUT_DIR, SEASONS_CSV, TEAMS_CSV
 from ..fetch import load_games
 from . import lineup as LU
 from . import model as M
+from . import parts as P
 from . import rapm as R
 from .build import game_totals, parse_all
 from .io import write_csv, write_json, write_parquet, write_pickle
@@ -304,7 +305,29 @@ def build_lineups(workers: int = 3, log=print) -> dict:
     U = LU.usual_strengths(L if latest is not None else L.iloc[:0], latest or {}, xga, current)
     U["team"] = U["team"].map(pd.read_csv(TEAMS_CSV).set_index("team_id")["tricode"])
     write_csv(U.round(5), XG_OUT / "usual_lineup.csv")
+    write_csv(_team_parts(L, current).round(5), XG_OUT / "team_parts.csv")
     write_pickle({"snapshots": snaps, "latest": latest, "lineups": L, "current": current,
                   "stint_seasons": stint_seasons, "xga_pg": xga}, STATE_PATH)
     lap("saved player-rating state for `nhl xg export`")
     return {"games": len(G), "snapshots": len(snaps)}
+
+
+def _team_parts(lineups: pd.DataFrame, current: int) -> pd.DataFrame:
+    """The Teams page's offence, defence, special teams and goaltending (parts.py). Display only, so a failure here gives an
+    empty file (the page leaves the section out) and never stops the ratings."""
+    try:
+        L = lineups[lineups["season"] == current].merge(final_games(current)[["game_id", "game_type"]], on="game_id")
+        L = L[L["game_type"] == 2]
+        starts = pd.concat([L[[side, f"{side}_g"]].set_axis(["team", "goalie"], axis=1) for side in ("home", "away")])
+        hist = pd.read_csv(OUTPUT_DIR / "players" / "goalie_history.csv")
+        talent = hist[hist["season"] == current - 10001].drop_duplicates("player_id").set_index("player_id")["talent"]
+        teams = pd.read_csv(TEAMS_CSV).set_index("team_id")["tricode"]
+        sched = pd.read_csv(SEASONS_CSV).set_index("season")["regular_games"]
+        gx = pd.read_csv(XG_OUT / "game_xg.csv")
+        n_teams = gx.loc[gx["season"] == current, "team"].nunique()
+        out = P.team_parts(gx, starts, talent, current, round(2 * sched[current] / max(n_teams, 1)))
+        out["team"] = out["team"].map(teams)
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Team parts were not built this run: {e!r}")
+        return pd.DataFrame(columns=P.COLUMNS)

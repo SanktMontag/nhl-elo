@@ -536,3 +536,22 @@ button.rs-row { cursor: pointer; }
 
 /* player page: offence and defence of the players most like him, side by side when there is room */
 .outlook-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px 32px; }
+
+/* Teams page: what's behind the ratings, a line per part and a dot per team (components/TeamParts.tsx) */
+.tp { max-width: 980px; }
+.tp-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: end; }
+.tp-head { font-size: 12px; color: var(--mantine-color-dimmed); }
+.tp-ends { display: flex; justify-content: space-between; }
+.tp-name { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; font-size: 16px; line-height: 1.1; padding-bottom: 9px; }
+.tp-track { position: relative; height: 56px; cursor: pointer; }
+.tp-zero { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1.5px dotted var(--mantine-color-dimmed); }
+.tp-line { position: absolute; left: 0; right: 0; bottom: 15px; height: 1px; background: var(--mantine-color-default-border); }
+.tp-dot { position: absolute; bottom: 10px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--chart-less); opacity: 0.45; }
+.tp-dot.good { background: var(--good); opacity: 0.9; } .tp-dot.bad { background: var(--bad); opacity: 0.9; }
+.tp-dot.rest { opacity: 0.18; }
+.tp-dot.mine { opacity: 1; z-index: 1; box-shadow: 0 0 0 2px var(--mantine-color-body), 0 0 0 3.5px var(--mantine-color-text); }
+.tp-label { position: absolute; bottom: 25px; transform: translateX(-50%); font-size: 14px; font-weight: 600; }
+.tp-table { max-width: 640px; overflow-x: auto; }
+.tp-table abbr { text-decoration: none; }
+.tp-cell { display: inline-block; padding: 1px 4px; border-radius: 3px; }
+.tp-cell.good, .tp-cell.bad { font-weight: 700; background: color-mix(in srgb, currentColor 14%, transparent); }
