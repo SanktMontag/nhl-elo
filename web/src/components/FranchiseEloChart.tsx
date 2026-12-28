@@ -29,7 +29,11 @@ const gameLink = (g: FGame, current: number) => (!g.po && Math.floor(g.game_id /
  * With `coaches`: who was behind the bench is named along the top, the picked coach's games are heavier and shaded, a tap picks
  * the coach, and the chart opens on the last five seasons; the caller draws the card below.
  */
-export interface CoachView { stints: CoachStint[]; sel: number; onPick: (i: number) => void }
+export interface CoachView {
+  stints: CoachStint[]; sel: number; onPick?: (i: number) => void;
+  /** Open on every game given, not the last five seasons (the coach page, which passes only his years). */
+  whole?: boolean;
+}
 
 export function FranchiseEloChart(props: { games: FGame[]; rows: SeasonRow[]; current: number; coaches?: CoachView }) {
   return props.games.length ? <Chart {...props} /> : null;
@@ -84,10 +88,10 @@ function Chart({ games, rows, current, coaches }: { games: FGame[]; rows: Season
       if (!coaches) { pick(i); return; }
       setCursor(i);
       const k = spans.findIndex((s) => i >= s.a && i <= s.b);
-      if (k >= 0) coaches.onPick(k);
+      if (k >= 0) coaches.onPick?.(k);
     } });
   // opens on the last five seasons; a coach picked in the table who is out of view brings his games into view
-  const { setRange } = zp, byCoach = coaches != null;
+  const { setRange } = zp, byCoach = coaches != null && !coaches.whole;
   useEffect(() => {
     if (byCoach && seasons.length > 5) setRange(times[seasons[seasons.length - 5].first] - OFFSEASON / 2, times[times.length - 1]);
   }, [byCoach, games, seasons, times, setRange]);
