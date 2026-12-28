@@ -12,15 +12,15 @@ import type { CaptionParts } from "./platforms.ts";
 import { band, bandKey, BODY, C, chipWidth, coded, footer, HEAD, header, signed, svg as svgOf, text, width } from "./svg.ts";
 
 const SITE = "greyareahockey.com";
-const LEAN = { good: "#89ACE6", bad: "#DF8F94" };   // half-strength blue and red on the card's background, as on the site
+export const LEAN = { good: "#89ACE6", bad: "#DF8F94" };   // half-strength blue and red on the card's background, as on the site
 const W = 1080, H = 1350, PAD = 56, FULL = W - 2 * PAD;
 const X = (v: number) => PAD + (Math.min(SPAN, Math.max(-SPAN, v)) + SPAN) / (2 * SPAN) * FULL;
 const ENDS: [End, string][] = [["off", "Offence"], ["def", "Defence"]];
 const LABEL_W = 300;   // room the row headings need on the left
 
-const colour = (e: Est) => { const c = call(e); return c.side === "even" ? C.greyMark : c.lean ? LEAN[c.side] : c.side === "good" ? C.blue : C.red; };
+export const colour = (e: Est) => { const c = call(e); return c.side === "even" ? C.greyMark : c.lean ? LEAN[c.side] : c.side === "good" ? C.blue : C.red; };
 const line = (x1: number, y1: number, x2: number, y2: number, stroke: string, w = 2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${w}"/>`;
-const surname = (n: string) => n.trim().split(/\s+/).slice(1).join(" ") || n;
+export const surname = (n: string) => n.trim().split(/\s+/).slice(1).join(" ") || n;
 
 export interface OutlookCardData { o: Outlook; id: number; name: string; team: string; pos: string; age: number | null; gp: number; season: string; through: string; names: Map<number, string> }
 

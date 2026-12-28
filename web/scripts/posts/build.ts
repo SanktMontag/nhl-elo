@@ -7,7 +7,8 @@
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
 //   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri
-//   above their usual, games that matter, team shape by role, territory   built daily, never due (on trial; look at them on /posts)
+//   team shape by role   a regular card: built for the day's featured game, posted by hand when wanted (never due)
+//   above their usual, games that matter, territory   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
 // Threads, Instagram) and, where it has one, landscape (Discord), with a caption fitted to each platform.
 // Cards stop at the last night on which every game is final, so a run partway through a day's games rebuilds the
@@ -127,10 +128,10 @@ if (night.date && !midOpener) {
       const made = await previewPost(pick.game_id);
       if (made) posts.push([{ ...made.post, kind: "pregame", due: true,
         why: `Featured game (${mine[0] ? "a target team plays" : "biggest swing in playoff odds"}). Approving it queues it for 4:30pm ET; it is not posted with the other cards.` }]);
-      // Team shape by role, both teams of the featured game: on trial, built for /posts only, never due
+      // Team shape by role, both teams of the featured game: a regular card (user, 2026-12-27), to post by hand when wanted
       try {
         const card = await matchupShapePost(pick.game_id);
-        if (card) posts.push([{ ...card, why: "On trial: the featured game's expected lineups by role. Not posted; look at it on /posts." }]);
+        if (card) posts.push([{ ...card, why: "Featured game. Post it by hand if you want it." }]);
       } catch (e) {
         console.warn(`::warning::Team shape skipped: ${(e as Error).message}`);
       }

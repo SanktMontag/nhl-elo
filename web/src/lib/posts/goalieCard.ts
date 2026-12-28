@@ -79,7 +79,7 @@ export function goalieHeadline(d: GoalieCardData): string {
 }
 
 const pc = (v: number | null) => (v == null ? "–" : `${(v * 100).toFixed(1)}%`);
-const range = (v: number, m: number) => `${signed(v - m)} to ${signed(v + m)}`;
+export const range = (v: number, m: number) => `${signed(v - m)} to ${signed(v + m)}`;
 
 /** A number as the site's player bar, scaled by its own margin so the grey "can't tell" band is the same width on each. */
 function row(o: { label: string; note: string; v: number | null; m: number | null; verdict: Verdict }, x: number, y: number, w: number): string {
@@ -94,7 +94,7 @@ function row(o: { label: string; note: string; v: number | null; m: number | nul
 }
 
 /** Running total of goals saved above expected, inside the band luck alone usually stays in. One column per game, as below it. */
-function runChart(d: GoalieCardData, x: number, y: number, w: number, h: number): string {
+export function runChart(d: GoalieCardData, x: number, y: number, w: number, h: number): string {
   const x0 = x + 40, step = Math.min(48, (w - 40) / d.run.length), pts = [{ v: 0, band: 0 }, ...d.run];
   const ext = Math.max(6, ...pts.map((p) => Math.max(Math.abs(p.v), p.band))) * 1.08, tick = [2, 5, 10, 20].find((s) => ext / s < 2.6) ?? 20;
   const X = (i: number) => x0 + i * step, Y = (v: number) => y + h / 2 - (v / ext) * (h / 2);

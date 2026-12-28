@@ -10,20 +10,11 @@ import { nickname } from "./matter.ts";
 import type { Breakdown } from "./breakdown.ts";
 import { GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS } from "./breakdown.ts";
 import { outsideRow, playerRow, playerRows, replayWords, rowKey, type BarRow, type RowSize, type TeamGame } from "./teamGame.ts";
-import { BODY, C, HEAD, chipWidth, coded, day, esc, mark, svg, text, width } from "./svg.ts";
+import { L, R, SAFE, ease, group, line, rect, shell, type Reel } from "./reelKit.ts";
+import { BODY, C, HEAD, chipWidth, coded, day, esc, text, width } from "./svg.ts";
 
-export const REEL_W = 1080, REEL_H = 1920, REEL_FPS = 30;
-export interface Reel { seconds: number; frame: (t: number) => string; alt: string }
+export { REEL_FPS, REEL_H, REEL_W, type Reel } from "./reelKit.ts";
 export type ReelKind = "spotlight" | "team";
-
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
-/** 0 to 1, starting at `a` and lasting `d` seconds, eased. */
-const ease = (t: number, a: number, d = 0.5) => { const x = clamp((t - a) / d); return x * x * (3 - 2 * x); };
-const rect = (x: number, y: number, w: number, h: number, fill: string, rx = 0, extra = "") =>
-  (w <= 0 ? "" : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${extra}/>`);
-const line = (x1: number, y1: number, x2: number, y2: number, stroke: string, w = 2, extra = "") =>
-  `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${stroke}" stroke-width="${w}" ${extra}/>`;
-const group = (opacity: number, body: string) => (opacity <= 0.002 ? "" : `<g opacity="${opacity.toFixed(3)}">${body}</g>`);
 
 /** What to call a team in a sentence: its place, or its nickname where two teams share the place. */
 export function callIt(full: string): { start: string; mid: string; wins: string } {
@@ -34,7 +25,6 @@ export function callIt(full: string): { start: string; mid: string; wins: string
 /** "15%" as "15 times in 100". */
 const times = (p: string) => (p === "<1%" ? "less than 1 time in 100" : p === ">99%" ? "more than 99 times in 100" : p === "1%" ? "1 time in 100" : `${p.slice(0, -1)} times in 100`);
 
-const L = 64, R = 1016, SAFE = 936;                       // SAFE: right edge in the lower half, left of Instagram's buttons
 const COVER = 1.7, MOVE = 0.6, RUN = 4.4;                 // seconds: title, slide up, the game itself (without the goal pauses)
 const CX = 112, CY = 850, CW = 672, CH = 440;             // the chart
 
@@ -213,17 +203,14 @@ export function gameReel(d: TeamGame, kind: ReelKind, names: { team: string; opp
   const frame = (t: number) => {
     const gt = clock(t), during = (a: number, z: number) => ease(t, a, 0.3) * (z === Infinity ? 1 : 1 - ease(t, z - 0.25, 0.25));
     const leave = 1 - ease(t, cast - 0.3, 0.3);
-    return svg(REEL_W, REEL_H, mark(L, 236, 60)
-      + `<text x="${L + 74}" y="267" font-family="${HEAD}" font-weight="600" font-size="36" fill="${C.ink}">Grey <tspan fill="${C.greyMark}">Area</tspan></text>`
-      + text(R, 264, kicker, { size: 28, fill: C.grey, anchor: "end" })
+    return shell(kicker, ""
       + group(1 - ease(t, COVER, 0.3), text(L, 430, cover[0], { size: 96, family: HEAD, weight: 700, max: R - L }) + text(L, 540, cover[1], { size: 80, family: HEAD, weight: 700, fill: C.grey, max: R - L }))
       + group(during(COVER + 0.3, verdict), two("Here's every chance,", "as it happened."))
       + group(during(verdict, replay), two(...ruling))
       + group(during(replay, cast), two(...redo))
       + (t >= cast ? group(ease(t, cast, 0.3), two(...unusual, { quiet: true })) : "")
       + `<g transform="translate(0,${(880 - 380 * ease(t, COVER, MOVE)).toFixed(1)})">${board(t, gt)}</g>`
-      + (t < cast ? group(ease(t, COVER + 0.3, 0.4) * leave, chart(t, gt)) + group(ease(t, replay, 0.4) * leave, again(t)) : players(t))
-      + text(L, 1590, "greyareahockey.com · Not affiliated with the NHL.", { size: 24, fill: C.grey }));
+      + (t < cast ? group(ease(t, COVER + 0.3, 0.4) * leave, chart(t, gt)) + group(ease(t, replay, 0.4) * leave, again(t)) : players(t)));
   };
 
   const units = (people?.units ?? []).map((u) => `${u.kind === "pp" ? "power play" : "penalty kill"} ${u.call === "above" ? "better" : "worse"} than usual`);
