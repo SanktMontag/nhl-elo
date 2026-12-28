@@ -617,3 +617,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020616,2026-12-27,REG,Boston Bruins,New Jersey Devils,4,1,REG,False,1499,1538,59.9223,-6.3,,,1505,1532,6,23
 2026020617,2026-12-27,REG,Ottawa Senators,New York Islanders,1,2,REG,False,1545,1483,45.4334,3.3,,,1542,1487,30,22
 2026020618,2026-12-27,REG,Colorado Avalanche,Anaheim Ducks,3,4,REG,False,1583,1477,39.2339,3.6,,,1579,1481,27,32
+2026020619,2026-12-28,REG,Vegas Golden Knights,Minnesota Wild,3,4,OT,False,1534,1549,56.3782,1.1,,,1533,1550,38,37

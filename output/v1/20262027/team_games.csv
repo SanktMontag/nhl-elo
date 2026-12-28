@@ -1235,3 +1235,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-27,REG,Ottawa Senators,1545,New York Islanders,1483,Away,54.5666,1,2,L,-3.3,1542,,,2026020617,30,22
 2026-12-27,REG,Anaheim Ducks,1477,Colorado Avalanche,1583,Home,39.2339,4,3,W,3.6,1481,,,2026020618,32,27
 2026-12-27,REG,Colorado Avalanche,1583,Anaheim Ducks,1477,Away,60.7661,3,4,L,-3.6,1579,,,2026020618,27,32
+2026-12-28,REG,Minnesota Wild,1549,Vegas Golden Knights,1534,Home,56.3782,4,3,OTW,1.1,1550,,,2026020619,37,38
+2026-12-28,REG,Vegas Golden Knights,1534,Minnesota Wild,1549,Away,43.6218,3,4,OTL,-1.1,1533,,,2026020619,38,37

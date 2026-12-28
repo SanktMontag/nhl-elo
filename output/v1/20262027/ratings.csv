@@ -2,11 +2,11 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1621,37,28,6,3,59,151,79,0,0,1574,1626,47
 2,27,Colorado Avalanche,COL,Western,Central,1579,37,22,10,5,49,142,106,0,0,1567,1595,12
 3,25,Edmonton Oilers,EDM,Western,Pacific,1556,40,28,8,4,60,145,108,0,0,1509,1556,47
-4,37,Minnesota Wild,MIN,Western,Central,1549,40,24,9,7,55,137,110,0,0,1526,1574,23
+4,37,Minnesota Wild,MIN,Western,Central,1550,41,25,9,7,57,141,113,0,0,1526,1574,24
 5,30,Ottawa Senators,OTT,Eastern,Atlantic,1542,39,23,11,5,51,123,106,0,0,1525,1553,17
 6,15,Dallas Stars,DAL,Western,Central,1540,37,22,12,3,47,115,100,0,0,1535,1548,5
 7,19,Buffalo Sabres,BUF,Eastern,Atlantic,1535,38,20,13,5,45,126,122,0,0,1541,1539,-6
-8,38,Vegas Golden Knights,VGK,Western,Pacific,1534,39,20,9,10,50,132,118,0,0,1530,1548,4
+8,38,Vegas Golden Knights,VGK,Western,Pacific,1533,40,20,9,11,51,135,122,0,0,1530,1548,3
 9,23,New Jersey Devils,NJD,Eastern,Metropolitan,1532,40,27,13,0,54,154,115,0,0,1483,1551,49
 10,33,Florida Panthers,FLA,Eastern,Atlantic,1531,38,22,11,5,49,128,110,0,0,1503,1531,28
 11,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1529,38,20,13,5,45,116,115,0,0,1543,1564,-14
