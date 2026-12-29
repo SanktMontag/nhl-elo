@@ -107,7 +107,6 @@ PIT,8483833,Atley Calvert,C
 PIT,8482475,Egor Chinakhov,R
 PIT,8471675,Sidney Crosby,C
 PIT,8480980,Connor Dewar,C
-PIT,8481019,David Gustafsson,C
 PIT,8485414,Ben Kindel,C
 PIT,8482758,Ville Koivunen,R
 PIT,8482148,Hendrix Lapierre,C
@@ -126,7 +125,6 @@ PIT,8479398,Samuel Girard,D
 PIT,8474578,Erik Karlsson,D
 PIT,8481527,Kaedan Korczak,D
 PIT,8471724,Kris Letang,D
-PIT,8485019,Chase Pietila,D
 PIT,8481056,Spencer Stastney,D
 PIT,8477845,Trevor van Riemsdyk,D
 PIT,8483703,Sergei Murashov,G
@@ -199,8 +197,10 @@ MTL,8481618,Alex Newhook,C
 MTL,8483515,Juraj Slafkovský,L
 MTL,8480018,Nick Suzuki,C
 MTL,8480074,Alexandre Texier,L
+MTL,8484403,Florian Xhekaj,L
 MTL,8478851,Alexandre Carrier,D
 MTL,8480865,Noah Dobson,D
+MTL,8483686,Adam Engstrom,D
 MTL,8482087,Kaiden Guhle,D
 MTL,8483457,Lane Hutson,D
 MTL,8476875,Mike Matheson,D
@@ -303,6 +303,7 @@ FLA,8475179,Dmitry Kulikov,D
 FLA,8478859,Niko Mikkola,D
 FLA,8474593,Jacob Markstrom,G
 FLA,8481033,Akira Schmid,G
+TBL,8481720,Nick Abruzzese,C
 TBL,8478519,Anthony Cirelli,C
 TBL,8483447,Conor Geekie,C
 TBL,8476878,Zemgus Girgensons,C
@@ -315,6 +316,7 @@ TBL,8476453,Nikita Kucherov,R
 TBL,8482518,Lucas Mercuri,C
 TBL,8481624,Ilya Mikheyev,R
 TBL,8484770,Sam O'Reilly,R
+TBL,8481592,Jakob Pelletier,L
 TBL,8478010,Brayden Point,C
 TBL,8477149,Scott Sabourin,R
 TBL,8479705,Jeffrey Viel,L
@@ -411,6 +413,7 @@ NSH,8481535,Nils Hoglander,L
 NSH,8477021,Alexander Kerfoot,C
 NSH,8476539,Jonathan Marchessault,C
 NSH,8475799,Nino Niederreiter,R
+NSH,8483696,Cole O'Hara,R
 NSH,8475158,Ryan O'Reilly,C
 NSH,8486189,Vitali Pinchuk,C
 NSH,8483513,Reid Schaefer,L
@@ -690,7 +693,6 @@ MIN,8475220,Marcus Foligno,L
 MIN,8473422,Nick Foligno,L
 MIN,8477451,Ryan Hartman,R
 MIN,8478864,Kirill Kaprizov,L
-MIN,8483478,Rieger Lorenz,L
 MIN,8477446,Michael McCarron,C
 MIN,8485702,Maxim Shabanov,R
 MIN,8481477,Nico Sturm,C
@@ -729,7 +731,6 @@ WPG,8483510,Elias Salomonsson,D
 WPG,8480049,Dylan Samberg,D
 WPG,8481567,Henry Thrun,D
 WPG,8482076,Nico Daws,G
-WPG,8483711,Domenic DiVincentiis,G
 WPG,8479973,Stuart Skinner,G
 VGK,8477964,Ivan Barbashev,L
 VGK,8483890,Braeden Bowman,R
