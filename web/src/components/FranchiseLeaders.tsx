@@ -22,7 +22,8 @@ const TIPS = new Map([
   ["ixG", "Expected goals: what an average shooter would score on his shots."],
   ["G − ixG", "Goals above what an average shooter would score on his shots (penalty-shot goals count, with no ixG). Blue or red only when the gap is bigger than luck alone usually produces."],
   ["Off Impact", "Expected goals he added to the team's attack at 5v5 against an average skater, adjusted for linemates and opponents: each season's rating times his minutes, added up."],
-  ["5v5 Impact", "Off Impact plus the same for defence: expected goals added and prevented at 5v5 against an average skater."],
+  ["Def Impact", "Expected goals he kept opponents from getting at 5v5 against an average skater, adjusted and added up the same way. Positive: fewer chances against."],
+  ["5v5 Impact", "Off Impact plus Def Impact: expected goals added and prevented at 5v5 against an average skater."],
 ]);
 /** Franchises that moved inside the data: their earlier home counts too, as in Franchise history. */
 const MOVED: Record<string, string> = { UTA: " Counts Phoenix and Arizona too.", WPG: " Counts 2010-11 in Atlanta too." };
@@ -55,7 +56,7 @@ export function FranchiseLeaders({ code, roster }: { code: string; roster: Set<n
   const regulars = pickLeaders(leaders, "all", 82);
   const p = sortLeaders(regulars, "pts", "desc")[0], o = sortLeaders(regulars, "off", "desc")[0];
   const since = start > FIRST ? `Every season since the first, ${seasonLabel(start)}` : "Earlier seasons aren't in our data";
-  const impact = (k: "off" | "net", title: string) => ({
+  const impact = (k: "off" | "def" | "net", title: string) => ({
     accessor: k, title, sortable: true, textAlign: "right" as const,
     render: (r: Leader) => {
       const se = r[`${k}_se`];
@@ -87,7 +88,7 @@ export function FranchiseLeaders({ code, roster }: { code: string; roster: Set<n
             <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{posLabel(r.pos)} · {years(r)}</Text></> },
           num("gp", "GP"), num("g", "G"), num("a", "A"), num("pts", "PTS"), num("ppg", "PTS/GP", 2), num("ixg", "ixG", 1),
           { accessor: "fin", title: "G − ixG", sortable: true, textAlign: "right", render: (r) => <Signed v={r.fin} digits={1} margin={z() * Math.sqrt(Math.max(r.ixg, 0))} /> },
-          impact("off", "Off Impact"), impact("net", "5v5 Impact"),
+          impact("off", "Off Impact"), impact("def", "Def Impact"), impact("net", "5v5 Impact"),
         ], TIPS)}
       />
       {rows.length > TOP && <Button variant="default" size="xs" style={{ alignSelf: "flex-start" }} onClick={() => setAll((v) => !v)}>

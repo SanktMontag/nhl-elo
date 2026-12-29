@@ -4,10 +4,10 @@
 site adds the running season from the nightly files). It runs at the end of `nhl xg history`, once a year.
 
     franchise, player_id, name, pos, first, last (seasons), gp, g, a, ixg
-    off, net            5v5 Impact totals: each season's rating x his 5v5 hours with the franchise (xG above an
+    off, def, net       5v5 Impact totals (attack, defence, both; positive is good): each season's rating x his 5v5 hours with the franchise (xG above an
                         average skater); from 2011-12, seasons of 200+ 5v5 minutes. Blank without one.
-    off_var, net_var    variance of those totals
-    off_link, net_link  covariance of the total with the error of his `through` rating, so that the site can add
+    off_var, ...        variance of those totals
+    off_link, ...       covariance of the total with the error of his `through` rating, so that the site can add
                         this season, whose rating starts from it (0 without such a rating)
     through             last season counted
 
@@ -30,6 +30,7 @@ from .export import FIRST_TABLE_SEASON, OUT
 from .io import write_csv
 
 FIRST_IMPACT = 20112012          # 2010-11 starts the rating chain without a prior; left out, as on the player pages
+KINDS = ("off", "def", "net")
 SPLIT_COLS = ["season", "player_id", "team", "gp", "g", "a", "toi", "ixg"]
 
 
@@ -159,9 +160,9 @@ def build() -> pd.DataFrame:
         for pid, v in d["players"].items():
             for r in v.get("i", []):
                 if r[0] >= FIRST_IMPACT:
-                    impact[int(pid), r[0]] = {"min": r[4], "net": (r[2], r[3]), "off": (r[5], r[6])}
+                    impact[int(pid), r[0]] = {"min": r[4], "net": (r[2], r[3]), "off": (r[5], r[6]), "def": (r[7], r[8])}
     prior = {(s, k): prior_variance([(v["min"], v[k][1]) for (_, y), v in impact.items() if y == s])
-             for s in {y for _, y in impact} for k in ("net", "off")}
+             for s in {y for _, y in impact} for k in KINDS}
 
     st = _stints(through)
     teams = pd.read_csv(DATA_DIR / "teams.csv").drop_duplicates("tricode").set_index("tricode")["rating_franchise"]
@@ -177,13 +178,13 @@ def build() -> pd.DataFrame:
     for (fr, pid), g in st.groupby(["franchise", "player_id"]):
         hours = {s: x * impact[pid, s]["min"] / 60 for s, x in g.groupby("season")["share"].sum().items() if (pid, s) in impact}
         vals = []
-        for k in ("off", "net"):
+        for k in KINDS:
             chain = [(s, *impact[pid, s][k], prior[s, k], hours.get(s, 0.0)) for s in rated.get(pid, [])]
             vals += [round(v, 4) for v in total(chain, through)] if hours else [None] * 3
         rows.append((int(fr), pid, info["name"].get(pid), info["position"].get(pid), g["season"].min(), g["season"].max(),
                      int(g["gp"].sum()), int(g["g"].sum()), int(g["a"].sum()), round(g["ixg"].sum(), 2), *vals, through))
     out = pd.DataFrame(rows, columns=["franchise", "player_id", "name", "pos", "first", "last", "gp", "g", "a", "ixg",
-                                      "off", "off_var", "off_link", "net", "net_var", "net_link", "through"])
+                                      *(f"{k}{x}" for k in KINDS for x in ("", "_var", "_link")), "through"])
     write_csv(out, OUT / "franchise_skaters.csv")
     print(f"franchise_skaters.csv: {len(out)} rows through {through}")
     return out
