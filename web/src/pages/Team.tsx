@@ -8,13 +8,14 @@ import { loadCsv, loadTeams, seasonLabel, useLoad, useMeta, type GoalieRow, type
 import { fmt, niceDate, pct, Signed, z } from "../format";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
-import { TeamOverview } from "../components/TeamOverview";
+import { TeamOverview, useTeamElo } from "../components/TeamOverview";
 import { FoldSections } from "../components/FoldSections";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { FranchiseLeaders } from "../components/FranchiseLeaders";
 import { TeamPredictions } from "../components/TeamPredictions";
 import { TeamOdds } from "../components/TeamOdds";
 import { TeamShots } from "../components/TeamShots";
+import { MiniBars, MiniCalls, MiniLine, MiniRank, MiniRanges, MiniShots, useTeamMinis } from "../components/Minis";
 import { MiniShape, TeamRoster } from "../components/TeamRoster";
 import { TeamTop } from "../components/TeamTop";
 import { TeamBand } from "../components/TeamStripe";
@@ -44,6 +45,8 @@ function sortRows<T>(rows: T[], s: DataTableSortStatus<T>): T[] {
   });
 }
 
+type OddsDay = { Abbrev: string; Date: string; Playoffs: number };
+
 export default function Team() {
   const code = (useParams().code ?? "").toUpperCase();
   const meta = useMeta();
@@ -69,6 +72,8 @@ export default function Team() {
   const initial = hash === "#predictions" ? ["predictions"] : ["view", "pos", "min", "pctl"].some((k) => params.has(k)) ? ["skaters"] : [];
   const [gkSort, setGkSort] = useState<DataTableSortStatus<Gk>>({ columnAccessor: "gp", direction: "desc" });
   // the full tables sit behind a toggle under each answer; a shared link to a table view opens it
+  const minis = useTeamMinis(code), teamElo = useTeamElo(season);
+  const oddsHistory = useLoad("odds-history", () => loadCsv<OddsDay>("elo_simulation_history.csv"));
   const [skTable, setSkTable] = useState(initial.includes("skaters"));
   const [gkTable, setGkTable] = useState(false);
 
@@ -115,6 +120,16 @@ export default function Team() {
   const thisSeason = `This season, ${seasonLabel(season!)}`, history = "Over the years";
   const playerLink = (id: number, name: string) => <Anchor component={Link} to={`/player/${id}`} size="sm" fw={500}>{name}</Anchor>;
 
+  // the small graphics on the closed rows
+  const eloName = teamElo.data?.ratings.find((r) => r.Abbrev === code)?.Team;
+  const eloGames = (teamElo.data?.games ?? []).filter((g) => g.Team === eloName && g["Game Type"] === "REG").sort((a, b) => a.Date.localeCompare(b.Date) || a.game_id - b.game_id);
+  const playoffs = (oddsHistory.data ?? []).filter((r) => r.Abbrev === code && r.Date !== "preseason").sort((a, b) => a.Date.localeCompare(b.Date)).map((r) => r.Playoffs);
+  const rated = data.data.merged.filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= minEv)
+    .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
+    .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: code, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
+    .sort((a, b) => b.v - a.v);
+  const nets = [...data.data.goalies].filter((g) => g.pelo != null).sort((a, b) => b.gp - a.gp).map((g) => ({ v: g.pelo!, m: m(g.pelo_se) ?? Infinity }));
+
   const guide: Term[] = [
         { term: "GP", def: "Games played." },
         ...metrics.map((x) => ({ term: x.label, def: x.def })),
@@ -137,16 +152,12 @@ export default function Team() {
       <TeamTop code={code} season={season!} />
 
       <FoldSections key={code} initial={initial} items={[
-        { id: "elo", group: thisSeason, title: "ELO this season", hint: "The team base, game by game", body: <TeamOverview code={code} season={season!} part="elo" /> },
-        { id: "recent", group: thisSeason, title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", body: <TeamOverview code={code} season={season!} part="recent" /> },
-        { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", body: <TeamOdds code={code} /> },
+        { id: "elo", group: thisSeason, title: "ELO this season", hint: "The team base, game by game", aside: <MiniLine v={eloGames.map((g) => g["ELO Post Game"])} />, body: <TeamOverview code={code} season={season!} part="elo" /> },
+        { id: "recent", group: thisSeason, title: "What moved the rating", hint: "Last 10 games: result and chances, in ELO points", aside: <MiniBars v={eloGames.slice(-10).map((g) => g["+/- ELO"])} />, body: <TeamOverview code={code} season={season!} part="recent" /> },
+        { id: "odds", group: thisSeason, title: "Playoff odds over time", hint: "Playoffs, division and Cup chances", aside: <MiniLine v={playoffs} range={[0, 1]} at={0.5} />, body: <TeamOdds code={code} /> },
         { id: "roster", group: thisSeason, title: "Team shape and roles", hint: "Against an average NHL team", aside: <MiniShape code={code} season={season!} />, body: <TeamRoster code={code} season={season!} /> },
-        { id: "skaters", group: thisSeason, title: "Skaters", hint: "Who clearly helps, and the full roster table", body: (<>
+        { id: "skaters", group: thisSeason, title: "Skaters", hint: "Who clearly helps, and the full roster table", aside: <MiniBars v={rated.map((x) => x.v)} strong={rated.map((x) => Math.abs(x.v) > x.m)} />, body: (<>
       {(() => {
-        const rated = (data.data?.merged ?? []).filter((r) => r.team === code && (r.rating?.ev_toi ?? 0) >= minEv)
-          .map((r) => ({ r, p: skaterPelo(r, r.rating) })).filter((o) => o.p)
-          .map(({ r, p }) => ({ id: r.player_id, name: r.name, team: code, v: p!.pelo, m: p!.se == null ? Infinity : z() * p!.se }))
-          .sort((a, b) => b.v - a.v);
         const up = rated.filter((x) => x.v - x.m > 0), down = rated.filter((x) => x.v + x.m < 0);
         const grey = rated.length - up.length - down.length;
         return rated.length ? (
@@ -192,7 +203,7 @@ export default function Team() {
       <ColumnGuide terms={guide} />
       </>)}
         </>) },
-        { id: "goalies", group: thisSeason, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", body: (<>
+        { id: "goalies", group: thisSeason, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", aside: <MiniRanges rows={nets} />, body: (<>
       {goalies.length > 0 && (() => {
         const rows = [...goalies].filter((g) => g.pelo != null).sort((a, b) => b.gp - a.gp)
           .map((g) => ({ id: g.player_id, name: g.name, team: code, v: g.pelo!, m: m(g.pelo_se) ?? Infinity, note: `${g.gp} GP` }));
@@ -232,10 +243,10 @@ export default function Team() {
       <ColumnGuide terms={guide} />
       </>)}
         </>) },
-        { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", body: <TeamShots code={code} season={season!} /> },
-        { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", body: <TeamPredictions code={code} /> },
-        { id: "leaders", group: history, title: "Franchise leaders", hint: "Points, goals, chances and Impact, in one sortable table", body: <FranchiseLeaders code={code} roster={roster} /> },
-        { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06, by coach and by season", body: <FranchiseHistory key={code} code={code} /> },
+        { id: "shots", group: thisSeason, title: "Shot map", hint: "Where its shots come from, and where it allows them", aside: <MiniShots shots={minis?.shotsFor} against={minis?.shotsAgainst} />, body: <TeamShots code={code} season={season!} /> },
+        { id: "predictions", group: history, title: "How the model called them", hint: "Playoff calls, season by season", aside: <MiniCalls v={minis?.calls ?? []} />, body: <TeamPredictions code={code} /> },
+        { id: "leaders", group: history, title: "Franchise leaders", hint: "Points, goals, chances and Impact, in one sortable table", aside: <MiniRank v={minis?.points ?? []} />, body: <FranchiseLeaders code={code} roster={roster} /> },
+        { id: "franchise", group: history, title: "Franchise history", hint: "ELO since 2005-06, by coach and by season", aside: <MiniLine v={minis?.elo ?? []} at={1500} />, body: <FranchiseHistory key={code} code={code} /> },
       ]} />
     </Stack>
   );

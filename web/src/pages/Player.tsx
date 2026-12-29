@@ -19,6 +19,7 @@ import { GoalieByGame, GoalieLast10, GoalieShotMaps, GoalieTrend } from "../comp
 import { FormChart, UsagePanel } from "../components/FormUsage";
 import { useGames, useTeamGames } from "../components/GameStats";
 import { ColumnGuide } from "../components/Guide";
+import { MiniAge, MiniBars, MiniBullet, MiniLine, MiniPair, MiniShots, MiniStack, usePlayerMinis } from "../components/Minis";
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { verdictOf, goalsOnExpected, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
@@ -44,6 +45,7 @@ export default function Player() {
   const id = Number(useParams().id);
   const meta = useMeta();
   const seasons = meta.data ? Object.keys(meta.data.seasons) : [];
+  const minis = usePlayerMinis(id);
   const [title, setTitle] = useState<HTMLHeadingElement | null>(null);
   const data = useLoad(`player-${id}-${seasons.join()}`, async () => {
     if (!seasons.length) return null;
@@ -125,7 +127,7 @@ export default function Player() {
   // Everything under the headline numbers folds open.
   const gkNow = goalie ? rows.find((x) => x.season === cur)?.gk : undefined;
   const gkWho = gkNow ? { id, name, teams: gkNow.teams, season: cur } : null;
-  const seasonsFold: Fold = { id: "seasons", title: "By season", hint: "Season-by-season results", body: bySeason };
+  const seasonsFold: Fold = { id: "seasons", title: "By season", hint: "Season-by-season results", aside: <MiniBars v={minis?.seasons ?? []} />, body: bySeason };
   // Shooting and on-ice 5v5 get their own rows, with a one-line summary on the closed row.
   const sk = rows.find((x) => x.season === cur)?.sk;
   const onIce = (k: string) => formatValue(metric(k)!, metric(k)!.get(me!));
@@ -140,7 +142,7 @@ export default function Player() {
     </>
   );
   const shootingFold: Fold | null = me && sk && who ? {
-    id: "shooting", title: "Shooting and scoring",
+    id: "shooting", title: "Shooting and scoring", aside: <MiniBullet v={me.g} tick={me.ixg} max={Math.max(me.g, me.ixg) * 1.1 || 1} />,
     hint: `${goalsOnExpected(me)}${sk.a == null ? "" : ` · ${sk.g + sk.a} points`}`,
     body: (
       <>
@@ -161,7 +163,7 @@ export default function Player() {
   const pen = sk && sk.pen_drawn != null && sk.pen_taken != null ? sk : null;
   const worth = pen?.pen_fc_goals ?? pen?.pen_fc_goals82, worthSe = pen?.pen_fc_goals_se ?? pen?.pen_fc_goals82_se, worthGames = pen?.pen_fc_games ?? 82;
   const penaltiesFold: Fold | null = pen ? {
-    id: "penalties", title: "Penalties drawn and taken",
+    id: "penalties", title: "Penalties drawn and taken", aside: <MiniPair left={pen.pen_taken!} right={pen.pen_drawn!} />,
     hint: `${pen.pen_drawn} drawn · ${pen.pen_taken} taken${worth != null ? ` · about ${Math.abs(worth) < 0.05 ? "" : worth > 0 ? "+" : "−"}${Math.abs(worth).toFixed(1)} goals a season` : ""}`,
     body: (
       <>
@@ -187,7 +189,7 @@ export default function Player() {
     ),
   } : null;
   const onIceFold: Fold | null = me ? {
-    id: "onice", title: "On-ice 5v5", hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: (() => {
+    id: "onice", title: "On-ice 5v5", aside: me.oi_xgf_pct_5v5 != null && <MiniBullet v={me.oi_xgf_pct_5v5} tick={0.5} max={1} />, hint: `${onIce("xgf_pct")} of expected goals · ${onIce("gf_ga")} goal difference`, body: (() => {
       const vd = verdictOf(metric("xgf_pct")!, me);
       return (
         <>
@@ -201,24 +203,24 @@ export default function Player() {
   const impactParts: Now["impact"] = rating && rating.ev_net != null && rating.ev_net_se != null && rating.ev_off != null && rating.ev_off_se != null && rating.ev_def != null && rating.ev_def_se != null
     ? { net: { v: rating.ev_net, se: rating.ev_net_se }, off: { v: rating.ev_off, se: rating.ev_off_se }, def: { v: rating.ev_def, se: rating.ev_def_se }, minutes: rating.ev_toi ?? 0 } : null;
   const careerFold: Fold | null = !goalie && info?.birth_date ? {
-    id: "career", title: "For his age and experience", hint: `Points, ixG, offence and defence against ${onDefence ? "defencemen" : "forwards"} the same age, or as far into their careers`,
+    id: "career", title: "For his age and experience", aside: <MiniAge age={ageInSeason(info.birth_date, meta.data.current_season)} />, hint: `Points, ixG, offence and defence against ${onDefence ? "defencemen" : "forwards"} the same age, or as far into their careers`,
     body: <CareerCompare defence={onDefence} id={id} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} impact={impactParts} />,
   } : null;
   const outlookAge = info?.birth_date ? ageInSeason(info.birth_date, meta.data.current_season) : 0;
   const outlookFold: Fold | null = me && info?.birth_date && outlookAge >= AGES[0] && outlookAge <= AGES[1] ? {
-    id: "outlook", title: "Where players like him ended up", hint: `The ${onDefence ? "defencemen" : "forwards"} most like him at his age, and their offence and defence a few years later`,
+    id: "outlook", title: "Where players like him ended up", aside: <MiniAge age={outlookAge} ahead />, hint: `The ${onDefence ? "defencemen" : "forwards"} most like him at his age, and their offence and defence a few years later`,
     body: <PlayerOutlook defence={onDefence} id={id} name={name} birth={info.birth_date} season={meta.data.current_season} teams={sk?.teams ?? null} impact={impactParts} />,
   } : null;
   // two groups, so the page doesn't jump between this season and the long view
   const thisSeason = (list: Fold[]) => list.map((f) => ({ ...f, group: `This season, ${seasonLabel(cur)}` }));
   const longView = (list: Fold[]) => list.map((f) => ({ ...f, group: "Career" }));
-  const history: Fold[] = rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing",
+  const history: Fold[] = rating || me ? [{ id: "history", title: "Rating over time", hint: "5v5, offence, defence, special teams, finishing", aside: <MiniLine v={minis?.rating ?? []} at={0} span={20} />,
     body: <RatingHistory playerId={id} goalie={false} past={careerFile} /> }] : [];
   const folds: Fold[] = goalie ? [
     ...thisSeason(gkWho ? [
-      { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", body: <GoalieTrend {...gkWho} /> },
-      { id: "shots", title: "Shot map", hint: "Where the shots he faced came from, and where he saves or allows more than expected", body: <GoalieShotMaps {...gkWho} /> },
-      { id: "games", title: "Game by game", hint: "Every game against normal luck, and the last 10", body: (
+      { id: "trend", title: "Season trend and runs", hint: "Goals saved above expected, hot and cold stretches", aside: <MiniLine v={(minis?.games ?? []).map((_, i, g) => g.slice(0, i + 1).reduce((a, x) => a + x, 0))} at={0} />, body: <GoalieTrend {...gkWho} /> },
+      { id: "shots", title: "Shot map", hint: "Where the shots he faced came from, and where he saves or allows more than expected", aside: <MiniShots shots={minis?.shots} />, body: <GoalieShotMaps {...gkWho} /> },
+      { id: "games", title: "Game by game", hint: "Every game against normal luck, and the last 10", aside: <MiniBars v={minis?.games ?? []} />, body: (
         <>
           <GoalieByGame {...gkWho} />
           <Title order={3}>Last 10 games</Title>
@@ -227,21 +229,21 @@ export default function Player() {
       ) },
     ] : []),
     ...longView([seasonsFold,
-      ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", body: <RatingHistory playerId={id} goalie /> }] : [])]),
+      ...(rating ? [{ id: "history", title: "Rating over time", hint: "His talent estimate by date", aside: <MiniLine v={minis?.rating ?? []} at={0} span={8} />, body: <RatingHistory playerId={id} goalie /> }] : [])]),
   ] : [
     ...thisSeason([
       ...(shootingFold ? [shootingFold] : []),
       ...(onIceFold ? [onIceFold] : []),
       ...(penaltiesFold ? [penaltiesFold] : []),
       ...(me && who ? [
-        { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", body: (
+        { id: "deployment", title: "Deployment", hint: "His team, linemates, usage, what's behind his numbers", aside: rating && sk && <MiniStack v={[sk.toi_5v5 ?? 0, rating.pp_toi ?? 0, rating.pk_toi ?? 0]} />, body: (
           <>
             <ContextPanel id={id} name={me.name} teams={me.teams} season={cur} evPerGame={evPerGame} answer />
             {me.teams.includes("/") && <><Title order={3}>This season, by team</Title><TeamSplits season={cur} who={[who]} /></>}
             <SkaterUsage {...who} pos={me.pos} season={cur} />
           </>
         ) },
-        { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", body: (
+        { id: "games", title: "Form and game by game", hint: "Season trend and last 10 games", aside: <MiniBars v={minis?.games ?? []} />, body: (
           <>
             <SkaterForm {...who} season={cur} />
             <Title order={3}>Game by game</Title>

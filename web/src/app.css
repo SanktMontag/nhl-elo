@@ -447,6 +447,14 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .fold-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .rs-mini { flex: none; width: 84px; height: 26px; margin-right: 6px; }
 .rs-mini path { fill: var(--mantine-color-text); fill-opacity: 0.3; }
+/* small graphics on closed rows (Minis.tsx): ink only */
+.mini { flex: none; width: 84px; height: 26px; margin-right: 6px; overflow: visible; }
+.mini .ink, .mini .mid, .mini .soft, .mini .faint, .mini .track { fill: var(--mantine-color-text); }
+.mini .ink { fill-opacity: 0.75; } .mini .mid { fill-opacity: 0.5; } .mini .soft { fill-opacity: 0.3; } .mini .faint { fill-opacity: 0.16; } .mini .track { fill-opacity: 0.08; }
+.mini .open { fill: none; stroke: var(--mantine-color-text); stroke-opacity: 0.35; }
+.mini .line { fill: none; stroke: var(--mantine-color-text); stroke-opacity: 0.5; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.mini .range { stroke: var(--mantine-color-text); stroke-opacity: 0.3; stroke-width: 3; stroke-linecap: round; }
+.mini .ref { stroke: var(--mantine-color-text); stroke-opacity: 0.3; stroke-width: 1; stroke-dasharray: 2 2; } .mini .ref.solid { stroke-dasharray: none; }
 .rs-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 24px; }
 .rs-answer { flex: 1 1 280px; font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 600; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem); line-height: 1.2; }
 .rs-total { font-family: "Barlow Semi Condensed", Barlow, sans-serif; font-weight: 700; font-size: 1.6rem; line-height: 1; }

@@ -90,11 +90,7 @@ function Total({ l, league, home }: { l: Lineup; league: League; home?: boolean 
   );
 }
 
-/** Both teams' expected lineups for one upcoming game, by role, against an average NHL team: away above the line, home below.
- *  Describes the lineups; it does not predict the game. */
-export function MatchupShape({ game, inputs }: { game: GamePreview; inputs: PreviewInputs }) {
-  useSyncExternalStore(subscribe, getLevel);   // colours follow the reader's confidence level
-  const meta = useMeta();
+function useMatchup(game: GamePreview, inputs: PreviewInputs) {  const meta = useMeta();
   const roles = useLoad("player-roles-all", () => loadCsv<RoleRow>("player_roles.csv"));
   const d = useMemo(() => {
     if (!roles.data || !meta.data) return null;
@@ -102,7 +98,26 @@ export function MatchupShape({ game, inputs }: { game: GamePreview; inputs: Prev
     const names = new Map([...[...(inputs.live?.roster.values() ?? [])].flat().map((p) => [p.id, p.name] as const), ...inputs.skaters.map((s) => [s.player_id, s.name] as const)]);
     return { league, away: lineupOf(game.away, league, names), home: lineupOf(game.home, league, names) };
   }, [roles.data, meta.data, inputs, game]);
-  if (roles.error) return <Text size="sm" c="red">Couldn't load the roles: {roles.error}</Text>;
+  return { d, error: roles.error };
+}
+
+/** Both outlines alone, for the closed row: away above, home below. */
+export function MiniMatchup({ game, inputs }: { game: GamePreview; inputs: PreviewInputs }) {
+  const { d } = useMatchup(game, inputs);
+  if (!d?.away.players.length || !d.home.players.length) return null;
+  return (
+    <svg className="rs-mini" viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden>
+      <path d={halved(density(d.away.players), 39, 8.6, -1)} /><path d={halved(density(d.home.players), 41, 8.6, 1)} />
+    </svg>
+  );
+}
+
+/** Both teams' expected lineups for one upcoming game, by role, against an average NHL team: away above the line, home below.
+ *  Describes the lineups; it does not predict the game. */
+export function MatchupShape({ game, inputs }: { game: GamePreview; inputs: PreviewInputs }) {
+  useSyncExternalStore(subscribe, getLevel);   // colours follow the reader's confidence level
+  const { d, error } = useMatchup(game, inputs);
+  if (error) return <Text size="sm" c="red">Couldn't load the roles: {error}</Text>;
   if (!d) return <Loader size="sm" />;
   const { league, away, home } = d;
   if (!away.players.length || !home.players.length) return <Text size="sm" c="dimmed">No ratings to draw this from yet.</Text>;

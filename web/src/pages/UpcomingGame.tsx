@@ -7,7 +7,7 @@ import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { FoldSections } from "../components/FoldSections";
-import { MatchupShape } from "../components/MatchupShape";
+import { MatchupShape, MiniMatchup } from "../components/MatchupShape";
 import { PreviewModal, useUpcomingPreviews } from "../components/UpcomingGames";
 import { loadCsv, loadJson, loadTeamElo, useLoad, useMeta } from "../data";
 import { niceDate, Signed, z } from "../format";
@@ -188,7 +188,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
             </Text>
           </div>
           {inputs && (
-            <FoldSections items={[{ id: "roster-shape", title: "Team shape and roles", hint: "Expected lineups against an average NHL team",
+            <FoldSections items={[{ id: "roster-shape", title: "Team shape and roles", hint: "Expected lineups against an average NHL team", aside: <MiniMatchup game={g} inputs={inputs} />,
               body: <MatchupShape game={g} inputs={inputs} /> }]} />
           )}
           <Group>
