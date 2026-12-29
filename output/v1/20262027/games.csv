@@ -623,3 +623,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020622,2026-12-28,REG,Edmonton Oilers,Washington Capitals,2,4,REG,False,1556,1527,50.0749,3.7,,,1552,1530,25,24
 2026020623,2026-12-28,REG,Tampa Bay Lightning,Carolina Hurricanes,2,6,REG,False,1529,1621,66.9622,3.7,,,1525,1625,31,26
 2026020624,2026-12-28,REG,San Jose Sharks,Winnipeg Jets,5,0,REG,False,1444,1499,62.0581,-7.4,,,1451,1492,29,35
+2026020625,2026-12-28,REG,Los Angeles Kings,Vancouver Canucks,3,2,REG,False,1478,1363,37.9632,-2.3,,,1481,1361,14,20

@@ -664,9 +664,9 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,22,New York Islanders,New York Islanders,19,1481,1487,1494,39,19,13,7,45,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,20,1485,1487,1505,39,20,16,3,43,0,0
 20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,21,1477,1481,1487,40,19,18,3,41,0,0
-20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,22,1497,1479,1489,40,15,18,7,37,0,0
-20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,23,1500,1478,1505,38,18,18,2,38,0,0
-20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,24,1486,1478,1483,36,16,17,3,35,0,0
+20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,22,1486,1481,1483,37,17,17,3,37,0,0
+20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,23,1497,1479,1489,40,15,18,7,37,0,0
+20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,24,1500,1478,1505,38,18,18,2,38,0,0
 20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,25,1488,1474,1485,39,15,19,5,35,0,0
 20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,26,1505,1471,1513,38,15,20,3,33,0,0
 20262027,2026-27,39,Seattle Kraken,Seattle Kraken,27,1462,1455,1479,36,15,14,7,37,0,0
@@ -674,4 +674,4 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,21,Calgary Flames,Calgary Flames,29,1472,1442,1466,39,15,20,4,34,0,0
 20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,30,1470,1435,1486,40,12,21,7,31,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,31,1434,1416,1431,37,14,21,2,30,0,0
-20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1424,1363,1428,40,8,30,2,18,0,0
+20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1424,1361,1428,41,8,31,2,18,0,0

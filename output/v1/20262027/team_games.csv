@@ -1247,3 +1247,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-28,REG,Tampa Bay Lightning,1529,Carolina Hurricanes,1621,Away,33.0378,2,6,L,-3.7,1525,,,2026020623,31,26
 2026-12-28,REG,Winnipeg Jets,1499,San Jose Sharks,1444,Home,62.0581,0,5,L,-7.4,1492,,,2026020624,35,29
 2026-12-28,REG,San Jose Sharks,1444,Winnipeg Jets,1499,Away,37.9419,5,0,W,7.4,1451,,,2026020624,29,35
+2026-12-28,REG,Vancouver Canucks,1363,Los Angeles Kings,1478,Home,37.9632,2,3,L,-2.3,1361,,,2026020625,20,14
+2026-12-28,REG,Los Angeles Kings,1478,Vancouver Canucks,1363,Away,62.0368,3,2,W,2.3,1481,,,2026020625,14,20

@@ -13,14 +13,14 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 12,24,Washington Capitals,WSH,Eastern,Metropolitan,1505,36,21,15,0,42,131,118,0,0,1501,1505,4
 13,32,Anaheim Ducks,ANA,Western,Pacific,1504,40,19,18,3,41,144,144,0,0,1508,1511,-4
 14,18,St. Louis Blues,STL,Western,Central,1501,40,21,15,4,46,134,131,0,0,1495,1504,6
-15,40,Utah Mammoth,UTA,Western,Central,1500,40,20,15,5,45,124,134,0,0,1496,1510,4
+15,40,Utah Mammoth,UTA,Western,Central,1501,40,20,15,5,45,124,134,0,0,1496,1510,4
 16,1,Montréal Canadiens,MTL,Eastern,Atlantic,1499,40,20,12,8,48,117,119,0,0,1509,1511,-10
 17,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1499,39,20,14,5,45,118,121,0,0,1511,1518,-12
 18,15,Dallas Stars,DAL,Western,Central,1497,37,22,12,3,47,115,100,0,0,1500,1504,-2
 19,12,Detroit Red Wings,DET,Eastern,Atlantic,1496,39,15,19,5,35,108,120,0,0,1503,1502,-7
-20,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1493,38,15,20,3,33,117,135,0,0,1511,1515,-17
-21,35,Winnipeg Jets,WPG,Western,Central,1493,41,20,16,5,45,124,130,0,0,1482,1495,11
-22,14,Los Angeles Kings,LAK,Western,Pacific,1492,36,16,17,3,35,114,117,0,0,1491,1494,1
+20,14,Los Angeles Kings,LAK,Western,Pacific,1493,37,17,17,3,37,117,119,0,0,1491,1494,2
+21,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1493,38,15,20,3,33,117,135,0,0,1511,1515,-17
+22,35,Winnipeg Jets,WPG,Western,Central,1493,41,20,16,5,45,124,130,0,0,1482,1495,11
 23,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1489,38,18,18,2,38,108,127,0,0,1504,1506,-15
 24,29,San Jose Sharks,SJS,Western,Pacific,1489,42,21,18,3,45,126,151,0,0,1497,1496,-7
 25,39,Seattle Kraken,SEA,Western,Pacific,1484,36,15,14,7,37,122,133,0,0,1489,1495,-5
@@ -30,4 +30,4 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 29,11,Chicago Blackhawks,CHI,Western,Central,1478,37,14,21,2,30,93,139,0,0,1485,1484,-8
 30,21,Calgary Flames,CGY,Western,Pacific,1473,39,15,20,4,34,96,139,0,0,1483,1483,-10
 31,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1463,40,12,21,7,31,110,136,0,0,1473,1482,-10
-32,20,Vancouver Canucks,VAN,Western,Pacific,1446,40,8,30,2,18,103,167,0,0,1467,1470,-22
+32,20,Vancouver Canucks,VAN,Western,Pacific,1445,41,8,31,2,18,105,170,0,0,1467,1470,-22

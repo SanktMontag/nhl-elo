@@ -20,9 +20,9 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 19,22,New York Islanders,NYI,Eastern,Metropolitan,1487,39,19,13,7,45,114,112,0,0,1481,1494,6
 20,10,New York Rangers,NYR,Eastern,Metropolitan,1487,39,20,16,3,43,110,121,0,0,1485,1505,2
 21,32,Anaheim Ducks,ANA,Western,Pacific,1481,40,19,18,3,41,144,144,0,0,1477,1487,4
-22,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1479,40,15,18,7,37,109,126,0,0,1497,1489,-17
-23,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1478,38,18,18,2,38,108,127,0,0,1500,1505,-22
-24,14,Los Angeles Kings,LAK,Western,Pacific,1478,36,16,17,3,35,114,117,0,0,1486,1483,-7
+22,14,Los Angeles Kings,LAK,Western,Pacific,1481,37,17,17,3,37,117,119,0,0,1486,1483,-5
+23,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1479,40,15,18,7,37,109,126,0,0,1497,1489,-17
+24,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1478,38,18,18,2,38,108,127,0,0,1500,1505,-22
 25,12,Detroit Red Wings,DET,Eastern,Atlantic,1474,39,15,19,5,35,108,120,0,0,1488,1485,-13
 26,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1471,38,15,20,3,33,117,135,0,0,1505,1513,-34
 27,39,Seattle Kraken,SEA,Western,Pacific,1455,36,15,14,7,37,122,133,0,0,1462,1479,-7
@@ -30,4 +30,4 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 29,21,Calgary Flames,CGY,Western,Pacific,1442,39,15,20,4,34,96,139,0,0,1472,1466,-29
 30,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1435,40,12,21,7,31,110,136,0,0,1470,1486,-35
 31,11,Chicago Blackhawks,CHI,Western,Central,1416,37,14,21,2,30,93,139,0,0,1434,1431,-19
-32,20,Vancouver Canucks,VAN,Western,Pacific,1363,40,8,30,2,18,103,167,0,0,1424,1428,-60
+32,20,Vancouver Canucks,VAN,Western,Pacific,1361,41,8,31,2,18,105,170,0,0,1424,1428,-63
