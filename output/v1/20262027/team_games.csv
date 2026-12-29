@@ -1237,3 +1237,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-27,REG,Colorado Avalanche,1583,Anaheim Ducks,1477,Away,60.7661,3,4,L,-3.6,1579,,,2026020618,27,32
 2026-12-28,REG,Minnesota Wild,1549,Vegas Golden Knights,1534,Home,56.3782,4,3,OTW,1.1,1550,,,2026020619,37,38
 2026-12-28,REG,Vegas Golden Knights,1534,Minnesota Wild,1549,Away,43.6218,3,4,OTL,-1.1,1533,,,2026020619,38,37
+2026-12-28,REG,Buffalo Sabres,1535,Detroit Red Wings,1467,Home,63.7445,2,6,L,-7.2,1528,,,2026020620,19,12
+2026-12-28,REG,Detroit Red Wings,1467,Buffalo Sabres,1535,Away,36.2555,6,2,W,7.2,1474,,,2026020620,12,19
+2026-12-28,REG,Florida Panthers,1531,Nashville Predators,1506,Home,57.8406,3,2,OTW,1.0,1532,,,2026020621,33,34
+2026-12-28,REG,Nashville Predators,1506,Florida Panthers,1531,Away,42.1594,2,3,OTL,-1.0,1505,,,2026020621,34,33
+2026-12-28,REG,Washington Capitals,1527,Edmonton Oilers,1556,Home,50.0749,4,2,W,3.7,1530,,,2026020622,24,25
+2026-12-28,REG,Edmonton Oilers,1556,Washington Capitals,1527,Away,49.9251,2,4,L,-3.7,1552,,,2026020622,25,24
+2026-12-28,REG,Carolina Hurricanes,1621,Tampa Bay Lightning,1529,Home,66.9622,6,2,W,3.7,1625,,,2026020623,26,31
+2026-12-28,REG,Tampa Bay Lightning,1529,Carolina Hurricanes,1621,Away,33.0378,2,6,L,-3.7,1525,,,2026020623,31,26
+2026-12-28,REG,Winnipeg Jets,1499,San Jose Sharks,1444,Home,62.0581,0,5,L,-7.4,1492,,,2026020624,35,29
+2026-12-28,REG,San Jose Sharks,1444,Winnipeg Jets,1499,Away,37.9419,5,0,W,7.4,1451,,,2026020624,29,35

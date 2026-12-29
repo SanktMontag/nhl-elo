@@ -618,3 +618,8 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020617,2026-12-27,REG,Ottawa Senators,New York Islanders,1,2,REG,False,1545,1483,45.4334,3.3,,,1542,1487,30,22
 2026020618,2026-12-27,REG,Colorado Avalanche,Anaheim Ducks,3,4,REG,False,1583,1477,39.2339,3.6,,,1579,1481,27,32
 2026020619,2026-12-28,REG,Vegas Golden Knights,Minnesota Wild,3,4,OT,False,1534,1549,56.3782,1.1,,,1533,1550,38,37
+2026020620,2026-12-28,REG,Detroit Red Wings,Buffalo Sabres,6,2,REG,False,1467,1535,63.7445,-7.2,,,1474,1528,12,19
+2026020621,2026-12-28,REG,Nashville Predators,Florida Panthers,2,3,OT,False,1506,1531,57.8406,1.0,,,1505,1532,34,33
+2026020622,2026-12-28,REG,Edmonton Oilers,Washington Capitals,2,4,REG,False,1556,1527,50.0749,3.7,,,1552,1530,25,24
+2026020623,2026-12-28,REG,Tampa Bay Lightning,Carolina Hurricanes,2,6,REG,False,1529,1621,66.9622,3.7,,,1525,1625,31,26
+2026020624,2026-12-28,REG,San Jose Sharks,Winnipeg Jets,5,0,REG,False,1444,1499,62.0581,-7.4,,,1451,1492,29,35
