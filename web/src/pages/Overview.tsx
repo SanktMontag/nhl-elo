@@ -15,6 +15,7 @@ import { skaterPelo } from "../lib/pelo";
 import { leaderMinimums } from "../lib/minimums";
 import { leagueRuns } from "../lib/goalieForm";
 import { useUpcomingPreviews } from "../components/UpcomingGames";
+import { MiniRanges } from "../components/Minis";
 import { FoldSections } from "../components/FoldSections";
 import { TeamWaffle } from "../components/TeamWaffle";
 import { LoadError, Loading } from "../components/States";
@@ -305,7 +306,7 @@ export default function Overview() {
       )}
 
       <FoldSections items={[
-        { id: "leaders", title: "More leaders", hint: "5v5 Impact, hot and cold shooters, pELO movers, goalies", body: (() => {
+        { id: "leaders", title: "More leaders", hint: "5v5 Impact, hot and cold shooters, pELO movers, goalies", aside: <MiniRanges rows={ev((p) => FORWARD.has(p)).map((x) => ({ v: x.v, m: x.m ?? Infinity }))} />, body: (() => {
           const fw = ev((p) => FORWARD.has(p)), df = ev((p) => p === "D");
           const last = (n: string) => n.split(" ").slice(-1)[0];
           const clearHot = hot.filter((x) => x.v - (x.m ?? Infinity) > 0).length, clearCold = cold.filter((x) => x.v + (x.m ?? Infinity) < 0).length;

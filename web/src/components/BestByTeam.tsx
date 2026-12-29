@@ -1,6 +1,7 @@
 import { Stack, Text } from "@mantine/core";
 import { getLevel } from "../lib/confidence";
 import { Glyph, KeyLine, PlayerRows } from "./Answer";
+import { MiniBars } from "./Minis";
 import { FoldSections } from "./FoldSections";
 
 type Row = { id: number; name: string; team: string; v: number; m: number };
@@ -13,7 +14,7 @@ export function BestByTeam({ rows, hint, note }: { rows: Row[]; hint: string; no
   if (!list.length) return null;
   const clear = list.filter((r) => r.v - r.m > 0).length;
   return (
-    <FoldSections items={[{ id: "teams", title: "Best on each team", hint, body: (
+    <FoldSections items={[{ id: "teams", title: "Best on each team", hint, aside: <MiniBars v={list.map((r) => r.v)} strong={list.map((r) => Math.abs(r.v) > r.m)} />, body: (
       <Stack gap={6}>
         <Text size="sm" c="dimmed" className="prose">
           {clear} of {list.length} team leaders {clear === 1 ? "is" : "are"} clearly above average. {note}

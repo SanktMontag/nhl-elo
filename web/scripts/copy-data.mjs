@@ -117,6 +117,78 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
   console.log(`elo_franchise_<id>.csv: ${by.size} franchises, ${[...by.values()].reduce((n, r) => n + r.length, 0)} team games`);
 }
 
+// Numbers for the small graphics on closed rows (src/components/Minis.tsx) that would otherwise need a big file or many:
+// fold_minis_teams.json by team code, fold_minis_players.json by player id. The page's own files cover the rest.
+{
+  const read = (f) => {
+    if (!existsSync(join(out, f))) return [];
+    const [head, ...lines] = readFileSync(join(out, f), "utf8").trim().split("\n");
+    const h = head.split(",");
+    return lines.map((l) => { const c = l.split(","); return Object.fromEntries(h.map((k, i) => [k, c[i]])); });
+  };
+  const push = (o, k, v) => (o[k] ??= []).push(v);
+  const franchises = read("elo_ratings.csv").map((t) => [t.Abbrev, t.franchise]);
+  // shots by place, 9 columns (blue line to end boards) by 5 rows, each 0 to 9 against the busiest cell (square root, so the slot doesn't hide the rest)
+  const grid = {}, NX = 9, NY = 5;
+  const shot = (k, x, y) => { (grid[k] ??= new Array(NX * NY).fill(0))[Math.min(NX - 1, Math.floor((Math.max(25, x) - 25) / 8.4)) * NY + Math.min(NY - 1, Math.max(0, Math.floor((y + 42.5) / 17)))]++; };
+  const digits = (g) => { const top = Math.max(...g); return g.map((n) => Math.round(9 * Math.sqrt(n / top))).join(""); };
+  const shots = join(out, "games", String(current));
+  for (const f of existsSync(shots) ? readdirSync(shots) : []) {
+    const rows = read(join("games", String(current), f));
+    const teams = [...new Set(rows.map((r) => r.team))];
+    for (const r of rows) {
+      if (!r.goalie) continue;   // empty nets out, as on the maps
+      const x = Number(r.x), y = Number(r.y);
+      shot(`${r.team}+`, x, y); shot(`g${r.goalie}`, x, y);
+      const other = teams.find((t) => t !== r.team);
+      if (other) shot(`${other}-`, x, y);
+    }
+  }
+  const calls = {}, years = {}, points = {};
+  for (const r of read("elo_checkpoints.csv")) if (r.checkpoint === "Opening night" && r.made_playoffs !== "") push(calls, r.franchise, Number(Number(r.picked) === Number(r.made_playoffs)));
+  for (const r of read("elo_history.csv")) push(years, r.franchise, [Number(r.season), Number(r["End ELO"])]);
+  for (const r of read("franchise_skaters.csv")) (points[r.franchise] ??= {})[r.player_id] = Number(r.g) + Number(r.a);
+  const teams = {};
+  for (const [code, fr] of franchises) {
+    const p = (points[fr] ??= {});
+    for (const g of read(`games_${current}_${code}.csv`)) if (g.team === code && g.pos !== "G") p[g.player_id] = (p[g.player_id] ?? 0) + Number(g.g) + Number(g.a);
+    teams[code] = {
+      shotsFor: grid[`${code}+`] && digits(grid[`${code}+`]), shotsAgainst: grid[`${code}-`] && digits(grid[`${code}-`]),
+      calls: calls[fr] ?? [], elo: (years[fr] ?? []).sort((a, b) => a[0] - b[0]).map((x) => x[1]),
+      points: Object.values(p).sort((a, b) => b - a).slice(0, 5),
+    };
+  }
+  writeFileSync(join(out, "fold_minis_teams.json"), JSON.stringify(teams));
+
+  const players = {}, on = new Set(read("ratings.csv").map((r) => r.player_id));
+  const of = (id) => (players[id] ??= {});
+  const seasons = {};   // id -> season -> points, or a goalie's goals saved above expected
+  const add = (id, s, v) => { if (on.has(id)) (seasons[id] ??= {})[s] = Math.round(v); };
+  for (const r of read("career_history.csv")) add(r.player_id, r.season, Number(r.g) + Number(r.a));
+  for (const r of read("goalie_history.csv")) add(r.player_id, r.season, Number(r.xga) - Number(r.ga));
+  for (const f of readdirSync(out)) {
+    const m = f.match(/^(skaters|goalies)_(\d{8})\.csv$/);
+    if (m) for (const r of read(f)) add(r.player_id, m[2], m[1] === "skaters" ? Number(r.g) + Number(r.a) : Number(r.gsax));
+  }
+  for (const [id, s] of Object.entries(seasons)) of(id).seasons = Object.keys(s).sort().map((k) => s[k]);
+  // his rating, one point a month (the last snapshot in it): 5v5 Impact, or a goalie's talent; in hundredths
+  const month = {};
+  for (const r of read("ratings_history.csv")) {
+    const v = r.gk_q !== "" && r.gk_q != null ? 1 - Number(r.gk_q) : r.ev_net;   // gk_q: goals allowed per expected goal
+    if (v !== "" && v != null && on.has(r.player_id)) (month[r.player_id] ??= {})[r.date.slice(0, 7)] = Math.round(Number(v) * 100);
+  }
+  for (const [id, m] of Object.entries(month)) of(id).rating = Object.keys(m).sort().map((k) => m[k]);
+  // last 10 games: a skater's expected goals, in hundredths; every game's goals saved above expected for a goalie, in tenths
+  const ice = {};
+  for (const f of readdirSync(out).filter((x) => x.startsWith(`games_${current}_`))) {
+    for (const g of read(f)) if (Number(g.toi) > 0) push(ice, g.player_id, [Number(g.game_id), g.pos === "G" ? Math.round((Number(g.xga_faced) - Number(g.ga)) * 10) : Math.round(Number(g.ixg) * 100), g.pos === "G"]);
+  }
+  for (const [id, g] of Object.entries(ice)) { g.sort((a, b) => a[0] - b[0]); of(id).games = (g[0][2] ? g : g.slice(-10)).map((x) => x[1]); }
+  for (const [k, g] of Object.entries(grid)) if (/^g\d/.test(k)) of(k.slice(1)).shots = digits(g);
+  writeFileSync(join(out, "fold_minis_players.json"), JSON.stringify(players));
+  console.log(`fold_minis: ${Object.keys(teams).length} teams, ${Object.keys(players).length} players`);
+}
+
 // Franchise leaders on the team pages: one small file per franchise, `franchise_skaters_<id>.csv`.
 {
   const src = join(out, "franchise_skaters.csv");
