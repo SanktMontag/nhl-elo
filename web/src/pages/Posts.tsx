@@ -43,6 +43,7 @@ import { previewReel } from "../lib/posts/previewReel";
 import { moversReel } from "../lib/posts/moversReel";
 import { spotlight } from "../lib/posts/spotlight";
 import { EXPLAINER_POSTS, INTRO_POST, explainerImage, explainerVideo, videoAlt } from "../lib/posts/explainerPosts";
+import { REEL_POSTS, isPast, reelVideo, type ReelPost } from "../lib/posts/reelPosts.ts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -83,10 +84,12 @@ function useRecentLines(): [string[], (line: string) => void] {
 }
 
 /** One card's image on a phone is a preview: small enough that the caption and the buttons stay on screen. */
-function PostCard({ title, badge, src, poster, width, height, alt, caption, parts, download, platform, onClose }: {
+function PostCard({ title, badge, src, poster, sound, width, height, alt, caption, parts, download, platform, onClose }: {
   title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
   /** Set for a video: `src` is the video, this its preview picture. */
   poster?: string;
+  /** The video has sound. */
+  sound?: boolean;
   /** The caption's pieces, so a line added here is fitted with the rest; without them the card has no "Your line" box. */
   parts?: CaptionParts;
   /** On a phone the card opens from a row; this folds it back. */
@@ -141,7 +144,7 @@ function PostCard({ title, badge, src, poster, width, height, alt, caption, part
         {badge}
       </Group>
       {src && poster ? (
-        <video key={src} src={src} poster={poster} width={width} height={height} controls muted playsInline preload="none" aria-label={alt}
+        <video key={src} src={src} poster={poster} width={width} height={height} controls muted={!sound} playsInline preload="none" aria-label={alt}
           style={{ width: "100%", maxWidth: phone ? 230 : 440, margin: "0 auto", height: "auto", aspectRatio: `${width} / ${height}`, objectFit: "contain", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
       ) : src ? (
         <Anchor href={src} target="_blank" rel="noopener noreferrer">
@@ -149,7 +152,7 @@ function PostCard({ title, badge, src, poster, width, height, alt, caption, part
             style={{ width: "100%", maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined, height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
         </Anchor>
       ) : <div style={{ aspectRatio: `${width} / ${height}`, maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined }}><Loading /></div>}
-      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{wrong ? ` (this card only comes ${fmt})` : ""}{poster ? " · video, no sound" : phone ? " · tap to enlarge" : ""}</Text>
+      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{wrong ? ` (this card only comes ${fmt})` : ""}{poster ? sound ? " · video with sound" : " · video, no sound" : phone ? " · tap to enlarge" : ""}</Text>
       {parts && (
         <div style={{ marginTop: 12 }}>
           <Text size="sm" fw={600}>Your line (optional)</Text>
@@ -743,38 +746,99 @@ function RaceMaker({ history, code, platform }: { history: RaceRow[]; code: stri
   );
 }
 
-/**
- * Cards and videos that explain one stat or idea each, and one that says what the site is, for a pinned post. Not tied to a
- * night, never scheduled: posted by hand, in any order.
- */
+/** Cards that explain one stat or idea each. Not tied to a night, never scheduled: posted by hand. Their videos are in the Videos section. */
 function ExplainerCards({ platform }: { platform: Platform }) {
   const phone = usePhone();
   const [open, setOpen] = useState<string | null>(null);
   const [show, setShow] = useState(false);
-  const [media, setMedia] = useState<"video" | "picture">("video");
-  const all = [INTRO_POST, ...EXPLAINER_POSTS];
   return (
     <details onToggle={(e) => setShow(e.currentTarget.open)}>
-      <summary style={{ cursor: "pointer" }}><Title order={2} component="span">Explainers</Title> <Text span size="sm" c="dimmed">{all.length} videos and cards</Text></summary>
+      <summary style={{ cursor: "pointer" }}><Title order={2} component="span">Explainer cards</Title> <Text span size="sm" c="dimmed">{EXPLAINERS_ALL.length} pictures</Text></summary>
       {show && (
         <Stack gap="sm" mt="xs">
-          <Text size="sm" c="dimmed">One stat or idea each, for any day. They are never on the schedule. In order, each builds on the ones before. Numbers run through Dec 22, 2026.</Text>
-          <SegmentedControl value={media} onChange={(v) => setMedia(v as "video" | "picture")} aria-label="Video or picture" style={{ alignSelf: "flex-start" }}
-            data={[{ value: "video", label: "Video" }, { value: "picture", label: "Picture" }]} />
+          <Text size="sm" c="dimmed">{EXPLAINER_NOTE}</Text>
           <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"}>
-            {all.map((e) => {
+            {EXPLAINERS_ALL.map((e) => {
               const caption = formatCaption(e.parts, platform);
               if (phone && open !== e.key) return <PostRow key={e.key} title={e.title} badge={null} src={explainerImage(e.key, "portrait").src} caption={caption} platform={platform} onOpen={() => setOpen(e.key)} />;
-              const video = media === "video";
-              const m = video ? explainerVideo(e.key, platform === "instagram") : { poster: undefined, ...explainerImage(e.key, platformInfo(platform).format === "landscape" ? "landscape" : "portrait") };
-              return <PostCard key={e.key} title={e.title} badge={null} {...m} alt={video ? videoAlt(e) : e.alt} caption={caption} parts={e.parts}
-                platform={platform} download={`greyarea-${e.key}.${video ? "mp4" : "png"}`} onClose={phone ? () => setOpen(null) : undefined} />;
+              return <PostCard key={e.key} title={e.title} badge={null} {...explainerImage(e.key, platformInfo(platform).format === "landscape" ? "landscape" : "portrait")} alt={e.alt}
+                caption={caption} parts={e.parts} platform={platform} download={`greyarea-${e.key}.png`} onClose={phone ? () => setOpen(null) : undefined} />;
             })}
           </SimpleGrid>
         </Stack>
       )}
     </details>
   );
+}
+const EXPLAINERS_ALL = [INTRO_POST, ...EXPLAINER_POSTS];
+const EXPLAINER_NOTE = "One stat or idea each, for any day. They are never on the schedule. In order, each builds on the ones before. Numbers run through Dec 22, 2026.";
+
+/** One group of videos: a heading that folds. Nothing inside loads until it is open. */
+function VideoGroup({ title, note, start = false, children }: { title: string; note: string; start?: boolean; children: () => React.ReactNode }) {
+  const [show, setShow] = useState(start);
+  const phone = usePhone();
+  return (
+    <details open={show} onToggle={(e) => setShow(e.currentTarget.open)}>
+      <summary style={{ cursor: "pointer" }}><Title order={3} component="span">{title}</Title> <Text span size="sm" c="dimmed">{note}</Text></summary>
+      {show && <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"} mt="xs">{children()}</SimpleGrid>}
+    </details>
+  );
+}
+
+/** Every video that can be shared from this page, except the ones for a game or team picked in Make a post. All posted by hand. */
+function Videos({ platform, manifest }: { platform: Platform; manifest: Manifest | null | undefined }) {
+  const phone = usePhone();
+  const [open, setOpen] = useState<string | null>(null);
+  const ready = REEL_POSTS.filter((r) => !isPast(r)), past = REEL_POSTS.filter((r) => isPast(r));
+  const film = (r: ReelPost) => {
+    const caption = formatCaption(r.parts, platform), video = reelVideo(r.key);
+    const badge = r.when ? <Badge color="gray" variant="light" style={{ textTransform: "none" }}>{r.when}</Badge> : null;
+    if (phone && open !== r.key) return <PostRow key={r.key} title={r.title} badge={badge} src={video.poster} caption={caption} platform={platform} onOpen={() => setOpen(r.key)} />;
+    return (
+      <Stack key={r.key} gap={6}>
+        {r.check && <Text size="sm"><b>Check first:</b> {r.check}</Text>}
+        <PostCard title={r.title} badge={phone ? null : badge} {...video} sound alt={`Video, ${Math.round(r.seconds)} seconds. ${r.alt}`} caption={caption} parts={r.parts}
+          platform={platform} download={`greyarea-${r.key}.mp4`} onClose={phone ? () => setOpen(null) : undefined} />
+      </Stack>
+    );
+  };
+  const explainer = (e: (typeof EXPLAINERS_ALL)[number]) => {
+    const caption = formatCaption(e.parts, platform), id = `explainer-${e.key}`;
+    if (phone && open !== id) return <PostRow key={id} title={e.title} badge={null} src={explainerImage(e.key, "portrait").src} caption={caption} platform={platform} onOpen={() => setOpen(id)} />;
+    return <PostCard key={id} title={e.title} badge={null} {...explainerVideo(e.key, platform === "instagram")} alt={videoAlt(e)} caption={caption} parts={e.parts}
+      platform={platform} download={`greyarea-${e.key}.mp4`} onClose={phone ? () => setOpen(null) : undefined} />;
+  };
+  const daily = manifest ? manifest.items.map((p) => dailyVideo(p, manifest, platform)).filter((v) => v != null) : [];
+  return (
+    <Stack gap="md">
+      <div>
+        <Title order={2}>Videos</Title>
+        {platform === "instagram" && (
+          <Text size="sm" c="dimmed" mt={4}>
+            In Instagram, choose <b>Reel</b>, then check the preview is the full tall picture before sharing. If it is square, pinch out or tap the expand arrows. Paste the caption: Instagram drops shared text.
+          </Text>
+        )}
+      </div>
+      {[...new Set(ready.map((r) => r.group))].map((name) => {
+        const these = ready.filter((r) => r.group === name);
+        return <VideoGroup key={name} title={name} note={`${these.length} ready, in posting order`} start>{() => these.map(film)}</VideoGroup>;
+      })}
+      {daily.length > 0 && <VideoGroup title="From the latest cards" note={`${daily.length} to make here, about 15 seconds each`}>{() => daily}</VideoGroup>}
+      <VideoGroup title="Explainers" note={`${EXPLAINERS_ALL.length} ready, for any day`}>{() => EXPLAINERS_ALL.map(explainer)}</VideoGroup>
+      {past.length > 0 && <VideoGroup title="Past their date" note={String(past.length)}>{() => past.map(film)}</VideoGroup>}
+      <Text size="sm" c="dimmed">For a video of any other game, a player or the playoff race, <Anchor href="#make" size="sm">pick it in Make a post ↓</Anchor></Text>
+    </Stack>
+  );
+}
+
+/** The video that goes with one of the day's cards, or null if it has none. */
+function dailyVideo(p: PostItem, m: Manifest, platform: Platform): React.ReactElement | null {
+  if (!p.parts) return null;
+  const spotId = p.kind === "spotlight" ? Number(/game\/(\d+)/.exec(p.parts.link ?? "")?.[1]) || null : null;
+  return spotId ? <SpotlightReel key={p.kind} gameId={spotId} parts={p.parts} platform={platform} />
+    : p.kind === "real-or-grey" ? <RealOrGreyReel key={p.kind} through={m.through} parts={p.parts} platform={platform} />
+    : p.kind === "movers" ? <MoversReel key={p.kind} through={m.through} parts={p.parts} platform={platform} />
+    : p.kind === "pregame" && p.parts.teams?.length === 2 ? <PregameReel key={p.kind} teams={p.parts.teams} date={m.post_day} parts={p.parts} platform={platform} /> : null;
 }
 
 /** Not linked from the menu: the day's post cards for review, plus a maker for one-off posts. */
@@ -823,6 +887,8 @@ export default function Posts() {
           <Text size="xs" c="dimmed" visibleFrom="sm">{platformInfo(platform).format === "portrait" ? "4:5 portrait images (1080 × 1350)" : "16:9 landscape images (1200 × 675)"}</Text>
         </Group>
       </div>
+      <Videos platform={platform} manifest={data.data} />
+      <Title order={2} mb="calc(-1 * var(--mantine-spacing-lg))">Cards</Title>
       {data.error ? <LoadError message={data.error} /> : !data.data ? <Loading /> : (() => {
         const items = [...data.data.items].sort((a, b) => Number(b.due) - Number(a.due));
         const card = (p: PostItem, asRow: boolean) => {
@@ -831,17 +897,11 @@ export default function Posts() {
           const src = `/posts/${img.file}?v=${encodeURIComponent(data.data!.built)}`;
           const badge = p.due ? <Badge variant="filled">Due today</Badge> : <Badge color="gray" variant="light">{p.why}</Badge>;
           if (asRow && openKind !== p.kind) return <PostRow key={p.kind} title={p.title} badge={p.due ? <Badge variant="filled" size="sm">Due</Badge> : null} src={src} caption={p.captions[platform]} platform={platform} onOpen={() => setOpenKind(p.kind)} />;
-          const spotId = p.kind === "spotlight" ? Number(/game\/(\d+)/.exec(p.parts?.link ?? "")?.[1]) || null : null;
-          const full = (
+          return (
             <PostCard key={p.kind} title={p.title} src={src} width={img.width} height={img.height} alt={p.alt}
               caption={p.captions[platform]} parts={p.parts} platform={platform} onClose={asRow ? () => setOpenKind(null) : undefined}
               download={`greyarea-${img.file.replace(/\.png$/, "")}-${data.data!.post_day}.png`} badge={badge} />
           );
-          const video = !p.parts ? null : spotId ? <SpotlightReel gameId={spotId} parts={p.parts} platform={platform} />
-            : p.kind === "real-or-grey" ? <RealOrGreyReel through={data.data!.through} parts={p.parts} platform={platform} />
-            : p.kind === "movers" ? <MoversReel through={data.data!.through} parts={p.parts} platform={platform} />
-            : p.kind === "pregame" && p.parts.teams?.length === 2 ? <PregameReel teams={p.parts.teams} date={data.data!.post_day} parts={p.parts} platform={platform} /> : null;
-          return video ? <Stack key={p.kind} gap="xs">{full}<Title order={3}>Video for Reels</Title>{video}</Stack> : full;
         };
         if (!phone) return <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg">{items.map((p) => card(p, false))}</SimpleGrid>;
         const due = items.filter((p) => p.due), rest = items.filter((p) => !p.due);
