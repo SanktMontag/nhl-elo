@@ -643,11 +643,11 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20252026,2025-26,10,New York Rangers,New York Rangers,30,1500,1466,1502,82,34,39,9,77,0,0
 20252026,2025-26,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1500,1460,1502,82,32,36,14,78,0,0
 20252026,2025-26,20,Vancouver Canucks,Vancouver Canucks,32,1500,1451,1501,82,25,49,8,58,0,0
-20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1541,1573,1574,38,29,6,3,61,0,0
+20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1541,1575,1575,39,30,6,3,63,0,0
 20262027,2026-27,37,Minnesota Wild,Minnesota Wild,2,1515,1535,1539,41,25,9,7,57,0,0
-20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1517,1531,1535,37,22,10,5,49,0,0
+20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1517,1530,1534,37,22,10,5,49,0,0
 20262027,2026-27,23,New Jersey Devils,New Jersey Devils,4,1499,1522,1531,40,27,13,0,54,0,0
-20262027,2026-27,30,Ottawa Senators,Ottawa Senators,5,1517,1522,1531,39,23,11,5,51,0,0
+20262027,2026-27,30,Ottawa Senators,Ottawa Senators,5,1517,1522,1531,40,24,11,5,53,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1516,1518,1525,40,20,9,11,51,0,0
 20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,7,1519,1513,1520,39,20,14,5,45,0,0
 20262027,2026-27,33,Florida Panthers,Florida Panthers,8,1497,1512,1512,39,23,11,5,51,0,0
@@ -657,20 +657,20 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,24,Washington Capitals,Washington Capitals,12,1501,1505,1505,36,21,15,0,42,0,0
 20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,13,1508,1504,1511,40,19,18,3,41,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,14,1495,1501,1504,40,21,15,4,46,0,0
-20262027,2026-27,40,Utah Mammoth,Utah Mammoth,15,1496,1501,1510,40,20,15,5,45,0,0
-20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,16,1509,1499,1511,40,20,12,8,48,0,0
-20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,17,1511,1499,1518,39,20,14,5,45,0,0
-20262027,2026-27,15,Dallas Stars,Dallas Stars,18,1500,1497,1504,37,22,12,3,47,0,0
-20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,19,1503,1496,1502,39,15,19,5,35,0,0
+20262027,2026-27,40,Utah Mammoth,Utah Mammoth,15,1496,1500,1510,40,20,15,5,45,0,0
+20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,16,1511,1499,1518,39,20,14,5,45,0,0
+20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,17,1509,1498,1511,41,20,13,8,48,0,0
+20262027,2026-27,15,Dallas Stars,Dallas Stars,18,1500,1497,1504,38,22,13,3,47,0,0
+20262027,2026-27,12,Detroit Red Wings,Detroit Red Wings,19,1503,1494,1502,40,15,20,5,35,0,0
 20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,20,1491,1493,1494,37,17,17,3,37,0,0
-20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,21,1511,1493,1515,38,15,20,3,33,0,0
-20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,22,1482,1493,1495,41,20,16,5,45,0,0
-20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,23,1504,1489,1506,38,18,18,2,38,0,0
+20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,21,1482,1493,1495,41,20,16,5,45,0,0
+20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,22,1511,1491,1515,39,15,21,3,33,0,0
+20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,23,1504,1490,1506,39,19,18,2,40,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,24,1497,1489,1496,42,21,18,3,45,0,0
 20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1484,1495,36,15,14,7,37,0,0
 20262027,2026-27,6,Boston Bruins,Boston Bruins,26,1496,1483,1508,39,21,17,1,43,0,0
 20262027,2026-27,22,New York Islanders,New York Islanders,27,1490,1482,1492,39,19,13,7,45,0,0
-20262027,2026-27,10,New York Rangers,New York Rangers,28,1477,1479,1488,39,20,16,3,43,0,0
+20262027,2026-27,10,New York Rangers,New York Rangers,28,1477,1481,1488,40,21,16,3,45,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,29,1485,1478,1484,37,14,21,2,30,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,30,1483,1473,1483,39,15,20,4,34,0,0
 20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1473,1463,1482,40,12,21,7,31,0,0
