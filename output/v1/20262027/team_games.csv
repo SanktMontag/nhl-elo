@@ -1253,7 +1253,19 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-29,REG,Columbus Blue Jackets,1478,Montréal Canadiens,1524,Away,39.1663,4,3,W,3.7,1481,,,2026020626,36,1
 2026-12-29,REG,Ottawa Senators,1542,Dallas Stars,1540,Home,54.5643,5,2,W,4.8,1547,,,2026020627,30,15
 2026-12-29,REG,Dallas Stars,1540,Ottawa Senators,1542,Away,45.4357,2,5,L,-4.8,1535,,,2026020627,15,30
+2026-12-29,REG,Tampa Bay Lightning,1525,Nashville Predators,1505,Home,57.1787,4,5,SOL,-1.9,1523,,,2026020628,31,34
+2026-12-29,REG,Nashville Predators,1505,Tampa Bay Lightning,1525,Away,42.8213,5,4,SOW,1.9,1507,,,2026020628,34,31
 2026-12-29,REG,New York Rangers,1487,Detroit Red Wings,1474,Home,56.0302,5,4,W,2.6,1489,,,2026020629,10,12
 2026-12-29,REG,Detroit Red Wings,1474,New York Rangers,1487,Away,43.9698,4,5,L,-2.6,1472,,,2026020629,12,10
 2026-12-29,REG,Pittsburgh Penguins,1471,Carolina Hurricanes,1625,Home,32.8743,4,7,L,-3.5,1468,,,2026020630,17,26
 2026-12-29,REG,Carolina Hurricanes,1625,Pittsburgh Penguins,1471,Away,67.1257,7,4,W,3.5,1628,,,2026020630,26,17
+2026-12-29,REG,Chicago Blackhawks,1416,Vegas Golden Knights,1533,Home,37.695,2,5,L,-4.0,1412,,,2026020631,11,38
+2026-12-29,REG,Vegas Golden Knights,1533,Chicago Blackhawks,1416,Away,62.305,5,2,W,4.0,1537,,,2026020631,38,11
+2026-12-29,REG,Calgary Flames,1442,San Jose Sharks,1451,Home,53.0515,5,1,W,5.3,1448,,,2026020632,21,29
+2026-12-29,REG,San Jose Sharks,1451,Calgary Flames,1442,Away,46.9485,1,5,L,-5.3,1446,,,2026020632,29,21
+2026-12-29,REG,Colorado Avalanche,1579,St. Louis Blues,1515,Home,63.2483,5,3,W,2.8,1582,,,2026020633,27,18
+2026-12-29,REG,St. Louis Blues,1515,Colorado Avalanche,1579,Away,36.7517,3,5,L,-2.8,1512,,,2026020633,18,27
+2026-12-29,REG,Utah Mammoth,1494,New Jersey Devils,1532,Home,48.7854,5,2,W,5.4,1499,,,2026020634,40,23
+2026-12-29,REG,New Jersey Devils,1532,Utah Mammoth,1494,Away,51.2146,2,5,L,-5.4,1527,,,2026020634,23,40
+2026-12-29,REG,Seattle Kraken,1455,Philadelphia Flyers,1479,Home,50.8615,3,1,W,3.7,1459,,,2026020635,39,16
+2026-12-29,REG,Philadelphia Flyers,1479,Seattle Kraken,1455,Away,49.1385,1,3,L,-3.7,1475,,,2026020635,16,39
