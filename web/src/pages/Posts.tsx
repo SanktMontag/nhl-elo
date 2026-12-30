@@ -43,6 +43,7 @@ import { previewReel } from "../lib/posts/previewReel";
 import { moversReel } from "../lib/posts/moversReel";
 import { spotlight } from "../lib/posts/spotlight";
 import { EXPLAINER_POSTS, INTRO_POST, explainerImage, explainerVideo, videoAlt } from "../lib/posts/explainerPosts";
+import { REEL_POSTS, isPast, reelVideo, type ReelPost } from "../lib/posts/reelPosts.ts";
 import { PLATFORMS, captionLength, formatCaption, platformInfo, type CaptionParts, type Format, type Platform } from "../lib/posts/platforms";
 
 interface Image { file: string; width: number; height: number }
@@ -83,10 +84,12 @@ function useRecentLines(): [string[], (line: string) => void] {
 }
 
 /** One card's image on a phone is a preview: small enough that the caption and the buttons stay on screen. */
-function PostCard({ title, badge, src, poster, width, height, alt, caption, parts, download, platform, onClose }: {
+function PostCard({ title, badge, src, poster, sound, width, height, alt, caption, parts, download, platform, onClose }: {
   title: string; badge: React.ReactNode; src: string | null; width: number; height: number; alt: string; caption: string; download: string; platform: Platform;
   /** Set for a video: `src` is the video, this its preview picture. */
   poster?: string;
+  /** The video has sound. */
+  sound?: boolean;
   /** The caption's pieces, so a line added here is fitted with the rest; without them the card has no "Your line" box. */
   parts?: CaptionParts;
   /** On a phone the card opens from a row; this folds it back. */
@@ -141,7 +144,7 @@ function PostCard({ title, badge, src, poster, width, height, alt, caption, part
         {badge}
       </Group>
       {src && poster ? (
-        <video key={src} src={src} poster={poster} width={width} height={height} controls muted playsInline preload="none" aria-label={alt}
+        <video key={src} src={src} poster={poster} width={width} height={height} controls muted={!sound} playsInline preload="none" aria-label={alt}
           style={{ width: "100%", maxWidth: phone ? 230 : 440, margin: "0 auto", height: "auto", aspectRatio: `${width} / ${height}`, objectFit: "contain", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
       ) : src ? (
         <Anchor href={src} target="_blank" rel="noopener noreferrer">
@@ -149,7 +152,7 @@ function PostCard({ title, badge, src, poster, width, height, alt, caption, part
             style={{ width: "100%", maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined, height: "auto", display: "block", border: "1px solid var(--mantine-color-default-border)", borderRadius: 4 }} />
         </Anchor>
       ) : <div style={{ aspectRatio: `${width} / ${height}`, maxWidth: phone ? 230 : undefined, margin: phone ? "0 auto" : undefined }}><Loading /></div>}
-      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{wrong ? ` (this card only comes ${fmt})` : ""}{poster ? " · video, no sound" : phone ? " · tap to enlarge" : ""}</Text>
+      <Text size="xs" c="dimmed" mt={4} ta={phone ? "center" : undefined}>{width} × {height} · {fmt}{wrong ? ` (this card only comes ${fmt})` : ""}{poster ? sound ? " · video with sound" : " · video, no sound" : phone ? " · tap to enlarge" : ""}</Text>
       {parts && (
         <div style={{ marginTop: 12 }}>
           <Text size="sm" fw={600}>Your line (optional)</Text>
@@ -777,6 +780,44 @@ function ExplainerCards({ platform }: { platform: Platform }) {
   );
 }
 
+/** Finished videos kept in web/public/reels/, in posting order. Posted by hand. */
+function ReelCards({ platform }: { platform: Platform }) {
+  const phone = usePhone();
+  const [open, setOpen] = useState<string | null>(null);
+  const [showPast, setShowPast] = useState(false);
+  const ready = REEL_POSTS.filter((r) => !isPast(r)), past = REEL_POSTS.filter((r) => isPast(r));
+  const card = (r: ReelPost) => {
+    const caption = formatCaption(r.parts, platform), video = reelVideo(r.key);
+    const badge = r.when ? <Badge color="gray" variant="light" style={{ textTransform: "none" }}>{r.when}</Badge> : null;
+    if (phone && open !== r.key) return <PostRow key={r.key} title={r.title} badge={badge} src={video.poster} caption={caption} platform={platform} onOpen={() => setOpen(r.key)} />;
+    return (
+      <Stack key={r.key} gap={6}>
+        {r.check && <Text size="sm"><b>Check first:</b> {r.check}</Text>}
+        <PostCard title={r.title} badge={phone ? null : badge} {...video} sound alt={`Video, ${Math.round(r.seconds)} seconds. ${r.alt}`} caption={caption} parts={r.parts}
+          platform={platform} download={`greyarea-${r.key}.mp4`} onClose={phone ? () => setOpen(null) : undefined} />
+      </Stack>
+    );
+  };
+  if (!REEL_POSTS.length) return null;
+  return (
+    <div>
+      <Title order={2}>Reels <Text span size="sm" c="dimmed" fw={400}>{ready.length} ready, posted by hand</Text></Title>
+      {platform === "instagram" && (
+        <Text size="sm" c="dimmed" mt={4}>
+          In Instagram, choose <b>Reel</b>, then check the preview is the full tall picture before sharing. If it is square, pinch out or tap the expand arrows. Paste the caption: Instagram drops shared text.
+        </Text>
+      )}
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"} mt="xs">{ready.map(card)}</SimpleGrid>
+      {past.length > 0 && (
+        <details style={{ marginTop: 12 }} onToggle={(e) => setShowPast(e.currentTarget.open)}>
+          <summary style={{ cursor: "pointer", fontSize: 14, fontWeight: 600 }}>Past their date ({past.length})</summary>
+          {showPast && <SimpleGrid cols={{ base: 1, lg: 2 }} spacing={phone ? "xs" : "lg"} mt="xs">{past.map(card)}</SimpleGrid>}
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** Not linked from the menu: the day's post cards for review, plus a maker for one-off posts. */
 export default function Posts() {
   const [platform, setPlatform] = usePlatform();
@@ -823,6 +864,7 @@ export default function Posts() {
           <Text size="xs" c="dimmed" visibleFrom="sm">{platformInfo(platform).format === "portrait" ? "4:5 portrait images (1080 × 1350)" : "16:9 landscape images (1200 × 675)"}</Text>
         </Group>
       </div>
+      <ReelCards platform={platform} />
       {data.error ? <LoadError message={data.error} /> : !data.data ? <Loading /> : (() => {
         const items = [...data.data.items].sort((a, b) => Number(b.due) - Number(a.due));
         const card = (p: PostItem, asRow: boolean) => {
