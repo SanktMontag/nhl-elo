@@ -649,14 +649,14 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,4,1517,1522,1531,40,24,11,5,53,0,0
 20262027,2026-27,23,New Jersey Devils,New Jersey Devils,5,1499,1519,1531,41,27,14,0,54,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1516,1519,1525,41,21,9,11,53,0,0
-20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,7,1519,1514,1520,39,20,14,5,45,0,0
+20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,7,1519,1513,1520,39,20,14,5,45,0,0
 20262027,2026-27,33,Florida Panthers,Florida Panthers,8,1497,1512,1512,39,23,11,5,51,0,0
 20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,9,1501,1511,1514,41,28,9,4,60,0,0
 20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,10,1515,1509,1516,41,15,19,7,37,0,0
 20262027,2026-27,34,Nashville Predators,Nashville Predators,11,1493,1507,1507,40,21,10,9,51,0,0
 20262027,2026-27,24,Washington Capitals,Washington Capitals,12,1501,1505,1505,36,21,15,0,42,0,0
-20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,13,1508,1504,1511,40,19,18,3,41,0,0
-20262027,2026-27,40,Utah Mammoth,Utah Mammoth,14,1496,1504,1510,41,21,15,5,47,0,0
+20262027,2026-27,40,Utah Mammoth,Utah Mammoth,13,1496,1504,1510,41,21,15,5,47,0,0
+20262027,2026-27,32,Anaheim Ducks,Anaheim Ducks,14,1508,1500,1511,41,19,19,3,41,0,0
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,15,1495,1499,1504,41,21,16,4,46,0,0
 20262027,2026-27,1,Montréal Canadiens,Montréal Canadiens,16,1509,1498,1511,41,20,13,8,48,0,0
 20262027,2026-27,15,Dallas Stars,Dallas Stars,17,1500,1497,1504,38,22,13,3,47,0,0
@@ -673,5 +673,5 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,10,New York Rangers,New York Rangers,28,1477,1481,1488,40,21,16,3,45,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,29,1485,1477,1484,38,14,22,2,30,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,30,1483,1476,1483,40,16,20,4,36,0,0
-20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1473,1463,1482,40,12,21,7,31,0,0
-20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1467,1444,1470,41,8,31,2,18,0,0
+20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1473,1467,1482,41,13,21,7,33,0,0
+20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1467,1445,1470,41,8,31,2,18,0,0
