@@ -644,14 +644,14 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20252026,2025-26,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1500,1460,1502,82,32,36,14,78,0,0
 20252026,2025-26,20,Vancouver Canucks,Vancouver Canucks,32,1500,1451,1501,82,25,49,8,58,0,0
 20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1541,1575,1575,39,30,6,3,63,0,0
-20262027,2026-27,37,Minnesota Wild,Minnesota Wild,2,1515,1535,1539,41,25,9,7,57,0,0
+20262027,2026-27,37,Minnesota Wild,Minnesota Wild,2,1515,1535,1540,41,25,9,7,57,0,0
 20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,3,1517,1532,1534,38,23,10,5,51,0,0
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,4,1517,1522,1531,40,24,11,5,53,0,0
 20262027,2026-27,23,New Jersey Devils,New Jersey Devils,5,1499,1519,1531,41,27,14,0,54,0,0
 20262027,2026-27,38,Vegas Golden Knights,Vegas Golden Knights,6,1516,1519,1525,41,21,9,11,53,0,0
 20262027,2026-27,19,Buffalo Sabres,Buffalo Sabres,7,1519,1513,1520,40,20,14,6,46,0,0
-20262027,2026-27,33,Florida Panthers,Florida Panthers,8,1497,1513,1513,40,24,11,5,53,0,0
-20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,9,1501,1511,1514,41,28,9,4,60,0,0
+20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,8,1501,1513,1514,42,29,9,4,62,0,0
+20262027,2026-27,33,Florida Panthers,Florida Panthers,9,1497,1513,1513,40,24,11,5,53,0,0
 20262027,2026-27,16,Philadelphia Flyers,Philadelphia Flyers,10,1515,1509,1516,41,15,19,7,37,0,0
 20262027,2026-27,34,Nashville Predators,Nashville Predators,11,1493,1507,1507,40,21,10,9,51,0,0
 20262027,2026-27,24,Washington Capitals,Washington Capitals,12,1501,1507,1507,37,22,15,0,44,0,0
@@ -667,11 +667,11 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,17,Pittsburgh Penguins,Pittsburgh Penguins,22,1511,1492,1515,39,15,21,3,33,0,0
 20262027,2026-27,36,Columbus Blue Jackets,Columbus Blue Jackets,23,1504,1490,1506,39,19,18,2,40,0,0
 20262027,2026-27,29,San Jose Sharks,San Jose Sharks,24,1497,1487,1496,43,21,19,3,45,0,0
-20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1487,1495,37,16,14,7,39,0,0
-20262027,2026-27,6,Boston Bruins,Boston Bruins,26,1496,1483,1508,39,21,17,1,43,0,0
+20262027,2026-27,39,Seattle Kraken,Seattle Kraken,25,1489,1486,1495,38,16,15,7,39,0,0
+20262027,2026-27,6,Boston Bruins,Boston Bruins,26,1496,1481,1508,40,21,18,1,43,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,27,1477,1481,1488,40,21,16,3,45,0,0
 20262027,2026-27,22,New York Islanders,New York Islanders,28,1490,1480,1492,40,19,14,7,45,0,0
 20262027,2026-27,11,Chicago Blackhawks,Chicago Blackhawks,29,1485,1477,1484,38,14,22,2,30,0,0
 20262027,2026-27,21,Calgary Flames,Calgary Flames,30,1483,1476,1483,40,16,20,4,36,0,0
 20262027,2026-27,5,Toronto Maple Leafs,Toronto Maple Leafs,31,1473,1467,1482,41,13,21,7,33,0,0
-20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1467,1445,1470,41,8,31,2,18,0,0
+20262027,2026-27,20,Vancouver Canucks,Vancouver Canucks,32,1467,1446,1470,42,9,31,2,20,0,0

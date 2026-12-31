@@ -1,5 +1,5 @@
 period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
-1,30,TOR,8476853,8476945,M,backhand,87,-19,EV,0.0137,0.0137
+1,30,TOR,8476853,8476945,M,backhand,87,-19,EV,0.0141,0.0141
 1,61,TOR,8484158,8476945,S,wrist,82,-6,EV,0.1133,0.1133
 1,159,TOR,8486067,8476945,S,wrist,38,-30,EV,0.0081,0.0081
 1,202,NJD,8480002,8476932,G,snap,75,-10,EV,0.2555,0.2555

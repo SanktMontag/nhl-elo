@@ -637,3 +637,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020636,2026-12-29,REG,Toronto Maple Leafs,Anaheim Ducks,5,2,REG,False,1435,1481,60.7089,-6.4,,,1441,1474,5,32
 2026020637,2026-12-30,REG,Washington Capitals,New York Islanders,4,2,REG,False,1530,1487,48.025,-3.6,,,1534,1483,24,22
 2026020638,2026-12-30,REG,Buffalo Sabres,Florida Panthers,3,4,SO,False,1528,1532,54.7938,1.2,,,1527,1533,19,33
+2026020639,2026-12-30,REG,Edmonton Oilers,Boston Bruins,4,1,REG,False,1552,1505,47.4903,-5.0,,,1557,1500,25,6
+2026020640,2026-12-30,REG,Seattle Kraken,Vancouver Canucks,1,3,REG,False,1459,1361,40.3431,4.5,,,1454,1365,39,20
