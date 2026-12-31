@@ -10,8 +10,9 @@ import { loadCsv, useLoad, useMeta, type GameRow, type PlayerInfo, type RatingRo
 import { fmt, niceDate, useConfidence, z } from "../format";
 import { NightKey, NightPanel } from "../components/NightPanel";
 import { PowerPlayPanels, SpecialTeams } from "../components/SpecialTeams";
-import type { StpRow } from "../lib/specialTeams";
-import { breakdown } from "../lib/posts/breakdown";
+import { useBase, usePronoun } from "../components/League";
+import type { StpRow, StRow } from "../lib/specialTeams";
+import { breakdown, type Tuning } from "../lib/posts/breakdown";
 import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { EloCard, hasParts } from "../components/EloParts";
@@ -23,7 +24,7 @@ import UpcomingGame from "./UpcomingGame";
 import { Th } from "../components/HeadTip";
 import { GameShotMap } from "../components/GameShotMap";
 
-interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
+export interface Shot { period: number; t: number; team: string; shooter: number | null; goalie: number | null; result: "G" | "S" | "M"; shot_type: string; x: number; y: number; state: string; xg: number; xg_flurry: number }
 
 /** Whether the two sides' expected goals differ as shown; if not, the keys don't claim the strong colour means more. */
 const xgDiffers = (shots: Shot[], A: string, H: string) => {
@@ -133,7 +134,7 @@ export default function Game() {
   );
 }
 
-function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; names: Map<number, string> }) {
+export function XgFlow({ shots, A, H, names, onGoal = false }: { shots: Shot[]; A: string; H: string; names: Map<number, string>; /** shots on goal only (PWHL) */ onGoal?: boolean }) {
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);
   const live = useRef<[number, number]>([0, 1]);
@@ -199,7 +200,7 @@ function XgFlow({ shots, A, H, names }: { shots: Shot[]; A: string; H: string; n
           ? <><b>{clock(hv.t)}</b> · {hv.team} · {hv.result === "G" ? "Goal" : hv.result === "S" ? "Shot on goal" : "Missed"} ({hv.shot_type}{hv.state !== "EV" ? `, ${hv.state}` : ""}) · {hv.shooter ? names.get(hv.shooter) ?? hv.shooter : "–"} · <span className="num">xG {hv.xg.toFixed(2)}</span></>
           : <Text span size="xs" c="dimmed">Tap the chart to read a shot.</Text>}
       </Text>
-      <KeyLine items={[["Step", "each unblocked shot, by its xG"], ["Dot", "goal"], ...(xgDiffers(shots, A, H) ? [["Strong line", "more xG"] as [string, string]] : [])]} />
+      <KeyLine items={[["Step", `each ${onGoal ? "shot on goal" : "unblocked shot"}, by its xG`], ["Dot", "goal"], ...(xgDiffers(shots, A, H) ? [["Strong line", "more xG"] as [string, string]] : [])]} />
       <ZoomBar zp={zp} />
     </div>
   );
@@ -245,13 +246,16 @@ function TopPlayers({ rows, A, H }: { rows: GameRow[]; A: string; H: string }) {
 
 /** "Anyone out of the ordinary?": each skater's 5v5 on-ice xG for minus against vs his own usual range, one panel per team (the same numbers
  *  and rules as the player breakdown post: fixed scales, goalies apart, picture key). */
-function Night({ g, A, H, all, ratings, level, season }: { g: EloGame; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number; season: string }) {
+export function Night({ g, A, H, all, ratings, level, season, given }: { g: Pick<EloGame, "game_id" | "Date" | "Outcome" | "Home Score" | "Away Score">; A: string; H: string; all: GameRow[]; ratings: RatingRow[]; level: number; season: string;
+  /** special teams already loaded, and the league's settings (PWHL) */ given?: { st: StRow[]; stp: StpRow[]; tuning: Tuning } }) {
+  const { his, he, His } = usePronoun(), base = useBase();
   // optional: without it (before the nightly has published it) the rows show all of a skater's points together
-  const stp = useLoad(`special-teams-players-${season}`, () => loadCsv<StpRow>(`special_teams_players_${season}.csv`).catch(() => [] as StpRow[])).data ?? [];
+  const loaded = useLoad(given ? "special-teams-players-given" : `special-teams-players-${season}`, () => (given ? Promise.resolve([] as StpRow[]) : loadCsv<StpRow>(`special_teams_players_${season}.csv`).catch(() => [] as StpRow[]))).data ?? [];
+  const stp = given?.stp ?? loaded;
   const extra = g.Outcome === "OT" || g.Outcome === "SO" ? g.Outcome : "";
   const make = (team: string, opp: string, home: boolean) => breakdown({
     gameId: g.game_id, team, opp, home, date: g.Date, gf: home ? g["Home Score"] : g["Away Score"], ga: home ? g["Away Score"] : g["Home Score"],
-    extra, rows: all, ratings, z: z(), level, stp,
+    extra, rows: all, ratings, z: z(), level, stp, tuning: given?.tuning,
   });
   const a = make(A, H, false), h = make(H, A, true);
   if (![a, h].some((b) => b.forwards.length + b.defence.length + b.goalies.length)) return null;
@@ -259,16 +263,16 @@ function Night({ g, A, H, all, ratings, level, season }: { g: EloGame; A: string
     <div>
       {(() => {
         const odd = [a, h].reduce((n, b) => n + [...b.forwards, ...b.defence].filter((x) => x.call === "above" || x.call === "below").length, 0);
-        return <Answer small title={odd === 0 ? "At 5v5, nobody had a night unlike his usual" : `At 5v5, ${odd} ${odd === 1 ? "skater had a night unlike his usual" : "skaters had a night unlike their usual"}`}
-          sub={<>His team's 5v5 xG for minus against with him on, against his own usual nights. Raw on-ice: includes linemates and opponents (<Anchor component={Link} to="/model#usual" size="sm">how it's built</Anchor>).</>} />;
+        return <Answer small title={odd === 0 ? `At 5v5, nobody had a night unlike ${his} usual` : `At 5v5, ${odd} ${odd === 1 ? `skater had a night unlike ${his} usual` : "skaters had a night unlike their usual"}`}
+          sub={<>{His} team's 5v5 xG for minus against while {he} is on, against {his} own usual nights. Raw on-ice: includes linemates and opponents (<Anchor component={Link} to={`${base}/model${given ? "" : "#usual"}`} size="sm">how it's built</Anchor>).{given && " The feed's shifts put the wrong player on the ice about one time in ten, so the ranges are drawn wide."}</>} />;
       })()}
-      <div style={{ margin: "6px 0 8px" }}><NightKey level={level} /></div>
+      <div style={{ margin: "6px 0 8px" }}><NightKey level={level} wide={!!given} /></div>
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm"><NightPanel b={a} /><NightPanel b={h} home /></SimpleGrid>
       <Text size="xs" c="dimmed" mt={4}>
-        {stp.some((r) => r.game_id === g.game_id) ? "Under each name: his 5v5 time and his points off the power play, then his power-play time and points. " : "Under each name: his 5v5 time and all his points. "}
-        Usual range needs 5 other games with 3+ min at 5v5. High-danger: 15%+ chance to score. Arrow: past the scale.
+        {stp.some((r) => r.game_id === g.game_id) ? `Under each name: ${his} 5v5 time and points off the power play, then power-play time and points. ` : `Under each name: ${his} 5v5 time and all ${his} points. `}
+        Usual range needs 5 other games with 3+ min at 5v5{given && ", and 3+ min that night"}.{!given && " High-danger: 15%+ chance to score."} Arrow: past the scale.
       </Text>
-      <PowerPlayPanels season={season} gameId={g.game_id} A={A} H={H} rows={all} stp={stp} />
+      <PowerPlayPanels season={season} gameId={g.game_id} A={A} H={H} rows={all} stp={stp} given={given?.st} />
     </div>
   );
 }

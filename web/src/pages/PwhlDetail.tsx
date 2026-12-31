@@ -5,6 +5,11 @@ import { PwhlUpcoming } from "./PwhlUpcoming";
 import { creation, type Creation } from "../lib/pwhlSkaters";
 import { PwhlPlayerBlock as PlayerBlock } from "./PwhlPlayer";
 import { IconArrowLeft } from "@tabler/icons-react";
+import type { RatingRow } from "../data";
+import { getLevel } from "../lib/confidence";
+import { PWHL_TUNING } from "../lib/pwhlNights";
+import { SpecialTeams } from "../components/SpecialTeams";
+import { Night, XgFlow, type Shot } from "./Game";
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { MiniBars, MiniLine, MiniRanges } from "../components/Minis";
 import { TeamOdds } from "../components/TeamOdds";
@@ -18,7 +23,7 @@ import { GameShotMap } from "../components/GameShotMap";
 import { TeamBand, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
-import { call, rate, season, shareCall, teamMargin, usePwhlGame, type Pwhl } from "../lib/pwhl";
+import { call, rate, season, shareCall, teamMargin, usePwhlGame, usePwhlNights, type Pwhl } from "../lib/pwhl";
 import { GameKey, Head, Note, Page, pwhlNight, SlateKey, UpcomingRows } from "./Pwhl";
 
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
@@ -159,6 +164,7 @@ export function PwhlCompare() {
 
 export function PwhlGamePage() {
   const id = useParams().id ?? "";
+  const nights = usePwhlNights();
   const detail = usePwhlGame(/^\d+$/.test(id) ? id : null);
   return <Page>{(d) => {
     const { next, played } = findUpcoming(d, id);
@@ -169,6 +175,9 @@ export function PwhlGamePage() {
     if (detail.error) return <LoadError message={detail.error} />;
     const x = detail.data;
     if (!x || String(x.id) !== id) return <Loading />;
+    // the NHL panels' shot shape; the feed has shots on goal only
+    const flow: Shot[] = x.shots.map((q) => ({ period: Math.floor(q.t / 1200) + 1, t: q.t, team: q.team, shooter: q.id, goalie: q.goalie, result: q.goal ? "G" as const : "S" as const, shot_type: "shot", x: q.x, y: q.y, state: q.st ?? "EV", xg: q.xg, xg_flurry: q.xg })).sort((a, b) => a.t - b.t);
+    const emptyNet = x.goals.filter((q) => q.tag === "EN").map((q) => ({ team: q.team, state: "EN", result: "G", xg_flurry: 0 }));
     return (
       <>
         <div>
@@ -185,6 +194,8 @@ export function PwhlGamePage() {
             </Answer>
           );
         })()}
+        <Title order={3}>How the chances added up</Title>
+        <XgFlow onGoal A={g.away} H={g.home} names={new Map(x.shots.map((q) => [q.id, q.name]))} shots={flow} />
         <Title order={3}>Where the shots came from</Title>
         <GameShotMap pwhl A={g.away} H={g.home} note="Shots on goal only; empty net left out."
           shots={x.shots.map((s) => ({ team: s.team, x: s.x, y: s.y, xg: s.xg, goal: !!s.goal, label: s.name }))} />
@@ -192,6 +203,10 @@ export function PwhlGamePage() {
         <Table fz="sm" withTableBorder><Table.Tbody>{x.goals.map((s, i) => (
           <Table.Tr key={i}><Table.Td className="num">{s.period} {s.time}</Table.Td><Table.Td><TeamChip pwhl code={s.team} home={s.team === g.home} /></Table.Td>
             <Table.Td><PlayerLink id={s.scorer} name={s.name} />{s.tag && ` (${s.tag})`}<Text size="xs" c="dimmed">{s.assists.join(", ") || "Unassisted"}</Text></Table.Td></Table.Tr>))}</Table.Tbody></Table>
+        {nights.data && nights.data.st.some((r) => r.game_id === g.id) && (
+          <SpecialTeams season="pwhl" gameId={g.id} A={g.away} H={g.home} level={getLevel()} given={nights.data.st} shots={[...flow, ...emptyNet]}
+            goals={{ a: g.away_goals - (g.extra === "SO" && g.away_goals > g.home_goals ? 1 : 0), h: g.home_goals - (g.extra === "SO" && g.home_goals > g.away_goals ? 1 : 0) }} />
+        )}
         <Title order={3}>Goalies</Title>
         <Table fz="sm" withTableBorder>
           <Table.Thead><Table.Tr><Table.Th>Goalie</Table.Th><Table.Th ta="right">Faced</Table.Th><Table.Th ta="right">GA</Table.Th><Table.Th ta="right">xGA</Table.Th></Table.Tr></Table.Thead>
@@ -208,6 +223,12 @@ export function PwhlGamePage() {
             </Table>
           </div>
         ))}
+        {nights.data && nights.data.rows.some((r) => r.game_id === g.id) && (
+          <Night A={g.away} H={g.home} level={getLevel()} season="pwhl" all={nights.data.rows.filter((r) => r.team === g.away || r.team === g.home)}
+            ratings={rate(d, "goalies", null).map((r) => ({ player_id: r.id, gk_saved_per100: r.rating }) as RatingRow)}
+            g={{ game_id: g.id, Date: g.date, Outcome: g.extra ?? "REG", "Home Score": g.home_goals, "Away Score": g.away_goals }}
+            given={{ st: nights.data.st, stp: nights.data.stp, tuning: PWHL_TUNING }} />
+        )}
         <Note />
       </>
     );

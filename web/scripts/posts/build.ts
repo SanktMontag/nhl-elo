@@ -6,8 +6,8 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
-//   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri; previews of the
-//     next games, playoff movers and chance creation are on trial (never due)
+//   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri; playoff
+//     movers Mondays; previews, chance creation and the post-game cards are on trial (never due)
 //   team shape by role   a regular card: built for the day's featured game, posted by hand when wanted (never due)
 //   above their usual, games that matter, territory   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,
@@ -27,6 +27,7 @@ import { asOfNight, lastFullNight, lastNight, movers as moversOf, realOrGrey as 
 import { getLevel } from "../../src/lib/confidence.ts";
 import { movers, realOrGrey, recap, type Format, type Post } from "../../src/lib/posts/cards.ts";
 import { pwhlPosts } from "../../src/lib/posts/pwhlPosts.ts";
+import { unpack, type PwhlNights } from "../../src/lib/pwhlNights.ts";
 import type { Pwhl, PwhlDetail } from "../../src/lib/pwhl.ts";
 import { spotlight } from "../../src/lib/posts/spotlight.ts";
 import { previewPost } from "./previewData.ts";
@@ -169,7 +170,8 @@ if (existsSync(join(DATA, "pwhl.json"))) {
   try {
     const json = <T>(f: string) => JSON.parse(readFileSync(join(DATA, f), "utf8")) as T;
     const detail = (id: number) => (existsSync(join(DATA, "pwhl_games", `${id}.json`)) ? json<PwhlDetail>(`pwhl_games/${id}.json`) : null);
-    for (const p of pwhlPosts(json<Pwhl>("pwhl.json"), postDay.toISOString().slice(0, 10), detail)) posts.push([p]);
+    for (const p of pwhlPosts(json<Pwhl>("pwhl.json"), postDay.toISOString().slice(0, 10), detail,
+      existsSync(join(DATA, "pwhl_nights.json")) ? unpack(json<PwhlNights>("pwhl_nights.json")) : null)) posts.push([p]);
   } catch (e) {
     console.warn(`::warning::PWHL cards skipped: ${(e as Error).message}`);
   }

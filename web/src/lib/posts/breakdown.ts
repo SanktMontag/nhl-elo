@@ -15,7 +15,7 @@ import { band, C, day, footer, HEAD, header, keyPic, runs, signed, svg, text, wi
 
 const SITE = "greyareahockey.com";
 const MIN_GAMES = 5;          // other games with 3+ 5v5 minutes needed for a usual range
-const FORWARD = new Set(["C", "L", "R"]);
+const FORWARD = new Set(["C", "L", "R", "F"]);   // F: a PWHL forward whose exact position the feed leaves out
 
 // How much a skater swings around his typical night, per √hour of 5v5. A few weeks of games measure that badly (a
 // range could double after a trade on luck alone), so the league's spread counts as SPREAD_PRIOR_GAMES extra games
@@ -25,9 +25,13 @@ const FORWARD = new Set(["C", "L", "R"]);
 export const SPREAD_PRIOR_GAMES = 40;
 const LEAGUE_SPREAD2 = 0.89;
 
+/** Another league's settings: its pooled variance, how much wider to draw the usual range because who was on the ice is less
+ *  certain there, and the share of ordinary nights that then land outside at 90%. */
+export interface Tuning { spread2: number; widen: number; outside: number }
+
 /** His blended variance, from each game's (net − typical) / √hours. */
-const spread = (scaled: number[]) =>
-  (scaled.reduce((s, v) => s + v * v, 0) + SPREAD_PRIOR_GAMES * LEAGUE_SPREAD2) / (scaled.length - 1 + SPREAD_PRIOR_GAMES);
+const spread = (scaled: number[], league = LEAGUE_SPREAD2) =>
+  (scaled.reduce((s, v) => s + v * v, 0) + SPREAD_PRIOR_GAMES * league) / (scaled.length - 1 + SPREAD_PRIOR_GAMES);
 const short = (name: string) => {
   const [first, ...rest] = name.split(" ");
   return rest.length ? `${first[0]}. ${rest.join(" ")}` : name;
@@ -40,6 +44,8 @@ export interface SkaterLine {
   typical: number | null; lo: number | null; hi: number | null; games: number;
   call: "above" | "below" | "usual" | "few games";
 }
+/** No range because the night was short, not for want of games (PWHL only). */
+export const tooShort = (l: SkaterLine) => l.call === "few games" && l.games >= MIN_GAMES;
 export interface GoalieLine {
   name: string; ga: number; xga: number; gsax: number; lo: number; hi: number; expected: number | null; call: "above" | "below" | "usual";
   hdSa: number | null; hdGa: number | null;
@@ -51,6 +57,8 @@ export interface Breakdown {
   forwards: SkaterLine[]; defence: SkaterLine[]; goalies: GoalieLine[]; level: number;
   /** Special teams: the power play and kill against their usual, and the skaters most involved. Null without the data or on a night with neither. */
   units: { pp: StLine; pk: StLine } | null; involved: StSkater[];
+  /** Set when the skaters' ranges use another league's settings (PWHL). */
+  tuning?: Tuning;
   /** Whether power-play points are known for this game (the player file is published). */
   ppKnown: boolean;
 }
@@ -59,14 +67,16 @@ export interface Breakdown {
  * One game against a skater's usual range, from his other games (those with 3+ 5v5 minutes and a shift chart):
  * typical = his rate × this game's 5v5 minutes, range = typical ± z × sd × √(minutes / 60), sd from spread().
  */
-export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: number):
+export function usualRange(toi5: number, net: number, otherGames: GameRow[], z: number, tuning?: Tuning):
   { typical: number | null; lo: number | null; hi: number | null; call: SkaterLine["call"]; games: number } {
   const others = otherGames.filter((x) => (x.toi_5v5 ?? 0) >= 3 && x.has_shifts);
+  // with rough shifts, one misplaced change can make or break a night this short (tested from 3 minutes up)
+  if (tuning && toi5 < 3) return { typical: null, lo: null, hi: null, call: "few games", games: others.length };
   if (others.length < MIN_GAMES) return { typical: null, lo: null, hi: null, call: "few games", games: others.length };
   const t = others.reduce((s, x) => s + (x.toi_5v5 ?? 0), 0);
   const rate = others.reduce((s, x) => s + (x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0), 0) / t;   // per minute
   const scaled = others.map((x) => ((x.oi_xgf_5v5 ?? 0) - (x.oi_xga_5v5 ?? 0) - rate * (x.toi_5v5 ?? 0)) / Math.sqrt((x.toi_5v5 ?? 0) / 60));
-  const typical = rate * toi5, m = z * Math.sqrt(spread(scaled) * (toi5 / 60)), lo = typical - m, hi = typical + m;
+  const typical = rate * toi5, m = z * (tuning?.widen ?? 1) * Math.sqrt(spread(scaled, tuning?.spread2) * (toi5 / 60)), lo = typical - m, hi = typical + m;
   return { typical, lo, hi, call: net > hi ? "above" : net < lo ? "below" : "usual", games: others.length };
 }
 
@@ -120,7 +130,7 @@ export const highDanger = (g: GoalieLine): string | null =>
 
 export function breakdown(o: {
   gameId: number; team: string; opp: string; home: boolean; date: string; gf: number; ga: number; extra: string;
-  rows: GameRow[]; ratings: RatingRow[]; z: number; level: number; st?: StRow[]; stp?: StpRow[];
+  rows: GameRow[]; ratings: RatingRow[]; z: number; level: number; st?: StRow[]; stp?: StpRow[]; tuning?: Tuning;
 }): Breakdown {
   const pp = new Map((o.stp ?? []).filter((r) => r.game_id === o.gameId && r.team === o.team).map((r) => [r.player_id, r]));
   const season = o.rows.filter((r) => r.team === o.team);
@@ -128,7 +138,7 @@ export function breakdown(o: {
   const lines: SkaterLine[] = game.filter((r) => r.pos !== "G" && (r.toi_5v5 ?? 0) > 0).map((r) => {
     const toi5 = r.toi_5v5 ?? 0, net = (r.oi_xgf_5v5 ?? 0) - (r.oi_xga_5v5 ?? 0);
     const others = season.filter((x) => x.player_id === r.player_id && x.game_id !== o.gameId);
-    const { typical, lo, hi, call, games } = usualRange(toi5, net, others, o.z);
+    const { typical, lo, hi, call, games } = usualRange(toi5, net, others, o.z, o.tuning);
     return { id: r.player_id, name: r.name, pos: r.pos, toi5, net, g: r.g ?? 0, ixg: r.ixg ?? 0, a: r.a ?? 0, ppMin: r.toi_pp ?? 0, pkMin: r.toi_pk ?? 0,
       ppG: pp.get(r.player_id)?.pp_g ?? 0, ppA: pp.get(r.player_id)?.pp_a ?? 0, typical, lo, hi, games, call };
   });
@@ -144,7 +154,7 @@ export function breakdown(o: {
   return {
     id: o.gameId, date: o.date, team: o.team, opp: o.opp, home: o.home, gf: o.gf, ga: o.ga, extra: o.extra,
     forwards: lines.filter((l) => FORWARD.has(l.pos)).sort(byNet), defence: lines.filter((l) => l.pos === "D").sort(byNet),
-    goalies, level: o.level, units: uPP && uPK && uPP.minutes + uPK.minutes > 0 ? { pp: uPP, pk: uPK } : null,
+    goalies, level: o.level, tuning: o.tuning, units: uPP && uPK && uPP.minutes + uPK.minutes > 0 ? { pp: uPP, pk: uPK } : null,
     involved: mostInvolved(stSkaters(game, o.stp ?? [], o.gameId, o.team)), ppKnown: (o.stp ?? []).some((r) => r.game_id === o.gameId),
   };
 }
@@ -240,7 +250,7 @@ export function breakdownCard(b: Breakdown): Post {
       + pic(kx + 330, y1, 1) + text(tx + 330, y1 + 6, "unusually good", { size: 17, fill: C.ink })
       + pic(kx + 600, y1, -1) + text(tx + 600, y1 + 6, "unusually bad", { size: 17, fill: C.ink })
       + pic(kx, y2 - 5, "tick")
-      + runs(tx, y2, [{ s: "Grey band: ", weight: 700 }, { s: `${often(b.level)} of his ordinary nights land here, at this ice time. `, fill: C.text2 },
+      + runs(tx, y2, [{ s: "Grey band: ", weight: 700 }, { s: `${b.tuning ? "at least " : ""}${often(b.level)} of his ordinary nights land here, at this ice time. `, fill: C.text2 },
         { s: "Tick: ", weight: 700 }, { s: "his usual night; ", fill: C.text2 }, { s: "a good player's sits right of 0.", weight: 700 }], 16);
   };
   const result = `${b.team} ${b.gf > b.ga ? "beat" : "lost to"} ${b.opp} ${b.gf}–${b.ga}${b.extra ? ` (${b.extra})` : ""}`;
@@ -285,7 +295,7 @@ export function breakdownCard(b: Breakdown): Post {
     const strong = l.call === "above" || l.call === "below";
     const col = hue(l.call);
     const s = text(nameX, cy + 6, short(l.name), { size: 18, family: HEAD, weight: strong ? 700 : 600, fill: strong ? C.ink : C.text2, max: tagX - nameX - 8 })
-      + (strong ? tag(tagX, cy, l.call as "above" | "below") : l.call === "few games" ? text(tagX, cy + 5, "few games", { size: 12, fill: C.grey }) : "")
+      + (strong ? tag(tagX, cy, l.call as "above" | "below") : l.call === "few games" ? text(tagX, cy + 5, tooShort(l) ? "short night" : "few games", { size: 12, fill: C.grey }) : "")
       + text(toiX, cy + 6, mmss(l.toi5), { size: 15, fill: C.grey, anchor: "end" })
       + (l.lo != null ? zone(X, SKATER_MAX, l.lo, l.hi!, cy) : "")
       + bar(X, SKATER_MAX, l.net, cy, col ?? C.greyMark)
@@ -329,7 +339,7 @@ export function breakdownCard(b: Breakdown): Post {
     }
   }
   if (b.units) body += specialTeamsBox(b, b.units, y + panelH + (b.goalies.length ? 14 : 22), stH - 14, { pad, W, tag, tick });
-  body += footer(W, H, pad, "Coloured only outside the usual range. Same scales on every card; an arrow means past the edge. On-ice numbers include linemates. Not affiliated with the NHL.");
+  body += footer(W, H, pad, `Coloured only outside the usual range. Same scales on every card; an arrow means past the edge. ${b.tuning ? "On-ice numbers include linemates, and about 1 in 10 players on the ice is misplaced by the feed's shifts, so ranges are drawn wide." : "On-ice numbers include linemates."} Not affiliated with the NHL.`, !!b.tuning);
 
   const best = [...skaters].filter((l) => l.call === "above").sort((a, c) => c.net - a.net);
   const worst = [...skaters].filter((l) => l.call === "below").sort((a, c) => a.net - c.net);

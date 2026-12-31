@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { ColumnGuide } from "../components/Guide";
-import { MiniBars, MiniBullet } from "../components/Minis";
+import { UsagePanel } from "../components/FormUsage";
+import { MiniBars, MiniBullet, MiniStack } from "../components/Minis";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
 import { PwhlGoalieTop, pwhlGoals, PwhlSkaterTop } from "../components/PwhlPlayerTop";
 import { ShotHeat } from "../components/ShotHeat";
@@ -15,7 +16,7 @@ import { mmss, niceDate, pct, Signed, z } from "../format";
 import { ageOn } from "../lib/age";
 import { posLabel } from "../lib/position";
 import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
-import { season, type Pwhl, type PwhlEntry } from "../lib/pwhl";
+import { season, usePwhlNights, type Pwhl, type PwhlEntry } from "../lib/pwhl";
 import { minToiFor, PWHL_METRICS, pwhlMetric, skaterRows } from "../lib/pwhlSkaters";
 import { percentiles, posGroup, qualifies } from "../lib/skaters";
 import { PageTitle } from "../lib/usePageTitle";
@@ -95,6 +96,7 @@ function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const goalie = p.pos === "G", cur = d.current_season, age = ageOn(p.born, d.through);
   const sub = [goalie ? "G" : posLabel(p.spot ?? p.pos), age != null && `age ${age}`, p.former && `formerly ${p.former}`].filter(Boolean).join(", ");
   const me = goalie ? undefined : skaterRows(d, cur).find((r) => r.player_id === p.id);
+  const nights = usePwhlNights(), mine = goalie ? [] : (nights.data?.rows ?? []).filter((r) => r.player_id === p.id);
   const net = goalie ? goalieRows(d, cur).find((r) => r.id === p.id) : undefined;
   const map = <ShotHeat pwhl goalie={goalie} id={p.id} season={String(cur)} gameIds={p.log.map((l) => l[0])} />;
   const group = `This season, ${season(cur)}`;
@@ -103,6 +105,9 @@ function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
       hint: `${pwhlGoals(me)} · ${me.g + me.a!} points`,
       body: <><ShootingBars d={d} p={p} /><Title order={3}>Where her shots came from</Title>{map}</> }] : []),
     ...(goalie && p.log.length ? [{ id: "shots", group, title: "Shot map", hint: "Where the shots she faced came from", body: map }] : []),
+    ...(mine.length ? [{ id: "deployment", group, title: "Deployment", hint: "Ice time at 5v5, on the power play and on the kill",
+      aside: <MiniStack v={(["toi_5v5", "toi_pp", "toi_pk"] as const).map((k) => mine.reduce((t, r) => t + (r[k] ?? 0), 0))} />,
+      body: <UsagePanel games={mine} teamRows={nights.data!.rows} id={p.id} pos={p.pos} compact /> }] : []),
     ...(p.log.length ? [{ id: "games", group, title: "Game by game", hint: goalie ? "Shots faced and expected goals against" : "Goals, assists, shots and chances",
       aside: <MiniBars v={p.log.map((l) => l[5])} />, body: <GameLog d={d} p={p} /> }] : []),
     { id: "seasons", group: "Career", title: "By season", hint: "Season-by-season results", body: <BySeason d={d} p={p} /> },

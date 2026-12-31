@@ -1,6 +1,7 @@
 import { Anchor, Box } from "@mantine/core";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
+import { useWomen } from "./League";
 import { PWHL_COLOURS } from "../lib/pwhlColours";
 import { needsDarkText, TEAM_COLOURS } from "../lib/teamColours";
 
@@ -8,7 +9,8 @@ import { needsDarkText, TEAM_COLOURS } from "../lib/teamColours";
  * A team's code on a chip in its colours. Solid = the home team in a game; light (a colour edge) = the road team, and any
  * place with no home side. So two clubs with the same colours still look different in a matchup.
  */
-export function TeamChip({ code, home = false, to, pwhl }: { code: string; home?: boolean; to?: boolean; pwhl?: boolean }) {
+export function TeamChip({ code, home = false, to, pwhl: asked }: { code: string; home?: boolean; to?: boolean; pwhl?: boolean }) {
+  const women = useWomen(), pwhl = asked ?? women;
   const c = (pwhl ? PWHL_COLOURS : TEAM_COLOURS)[code];   // several codes are shared, so the league picks the map
   const cls = c ? `team-chip ${home ? `solid${needsDarkText(c[0]) ? " dark-text" : ""}` : "light"}` : undefined;
   const style = c ? ({ "--chip-a": c[0], "--chip-b": c[1] } as CSSProperties) : undefined;

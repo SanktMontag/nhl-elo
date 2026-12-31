@@ -210,6 +210,8 @@ console.log(`copied ${files.length + nElo + 3} data files and ${nShots} game sho
 {
   const src = join(root, "output", "pwhl", "site.json");
   if (existsSync(src)) { cpSync(src, join(out, "pwhl.json")); console.log("copied PWHL data"); }
+  const nights = join(root, "output", "pwhl", "nights.json");   // player-games and special teams
+  if (existsSync(nights)) cpSync(nights, join(out, "pwhl_nights.json"));
   const games = join(root, "output", "pwhl", "games");
   if (existsSync(games)) cpSync(games, join(out, "pwhl_games"), { recursive: true });
 }

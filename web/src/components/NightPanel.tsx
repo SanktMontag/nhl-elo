@@ -1,8 +1,9 @@
 import { Anchor, Group, Text } from "@mantine/core";
 import { Link } from "react-router";
 import { TeamChip } from "./TeamStripe";
+import { useBase, usePronoun } from "./League";
 import { signed } from "../lib/posts/svg";
-import { GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, highDanger, often, SKATER_EXT, SKATER_MAX, SKATER_TICKS } from "../lib/posts/breakdown";
+import { GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, highDanger, often, SKATER_EXT, SKATER_MAX, SKATER_TICKS, tooShort } from "../lib/posts/breakdown";
 import type { Breakdown, GoalieLine, SkaterLine } from "../lib/posts/breakdown";
 
 // Same rules as the player breakdown card: fixed scales (the same on every game), goalies apart on their own scale,
@@ -74,18 +75,19 @@ function Axis({ ticks, ext, tonight, usual }: { ticks: number[]; ext: number; to
 }
 
 function SkaterRow({ l }: { l: SkaterLine }) {
+  const base = useBase();
   const pp = points(l.ppG, l.ppA), rest = points(Math.max(0, l.g - l.ppG), Math.max(0, l.a - l.ppA));
   const strong = l.call === "above" || l.call === "below";
   return (
     <div style={ROW}>
       <div style={{ minWidth: 0 }}>
         <Text component="div" size="sm" fw={strong ? 700 : 500} lh={1.2} style={NAME}>
-          <Anchor component={Link} to={`/player/${l.id}`} c="inherit" underline="hover" size="sm" fw="inherit">{shortName(l.name)}</Anchor>
+          <Anchor component={Link} to={`${base}/player/${l.id}`} c="inherit" underline="hover" size="sm" fw="inherit">{shortName(l.name)}</Anchor>
           {strong && <Tag call={l.call as "above" | "below"} />}
         </Text>
         <Text fz={11} c="dimmed" lh={1.2}><span className="num">{mmss(l.toi5)} 5v5</span>{rest && <> · <span className="num">{rest}</span></>}</Text>
         {pp && <Text fz={11} lh={1.2} fw={600} className="num">PP {mmss(l.ppMin)} · {pp}</Text>}
-        {l.call === "few games" && <Text fz={11} c="dimmed" lh={1.2}>few games: no usual range yet</Text>}
+        {l.call === "few games" && <Text fz={11} c="dimmed" lh={1.2}>{tooShort(l) ? "too short a night to judge" : "few games: no usual range yet"}</Text>}
       </div>
       <Bar v={l.net} lo={l.lo} hi={l.hi} tick={l.typical} ext={SKATER_EXT} max={SKATER_MAX} ticks={SKATER_TICKS} call={l.call} />
       <Text size="sm" ta="right" className="num" fw={strong ? 700 : 500} style={{ color: strong ? hue(l.call) : undefined }}>{signed(l.net, 2)}</Text>
@@ -128,16 +130,17 @@ export function KeyPicture({ kind, size = 1 }: { kind: 0 | 1 | -1 | "tick"; size
 }
 
 /** The key for the whole section: three kinds of night, then what the band and tick mean at the reader's level. */
-export function NightKey({ level }: { level: number }) {
+export function NightKey({ level, wide = false }: { level: number; /** the range is drawn wider than the level asks (PWHL) */ wide?: boolean }) {
+  const { his, him } = usePronoun();
   const item = (k: 0 | 1 | -1, s: string) => <Group gap={6} wrap="nowrap"><KeyPicture kind={k} /><Text size="sm">{s}</Text></Group>;
   return (
     <div>
-      <Group gap="md" mb={6} style={{ rowGap: 4 }}>{item(0, "a usual night for him")}{item(1, "unusually good")}{item(-1, "unusually bad")}</Group>
+      <Group gap="md" mb={6} style={{ rowGap: 4 }}>{item(0, `a usual night for ${him}`)}{item(1, "unusually good")}{item(-1, "unusually bad")}</Group>
       <Group gap={6} wrap="nowrap" align="flex-start">
         <KeyPicture kind="tick" />
         <Text size="sm" c="dimmed">
-          <b style={{ color: "var(--mantine-color-text)" }}>Grey band:</b> {often(level)} of his ordinary nights land here, at this ice time.{" "}
-          <b style={{ color: "var(--mantine-color-text)" }}>Tick:</b> his usual night; <b style={{ color: "var(--mantine-color-text)" }}>a good player's sits right of 0.</b>
+          <b style={{ color: "var(--mantine-color-text)" }}>Grey band:</b> {wide && "at least "}{often(level)} of {his} ordinary nights land here, at this ice time.{" "}
+          <b style={{ color: "var(--mantine-color-text)" }}>Tick:</b> {his} usual night; <b style={{ color: "var(--mantine-color-text)" }}>a good player's sits right of 0.</b>
         </Text>
       </Group>
     </div>
@@ -147,6 +150,7 @@ export function NightKey({ level }: { level: number }) {
 /** One team's panel: every skater's 5v5 on-ice xG for minus against against his own usual range, then the goalies in a box of
  *  their own on their own scale. */
 export function NightPanel({ b, home }: { b: Breakdown; home?: boolean }) {
+  const { his } = usePronoun();
   const skaters = [...b.forwards, ...b.defence];
   const outside = skaters.filter((l) => l.call === "above" || l.call === "below").length;
   const rated = skaters.filter((l) => l.call !== "few games").length;
@@ -166,7 +170,7 @@ export function NightPanel({ b, home }: { b: Breakdown; home?: boolean }) {
       {b.goalies.length > 0 && (
         <div style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 8, padding: "8px 10px", marginTop: 10 }}>
           <Text size="xs" fw={700} style={{ letterSpacing: 0.3 }}>IN NET · GOALS SAVED ABOVE EXPECTED · A DIFFERENT SCALE (GOALS, NOT xG)</Text>
-          <Text fz={11} c="dimmed" mt={2}>Band: an average goalie's luck on these shots ({often(b.level)}). Tick and Usual: what his talent expects.</Text>
+          <Text fz={11} c="dimmed" mt={2}>Band: an average goalie's luck on these shots ({often(b.level)}). Tick and Usual: what {his} talent expects.</Text>
           <Axis ticks={GOALIE_TICKS} ext={GOALIE_EXT} tonight="Tonight" usual="Usual" />
           {b.goalies.map((g) => <GoalieRow key={g.name} g={g} />)}
         </div>
