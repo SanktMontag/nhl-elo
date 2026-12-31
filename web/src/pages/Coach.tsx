@@ -37,16 +37,15 @@ export default function Coach() {
   const his = stints.filter((s) => s.slug === slug).sort((a, b) => (a.start < b.start ? 1 : -1));   // newest first
   if (!his.length) {
     return <Stack><PageTitle name="Coach not found" /><Title order={1}>Coach not found</Title>
-      <Text>No NHL head coach since 2009-10 has this address. Every coach is listed under Franchise history on his <Anchor component={Link} to="/teams">team's page</Anchor>.</Text></Stack>;
+      <Text>No NHL head coach since 2009-10 has this address. <Anchor component={Link} to="/coaches">See all coaches</Anchor>.</Text></Stack>;
   }
   const teamName = (s: CoachStint) => name.get(`${s.franchise}-${seasonKey(s.last_game)}`) ?? code.get(s.franchise) ?? "";   // as it was called then
   const latest = his[0], total = his.reduce((t, s) => ({ w: t.w + s.w, l: t.l + s.l, otl: t.otl + s.otl }), { w: 0, l: 0, otl: 0 });
-  const back = code.get(latest.franchise);
 
   return (
     <Stack gap="md">
       <PageTitle name={latest.coach} />
-      <Anchor component={Link} to={`/teams/${back}`} size="sm"><Group gap={4}><IconArrowLeft size={14} />{name.get(`${latest.franchise}-${meta.data.current_season}`) ?? back}</Group></Anchor>
+      <Anchor component={Link} to="/coaches" size="sm"><Group gap={4}><IconArrowLeft size={14} />Coaches</Group></Anchor>
       <div className="prose">
         <Title order={1}>{latest.coach}</Title>
         <Text c="dimmed" size="sm">
