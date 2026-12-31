@@ -1,0 +1,143 @@
+// A PWHL player's page, built like the NHL one: heading, an answer with ranges, then fold-open rows.
+import { Anchor, Group, Stack, Table, Text, Title } from "@mantine/core";
+import { IconArrowLeft } from "@tabler/icons-react";
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { FoldSections, type Fold } from "../components/FoldSections";
+import { ColumnGuide } from "../components/Guide";
+import { MiniBars, MiniBullet } from "../components/Minis";
+import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { PwhlGoalieTop, pwhlGoals, PwhlSkaterTop } from "../components/PwhlPlayerTop";
+import { ShotHeat } from "../components/ShotHeat";
+import { StickyName } from "../components/StickyName";
+import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
+import { mmss, niceDate, Signed, z } from "../format";
+import { ageOn } from "../lib/age";
+import { posLabel } from "../lib/position";
+import { rate, season, type Pwhl, type PwhlEntry } from "../lib/pwhl";
+import { minToiFor, PWHL_METRICS, pwhlMetric, skaterRows } from "../lib/pwhlSkaters";
+import { percentiles, posGroup, qualifies } from "../lib/skaters";
+import { PageTitle } from "../lib/usePageTitle";
+import { Note, Page } from "./Pwhl";
+
+const Missing = () => <Text>No player with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
+const find = (d: Pwhl, id: number) => d.skaters.find((x) => x.id === id) ?? d.goalies.find((x) => x.id === id);
+
+/** Season by season, with the NHL page's columns where the data has them. */
+function BySeason({ d, p }: { d: Pwhl; p: PwhlEntry }) {
+  const goalie = p.pos === "G";
+  const years = Object.keys(goalie ? p.box : p.reg ?? {}).map(Number).sort((a, b) => b - a);
+  const heads = goalie ? ["GP", "GA", "xGA", "Faced", "Rating"] : ["GP", "G", "A", "PTS", "TOI/GP", "ixG", "ixG/60", "Finishing"];
+  return (
+    <>
+      <Table.ScrollContainer minWidth={goalie ? 420 : 680}>
+        <Table striped fz="sm" verticalSpacing={4} withTableBorder>
+          <Table.Thead><Table.Tr><Table.Th>Season</Table.Th>{!goalie && <><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th></>}{heads.map((h) => <Table.Th key={h} ta="right">{h}</Table.Th>)}</Table.Tr></Table.Thead>
+          <Table.Tbody>{years.map((y) => {
+            if (goalie) {
+              const r = rate(d, "goalies", y).find((x) => x.id === p.id);
+              return (
+                <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right">{p.box[y][0]}</Table.Td><Table.Td ta="right">{r?.goals ?? 0}</Table.Td>
+                  <Table.Td ta="right" className="num">{(r?.xg ?? 0).toFixed(1)}</Table.Td><Table.Td ta="right">{r?.shots ?? 0}</Table.Td>
+                  <Table.Td ta="right">{r ? <Signed v={r.rating} digits={1} margin={z() * r.se} /> : "–"}</Table.Td></Table.Tr>
+              );
+            }
+            const r = skaterRows(d, y).find((x) => x.player_id === p.id)!;
+            return (
+              <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right">{r.age ?? "–"}</Table.Td><Table.Td><TeamCodes pwhl teams={r.teams} /></Table.Td>
+                <Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a!}</Table.Td>
+                <Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{r.ixg.toFixed(1)}</Table.Td><Table.Td ta="right" className="num">{r.ixg_per60?.toFixed(2) ?? "–"}</Table.Td>
+                <Table.Td ta="right">{r.finish == null ? "–" : <Signed v={r.finish} digits={1} margin={z() * r.finish_se!} />}</Table.Td></Table.Tr>
+            );
+          })}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Text size="xs" c="dimmed" className="prose">{goalie
+        ? "Playoffs included. Rating: goals saved above expected per 100 shots on goal, pulled toward average."
+        : "Regular season; Finishing also counts playoffs. Finishing: goals above expected per 100 shots on goal, pulled toward average."}</Text>
+    </>
+  );
+}
+
+/** Where she ranks on shooting, as on the NHL page. */
+function ShootingBars({ d, p }: { d: Pwhl; p: PwhlEntry }) {
+  const all = skaterRows(d, d.current_season), me = all.find((r) => r.player_id === p.id)!, min = minToiFor(d, d.current_season);
+  const group = posGroup(me.pos), word = group === "D" ? "defenders" : "forwards";
+  const n = all.filter((r) => posGroup(r.pos) === group && qualifies(r, min)).length;
+  return (
+    <>
+      <PercentileBars r={me} pct={percentiles(all, min, PWHL_METRICS, new Set([p.id]))} groupWord={`${n} ${word}`} isCurrent only="Shooting" />
+      <Text size="xs" c="dimmed">Rank among {n} {word} ({min}+ min). Middle line = 50th.{qualifies(me, min) ? "" : ` She's under the minimum (${Math.round(me.toi)} minutes), so read with care.`}</Text>
+      <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === "Shooting")!.keys.map((k) => ({ term: pwhlMetric(k)!.label, def: pwhlMetric(k)!.def }))} />
+    </>
+  );
+}
+
+function GameLog({ d, p }: { d: Pwhl; p: PwhlEntry }) {
+  const games = new Map(d.games.map((g) => [g.id, g])), goalie = p.pos === "G";
+  return (
+    <Table fz="sm" withTableBorder>
+      <Table.Thead><Table.Tr><Table.Th>Game</Table.Th>{(goalie ? ["Faced", "xGA", "Min"] : ["G-A", "Shots", "ixG"]).map((h) => <Table.Th key={h} ta="right">{h}</Table.Th>)}</Table.Tr></Table.Thead>
+      <Table.Tbody>{[...p.log].reverse().map(([gid, g, a, min, shots, xg]) => {
+        const game = games.get(gid)!;
+        return (
+          <Table.Tr key={gid}><Table.Td><Anchor component={Link} to={`/pwhl/game/${gid}`} size="sm">{niceDate(game.date, false)} · {game.away} at {game.home}</Anchor></Table.Td>
+            {(goalie ? [shots, xg.toFixed(1), Math.round(min)] : [`${g}-${a}`, shots, xg.toFixed(2)]).map((v, i) => <Table.Td key={i} ta="right" className="num">{v}</Table.Td>)}</Table.Tr>
+        );
+      })}</Table.Tbody>
+    </Table>
+  );
+}
+
+function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
+  const [title, setTitle] = useState<HTMLHeadingElement | null>(null);
+  const goalie = p.pos === "G", cur = d.current_season, age = ageOn(p.born, d.through);
+  const sub = [goalie ? "G" : posLabel(p.spot ?? p.pos), age != null && `age ${age}`, p.former && `formerly ${p.former}`].filter(Boolean).join(", ");
+  const me = goalie ? undefined : skaterRows(d, cur).find((r) => r.player_id === p.id);
+  const map = <ShotHeat pwhl goalie={goalie} id={p.id} season={String(cur)} gameIds={p.log.map((l) => l[0])} />;
+  const group = `This season, ${season(cur)}`;
+  const folds: Fold[] = [
+    ...(me ? [{ id: "shooting", group, title: "Shooting and scoring", aside: <MiniBullet v={me.g} tick={me.ixg} max={Math.max(me.g, me.ixg) * 1.1 || 1} />,
+      hint: `${pwhlGoals(me)} · ${me.g + me.a!} points`,
+      body: <><ShootingBars d={d} p={p} /><Title order={3}>Where her shots came from</Title>{map}</> }] : []),
+    ...(goalie && p.log.length ? [{ id: "shots", group, title: "Shot map", hint: "Where the shots she faced came from", body: map }] : []),
+    ...(p.log.length ? [{ id: "games", group, title: "Game by game", hint: goalie ? "Shots faced and expected goals against" : "Goals, assists, shots and chances",
+      aside: <MiniBars v={p.log.map((l) => l[5])} />, body: <GameLog d={d} p={p} /> }] : []),
+    { id: "seasons", group: "Career", title: "By season", hint: "Season-by-season results", body: <BySeason d={d} p={p} /> },
+  ];
+  return (
+    <Stack gap="lg">
+      <StickyName pwhl watch={title} name={p.name} team={p.team} sub={sub} />
+      <Anchor component={Link} to={goalie ? "/pwhl/goalies" : "/pwhl/skaters"} size="sm"><Group gap={4}><IconArrowLeft size={14} />{goalie ? "Goalies" : "Skaters"}</Group></Anchor>
+      <div>
+        <div style={{ marginBottom: 12 }}><TeamBand pwhl code={p.team} /></div>
+        <PageTitle name={p.name} />
+        <Title order={1} ref={setTitle}>{p.name}</Title>
+        <Text c="dimmed" size="sm"><TeamChip pwhl to code={p.team} />{", "}{sub}</Text>
+        {me && <Text className="player-head-line num" mt={2}>{season(cur)}: {me.gp} GP · {me.g} G · {me.a} A · {me.g + me.a!} PTS · {mmss(me.toi / me.gp)} a game</Text>}
+        <Anchor component={Link} to={`/pwhl/compare?a=${p.id}`} size="sm">Compare with another player</Anchor>
+      </div>
+      {goalie ? <PwhlGoalieTop d={d} p={p} /> : <PwhlSkaterTop d={d} p={p} />}
+      <FoldSections items={folds} />
+      <Note />
+    </Stack>
+  );
+}
+
+export function PwhlPlayerPage() {
+  const id = Number(useParams().id);
+  return <Page>{(d) => { const p = find(d, id); return p ? <Body key={id} d={d} p={p} /> : <Missing />; }}</Page>;
+}
+
+/** One side of the compare page. */
+export function PwhlPlayerBlock({ d, id }: { d: Pwhl; id: number }) {
+  const p = find(d, id);
+  if (!p) return <Missing />;
+  return (
+    <>
+      <Group gap="sm"><TeamChip pwhl to home code={p.team} /><Title order={2}><Anchor component={Link} to={`/pwhl/player/${p.id}`} inherit>{p.name}</Anchor></Title></Group>
+      {p.pos === "G" ? <PwhlGoalieTop d={d} p={p} /> : <PwhlSkaterTop d={d} p={p} />}
+      <BySeason d={d} p={p} />
+    </>
+  );
+}

@@ -53,16 +53,17 @@ function peloColumn(pct: Percentiles, showPct: boolean): DataTableColumn<Skater>
 }
 
 /** Player, (pELO bar when it leads), age, (team), pos, GP, then the view's metrics. */
-export function skaterColumns({ metrics, pct, showPct = false, rookies, withTeam = true, lead = false }: {
-  metrics: Metric[]; pct: Percentiles; showPct?: boolean; rookies?: Set<number>; withTeam?: boolean; lead?: boolean;
+export function skaterColumns({ metrics, pct, showPct = false, rookies, withTeam = true, lead = false, pwhl = false }: {
+  metrics: Metric[]; pct: Percentiles; showPct?: boolean; rookies?: Set<number>; withTeam?: boolean; lead?: boolean; pwhl?: boolean;
 }): DataTableColumn<Skater>[] {
+  const base = pwhl ? "/pwhl" : "";
   return [
     { accessor: "name", title: "Player", sortable: true, width: 140,
-      render: (r) => <><Anchor component={Link} to={`/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies?.has(r.player_id) && <RookieTag />}</> },
+      render: (r) => <><Anchor component={Link} to={`${base}/player/${r.player_id}`} size="sm" fw={500}>{r.name}</Anchor>{rookies?.has(r.player_id) && <RookieTag title={pwhl ? "First season in the PWHL" : undefined} />}</> },
     ...(lead ? [peloColumn(pct, showPct)] : []),
     { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
     ...(withTeam ? [{ accessor: "team", title: "Team", sortable: true,
-      render: (r: Skater) => <Anchor component={Link} to={`/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> }] : []),
+      render: (r: Skater) => <Anchor component={Link} to={`${base}/teams/${r.team}`} size="sm" title={r.teams}>{r.teams}</Anchor> }] : []),
     { accessor: "pos", title: "Pos", sortable: true, render: (r) => posLabel(r.pos) },
     { accessor: "gp", title: "GP", sortable: true, textAlign: "right" },
     ...metrics.filter((m) => !(lead && m.key === "pelo")).map((m): DataTableColumn<Skater> => ({

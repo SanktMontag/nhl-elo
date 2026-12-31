@@ -1,9 +1,10 @@
 // PWHL team, player, game, compare and credits pages.
+import { creation, type Creation } from "../lib/pwhlSkaters";
+import { PwhlPlayerBlock as PlayerBlock } from "./PwhlPlayer";
 import { Anchor, Group, Select, SimpleGrid, Table, Text, Title } from "@mantine/core";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Answer, OddsRows, ResultList } from "../components/Answer";
 import { isUpset } from "../lib/overview";
-import { getLevel } from "../lib/confidence";
 import { Loading, LoadError } from "../components/States";
 import { GameShotMap } from "../components/GameShotMap";
 import { TeamChip } from "../components/TeamStripe";
@@ -15,10 +16,17 @@ import { GameKey, Head, Note, Page, pwhlNight, SlateKey, UpcomingRows } from "./
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
 const PlayerLink = ({ id, name }: { id: number; name: string }) => <Anchor component={Link} to={`/pwhl/player/${id}`} size="sm">{name}</Anchor>;
 
-function Rating({ r, goalie }: { r: { rating: number; se: number } | undefined; goalie: boolean }) {
+function Rating({ r }: { r: { rating: number; se: number } | undefined }) {
   if (!r) return <span className="num">–</span>;
-  return <VerdictBar v={r.rating} margin={z() * r.se} span={goalie ? 2.5 : 5} cls={call(r.rating, r.se)}
+  return <VerdictBar v={r.rating} margin={z() * r.se} span={2.5} cls={call(r.rating, r.se)}
     text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} />;
+}
+
+/** ixG/60 against the average for her position. */
+function MadeBar({ c }: { c: Creation | undefined }) {
+  if (!c) return <span className="num">–</span>;
+  const d = c.v - c.avg, cls = Math.abs(d) <= c.m ? "even" : d > 0 ? "good" : "bad";
+  return <VerdictBar v={d} margin={c.m} span={0.8} cls={cls} text={<span className={`num ${cls}`}>{c.v.toFixed(2)}</span>} label={`ixG per 60 ${c.v.toFixed(2)}, average ${c.avg.toFixed(2)}`} />;
 }
 
 function ShareBar({ share, se, gp }: { share: number; se: number | null; gp: number }) {
@@ -56,10 +64,12 @@ export function PwhlTeamPage() {
     const coming = d.schedule.filter((g) => g.home === t.code || g.away === t.code);
     const next = coming[0];
     const played = new Set(games.map((g) => g.id));
+    const made = creation(d);
     const roster = (kind: "skaters" | "goalies") => {
       const rated = new Map(rate(d, kind, null).map((r) => [r.id, r]));
       return d[kind].filter((p) => p.team === t.code && p.log.some((l) => played.has(l[0])))
-        .map((p) => ({ p, r: rated.get(p.id) })).sort((a, b) => (b.r?.rating ?? -99) - (a.r?.rating ?? -99));
+        .map((p) => ({ p, r: rated.get(p.id), c: made.get(p.id) }))
+        .sort((a, b) => kind === "skaters" ? (b.c ? b.c.v - b.c.avg : -99) - (a.c ? a.c.v - a.c.avg : -99) : (b.r?.rating ?? -99) - (a.r?.rating ?? -99));
     };
     return (
       <>
@@ -77,13 +87,14 @@ export function PwhlTeamPage() {
               <Table.Td ta="right" className="num">{s.record.join("-")}</Table.Td><Table.Td ta="right" className="num">{s.gf}–{s.ga}</Table.Td></Table.Tr>); })}</Table.Tbody>
         </Table>
         <Title order={2}>Who has played this season</Title>
-        <Text size="sm" c="dimmed" mt={-8}>Ratings use all seasons, including games for other teams. Anyone yet to play isn't listed.</Text>
+        <Text size="sm" c="dimmed" mt={-8}>ixG/60: the chances she creates this season, against an average forward or defender. Finishing and goalie ratings use all seasons, including games for other teams.</Text>
         {(["skaters", "goalies"] as const).map((kind) => (
           <Table key={kind} fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">{kind === "skaters" ? "Shots" : "Faced"}</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>{roster(kind).map(({ p, r }) => (
-              <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td><Table.Td ta="right"><Rating r={r} goalie={kind === "goalies"} /></Table.Td>
-                <Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></Table.Tr>))}</Table.Tbody>
+            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
+            <Table.Tbody>{roster(kind).map(({ p, r, c }) => (
+              <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
+                {kind === "skaters" ? <><Table.Td ta="right"><MadeBar c={c} /></Table.Td><Table.Td ta="right">{r ? <Signed v={r.rating} digits={1} margin={z() * r.se} /> : "–"}</Table.Td></>
+                  : <><Table.Td ta="right"><Rating r={r} /></Table.Td><Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></>}</Table.Tr>))}</Table.Tbody>
           </Table>
         ))}
         {coming.length > 0 && <><Title order={2}>Coming up</Title><UpcomingRows games={coming.slice(0, 4)} /><SlateKey /></>}
@@ -95,62 +106,6 @@ export function PwhlTeamPage() {
 
 /** Every player with a shot, skaters and goalies. */
 const everyone = (d: Pwhl) => [...d.skaters, ...d.goalies];
-
-function PlayerBlock({ d, id }: { d: Pwhl; id: number }) {
-  const p = everyone(d).find((x) => x.id === id);
-  if (!p) return <Missing what="player" />;
-  const goalie = p.pos === "G", kind = goalie ? "goalies" : "skaters";
-  const pooled = rate(d, kind, null).find((r) => r.id === id)!;
-  const years = Object.keys(p.box).map(Number).sort((a, b) => b - a);
-  const cls = call(pooled.rating, pooled.se);
-  return (
-    <>
-      <div>
-        <Group gap="sm"><TeamChip pwhl to home code={p.team} /><Title order={2}>{p.name}</Title></Group>
-        <Text size="sm" c="dimmed">{goalie ? "Goalie" : p.pos === "D" ? "Defence" : "Forward"}{p.former && ` · formerly ${p.former}`}</Text>
-      </div>
-      <Answer small kicker={`${goalie ? "Saving" : "Shooting"} · all seasons`}
-        title={<>{cls === "even" ? "Can't tell her from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{pooled.rating >= 0 ? "+" : "−"}{Math.abs(pooled.rating).toFixed(1)}</span> goals per 100 shots</>}
-        sub={`${pooled.shots} shots · ${Math.round(pooled.own * 100)}% her own record, the rest the average. ${getLevel()}% range ${(pooled.rating - z() * pooled.se).toFixed(1)} to ${(pooled.rating + z() * pooled.se).toFixed(1)}.`} />
-      <Table fz="sm" withTableBorder>
-        <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">GP</Table.Th>
-          <Table.Th ta="right">{goalie ? "GA / xGA" : "G-A"}</Table.Th><Table.Th ta="right">{goalie ? "Faced" : "xG"}</Table.Th></Table.Tr></Table.Thead>
-        <Table.Tbody>{years.map((y) => {
-          const r = rate(d, kind, y).find((x) => x.id === id), b = p.box[y];
-          return (
-            <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right"><Rating r={r} goalie={goalie} /></Table.Td><Table.Td ta="right" className="num">{b[0]}</Table.Td>
-              <Table.Td ta="right" className="num">{goalie ? `${r?.goals ?? 0} / ${(r?.xg ?? 0).toFixed(1)}` : `${b[1]}-${b[2]}`}</Table.Td>
-              <Table.Td ta="right" className="num">{goalie ? r?.shots ?? 0 : (r?.xg ?? 0).toFixed(1)}</Table.Td></Table.Tr>);
-        })}</Table.Tbody>
-      </Table>
-    </>
-  );
-}
-
-export function PwhlPlayerPage() {
-  const id = Number(useParams().id);
-  return <Page>{(d) => {
-    const p = everyone(d).find((x) => x.id === id);
-    const games = new Map(d.games.map((g) => [g.id, g]));
-    return (
-      <>
-        <PlayerBlock d={d} id={id} />
-        {p && p.log.length > 0 && <>
-          <Title order={2}>This season, game by game</Title>
-          <Table fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>Game</Table.Th><Table.Th ta="right">{p.pos === "G" ? "Faced" : "G-A"}</Table.Th><Table.Th ta="right">{p.pos === "G" ? "xGA" : "Shots"}</Table.Th><Table.Th ta="right">{p.pos === "G" ? "Min" : "xG"}</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>{[...p.log].reverse().map(([gid, g, a, min, shots, xg]) => { const game = games.get(gid)!; return (
-              <Table.Tr key={gid}><Table.Td><Anchor component={Link} to={`/pwhl/game/${gid}`} size="sm">{niceDate(game.date, false)} · {game.away} at {game.home}</Anchor></Table.Td>
-                <Table.Td ta="right" className="num">{p.pos === "G" ? shots : `${g}-${a}`}</Table.Td><Table.Td ta="right" className="num">{p.pos === "G" ? xg.toFixed(1) : shots}</Table.Td>
-                <Table.Td ta="right" className="num">{p.pos === "G" ? Math.round(min) : xg.toFixed(2)}</Table.Td></Table.Tr>); })}</Table.Tbody>
-          </Table>
-        </>}
-        {p && <Anchor component={Link} to={`/pwhl/compare?a=${p.id}`} size="sm">Compare with another player →</Anchor>}
-        <Note />
-      </>
-    );
-  }}</Page>;
-}
 
 export function PwhlCompare() {
   const [params, setParams] = useSearchParams();

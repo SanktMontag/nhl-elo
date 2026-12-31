@@ -32,8 +32,8 @@ export function TeamStripe({ code, h = 16, w, pwhl }: { code: string; h?: number
 }
 
 /** The wide version along the top of a team page. */
-export function TeamBand({ code }: { code: string }) {
-  const c = TEAM_COLOURS[code];
+export function TeamBand({ code, pwhl }: { code: string; pwhl?: boolean }) {
+  const c = (pwhl ? PWHL_COLOURS : TEAM_COLOURS)[code];
   if (!c) return null;
   return (
     <div className="team-band" aria-hidden="true"><span style={{ background: c[0] }} /><span style={{ background: c[1] }} /></div>
@@ -41,10 +41,10 @@ export function TeamBand({ code }: { code: string }) {
 }
 
 /** "ANA/SEA" (a traded player's season) as codes, each on its chip. */
-export function TeamCodes({ teams }: { teams: string }) {
+export function TeamCodes({ teams, pwhl }: { teams: string; pwhl?: boolean }) {
   return (
     <span style={{ whiteSpace: "nowrap" }}>
-      {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamChip code={t} /></span>)}
+      {teams.split("/").map((t, i) => <span key={t}>{i > 0 && " / "}<TeamChip pwhl={pwhl} code={t} /></span>)}
     </span>
   );
 }

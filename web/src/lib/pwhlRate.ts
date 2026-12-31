@@ -25,7 +25,7 @@ export const shareCall = (share: number, se: number, gp: number): Verdict =>
 /** Ratings over one season, or all of them: goals above (goalies: saved above) expected per 100 shots, pulled toward average. */
 export function rate(d: Pwhl, kind: "skaters" | "goalies", year: number | null): PwhlPlayer[] {
   const { mean, spread } = d.prior[kind], sign = kind === "goalies" ? -1 : 1;
-  return d[kind].flatMap(({ by, box: _box, log: _log, ...p }) => {
+  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, ...p }) => {
     const sums = year == null ? Object.values(by) : by[year] ? [by[year]] : [];
     const [shots, goals, xg, v] = sums.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]], [0, 0, 0, 0]);
     if (!shots) return [];
