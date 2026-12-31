@@ -2,6 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Leaves the owner's own devices out of the visit count. Only the owner can open /posts (Cloudflare Access), so a
+         browser that has opened it is marked, and from then on may run this site's own scripts only, which keeps out the
+         analytics script Cloudflare adds to the page. Everyone else is unaffected. To be counted again: /posts?count=me -->
+    <script>
+      try {
+        if (/^\/posts(\/|$)/i.test(location.pathname)) {
+          if (location.search === "?count=me") localStorage.removeItem("ga-own-device");
+          else localStorage.setItem("ga-own-device", "1");
+        }
+        if (localStorage.getItem("ga-own-device")) {
+          var own = document.createElement("meta");
+          own.httpEquiv = "Content-Security-Policy";
+          own.content = "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:";
+          document.head.appendChild(own);
+        }
+      } catch (e) { /* storage blocked: counted as usual */ }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Grey Area: hockey numbers, honestly. Blue or red when it's clear. Grey when it isn't. Updated nightly." />
     <meta name="theme-color" content="#13202f" />
