@@ -1,6 +1,7 @@
 // PWHL team numbers for previews: per-game averages with ranges, who has been in net, who creates most. No browser imports.
-import type { Pwhl, PwhlGame } from "./pwhl.ts";
-import { teamMargin } from "./pwhlRate.ts";
+import type { Pwhl, PwhlGame, PwhlTeam } from "./pwhl.ts";
+import { shareCall, teamMargin } from "./pwhlRate.ts";
+import type { RealOrGrey } from "./overview.ts";
 import { creation, type Creation } from "./pwhlSkaters.ts";
 
 export type Upcoming = Pwhl["schedule"][number];
@@ -51,3 +52,27 @@ export function creators(d: Pwhl, code: string, n = 3): { id: number; name: stri
 
 /** "4-1-0-2": regulation wins, overtime wins, overtime losses, regulation losses. */
 export const record = (d: Pwhl, code: string) => (d.teams.find((t) => t.code === code)?.seasons[d.current_season]?.record ?? [0, 0, 0, 0]).join("-");
+
+/** ELO change over the past week of games. */
+export function eloWeek(t: PwhlTeam, through: string): number | null {
+  const from = new Date(Date.parse(through) - 7 * 86400e3).toISOString().slice(0, 10), before = [...t.history].reverse().find(([day]) => day <= from);
+  return Math.round(t.elo - (before ? before[1] : 1500));
+}
+
+/** Records against chances, as on the NHL side. Null until this season's xG shares are in. Points: 3 for a regulation win, 2 in
+ *  overtime or a shootout, 1 for losing there. */
+export function pwhlRealOrGrey(d: Pwhl): RealOrGrey | null {
+  if (d.xg_season !== d.current_season) return null;
+  const rows = d.teams.filter((t) => t.share != null && t.se != null).map((t) => {
+    const [w, otw, otl] = t.seasons[d.current_season].record, pts = 3 * w + 2 * otw + otl, m = teamMargin(t.se!, t.gp);
+    return { code: t.code, name: t.name, gp: t.gp, record: record(d, t.code), pts, ptsPct: pts / (3 * t.gp), ptsRank: 0,
+      xg: { share: t.share, se: t.se, games: t.gp, xgf: t.xgf!, xga: t.xga! }, lo: t.share! - m, hi: t.share! + m, verdict: shareCall(t.share!, t.se!, t.gp), recordAbove: false };
+  });
+  if (!rows.length) return null;
+  const lg = rows.reduce((s, r) => s + r.pts, 0) / (3 * rows.reduce((s, r) => s + r.gp, 0));
+  rows.forEach((r) => { r.recordAbove = r.ptsPct > lg; });
+  [...rows].sort((a, b) => b.ptsPct - a.ptsPct).forEach((r, i) => { r.ptsRank = i + 1; });
+  const gap = (r: (typeof rows)[number]) => (r.xg.share! - 0.5) / r.xg.se!;
+  return { teams: rows, leaguePtsPct: lg, grey: rows.filter((r) => r.verdict === "even").length,
+    better: rows.filter((r) => !r.recordAbove && r.xg.share! > 0.5).sort((a, b) => gap(b) - gap(a)), flattered: rows.filter((r) => r.recordAbove && r.xg.share! < 0.5).sort((a, b) => gap(a) - gap(b)) };
+}

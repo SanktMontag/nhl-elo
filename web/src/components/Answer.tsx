@@ -1,3 +1,4 @@
+import { useBase } from "./League";
 import { Anchor, Group, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -97,6 +98,7 @@ const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 1
  * with its grey band, and the share itself (coloured only when clear). Each row opens the team page.
  */
 export function TeamRows({ groups, bare = false }: { groups: { label?: string; note?: string; rows: RecordVsPlay[]; empty: string }[]; bare?: boolean }) {
+  const base = useBase();
   return (
     <div className={`${bare ? "rows" : "panel rows"} ${groups.length > 1 ? "group-cols" : ""}`}>
       {groups.map((g, gi) => (
@@ -104,7 +106,7 @@ export function TeamRows({ groups, bare = false }: { groups: { label?: string; n
           {g.label && <div className="rows-group"><b>{g.label}</b> <span>{g.note}</span></div>}
           {g.rows.length === 0 && <div className="rows-empty">{g.empty}</div>}
           {g.rows.map((r) => (
-            <Link key={r.code} to={`/teams/${r.code}`} className="row-link team-row" aria-label={`${r.name}: ${r.record}, 5v5 xG share ${((r.xg.share ?? 0) * 100).toFixed(1)}%`}>
+            <Link key={r.code} to={`${base}/teams/${r.code}`} className="row-link team-row" aria-label={`${r.name}: ${r.record}, 5v5 xG share ${((r.xg.share ?? 0) * 100).toFixed(1)}%`}>
               <span className="tr-team"><TeamChip code={r.code} home /><span className="tr-sub num">{r.record} · {ord(r.ptsRank)} in pts</span></span>
               <RangeBar r={r} />
               <b className={`tr-share num ${r.verdict}`}>{((r.xg.share ?? 0) * 100).toFixed(1)}%</b>
@@ -125,10 +127,11 @@ export const RACE_CLEAR = 0.9;
  * holding 8 in 10 simulated seasons with a dot at the middle, against the line where the last playoff spot tends to
  * land; then the playoff chance. Model outputs, so never blue or red: ink for a race that's settled, grey otherwise.
  */
-export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; only?: string; bare?: boolean }) {
+export function RaceRows({ teams, only, bare = false, spots = 8 }: { teams: RaceTeam[]; only?: string; bare?: boolean; /** playoff spots in the conference */ spots?: number }) {
+  const base = useBase();
   const rows = [...teams].sort((a, b) => b.playoffs - a.playoffs || b.proj - a.proj);
   const byPts = [...teams].sort((a, b) => b.proj - a.proj);
-  const cut = byPts.length >= 9 ? (byPts[7].proj + byPts[8].proj) / 2 : null;
+  const cut = byPts.length > spots ? (byPts[spots - 1].proj + byPts[spots].proj) / 2 : null;
   const lo = Math.floor(Math.min(...rows.map((r) => r.p10)) / 10) * 10, hi = Math.ceil(Math.max(...rows.map((r) => r.p90)) / 10) * 10;
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   const pc = (p: number) => (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
@@ -145,7 +148,7 @@ export function RaceRows({ teams, only, bare = false }: { teams: RaceTeam[]; onl
       {rows.map((r, k) => ({ r, k })).filter(({ r }) => !only || r.code === only).map(({ r, k }) => {
         const settled = r.playoffs >= RACE_CLEAR || r.playoffs <= 1 - RACE_CLEAR;
         return (
-          <Link key={r.code} to={`/teams/${r.code}`} className={`row-link race-row ${k === 8 ? "below-cut" : ""}`}
+          <Link key={r.code} to={`${base}/teams/${r.code}`} className={`row-link race-row ${k === spots ? "below-cut" : ""}`}
             aria-label={`${r.code}: ELO ${r.elo}, projected ${Math.round(r.proj)} points (8 in 10 seasons ${r.p10} to ${r.p90}), playoff chance ${pc(r.playoffs)}`}>
             <TeamChip code={r.code} home />
             <span className="race-elo num"><b>{r.elo}</b>{r.eloWeek ? <span> {r.eloWeek > 0 ? "▲" : "▼"}{Math.abs(r.eloWeek)}</span> : null}</span>
