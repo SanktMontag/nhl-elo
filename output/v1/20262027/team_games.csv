@@ -1281,3 +1281,13 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-30,REG,Seattle Kraken,1459,Vancouver Canucks,1361,Away,59.6569,1,3,L,-4.5,1454,,,2026020640,39,20
 2026-12-30,REG,Los Angeles Kings,1481,Toronto Maple Leafs,1441,Home,59.8634,3,2,W,2.4,1483,,,2026020641,14,5
 2026-12-30,REG,Toronto Maple Leafs,1441,Los Angeles Kings,1481,Away,40.1366,2,3,L,-2.4,1439,,,2026020641,5,14
+2026-12-31,REG,Ottawa Senators,1547,Pittsburgh Penguins,1468,Home,65.1988,6,3,W,3.7,1550,,,2026020642,30,17
+2026-12-31,REG,Pittsburgh Penguins,1468,Ottawa Senators,1547,Away,34.8012,3,6,L,-3.7,1464,,,2026020642,17,30
+2026-12-31,REG,Detroit Red Wings,1472,Carolina Hurricanes,1628,Home,32.5483,3,5,L,-2.4,1469,,,2026020643,12,26
+2026-12-31,REG,Carolina Hurricanes,1628,Detroit Red Wings,1472,Away,67.4517,5,3,W,2.4,1631,,,2026020643,26,12
+2026-12-31,REG,Tampa Bay Lightning,1523,Montréal Canadiens,1521,Home,54.6236,1,4,L,-5.7,1517,,,2026020644,31,1
+2026-12-31,REG,Montréal Canadiens,1521,Tampa Bay Lightning,1523,Away,45.3764,4,1,W,5.7,1526,,,2026020644,1,31
+2026-12-31,REG,Columbus Blue Jackets,1481,Washington Capitals,1534,Home,46.7826,3,8,L,-5.6,1476,,,2026020645,36,24
+2026-12-31,REG,Washington Capitals,1534,Columbus Blue Jackets,1481,Away,53.2174,8,3,W,5.6,1539,,,2026020645,24,36
+2026-12-31,REG,Vegas Golden Knights,1537,St. Louis Blues,1512,Home,57.8443,2,4,L,-4.3,1533,,,2026020646,38,18
+2026-12-31,REG,St. Louis Blues,1512,Vegas Golden Knights,1537,Away,42.1557,4,2,W,4.3,1517,,,2026020646,18,38

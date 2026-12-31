@@ -640,3 +640,8 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020639,2026-12-30,REG,Edmonton Oilers,Boston Bruins,4,1,REG,False,1552,1505,47.4903,-5.0,,,1557,1500,25,6
 2026020640,2026-12-30,REG,Seattle Kraken,Vancouver Canucks,1,3,REG,False,1459,1361,40.3431,4.5,,,1454,1365,39,20
 2026020641,2026-12-30,REG,Toronto Maple Leafs,Los Angeles Kings,2,3,REG,False,1441,1481,59.8634,2.4,,,1439,1483,5,14
+2026020642,2026-12-31,REG,Pittsburgh Penguins,Ottawa Senators,3,6,REG,False,1468,1547,65.1988,3.7,,,1464,1550,17,30
+2026020643,2026-12-31,REG,Carolina Hurricanes,Detroit Red Wings,5,3,REG,False,1628,1472,32.5483,-2.4,,,1631,1469,26,12
+2026020644,2026-12-31,REG,Montréal Canadiens,Tampa Bay Lightning,4,1,REG,False,1521,1523,54.6236,-5.7,,,1526,1517,1,31
+2026020645,2026-12-31,REG,Washington Capitals,Columbus Blue Jackets,8,3,REG,False,1534,1481,46.7826,-5.6,,,1539,1476,24,36
+2026020646,2026-12-31,REG,St. Louis Blues,Vegas Golden Knights,4,2,REG,False,1512,1537,57.8443,-4.3,,,1517,1533,18,38
