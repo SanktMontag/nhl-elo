@@ -12,7 +12,8 @@ import { PELO_HELP, skaterPelo } from "./pelo.ts";
 /** Power-play / penalty-kill ratings with fewer minutes than this this season aren't rated. */
 export const MIN_SPECIAL_TEAMS_MIN = 10;
 
-export const FORWARDS = new Set(["C", "L", "R"]);
+// "F": a PWHL forward whose exact position the feed leaves out
+export const FORWARDS = new Set(["C", "L", "R", "F"]);
 export type PosGroup = "F" | "D";
 export const posGroup = (pos: string): PosGroup => (FORWARDS.has(pos) ? "F" : "D");
 

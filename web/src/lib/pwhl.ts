@@ -10,10 +10,14 @@ type Sums = [number, number, number, number];
 export interface PwhlEntry { id: number; name: string; former: string | null; team: string; pos: "F" | "D" | "G"; first: number; by: Record<string, Sums>;
   /** games, goals, assists, minutes by season */
   box: Record<string, [number, number, number, number]>;
+  /** exact position (C, L, R, D, or F if the feed only says forward) and birth date */
+  spot?: string; born?: string | null;
+  /** skaters, regular season only: games, goals, assists, minutes, shots on goal, goals on shots with an xG, xG, teams ("OTT/TOR") */
+  reg?: Record<string, [number, number, number, number, number, number, number, string]>;
   /** this season: game id, goals, assists, minutes, shots (goalies: faced), xG */
   log: [number, number, number, number, number, number][];
 }
-export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
+export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
 export interface PwhlGame {
   id: number; date: string; home: string; away: string; home_goals: number; away_goals: number; home_xg: number; away_xg: number;
   home_chance: number; extra: "OT" | "SO" | null; regular: boolean;
@@ -31,7 +35,7 @@ export interface Pwhl {
 export interface PwhlDetail {
   id: number; venue: string;
   goals: { period: string; time: string; team: string; scorer: number; name: string; assists: string[]; tag: string | null }[];
-  shots: { team: string; t: number; xg: number; goal: number; x: number; y: number; name: string }[];
+  shots: { team: string; t: number; xg: number; goal: number; x: number; y: number; name: string; id: number; goalie: number }[];
   skaters: { id: number; name: string; team: string; min: number; g: number; a: number; shots: number; xg: number }[];
   goalies: { id: number; name: string; team: string; faced: number; ga: number; xg: number }[];
 }

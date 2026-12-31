@@ -26,6 +26,7 @@ YEAR = {1: 2024, 3: 2024, 5: 2025, 6: 2025, 8: 2026, 9: 2026, 11: 2027}
 REGULAR = {1, 5, 8, 11}
 SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
 MIN_TEAM_GAMES = 4  # fewest games for a team's xG share: in 2024-26 four games predicted the rest of a season about as well as six
+NO_END = 45  # seconds given to a shift the feed never closed (a typical shift is 44)
 MIN_SHOOTER, MIN_GOALIE = 100, 200  # who sets the average and the spread
 # earlier names, so a search still finds the player (player id -> former surname)
 FORMER = {21: "Heise"}
@@ -71,6 +72,12 @@ def elo(games: list[dict], k=6, home=30, revert=0.33, ot_win=0.75):
     return ratings, out
 
 
+def shift_end(x: dict) -> float:
+    """When a shift ended, on the countdown clock. Under 1% have no end time; read as "to the end of the period" they
+    left up to eight skaters a side on the ice, so they get a typical length instead."""
+    return x["end_s"] if x["end_s"] is not None else max(0, x["start_s"] - NO_END)
+
+
 def shots(games: list[dict]):
     """Shots on goal (empty net left out). The feed's `shot` rows include goals; `goal` rows repeat them."""
     rows = []
@@ -102,7 +109,7 @@ def shots(games: list[dict]):
             length = 300 if period > 3 and sid in REGULAR else 1200
             now = length - (m * 60 + s)
             on = {(int(x["player_id"]), int(x["home"])) for x in d["shifts"]
-                  if int(x["period"]) == period and x["start_s"] > now and (x["end_s"] or 0) <= now}
+                  if int(x["period"]) == period and x["start_s"] > now and shift_end(x) <= now}
             n = co.Counter(h for pid, h in on if pid not in goalies)
             home = int(tm == g["home_team_id"])
             ok = 3 <= n[0] <= 6 and 3 <= n[1] <= 6
@@ -159,8 +166,14 @@ def prior(rows, key, sign, minimum):
     return {"mean": float(mean), "spread": float(spread)}
 
 
+def spot(position: str) -> str:
+    """The feed's position as the NHL side writes it: C, L, R or D ("F" when the feed only says forward)."""
+    return "D" if position.endswith("D") else {"LW": "L", "RW": "R"}.get(position, position)
+
+
 def players(games, rows, key, goalie):
-    """Everyone with a shot, split by season; the site pools the chosen seasons and rates them against `prior`."""
+    """Everyone with a shot, and every skater who has played, split by season; the site pools the chosen seasons and
+    rates them against `prior`."""
     info = {}
     for d in games:  # date order: the latest name, team and position win
         g = d["game_info"][0]
@@ -171,6 +184,10 @@ def players(games, rows, key, goalie):
             p["name"] = f'{r["first_name"]} {r["last_name"]}'
             p["team"] = r["team_abbr"]
             p["pos"] = "G" if r["position"] == "G" else "D" if r["position"].endswith("D") else "F"
+            at = spot(r["position"])
+            if at != "F" or "spot" not in p:   # keep the last exact position over a bare "forward"
+                p["spot"] = at
+            p["born"] = r.get("birth_date") or p.get("born")
     sums = co.defaultdict(lambda: [0, 0, 0.0, 0.0])  # shots, goals, xg, variance
     for r in rows:
         t = sums[r[key], r["year"]]
@@ -185,6 +202,10 @@ def players(games, rows, key, goalie):
             continue
         row = out.setdefault(pid, {**p, "former": FORMER.get(pid), "by": {}})
         row["by"][year] = [n, goals, round(xg, 3), round(var, 3)]
+    if not goalie:   # no shots yet still counts: leaving them out would flatter everyone else's rank
+        for pid in {int(r["player_id"]) for d in games for r in d["skaters"] if float(r["time_on_ice"] or 0) > 0}:
+            if pid in info and info[pid]["pos"] != "G":
+                out.setdefault(pid, {**info[pid], "former": FORMER.get(pid), "by": {}})
     return list(out.values())
 
 
@@ -205,6 +226,34 @@ def box(games, current):
             if year == current:
                 log[pid].append([g["game_id"], r["goals"] or 0, r["assists"] or 0, round(mins, 1)])
     return totals, log
+
+
+def regular(games, rows):
+    """Skaters' regular seasons, the way the NHL side counts them: per player and season, games, goals, assists, minutes,
+    shots on goal, goals on shots with an xG (so no empty nets or penalty shots), xG, and the teams she played for."""
+    xg = co.defaultdict(lambda: [0, 0.0])
+    for r in rows:
+        xg[r["shooter"], r["game"]][0] += r["goal"]
+        xg[r["shooter"], r["game"]][1] += r["xg"]
+    out = co.defaultdict(dict)
+    for d in games:
+        g = d["game_info"][0]
+        if g["game_season_id"] not in REGULAR:
+            continue
+        codes = {g["home_team_id"]: g["home_team_abbr"], g["away_team_id"]: g["away_team_abbr"]}
+        for r in d["skaters"]:
+            mins = float(r["time_on_ice"] or 0)
+            if mins <= 0:
+                continue
+            pid = int(r["player_id"])
+            t = out[pid].setdefault(YEAR[g["game_season_id"]], [0, 0, 0, 0.0, 0, 0, 0.0, []])
+            goals, x = xg[pid, g["game_id"]]
+            for i, v in enumerate((1, r["goals"] or 0, r["assists"] or 0, mins, r["shots"] or 0, goals, x)):
+                t[i] += v
+            code = codes[r["team_id"]]
+            if code not in t[7]:
+                t[7].append(code)
+    return {pid: {y: [*t[:3], round(t[3], 1), *t[4:6], round(t[6], 3), "/".join(t[7])] for y, t in by.items()} for pid, by in out.items()}
 
 
 def game_detail(d, mine):
@@ -228,7 +277,7 @@ def game_detail(d, mine):
                    "tag": "PP" if s["is_power_play"] else "SH" if s["is_short_handed"] else "EN" if s["is_empty_net"] else None}
                   for s in d["scoring_summary"]],
         "shots": [{"team": codes[r["team"]], "t": r["t"], "xg": round(r["xg"], 3), "goal": r["goal"], "x": r["x"], "y": r["y"],
-                   "name": names.get(r["shooter"], "")} for r in mine],
+                   "name": names.get(r["shooter"], ""), "id": r["shooter"], "goalie": r["goalie"]} for r in mine],
         "skaters": [{"id": int(r["player_id"]), "name": names[int(r["player_id"])], "team": codes[r["team_id"]],
                      "min": r["time_on_ice"], "g": r["goals"] or 0, "a": r["assists"] or 0,
                      "shots": shots_by[int(r["player_id"])][0], "xg": round(shots_by[int(r["player_id"])][1], 2)}
@@ -405,6 +454,9 @@ def build(raw: str, schedule: str | None = None) -> dict:
             for pid in (r["shooter"], r["goalie"]):
                 shot_log[pid, r["game"]][0] += 1
                 shot_log[pid, r["game"]][1] += r["xg"]
+    seasons = regular(games, rows)
+    for p in skaters:
+        p["reg"] = seasons.get(p["id"], {})
     for p in skaters + goalies:
         p["box"] = {y: [t[0], t[1], t[2], round(t[3])] for y, t in totals[p["id"]].items()}
         p["log"] = [x + [shot_log[p["id"], x[0]][0], round(shot_log[p["id"], x[0]][1], 2)] for x in log[p["id"]]]

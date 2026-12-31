@@ -1,7 +1,8 @@
 import { Group, SegmentedControl, Text } from "@mantine/core";
 import { contours } from "d3-contour";
 import { useId, useMemo, useState } from "react";
-import { loadCsv, useLoad } from "../data";
+import { loadCsv, loadJson, useLoad } from "../data";
+import type { PwhlDetail } from "../lib/pwhl";
 import { fmt } from "../format";
 import { getLevel, z as zLevel } from "../lib/confidence";
 import { useZoomPan2D } from "../lib/useZoomPan2D";
@@ -106,10 +107,11 @@ export function Rink() {
 
 /**
  * Heat map of this season's unblocked shots a goalie faced or a skater took, or (with `team`) a team's shots for or
- * against. `goalie` means the shots are against: blue is then fewer goals than expected.
+ * against. `goalie` means the shots are against: blue is then fewer goals than expected. `pwhl`: shots on goal only (the feed has
+ * no misses), and no even-strength view.
  */
-export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
-  id: number | string; season: string; gameIds: number[]; goalie?: boolean; team?: { code: string; against: boolean };
+export function ShotHeat({ id, season, gameIds, goalie = false, team, pwhl = false }: {
+  id: number | string; season: string; gameIds: number[]; goalie?: boolean; team?: { code: string; against: boolean }; pwhl?: boolean;
 }) {
   const against = team ? team.against : goalie;
   const pick = (s: Shot) => s.goalie != null && (team ? (s.team === team.code) !== team.against : goalie ? s.goalie === id : s.shooter === id);
@@ -117,8 +119,10 @@ export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
   const [sit, setSit] = useState("all");
   const clip = useId();
   const zp = useZoomPan2D({ W: VW, H: VH, resetKey: `${id}-${sit}` });
-  const data = useLoad(`shot-heat-${team ? `t${team.against ? "a" : "f"}` : goalie ? "g" : "s"}-${id}-${gameIds.length}`, async () => {
-    const parts = await Promise.all(gameIds.map((g) => loadCsv<Shot>(`games/${season}/${g}.csv`).catch(() => [] as Shot[])));
+  const data = useLoad(`${pwhl ? "pwhl-" : ""}shot-heat-${team ? `t${team.against ? "a" : "f"}` : goalie ? "g" : "s"}-${id}-${gameIds.length}`, async () => {
+    const parts = await Promise.all(gameIds.map((g) => (pwhl
+      ? loadJson<PwhlDetail>(`pwhl_games/${g}.json`).then((x) => x.shots.map((s): Shot => ({ ...s, shooter: s.id, result: s.goal ? "G" : "S", state: "" })))
+      : loadCsv<Shot>(`games/${season}/${g}.csv`)).catch(() => [] as Shot[])));
     // empty-net shots are left out: no goalie to beat
     return parts.flat().filter(pick);
   });
@@ -128,14 +132,15 @@ export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
   const luck = useMemo(() => (mode === "delta" && shots.length ? beyondLuck(shots, zc) : null), [shots, mode, zc]);
   if (data.error) return null;
   if (!data.data) return <Loading />;
-  if (!data.data.length) return <Text size="sm" c="dimmed">No shot locations for his games yet.</Text>;
+  if (!data.data.length) return <Text size="sm" c="dimmed">No shot locations for {pwhl ? "her" : "his"} games yet.</Text>;
   const goals = shots.filter((s) => s.result === "G"), xg = shots.reduce((t, s) => t + s.xg, 0);
   const close = shots.filter((s) => Math.hypot(89 - s.x, s.y) <= 20);
   const cg = close.filter((s) => s.result === "G").length, cxg = close.reduce((t, s) => t + s.xg, 0);
   const ink = "var(--chart-more)", bg = "var(--mantine-color-body)";
   // blue is good for the player: a skater scoring more than expected there, a goalie allowing fewer
   const moreFill = against ? "var(--bad)" : "var(--good)", fewerFill = against ? "var(--good)" : "var(--bad)";
-  const whose = team ? (against ? "the shots against" : "the team's shots") : goalie ? "the shots he faced" : "his shots";
+  const whose = team ? (against ? "the shots against" : "the team's shots") : goalie ? `the shots ${pwhl ? "she" : "he"} faced` : `${pwhl ? "her" : "his"} shots`;
+  const kind = pwhl ? "shots on goal" : "unblocked shots";
   const sc = 1 / zp.k;                                  // rings keep their screen size when zoomed
   const ring = (q: number) => (0.55 + Math.sqrt(q) * 2.2) * sc;
   return (
@@ -143,17 +148,17 @@ export function ShotHeat({ id, season, gameIds, goalie = false, team }: {
       <Group gap="xs" mb={6} wrap="wrap">
         <SegmentedControl size="xs" value={mode} onChange={setMode} color="dark"
           data={[{ value: "volume", label: "Where" }, { value: "delta", label: "vs Expected" }]} />
-        <SegmentedControl size="xs" value={sit} onChange={setSit} color="dark"
-          data={[{ value: "all", label: "All situations" }, { value: "ev", label: "Even strength" }]} />
+        {!pwhl && <SegmentedControl size="xs" value={sit} onChange={setSit} color="dark"
+          data={[{ value: "all", label: "All situations" }, { value: "ev", label: "Even strength" }]} />}
       </Group>
       <Text size="sm" mb={4}>
-        {shots.length} unblocked shots {against ? (team ? "against" : "faced") : team ? "for" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected (empty nets left out).
+        {shots.length} {kind} {against ? (team ? "against" : "faced") : team ? "for" : "taken"}, {goals.length} goals on {fmt(xg, 1)} expected (empty nets left out).
         Within 20 feet (the dotted arc): {cg} on {fmt(cxg, 1)} from {close.length} shots.
       </Text>
       <svg ref={zp.svgRef} width="100%" viewBox={zp.viewBox} role="img" {...zp.bind}
         style={{ display: "block", maxWidth: 520, touchAction: zp.touchAction, cursor: zp.cursor, userSelect: "none" }}
         aria-label={mode === "volume"
-          ? `Bands holding 25, 50, 75 and 90% of ${whose}: ${shots.length} unblocked shots, ${goals.length} goals on ${fmt(xg, 1)} expected`
+          ? `Bands holding 25, 50, 75 and 90% of ${whose}: ${shots.length} ${kind}, ${goals.length} goals on ${fmt(xg, 1)} expected`
           : `Where goals ${against ? "allowed" : "scored"} differ from expected by more than luck`}>
         <g transform={ROT}>
           <clipPath id={clip}><path d={`${OUTLINE} Z`} /></clipPath>

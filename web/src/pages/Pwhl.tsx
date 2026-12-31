@@ -1,6 +1,6 @@
 import NotFound from "./NotFound";
 // PWHL preview pages. Same shell, tables, bars, colour key and wording as the NHL pages, with separate data.
-import { ActionIcon, Anchor, Button, Group, Select, SegmentedControl, Stack, Switch, Table, Text, TextInput, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Group, Select, Stack, Table, Text, TextInput, Title } from "@mantine/core";
 import { IconDownload, IconSearch, IconX } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -17,6 +17,7 @@ import { niceDate, pct, Signed, useConfidence, z } from "../format";
 import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
+import { MIN_CREATION_GAMES } from "../lib/pwhlSkaters";
 import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
 
 /** "last season (2025-26)" while the share still comes from the previous season, else just the season. */
@@ -223,91 +224,72 @@ export function PwhlOverview() {
   }}</Page>;
 }
 
-const MINS = { skaters: [0, 20, 40, 60, 100, 150, 200], goalies: [0, 50, 100, 200, 400, 800] };
-const DEFAULT_MIN = { skaters: { all: 0, one: 0 }, goalies: { all: 0, one: 0 } };   // everyone listed for now
+const MINS = [0, 50, 100, 200, 400, 800];   // everyone listed by default for now
 
-function Players({ kind }: { kind: "skaters" | "goalies" }) {
+export function PwhlGoalies() {
   const [sort, setSort] = useState<DataTableSortStatus<PwhlPlayer>>({ columnAccessor: "rating", direction: "desc" });
   const [params, setParams] = useSearchParams();
   const set = (next: Record<string, string | null>) => setParams((p) => {
     for (const [k, v] of Object.entries(next)) if (v) p.set(k, v); else p.delete(k);
     return p;
   }, { replace: true });
-  const goalie = kind === "goalies";
   return <Page>{(d) => {
-    const years = [...new Set(d[kind].flatMap((p) => Object.keys(p.by).map(Number)))].sort((a, b) => b - a);
+    const years = [...new Set(d.goalies.flatMap((p) => Object.keys(p.by).map(Number)))].sort((a, b) => b - a);
     // this season unless the reader picks another, or all of them
     const asked = params.get("season");
     const year = asked === "all" ? null : years.find((y) => String(y) === asked) ?? years.find((y) => y === d.current_season) ?? null;
-    const pos = params.get("pos") ?? "all", team = params.get("team"), q = params.get("q") ?? "";
-    const rookies = params.get("rookie") === "1";
-    const auto = DEFAULT_MIN[kind][year == null ? "all" : "one"];
-    const min = params.get("min") != null ? Number(params.get("min")) : auto;
-    // a rookie is in her first season here; the league's first season would make everyone one
-    const debut = year ?? d.current_season;
-    const canRookie = debut > Math.min(...years);
-    const all = rate(d, kind, year);
+    const team = params.get("team"), q = params.get("q") ?? "", min = Number(params.get("min")) || 0;
+    const all = rate(d, "goalies", year);
     const needle = q.trim().toLowerCase();
     const k = sort.columnAccessor as keyof PwhlPlayer, dir = sort.direction === "asc" ? 1 : -1;
-    const rows = all.filter((r) => r.shots >= min && (pos === "all" || r.pos === pos) && (!team || r.team === team)
-      && (!rookies || !canRookie || r.first === debut) && (!needle || `${r.name} ${r.former ?? ""}`.toLowerCase().includes(needle)))
+    const rows = all.filter((r) => r.shots >= min && (!team || r.team === team) && (!needle || `${r.name} ${r.former ?? ""}`.toLowerCase().includes(needle)))
       .sort((a, b) => (a[k]! < b[k]! ? -1 : a[k]! > b[k]! ? 1 : 0) * dir);
     const clear = rows.filter((r) => call(r.rating, r.se) !== "even").length;
-    const unit = goalie ? "shots faced" : "shots on goal";
     const guide: Term[] = [
-      { term: "Rating", def: `Goals ${goalie ? "saved" : "scored"} above expected per 100 shots on goal, against the average rated ${goalie ? "goalie" : "shooter"}. Pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average.` },
+      { term: "Rating", def: "Goals saved above expected per 100 shots on goal, against the average rated goalie. Pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." },
       { term: "Own record", def: "How much of the rating comes from the player's own shots; the rest is the average." },
-      { term: goalie ? "GA, xGA" : "G, xG", def: goalie ? "Goals allowed, and the goals an average goalie would allow on the same shots on goal." : "Goals, and the goals an average shooter would score from the same shots on goal." },
-      { term: "Shots", def: `Shots on goal in the chosen seasons. Empty-net shots left out; the feed has no missed shots. The minimum ${unit} decides who is listed, not how anyone is rated.` },
-      ...(goalie ? [] : [{ term: "Rookies", def: "First season in this data. Not offered for 2023-24, the league's first season." }]),
+      { term: "GA, xGA", def: "Goals allowed, and the goals an average goalie would allow on the same shots on goal." },
+      { term: "Shots", def: "Shots on goal in the chosen seasons. Empty-net shots left out; the feed has no missed shots. The minimum decides who is listed, not how anyone is rated." },
     ];
-    const csv = () => downloadCsv(`pwhl_${kind}_${year ? season(year) : "all"}.csv`, [
+    const csv = () => downloadCsv(`pwhl_goalies_${year ? season(year) : "all"}.csv`, [
       "name,team,position,shots,goals,xg,rating,margin,own",
       ...rows.map((r) => [`"${r.name}"`, r.team, r.pos, r.shots, r.goals, r.xg.toFixed(2), r.rating.toFixed(3), (z() * r.se).toFixed(3), r.own.toFixed(3)].join(",")),
     ].join("\n"));
     return (
       <>
-        <Head title={goalie ? "Goalies" : "Skaters"}>
-          {goalie ? "Few goalies qualify, and we can't yet say how well these hold up." : "Shooting only: results have barely repeated between seasons, and on-ice impact isn't rated yet."}
-        </Head>
+        <Head title="Goalies">Few goalies qualify, and we can't yet say how well these hold up.</Head>
         <Note />
         <Group gap="sm" wrap="wrap">
           <Select aria-label="Season" w={150} allowDeselect={false} value={year == null ? "all" : String(year)}
             data={[{ value: "all", label: "All seasons" }, ...years.map((y) => ({ value: String(y), label: season(y) }))]}
             onChange={(v) => set({ season: v === String(d.current_season) ? null : v, min: null })} />
-          {!goalie && (
-            <SegmentedControl value={pos} onChange={(v) => set({ pos: v === "all" ? null : v })}
-              data={[{ value: "all", label: "All" }, { value: "F", label: "Forwards" }, { value: "D", label: "Defence" }]} />
-          )}
-          {!goalie && <Switch size="sm" label="Rookies" checked={rookies && canRookie} disabled={!canRookie} onChange={(e) => set({ rookie: e.currentTarget.checked ? "1" : null })} />}
           <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
             data={[...new Set(all.map((r) => r.team))].sort()} onChange={(v) => set({ team: v })} />
-          <Select aria-label={`Minimum ${unit}`} w={190} allowDeselect={false} value={String(min)}
-            data={MINS[kind].map((m) => ({ value: String(m), label: m === 0 ? "Any shots" : `${m}+ ${goalie ? "faced" : "shots"}` }))}
-            onChange={(v) => set({ min: Number(v) === auto ? null : v })} />
+          <Select aria-label="Minimum shots faced" w={190} allowDeselect={false} value={String(min)}
+            data={MINS.map((m) => ({ value: String(m), label: m === 0 ? "Any shots" : `${m}+ faced` }))}
+            onChange={(v) => set({ min: v === "0" ? null : v })} />
           <TextInput placeholder="Player" aria-label="Search players" leftSection={<IconSearch size={16} />}
             value={q} onChange={(e) => set({ q: e.currentTarget.value || null })} w={{ base: "100%", xs: 200 }} />
         </Group>
         <Group gap="md" wrap="wrap" justify="flex-end">
           <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!rows.length}>CSV</Button>
         </Group>
-        <Answer small kicker={`${rows.length} ${goalie ? "goalies" : "skaters"} · ${min ? `${min}+ ${unit}` : "any shots"} · ${year ? season(year) : "all seasons"}`}
-          title={clear === 0 ? `None clearly ${goalie ? "saves" : "scores"} more or less than expected yet.` : `${clear} clearly ${goalie ? "save" : "score"} more or less than expected; the rest are in the grey area.`}
-          sub={`Rating: goals ${goalie ? "saved" : "scored"} above expected per 100 shots on goal.`} />
+        <Answer small kicker={`${rows.length} goalies · ${min ? `${min}+ shots faced` : "any shots"} · ${year ? season(year) : "all seasons"}`}
+          title={clear === 0 ? "None clearly saves more or less than expected yet." : `${clear} clearly save more or less than expected; the rest are in the grey area.`}
+          sub="Rating: goals saved above expected per 100 shots on goal." />
         <DataTable<PwhlPlayer>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           records={rows} sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No one matches these filters" minHeight={rows.length ? undefined : 160}
           columns={withTips([
-            { accessor: "name", title: goalie ? "Goalie" : "Skater", sortable: true, width: 140,
+            { accessor: "name", title: "Goalie", sortable: true, width: 140,
               render: (r: PwhlPlayer) => <Anchor component={Link} to={`/pwhl/player/${r.id}`} size="sm">{r.name}</Anchor> },
             { accessor: "rating", title: "Rating", sortable: true, textAlign: "right" as const,
-              render: (r: PwhlPlayer) => <VerdictBar v={r.rating} margin={z() * r.se} span={goalie ? 2.5 : 5} cls={call(r.rating, r.se)}
+              render: (r: PwhlPlayer) => <VerdictBar v={r.rating} margin={z() * r.se} span={2.5} cls={call(r.rating, r.se)}
                 text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} /> },
             { accessor: "team", title: "Team", sortable: true, render: (r: PwhlPlayer) => <TeamChip pwhl home code={r.team} /> },
-            ...(goalie ? [] : [{ accessor: "pos", title: "Pos", sortable: true }]),
             { accessor: "shots", title: "Shots", sortable: true, textAlign: "right" as const },
-            { accessor: "goals", title: goalie ? "GA" : "G", sortable: true, textAlign: "right" as const },
-            { accessor: "xg", title: goalie ? "xGA" : "xG", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{r.xg.toFixed(1)}</span> },
+            { accessor: "goals", title: "GA", sortable: true, textAlign: "right" as const },
+            { accessor: "xg", title: "xGA", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{r.xg.toFixed(1)}</span> },
             { accessor: "own", title: "Own record", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{Math.round(r.own * 100)}%</span> },
           ], tipsFrom(guide))}
         />
@@ -317,8 +299,6 @@ function Players({ kind }: { kind: "skaters" | "goalies" }) {
     );
   }}</Page>;
 }
-export const PwhlSkaters = () => <Players key="s" kind="skaters" />;
-export const PwhlGoalies = () => <Players key="g" kind="goalies" />;
 
 export function PwhlTeams() {
   const [sort, setSort] = useState<DataTableSortStatus<PwhlTeam>>({ columnAccessor: "elo", direction: "desc" });
@@ -403,7 +383,7 @@ export const PwhlAbout = () => <Page>{() => (
     <Title order={2}>Expected goals (xG)</Title>
     <Text className="prose">The chance that a shot on goal like this one scores, from where and how it was taken. Adding them up shows who had the better chances, which isn't always who won. Missed and blocked shots aren't counted, and neither are empty-net shots.</Text>
     <Title order={2}>Players</Title>
-    <Text className="prose">Shooters are rated on goals above what their shots were expected to produce, goalies on goals saved above it, per 100 shots on goal. With few shots, a rating is pulled toward average. These measure finishing and stopping only, not passing, defence or anything else away from the shot.</Text>
+    <Text className="prose">Skaters are judged first on the chances they create: expected goals from their own shots, per 60 minutes (ixG/60), against other forwards or defenders. It repeats from season to season far better than finishing, which is goals above what those shots were expected to produce. Goalies are rated on goals saved above expected per 100 shots on goal. None of this measures passing, defence or anything else away from the shot.</Text>
     <Title order={2}>Teams and playoff odds</Title>
     <Text className="prose">ELO moves with results and starts each season partway back to average. It doesn't know who changed teams. Playoff odds play out the rest of the schedule many times; when we tested past seasons, they only became useful around halfway.</Text>
     <Title order={2}>What's missing</Title>
@@ -426,6 +406,6 @@ export const PwhlModel = () => <Page>{() => (
     <Title order={2}>Expected goals</Title>
     <Text className="prose">A logistic model of shots on goal using distance, angle, shot type, rebounds and skater advantage. No missed shots (the feed has none) and no empty-net shots.</Text>
     <Title order={2}>Skaters and goalies</Title>
-    <Text className="prose">Goals above or saved above expected, pulled toward the average rated player. Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
+    <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing and goalie ratings are goals above or saved above expected, pulled toward the average rated player. Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
   </>
 )}</Page>;

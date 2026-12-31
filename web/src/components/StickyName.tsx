@@ -4,7 +4,7 @@ import { TeamChip } from "./TeamStripe";
 
 /** A slim bar under the site header that names the player once his heading has scrolled out of sight.
  *  It takes no room in the page: the wrapper is zero-height and sticks, the bar hangs from it. */
-export function StickyName({ watch, name, team, sub }: { watch: HTMLElement | null; name: string; team?: string; sub: string }) {
+export function StickyName({ watch, name, team, sub, pwhl }: { watch: HTMLElement | null; name: string; team?: string; sub: string; pwhl?: boolean }) {
   const [past, setPast] = useState(false);
   useEffect(() => {
     if (!watch) return;
@@ -19,7 +19,7 @@ export function StickyName({ watch, name, team, sub }: { watch: HTMLElement | nu
       {past && (
         <Group className="sticky-name-bar" gap="xs" wrap="nowrap"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          {team && <TeamChip code={team} />}
+          {team && <TeamChip pwhl={pwhl} code={team} />}
           <Text fw={700} truncate>{name}</Text>
           <Text size="xs" c="dimmed" truncate style={{ marginLeft: "auto", flexShrink: 0 }}>{sub}</Text>
         </Group>

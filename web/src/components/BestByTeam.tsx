@@ -4,10 +4,12 @@ import { Glyph, KeyLine, PlayerRows } from "./Answer";
 import { MiniBars } from "./Minis";
 import { FoldSections } from "./FoldSections";
 
-type Row = { id: number; name: string; team: string; v: number; m: number };
+type Row = { id: number; name: string; team: string; v: number; m: number; note?: string };
 
-/** A closed row on the leader pages: each team's highest pELO, best first. `rows` is every eligible player. */
-export function BestByTeam({ rows, hint, note }: { rows: Row[]; hint: string; note: string }) {
+/** A closed row on the leader pages: each team's highest pELO (PWHL: ixG/60 above average), best first. `rows` is every eligible player. */
+export function BestByTeam({ rows, hint, note, pwhl, digits, unit = "pELO: ELO points he adds per game", what = "pELO" }: {
+  rows: Row[]; hint: string; note: string; pwhl?: boolean; digits?: number; unit?: string; what?: string;
+}) {
   const best = new Map<string, Row>();
   for (const r of rows) if (r.team && !(best.get(r.team)?.v! >= r.v)) best.set(r.team, r);
   const list = [...best.values()].sort((a, b) => b.v - a.v);
@@ -19,8 +21,8 @@ export function BestByTeam({ rows, hint, note }: { rows: Row[]; hint: string; no
         <Text size="sm" c="dimmed" className="prose">
           {clear} of {list.length} team leaders {clear === 1 ? "is" : "are"} clearly above average. {note}
         </Text>
-        <PlayerRows unit="pELO: ELO points he adds per game" rows={list} />
-        <KeyLine items={[[<Glyph kind="range" />, `pELO, ${getLevel()}% range; centre line = average`]]} />
+        <PlayerRows pwhl={pwhl} digits={digits} unit={unit} rows={list} />
+        <KeyLine items={[[<Glyph kind="range" />, `${what}, ${getLevel()}% range; centre line = average`]]} />
       </Stack>
     ) }]} />
   );
