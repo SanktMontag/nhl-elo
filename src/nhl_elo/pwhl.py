@@ -256,6 +256,48 @@ def regular(games, rows):
     return {pid: {y: [*t[:3], round(t[3], 1), *t[4:6], round(t[6], 3), "/".join(t[7])] for y, t in by.items()} for pid, by in out.items()}
 
 
+def regular_goalies(games, rows):
+    """Goalies' regular seasons: per player and season, games, minutes, shots faced, goals allowed, xGA, and teams. Empty nets are
+    left out. As on the NHL side, each season's xGA is scaled so the average goalie's goals saved above expected is 0."""
+    faced = co.defaultdict(lambda: [0, 0, 0.0])
+    goals, xg = co.Counter(), co.defaultdict(float)
+    for r in rows:
+        if r["sid"] not in REGULAR:
+            continue
+        for i, v in enumerate((1, r["goal"], r["xg"])):
+            faced[r["goalie"], r["game"]][i] += v
+        goals[r["year"]] += r["goal"]
+        xg[r["year"]] += r["xg"]
+    out = co.defaultdict(dict)
+    for d in games:
+        g = d["game_info"][0]
+        if g["game_season_id"] not in REGULAR:
+            continue
+        year = YEAR[g["game_season_id"]]
+        codes = {g["home_team_id"]: g["home_team_abbr"], g["away_team_id"]: g["away_team_abbr"]}
+        for r in d["goalies"]:
+            mins = float(r["time_on_ice"] or 0)
+            if mins <= 0:
+                continue
+            t = out[int(r["player_id"])].setdefault(year, [0, 0.0, 0, 0, 0.0, []])
+            for i, v in enumerate((1, mins, *faced[int(r["player_id"]), g["game_id"]])):
+                t[i] += v
+            if codes[r["team_id"]] not in t[5]:
+                t[5].append(codes[r["team_id"]])
+    return {pid: {y: [t[0], round(t[1], 1), t[2], t[3], round(t[4] * goals[y] / xg[y], 3) if xg[y] else 0.0, "/".join(t[5])]
+                  for y, t in by.items()} for pid, by in out.items()}
+
+
+def read_odds(path) -> list[dict]:
+    """The dated record of playoff odds (data/pwhl/playoff_odds.csv, one entry a day), as {date, odds by team}."""
+    if not path or not Path(path).exists():
+        return []
+    days: dict[str, dict] = {}
+    for r in csv.DictReader(Path(path).read_text(encoding="utf-8").splitlines()):
+        days.setdefault(r["made"], {})[r["team"]] = float(r["playoffs"])
+    return [{"date": d, "odds": o} for d, o in sorted(days.items())]
+
+
 def game_detail(d, mine):
     """One game's page: goals, shots with their xG and rink spot, and each player's line."""
     g = d["game_info"][0]
@@ -365,7 +407,7 @@ def odds(schedule, results, elo_by_code, home=30, sims=20000, spread=50, extra_r
     return {"sims": sims, "rows": rows}
 
 
-def build(raw: str, schedule: str | None = None) -> dict:
+def build(raw: str, schedule: str | None = None, odds_record: str | None = None) -> dict:
     games = load(raw)
     elo_now, preds = elo(games)
     # home win chance going in, and how each game ended, by game id
@@ -457,6 +499,9 @@ def build(raw: str, schedule: str | None = None) -> dict:
     seasons = regular(games, rows)
     for p in skaters:
         p["reg"] = seasons.get(p["id"], {})
+    nets = regular_goalies(games, rows)
+    for p in goalies:
+        p["net"] = nets.get(p["id"], {})
     for p in skaters + goalies:
         p["box"] = {y: [t[0], t[1], t[2], round(t[3])] for y, t in totals[p["id"]].items()}
         p["log"] = [x + [shot_log[p["id"], x[0]][0], round(shot_log[p["id"], x[0]][1], 2)] for x in log[p["id"]]]
@@ -475,6 +520,7 @@ def build(raw: str, schedule: str | None = None) -> dict:
         "details": details,
         "schedule": coming,
         "odds": odds(coming, results, strength) if current == 2027 else None,
+        "odds_history": read_odds(odds_record),
         "through": max(g["game_date_iso"] for g in info)[:10], "current_season": current, "xg_season": xg_year, "min_games": MIN_TEAM_GAMES,
         "teams": sorted(teams, key=lambda t: -t["elo"]),
         "games": [{"id": g["game_id"], "date": g["game_date_iso"][:10], "home": g["home_team_abbr"], "away": g["away_team_abbr"],
@@ -498,8 +544,9 @@ def main() -> None:
     ap.add_argument("--raw", required=True)
     ap.add_argument("--out", default="output/pwhl/site.json")
     ap.add_argument("--schedule", default="data/pwhl/schedule.csv", help="date,away,home CSV or calendar export (.ics)")
+    ap.add_argument("--odds-record", default="data/pwhl/playoff_odds.csv", help="the dated record pwhl_log keeps")
     args = ap.parse_args()
-    data = build(args.raw, args.schedule)
+    data = build(args.raw, args.schedule, args.odds_record)
     out = Path(args.out)
     (out.parent / "games").mkdir(parents=True, exist_ok=True)
     for gid, detail in data.pop("details").items():

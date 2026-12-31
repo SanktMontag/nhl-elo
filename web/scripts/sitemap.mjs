@@ -32,7 +32,8 @@ if (existsSync(join(DATA, "pwhl.json"))) {
   const main = ["", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/credits"];
   const season = d.current_season;
   const active = [...d.skaters, ...d.goalies].filter((p) => p.box?.[season]).map((p) => p.id);
-  women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`)].map((p) => `/pwhl${p}`);
+  women = [...main, ...d.teams.map((t) => `/teams/${t.code}`), ...[...new Set(active)].map((id) => `/player/${id}`),
+    ...d.games.map((g) => `/game/${g.id}`), ...(d.schedule ?? []).slice(0, 12).map((g) => `/game/${g.date}-${g.away}-${g.home}`)].map((p) => `/pwhl${p}`);
 }
 const urls = [...[...pages, ...teams, ...coaches, ...players, ...games].map((p) => url(p, day)), ...women.map((p) => url(p, womenDay))].join("\n");
 writeFileSync(join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);

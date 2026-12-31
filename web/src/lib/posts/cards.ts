@@ -181,19 +181,20 @@ function verdictBarColours(g: NightGame): [string, string] {
 
 const SIMS = 10_000;
 export const MOVER_TRACK = "#E7ECF0", MOVER_BASE = "#A3ACB5";   // portrait bars: the empty track, and the part up to last week or now
-/** The change that re-running 10,000 simulations alone could give (90%), as a share. */
-const simMargin = (m: Mover) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / SIMS);
+/** The change that re-running the simulations alone could give (90%), as a share. */
+const marginAt = (m: Mover, sims: number) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / sims);
 /** Is a change in playoff chance bigger than the simulations' own noise? */
-export const clearMove = (m: Mover) => Math.abs(m.change) > simMargin(m);
+export const clearMove = (m: Mover) => Math.abs(m.change) > marginAt(m, SIMS);
 
-export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape"): Post {
+export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape", sims = SIMS): Post {
+  const runsText = sims.toLocaleString("en-US"), simMargin = (m: Mover) => marginAt(m, sims), clearMove = (m: Mover) => Math.abs(m.change) > simMargin(m);
   const tall = format === "portrait";
   const W = tall ? 1080 : 1200, H = tall ? 1350 : 675, pad = tall ? 56 : 48;
   const all = [...up, ...down].sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const lead = all[0];
   const pts = (m: Mover) => Math.abs(Math.round(m.change * 100));
   const headline = lead ? `${lead.code} playoff odds ${lead.change > 0 ? "jumped" : "fell"} ${pts(lead)} points.` : "A quiet week in the playoff race.";
-  const subText = "The biggest changes this week, from 10,000 simulated seasons.";
+  const subText = `The biggest changes this week, from ${runsText} simulated seasons.`;
   // the same layout as Real or grey: team chip, a bar from a centre line over the grey margin, then the figures
   const z = tall ? { head: 52, hy: 150, sub: 19, sy: 188, key: 22, ky: 236, axis: 288, label: 18, labelH: 40, code: 28, change: 30, odds: 21, bar: 18, band: 36 }
     : { head: 40, hy: 132, sub: 17, sy: 162, key: 16, ky: 192, axis: 222, label: 15, labelH: 23, code: 18, change: 20, odds: 15, bar: 10, band: 22 };
@@ -261,7 +262,7 @@ export function movers(since: string, asOf: string, up: Mover[], down: Mover[], 
   }
   body += footer(W, H, pad, tall ? `Blue or red: the change is bigger than re-running the simulations alone could give (90%). Not affiliated with the NHL.` : `Blue or red: the bar goes past the grey band, what re-running the simulations alone could change (90%). Not affiliated with the NHL.`, tall);
   const parts: CaptionParts = {
-    lines: [`Biggest playoff-odds moves this week, from 10,000 simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
+    lines: [`Biggest playoff-odds moves this week, from ${runsText} simulated seasons:`, ...all.slice(0, 6).map((m) => `${m.code} ${pct(m.before)} to ${pct(m.after)}`)],
     must: 2, link: `${SITE}/outlook`,
     team: (up[0] ?? down[0])?.code,
   };

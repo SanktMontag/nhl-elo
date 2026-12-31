@@ -30,7 +30,7 @@ const Game = lazyPage(() => import("./pages/Game"));
 const Accuracy = lazyPage(() => import("./pages/Accuracy"));
 const PwhlOverview = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlOverview })));
 const PwhlSkaters = lazyPage(() => import("./pages/PwhlSkaters").then((m) => ({ default: m.PwhlSkaters })));
-const PwhlGoalies = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGoalies })));
+const PwhlGoalies = lazyPage(() => import("./pages/PwhlGoalies").then((m) => ({ default: m.PwhlGoalies })));
 const PwhlTeams = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
 const PwhlGames = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlGames })));
 const PwhlAccuracy = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
