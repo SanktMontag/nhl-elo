@@ -1,6 +1,6 @@
 import { ActionIcon, AppShell, Burger, Divider, Group, NavLink, Popover, SegmentedControl, Text, Tooltip, UnstyledButton, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers } from "@tabler/icons-react";
+import { IconArrowsLeftRight, IconBook, IconScale, IconBrandBluesky, IconBrandInstagram, IconBrandReddit, IconBrandThreads, IconBrandX, IconCalendar, IconCrystalBall, IconTarget, IconChartBar, IconTrophy, IconInfoCircle, IconMoon, IconQuote, IconShield, IconSun, IconUsers, IconUserStar } from "@tabler/icons-react";
 import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Anchor } from "@mantine/core";
 import { Suspense, useEffect } from "react";
@@ -20,6 +20,7 @@ const Goalies = lazyPage(() => import("./pages/Goalies"));
 const Player = lazyPage(() => import("./pages/Player"));
 const Teams = lazyPage(() => import("./pages/Teams"));
 const Team = lazyPage(() => import("./pages/Team"));
+const Coaches = lazyPage(() => import("./pages/Coaches"));
 const Coach = lazyPage(() => import("./pages/Coach"));
 const Compare = lazyPage(() => import("./pages/Compare"));
 const Outlook = lazyPage(() => import("./pages/Outlook"));
@@ -68,6 +69,7 @@ const NAV = [
   { to: "/skaters", label: "Skaters", icon: IconUsers },
   { to: "/goalies", label: "Goalies", icon: IconShield },
   { to: "/teams", label: "Teams", icon: IconTrophy },
+  { to: "/coaches", label: "Coaches", icon: IconUserStar },
   { to: "/games", label: "Games", icon: IconCalendar },
   { to: "/outlook", label: "Season outlook", icon: IconCrystalBall },
   { to: "/compare", label: "Compare", icon: IconArrowsLeftRight },
@@ -78,7 +80,7 @@ const NAV = [
   { to: "/credits", label: "Credits & sources", icon: IconQuote },
 ];
 
-const MAIN = 7;   // items above the divider, the same on both sides
+const LAST_MAIN = "/compare";   // the last item above the divider, on both sides
 
 // The PWHL side mirrors the NHL menu, page for page, where it has the page.
 const PWHL_PATHS = ["/", "/skaters", "/goalies", "/teams", "/games", "/outlook", "/compare", "/accuracy", "/about", "/model", "/credits"];
@@ -170,6 +172,7 @@ export default function App() {
   const women = usePwhl();   // no data file, no switch: the PWHL side stays out of sight
   const pwhl = isPwhl(pathname);
   const nav = pwhl ? PWHL_NAV : NAV;
+  const main = nav.findIndex((n) => n.to.endsWith(LAST_MAIN)) + 1;
   const through = pwhl ? women.data?.through : meta.data?.last_game;
   const disclaimer = pwhl ? "Unofficial. Not affiliated with or endorsed by the PWHL or its teams." : "Not affiliated with or endorsed by the NHL or its teams.";
   useConfidence();   // re-render every page when the reader changes the confidence level
@@ -199,12 +202,12 @@ export default function App() {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {nav.slice(0, MAIN).map(({ to, label, icon: Icon }) => (
+        {nav.slice(0, main).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
-            active={to === "/" || to === "/pwhl" ? pathname === to : pathname.startsWith(to)} />
+            active={to === "/" || to === "/pwhl" ? pathname === to : pathname.startsWith(to) || (to === "/coaches" && pathname.startsWith("/coach/"))} />
         ))}
         <Divider my="xs" />
-        {nav.slice(MAIN).map(({ to, label, icon: Icon }) => (
+        {nav.slice(main).map(({ to, label, icon: Icon }) => (
           <NavLink key={to} component={Link} to={to} label={label} leftSection={<Icon size={18} stroke={1.6} />}
             active={pathname.startsWith(to)} />
         ))}
@@ -231,6 +234,7 @@ export default function App() {
           <Route path="/player/:id" element={<Player />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:code" element={<Team />} />
+          <Route path="/coaches" element={<Coaches />} />
           <Route path="/coach/:slug" element={<Coach />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/outlook" element={<Outlook />} />

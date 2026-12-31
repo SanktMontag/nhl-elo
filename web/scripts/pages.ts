@@ -71,6 +71,7 @@ function main() {
     "/skaters": ["Skaters", `Every NHL skater in ${seasonLabel}: goals, expected goals, on-ice 5v5 results and player ratings (pELO), each with its range.`],
     "/goalies": ["Goalies", `Every NHL goalie in ${seasonLabel}: saves above expected, save percentage against shot quality, and ratings with their ranges.`],
     "/teams": ["Teams", `All 32 NHL teams by ELO rating, with records, 5v5 expected goals and whether results match the chances created.`],
+    "/coaches": ["Coaches", "Every NHL head coach now, and everyone since 2009-10: his record, and what his teams' ELO and expected goals did."],
     "/outlook": ["Season outlook", `Playoff, division and Stanley Cup chances for every NHL team, from 10,000 simulations of the rest of ${seasonLabel}.`],
     "/games": ["Games", `NHL games with win chances before puck drop, and afterwards expected goals: did the better team win?`],
     "/compare": ["Compare players", `Compare two NHL players side by side: ratings, expected goals and usage, with ranges.`],

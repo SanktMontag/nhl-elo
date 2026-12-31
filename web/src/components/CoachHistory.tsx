@@ -1,4 +1,4 @@
-import { Anchor, Group, Table, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Button, Group, Table, Text, UnstyledButton } from "@mantine/core";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useConfidence } from "../format";
@@ -54,6 +54,7 @@ function CoachCard({ s }: { s: CoachStint }) {
       <Group justify="space-between" gap="xs" align="baseline"><Anchor component={Link} to={`/coach/${s.slug}`} fw={600}>{s.coach}</Anchor><Text size="xs" c="dimmed">{tenure(s)}</Text></Group>
       <Text size="sm">{recordText(s)} in the regular season. {(s.xg_pct * 100).toFixed(1)}% of the 5v5 xG.</Text>
       <StintSwing s={s} />
+      <Button component={Link} to={`/coach/${s.slug}`} variant="default" size="xs" mt={8}>{`See ${s.coach}'s page`}</Button>
     </div>
   );
 }

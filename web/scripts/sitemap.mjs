@@ -13,7 +13,7 @@ const col = (file, name) => {
   const i = head.split(",").indexOf(name);
   return lines.map((l) => l.split(",")[i]).filter(Boolean);
 };
-const pages = ["/", "/skaters", "/goalies", "/teams", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/compare-models", "/credits"];
+const pages = ["/", "/skaters", "/goalies", "/teams", "/coaches", "/outlook", "/games", "/compare", "/accuracy", "/about", "/model", "/compare-models", "/credits"];
 const teams = col("elo_ratings.csv", "Abbrev").map((c) => `/teams/${c}`);
 const coaches = existsSync(join(DATA, "coach_stints.csv")) ? [...new Set(col("coach_stints.csv", "slug"))].map((s) => `/coach/${s}`) : [];
 const tables = readdirSync(DATA).filter((f) => /^(skaters|goalies)_\d{8}\.csv$/.test(f));

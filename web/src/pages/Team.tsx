@@ -10,6 +10,7 @@ import { PageTitle } from "../lib/usePageTitle";
 import { LoadError, Loading } from "../components/States";
 import { TeamOverview, useTeamElo } from "../components/TeamOverview";
 import { FoldSections } from "../components/FoldSections";
+import { HeadCoach } from "../components/HeadCoach";
 import { FranchiseHistory } from "../components/FranchiseHistory";
 import { FranchiseLeaders } from "../components/FranchiseLeaders";
 import { TeamPredictions } from "../components/TeamPredictions";
@@ -148,6 +149,7 @@ export default function Team() {
         <Text c="dimmed" size="sm">
           {team ? `${team.division} Division · ` : ""}{seasonLabel(season!)} regular season, through {niceDate(meta.data.last_game)}
         </Text>
+        <HeadCoach code={code} />
       </div>
       <TeamTop code={code} season={season!} />
 
