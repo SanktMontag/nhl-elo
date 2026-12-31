@@ -103,6 +103,7 @@ jobs:
 
       # Head coach of each new game, and what every team's ELO did under each coach (team pages). A failure keeps yesterday's
       # tables: the files are written at the end, and the next run asks for the missed games.
+      # The last two weeks are asked for again (about a minute): a page can name a fired coach for a day.
       - name: Coaches
         if: steps.lineup.outcome == 'success'
         continue-on-error: true

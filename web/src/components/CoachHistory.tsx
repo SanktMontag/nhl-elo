@@ -68,7 +68,7 @@ export function StintSwing({ s }: { s: CoachStint }) {
       <SwingBar v={s.gain} lo={lo} hi={hi} span={span} label={`${signedInt(s.gain)} ELO; usual swing ${signedInt(lo)} to ${signedInt(hi)}`} />
       <Text size="sm" fw={600} mt={4}>{dir ? `The ELO ${movedVerb(dir, level)} under ${surname(s.coach)}.` : "Can't tell: inside the usual swing."}</Text>
       <Text size="xs" c="dimmed">
-        Grey band: where {level}% of stretches this long land, for any team under any coach. Over {s.gp.toLocaleString("en-US")} games, {signedInt(lo)} to {signedInt(hi)}.
+        Grey band: where {level}% of stretches this long land, for any team under any coach. Over {s.gp.toLocaleString("en-US")} {s.gp === 1 ? "game" : "games"}, {signedInt(lo)} to {signedInt(hi)}.
       </Text>
     </div>
   );
