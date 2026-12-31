@@ -9,6 +9,7 @@ import { niceDate, useConfidence } from "./format";
 import { LEVELS, setLevel, type Level } from "./lib/confidence";
 import { Loading } from "./components/States";
 import { PageBoundary } from "./components/PageBoundary";
+import { homePath, LANDING_PATHS } from "./lib/landing";
 import { lazyPage } from "./lib/lazyPage";
 import { MODEL_SECTIONS } from "./lib/modelSections";
 import { useRouteTitle } from "./lib/usePageTitle";
@@ -165,7 +166,7 @@ function ThemeToggle() {
 
 export default function App() {
   const [opened, { toggle, close }] = useDisclosure();
-  const { pathname } = useLocation();
+  const pathname = homePath(useLocation().pathname);   // /x, /ig… are the home page under another address
   useCanonical(pathname);
   useRouteTitle(pageName(pathname));
   const meta = useMeta();
@@ -229,6 +230,7 @@ export default function App() {
         <PageBoundary pathname={pathname}><Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Overview />} />
+          {LANDING_PATHS.map((p) => <Route key={p} path={p} element={<Overview />} />)}
           <Route path="/skaters" element={<Skaters />} />
           <Route path="/goalies" element={<Goalies />} />
           <Route path="/player/:id" element={<Player />} />
