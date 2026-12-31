@@ -42,6 +42,8 @@ export interface TeamGame {
   verdict: "earned" | "stole" | "coin flip" | null;    // from the winner's side, as on the Games page
   scorers: string[];
   shots: GameShot[];                                   // empty when the shot file isn't published yet
+  /** What the season share is called: "5v5 xG share" unless set (PWHL: all situations). */
+  shareWord?: string;
   record: string; play: RecordVsPlay | null; playoffs: number | null; playoffsBefore: number | null; playoffsSince: string | null;
   /** Dates of the two snapshots when they aren't the ones right around this game (another game falls in between). */
   playoffsDates: { before: string; after: string } | null;
@@ -330,11 +332,12 @@ export function playerRows(b: Breakdown | null | undefined, prelim = false) {
     : "No skater was outside his usual 5v5 range.";
   // the base rate: how many would land outside on chance alone, so a few names aren't read as a story
   const rated = all.filter((l) => l.call !== "few games"), level = b?.level ?? 90;
-  const chance = Math.round(rated.length * (1 - level / 100));
+  const chance = Math.round(rated.length * (b?.tuning?.outside ?? 1 - level / 100));
+  const about = chance ? `about ${chance}` : "fewer than 1";
   const who = units.length === 2 ? "Power play and kill" : units.length ? (units[0].kind === "pp" ? "The power play" : "The penalty kill") : "";
-  const base = !rated.length ? "" : who ? `${who}, and ${outside.length} of ${rated.length} skaters · chance alone puts about ${chance} skaters there`
-    : `${outside.length} of ${rated.length} outside their usual · chance alone puts about ${chance} there`;
-  return { skaters: [...unitRows, ...skaters], units, goalies, outside, shown, none, level, base, chance, rated: rated.length,
+  const base = !rated.length ? "" : who ? `${who}, and ${outside.length} of ${rated.length} skaters · chance alone puts ${about} skaters there`
+    : `${outside.length} of ${rated.length} outside their usual · chance alone puts ${about} there`;
+  return { skaters: [...unitRows, ...skaters], units, goalies, outside, shown, none, level, base, about, rated: rated.length,
     count: outside.length <= shown.length ? "" : units.length ? `${units.length + shown.length} of ${units.length + outside.length} shown` : `furthest ${shown.length} of ${outside.length}` };
 }
 
@@ -379,7 +382,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
   const title = (x: number, y: number, w: number, s: string, size: number, note = "") =>
     text(x, y, s, { size, family: HEAD, weight: 600 }) + (note ? text(x + w, y, note, { size: size * 0.68, fill: C.grey, anchor: "end" }) : "");
   const outsideTitle = `Outside their usual for ${d.team}`;
-  const share = season.share == null ? [] : [{ s: " · season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }];
+  const share = season.share == null ? [] : [{ s: ` · season ${d.shareWord ?? "5v5 xG share"} ` }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }];
 
   let body = header(W, pad, `${d.team} game · ${day(d.date)}${prelim ? " · preliminary" : ""}`) + band(pad, pad + 40, full, d.team);
   /** Goalie rows are taller when they carry the high-danger line. */
@@ -416,7 +419,7 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       + (replay ? replayBar(d, pad, 238, lw, { head: 20, value: 25, bar: 20 }) : "")
       + title(pad, replay ? 308 : 250, lw, "How the chances added up", 20, d.shots.length ? "expected goals · circles are goals" : "expected goals")
       + race(d, pad, replay ? 316 : 276, lw, 594 - (replay ? 316 : 276), { line: 3.5, label: 14, end: 20, axis: 13 })
-      + title(rx, 116, rw, outsideTitle, 20, p.rated ? `${p.outside.length} of ${p.rated}${p.units.length ? " skaters" : ""} · chance: about ${p.chance}` : "5v5 on-ice xG ±")
+      + title(rx, 116, rw, outsideTitle, 20, p.rated ? `${p.outside.length} of ${p.rated}${p.units.length ? " skaters" : ""} · chance: ${p.about}` : "5v5 on-ice xG ±")
       + (p.skaters.length ? rowKey(rx, 140, 13, false) : "")
       + (p.skaters.length ? p.skaters.map((r, i) => outsideRow(r, rx, sTop + R.h / 2 + i * R.h, rw, R)).join("")
         : text(rx, sTop + 20, p.none, { size: 16, fill: C.text2, max: rw }))
@@ -424,11 +427,11 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
         + p.goalies.map((r, i) => playerRow(r, rx, gTop + G.h / 2 + i * G.h, rw, GOALIE_EXT, GOALIE_MAX, GOALIE_TICKS, G)).join("") : "")
       + rect(rx, panelY, rw, 592 - panelY, C.white, 10, `stroke="${C.line}"`)
       + runs(rx + 16, panelY + 28, [{ s: `${d.team} ${d.record}`, weight: 700 }], 18)
-      + (season.share == null ? "" : runs(rx + 16, panelY + 54, [{ s: "Season 5v5 xG share " }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }], 16))
+      + (season.share == null ? "" : runs(rx + 16, panelY + 54, [{ s: `Season ${d.shareWord ?? "5v5 xG share"} ` }, { s: pct(season.share, 1), weight: 700, fill: season.col }, { s: ` (${season.words})`, fill: C.text2 }], 16))
       + panelLines.map((s, i) => text(rx + 16, panelY + 80 + i * 24, s, { size: 16, fill: C.text2, max: rw - 32 })).join("");
   }
   const note = tall
-    ? `${prelim ? "Preliminary: numbers may shift slightly. " : ""}${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${often(level)} of his ordinary nights, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
+    ? `${prelim ? "Preliminary: numbers may shift slightly. " : ""}${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band = ${notable?.tuning ? "at least " : ""}${often(level)} of his ordinary nights${notable?.tuning ? " (wide: the feed's shifts are rough)" : ""}, tick = his usual. Goalies: band = an average goalie's luck, tick = talent. Same scales on every card. Not affiliated with the NHL.`
     : `${prelim ? "Preliminary: numbers may move slightly. " : ""}${d.shots.length ? "Replays: each shot scores at its xG. " : ""}Skaters: band ${often(level)} ordinary nights, tick his usual. Goalies: band luck, tick talent. Not affiliated with the NHL.`;
   body += footer(W, H, pad, note, tall);
 
@@ -448,10 +451,10 @@ export function teamGameCard(d: TeamGame, level: number, notable?: Breakdown | n
       unitsLine,   // one line, so a length limit can't keep the good unit and drop the bad one
       list("above") ? `Above their usual: ${list("above")}.` : "",
       list("below") ? `Below their usual: ${list("below")}.` : "",
-      p.rated && p.outside.length ? `${p.outside.length} of ${p.rated} skaters were outside their usual; chance alone puts about ${p.chance} there.` : "",
+      p.rated && p.outside.length ? `${p.outside.length} of ${p.rated} skaters were outside their usual; chance alone puts ${p.about} there.` : "",
       ...(notable?.goalies ?? []).map((g) => `${lastName(g.name)}: ${g.ga} goal${g.ga === 1 ? "" : "s"} on ${g.xga.toFixed(1)} expected (${signed(g.gsax)}).`),
       d.scorers.length ? `Goals: ${goals}.` : "",
-      season.share != null ? `Season: ${d.record}, 5v5 xG share ${pct(season.share, 1)}.` : "",
+      season.share != null ? `Season: ${d.record}, ${d.shareWord ?? "5v5 xG share"} ${pct(season.share, 1)}.` : "",
     ],
     must: 1, link: `${SITE}/game/${d.id}`, team: d.team,
   };

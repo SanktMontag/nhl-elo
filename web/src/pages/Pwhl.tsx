@@ -10,6 +10,7 @@ import { Answer, EloRows, KeyLine, ResultList, SlateList, CLEAR_FAVOURITE } from
 import { gameVerdict, type NightGame } from "../lib/overview";
 import { withTips } from "../components/HeadTip";
 import { Loading } from "../components/States";
+import { Women } from "../components/League";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, useConfidence } from "../format";
@@ -40,7 +41,7 @@ export function Page({ children }: { children: (d: Pwhl) => ReactNode }) {
   const d = usePwhl();
   useConfidence();   // redraw when the reader changes the level
   if (d.error) return <NotFound />;   // no data file: the PWHL side isn't published
-  return d.data ? <Stack gap="md">{children(d.data)}</Stack> : <Loading />;
+  return d.data ? <Women><Stack gap="md">{children(d.data)}</Stack></Women> : <Loading />;
 }
 
 export const Head = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -324,12 +325,16 @@ export const PwhlModel = () => <Page>{() => (
     <Text className="prose">
       The league has no documented public API. We use SportsDataverse's copy of the HockeyTech feed behind the league's website.
       Its fields can change without notice and it can contain errors: for example, that copy's lists of who was on the ice
-      don't match the official goal records, so we don't use them or rate on-ice impact. {UNSTABLE}
+      don't match the official goal records, so we don't use them. We work out who was on from the shifts instead. Those match about 89% of the skaters officially listed at goals (more in Montréal, fewer in New York), so on-ice numbers appear only for single games, with wide ranges, and nobody is rated on them. {UNSTABLE}
     </Text>
     <Title order={2}>Team ELO</Title>
     <Text className="prose">NHL-like settings: K 6, 30 points of home ice, a third of the way back to 1500 each season, an overtime or shootout win counts as three quarters. Unlike the NHL model, no shot or lineup layer: shots made no measurable difference to forecasts.</Text>
     <Title order={2}>Expected goals</Title>
     <Text className="prose">A logistic model of shots on goal using distance, angle, shot type, rebounds and skater advantage. No missed shots (the feed has none) and no empty-net shots.</Text>
+    <Title order={2}>Special teams</Title>
+    <Text className="prose">Power plays are timed from the penalties called and the goals that end them, including the PWHL's jailbreak rule, where a short-handed goal ends the penalty. That agrees with the official record on 1,497 of 1,498 goals. A power play or kill is judged against the team's own usual, as on the NHL side.</Text>
+    <Title order={2}>A skater's usual night</Title>
+    <Text className="prose">Game pages compare each skater's 5v5 expected goals for minus against with her own other games, at that ice time, as on the NHL side. Because the shifts are rough, the range is drawn 1.35 times as wide. Without that, about 3 in 10 coloured calls could be down to shift errors; with it, about 1 in 8. The feed doesn't say who drew a penalty, so penalties drawn and taken aren't rated.</Text>
     <Title order={2}>Skaters and goalies</Title>
     <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing is goals above expected per 100 shots, pulled toward the average rated shooter. Goalie talent uses the NHL method and the same pull toward average: goals saved per 100 expected goals. Two differences: each season's expected goals are scaled to its goals first, because the PWHL model has run up to 12% off in a season, and shooters' finishing isn't adjusted for. {MISSES_NOTE} Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
   </>

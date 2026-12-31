@@ -7,6 +7,7 @@ import { ledger, ppUnit, stLine, stSkaters, UNIT_EXT, UNIT_MAX, UNIT_TICKS, unit
 import { Answer } from "./Answer";
 import { Bar, shortName, Tag } from "./NightPanel";
 import { TeamChip } from "./TeamStripe";
+import { useBase } from "./League";
 
 // A game's special teams: where each side's goals came from, then two matchups, each power play against the other
 // side's kill. The same chances get two verdicts, because each unit is measured against its own usual. Same picture
@@ -19,6 +20,10 @@ interface Shot { team: string; state: string; result: string; xg_flurry: number 
 
 /** A file the nightly hasn't published yet (404, or the site's index page) is expected; anything else is an error. */
 const orEmpty = <T,>(e: Error) => { if (/isn't published yet|HTTP 404/.test(e.message)) return [] as T[]; throw e; };
+
+/** The season's special-teams rows: the NHL file, or the ones a PWHL page passes in. */
+const useSt = (season: string, given?: StRow[]) => useLoad(given ? `special-teams-given-${given.length}` : `special-teams-${season}`,
+  () => (given ? Promise.resolve(given) : loadCsv<StRow>(`special_teams_${season}.csv`).catch(orEmpty<StRow>)));
 
 /** One unit in a matchup: its usual in words, its verdict, and its bar. */
 function Unit({ team, l }: { team: string; l: StLine }) {
@@ -69,8 +74,8 @@ function summary(A: string, H: string, la: ReturnType<typeof ledger>, lh: Return
   return { title, sub: `${word(pp)} of the ${total} goals came on the power play.${rest}` };
 }
 
-export function SpecialTeams({ season, gameId, A, H, goals, shots, level }: { season: string; gameId: number; A: string; H: string; goals: { a: number; h: number }; shots: Shot[]; level: number }) {
-  const st = useLoad(`special-teams-${season}`, () => loadCsv<StRow>(`special_teams_${season}.csv`).catch(orEmpty<StRow>));
+export function SpecialTeams({ season, gameId, A, H, goals, shots, level, given }: { season: string; gameId: number; A: string; H: string; goals: { a: number; h: number }; shots: Shot[]; level: number; /** the season's rows, already loaded (PWHL) */ given?: StRow[] }) {
+  const st = useSt(season, given);
   if (!shots.length) return null;
   const zz = z();
   const row = (t: string) => st.data?.find((r) => r.game_id === gameId && r.team === t) ?? null;
@@ -110,8 +115,9 @@ export function SpecialTeams({ season, gameId, A, H, goals, shots, level }: { se
           <b style={{ color: "var(--mantine-color-text)" }}>Grey band:</b> {often(level)} of its ordinary nights land here. Coloured only past the band.
         </Text>
         <Text size="xs" c="dimmed" mt={4}>
-          Both sides share the same chances, but each is measured against its own usual: its rate in its earlier games this season. Time comes from the skaters' ice time.
-          Tested on this season, 8% of power plays and 10% of kills landed outside the 90% band, where 10% should.
+          Both sides share the same chances, but each is measured against its own usual: its rate in its earlier games this season. {given ? <>Time comes from the penalties called.
+          Tested on 2024-26, about 6% of power plays and kills landed outside the 90% band, where 10% should.</> : <>Time comes from the skaters' ice time.
+          Tested on this season, 8% of power plays and 10% of kills landed outside the 90% band, where 10% should.</>}
         </Text>
         </>}
       </>}
@@ -122,8 +128,8 @@ export function SpecialTeams({ season, gameId, A, H, goals, shots, level }: { se
 /** Who did the special-teams work, one panel per team: the first power-play unit and anyone else with a power-play
  *  point, then the kill's minutes and its goalies. One game: what happened, so no ranges and no colour (about half of
  *  the skaters with a minute on the power play don't take a shot there, so a range could never flag a bad night). */
-export function PowerPlayPanels({ season, gameId, A, H, rows, stp }: { season: string; gameId: number; A: string; H: string; rows: GameRow[]; stp: StpRow[] }) {
-  const st = useLoad(`special-teams-${season}`, () => loadCsv<StRow>(`special_teams_${season}.csv`).catch(orEmpty<StRow>));
+export function PowerPlayPanels({ season, gameId, A, H, rows, stp, given }: { season: string; gameId: number; A: string; H: string; rows: GameRow[]; stp: StpRow[]; given?: StRow[] }) {
+  const st = useSt(season, given), base = useBase();
   const known = stp.some((r) => r.game_id === gameId);
   const panel = (team: string, home: boolean) => {
     const r = st.data?.find((x) => x.game_id === gameId && x.team === team);
@@ -144,7 +150,7 @@ export function PowerPlayPanels({ season, gameId, A, H, rows, stp }: { season: s
             <Table.Tbody>
               {unit.map((q) => (
                 <Table.Tr key={q.id}>
-                  <Table.Td pl={0}><Anchor component={Link} to={`/player/${q.id}`} size="sm">{shortName(q.name)}</Anchor></Table.Td>
+                  <Table.Td pl={0}><Anchor component={Link} to={`${base}/player/${q.id}`} size="sm">{shortName(q.name)}</Anchor></Table.Td>
                   <Table.Td ta="right" className="num">{mmss(q.ppMin)}</Table.Td>
                   {known && <>
                     <Table.Td ta="right" className="num" fw={q.g ? 700 : undefined}>{q.g}</Table.Td><Table.Td ta="right" className="num" fw={q.a ? 700 : undefined}>{q.a}</Table.Td>

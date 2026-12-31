@@ -1,4 +1,4 @@
-from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, shift_end, spot
+from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, goal_odds, shift_end, shorthanded, spot
 
 
 def test_calendar_dates_are_eastern():
@@ -58,7 +58,7 @@ def test_goalie_lines_are_scaled_so_the_average_goalie_is_zero():
 def test_odds_record_by_day(tmp_path):
     f = tmp_path / "odds.csv"
     f.write_text("made,through,team,playoffs,mean_points\n2026-12-08,2026-12-07,BOS,0.7,45\n2026-12-07,2026-12-06,BOS,0.6,44\n")
-    assert read_odds(f) == [{"date": "2026-12-07", "odds": {"BOS": 0.6}}, {"date": "2026-12-08", "odds": {"BOS": 0.7}}]
+    assert read_odds(f) == [{"date": "2026-12-07", "through": "2026-12-06", "odds": {"BOS": 0.6}}, {"date": "2026-12-08", "through": "2026-12-07", "odds": {"BOS": 0.7}}]
     assert read_odds(tmp_path / "none.csv") == []
 
 
@@ -67,3 +67,44 @@ def test_goalie_xg_is_scaled_to_each_seasons_goals():
             "game_rosters": [{"player_id": "5", "first_name": "A", "last_name": "B", "team_abbr": "BOS", "position": "G"}]}
     rows = [{"goalie": 5, "year": 2026, "goal": g, "xg": 0.25} for g in (1, 0, 0, 1)]   # 2 goals on 1.0 xG
     assert players([game], rows, "goalie", True)[0]["by"][2026][:3] == [4, 2, 2.0]
+
+
+def penalty(team, time, minutes="2.00", pp="1", period="1"):
+    return {"event": "penalty", "team_id": team, "period_of_game": period, "time_of_period": time, "power_play": pp, "penalty_length": minutes}
+
+
+def goal(team, time, period="1"):
+    return {"event": "goal", "team_id": team, "player_team_id": team, "period_of_game": period, "time_of_period": time}
+
+
+def short(*events):   # 1 = home, 2 = away; returns (away short, home short) at a second
+    s = shorthanded({"game_info": [{"home_team_id": 1}], "pbp": list(events)})
+    return lambda t: (int(s[0, t]), int(s[1, t]))
+
+
+def test_a_minor_ends_on_time_or_on_a_power_play_goal():
+    at = short(penalty(1, "5:00"))
+    assert [at(t) for t in (299, 300, 419, 420)] == [(0, 0), (0, 1), (0, 1), (0, 0)]
+    at = short(penalty(1, "5:00"), goal(2, "6:00"))
+    assert at(359) == (0, 1) and at(360) == (0, 0)
+
+
+def test_jailbreak_a_short_handed_goal_ends_the_minor():
+    assert short(penalty(1, "5:00"), goal(1, "6:00"))(361) == (0, 0)
+
+
+def test_a_major_survives_goals_and_coincidental_penalties_do_not_count():
+    assert short(penalty(1, "5:00", "5.00"), goal(2, "6:00"))(500) == (0, 1)
+    assert short(penalty(1, "5:00", pp="0"), penalty(2, "5:00", pp="0"))(310) == (0, 0)
+
+
+def test_two_men_down_and_the_third_penalty_waits():
+    at = short(penalty(1, "5:00"), penalty(1, "5:30"), penalty(1, "5:40"))
+    assert at(345) == (0, 2) and at(425) == (0, 2) and at(455) == (0, 1) and at(540) == (0, 0)
+    at = short(penalty(1, "5:00"), penalty(1, "5:30"), goal(2, "5:45"))   # the older minor ends
+    assert at(346) == (0, 1) and at(449) == (0, 1) and at(450) == (0, 0)
+
+
+def test_goal_odds():
+    assert goal_odds([]) == "1.0000"
+    assert goal_odds([0.5, 0.5]) == "0.2500;0.5000;0.2500"

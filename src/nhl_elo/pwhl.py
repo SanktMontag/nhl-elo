@@ -78,41 +78,77 @@ def shift_end(x: dict) -> float:
     return x["end_s"] if x["end_s"] is not None else max(0, x["start_s"] - NO_END)
 
 
+def clock(e: dict) -> tuple[int, int] | None:
+    """An event's period and its second in the game (every period counted as 1,200 s); None for a shootout."""
+    raw = str(e["period_of_game"])
+    period = 3 + int(raw[2:] or 1) if raw.startswith("OT") else int(raw) if raw.isdigit() else None
+    if period is None:
+        return None
+    m, s = map(int, e["time_of_period"].split(":"))
+    return period, (period - 1) * 1200 + m * 60 + s
+
+
+def shorthanded(d: dict) -> np.ndarray:
+    """Skaters each side is short, second by second: [away, home] x seconds, from the penalties called and the goals that end them.
+
+    A goal against ends the minor nearest its end; under the PWHL's jailbreak rule a short-handed goal ends one too. A third
+    penalty waits for the first to finish. Checked against the official power-play and short-handed marks on 1,498 goals of
+    2023-26: 1,497 agree. Counting skaters from the shifts instead found only 84% of the power-play goals."""
+    home = d["game_info"][0]["home_team_id"]
+    events = []
+    for e in d["pbp"]:
+        at = clock(e) if e["event"] in ("penalty", "goal") else None
+        if at is None:
+            continue
+        if e["event"] == "penalty":
+            if str(e["power_play"]) == "1" and 0 < float(e["penalty_length"] or 0) < 10:   # not coincidental, not a misconduct
+                events.append((at[1], 1, int(int(e["team_id"]) == home), float(e["penalty_length"])))
+        else:
+            events.append((at[1], 0, int(int(e["player_team_id"] or e["team_id"]) == home), 0.0))
+    box: list[list[list]] = [[], []]   # per side: [start, end, is a minor]
+    serving = lambda side, t: [p for p in box[side] if p[0] < t <= p[1]]
+    for t, is_penalty, side, minutes in sorted(events, key=lambda x: x[:2]):
+        if is_penalty:
+            ends = sorted(p[1] for p in box[side] if p[1] > t)
+            start = t if len(ends) < 2 else ends[-2]
+            box[side].append([start, start + int(minutes * 60), minutes == 2])
+            continue
+        us, them = len(serving(side, t)), len(serving(1 - side, t))
+        freed = 1 - side if them > us else side if us > them else None
+        minors = [p for p in serving(freed, t) if p[2]] if freed is not None else []
+        if minors:
+            min(minors, key=lambda p: p[1])[1] = t
+    out = np.zeros((2, 14400), int)
+    for side in (0, 1):
+        for start, end, _ in box[side]:
+            out[side, start:end] += 1
+    return np.minimum(out, 2)
+
+
 def shots(games: list[dict]):
     """Shots on goal (empty net left out). The feed's `shot` rows include goals; `goal` rows repeat them."""
     rows = []
     for d in games:
         g = d["game_info"][0]
         sid = g["game_season_id"]
-        goalies = {int(r["player_id"]) for r in d["game_rosters"] if r["player_type"] == "goalie"}
+        short = shorthanded(d)
         empty = {(e["period_of_game"], e["time_of_period"], e["player_id"]) for e in d["pbp"]
                  if e["event"] == "goal" and str(e["empty_net"]) == "1"}
         prev = None
         for e in d["pbp"]:
             if e["event"] != "shot":
                 continue
-            raw = str(e["period_of_game"])
-            if raw.startswith("OT"):
-                period = 3 + int(raw[2:] or 1)
-            elif raw.isdigit():
-                period = int(raw)
-            else:
+            t = clock(e)
+            if t is None:
                 continue
-            m, s = map(int, e["time_of_period"].split(":"))
-            t = (period - 1) * 1200 + m * 60 + s
+            period = t[0]
+            t = t[1]
             tm = int(e["player_team_id"] or e["team_id"])
             rebound = prev is not None and prev[:2] == (period, tm) and t - prev[2] <= 3
             prev = (period, tm, t)
             if (e["period_of_game"], e["time_of_period"], e["player_id"]) in empty:
                 continue
-            # skater advantage from the shift clock, which counts down (the mirror's own on-ice lists get this wrong)
-            length = 300 if period > 3 and sid in REGULAR else 1200
-            now = length - (m * 60 + s)
-            on = {(int(x["player_id"]), int(x["home"])) for x in d["shifts"]
-                  if int(x["period"]) == period and x["start_s"] > now and shift_end(x) <= now}
-            n = co.Counter(h for pid, h in on if pid not in goalies)
-            home = int(tm == g["home_team_id"])
-            ok = 3 <= n[0] <= 6 and 3 <= n[1] <= 6
+            man = int(short[1 - int(tm == g["home_team_id"])][max(0, t - 1)]) - int(short[int(tm == g["home_team_id"])][max(0, t - 1)])
             # rink spot, turned so every shot attacks the goal at x = +89
             x, y = float(e["x_coord"]), float(e["y_coord"])
             side = 1 if abs(math.hypot(89 - x, y) - float(e["shot_distance"])) < abs(math.hypot(89 + x, y) - float(e["shot_distance"])) else -1
@@ -121,7 +157,7 @@ def shots(games: list[dict]):
                 "game": g["game_id"], "sid": sid, "year": YEAR[sid], "team": tm, "goal": int(bool(e["goal"])),
                 "shooter": int(e["player_id"]), "goalie": int(e["goalie_id"]), "dist": float(e["shot_distance"]),
                 "angle": abs(float(e["shot_angle"])), "type": e["event_type"], "rebound": int(rebound),
-                "man": max(-2, min(2, n[home] - n[1 - home])) if ok else 0,
+                "man": man,
             })
     return rows
 
@@ -296,13 +332,114 @@ def regular_goalies(games, rows):
 
 
 def read_odds(path) -> list[dict]:
-    """The dated record of playoff odds (data/pwhl/playoff_odds.csv, one entry a day), as {date, odds by team}."""
+    """The dated record of playoff odds (data/pwhl/playoff_odds.csv, one entry a day), as {date, last night counted, odds by team}."""
     if not path or not Path(path).exists():
         return []
     days: dict[str, dict] = {}
     for r in csv.DictReader(Path(path).read_text(encoding="utf-8").splitlines()):
-        days.setdefault(r["made"], {})[r["team"]] = float(r["playoffs"])
-    return [{"date": d, "odds": o} for d, o in sorted(days.items())]
+        day = days.setdefault(r["made"], {"through": r["through"], "odds": {}})
+        day["odds"][r["team"]] = float(r["playoffs"])
+    return [{"date": d, **o} for d, o in sorted(days.items())]
+
+
+def goal_odds(xgs: list[float]) -> str:
+    """Chances of 0, 1, 2 ... goals from these shots, ";"-joined as in the NHL export."""
+    p = np.array([1.0])
+    for x in xgs:
+        p = np.append(p * (1 - x), 0) + np.insert(p * x, 0, 0)
+    keep = max(1, int((p > 5e-5).nonzero()[0].max()) + 1)
+    return ";".join(f"{v:.4f}" for v in p[:keep])
+
+
+ROW_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "toi", "toi_5v5", "toi_pp", "toi_pk", "isog", "g", "a", "ixg",
+            "oi_xgf_5v5", "oi_xga_5v5", "ga", "xga_faced", "gk_dist"]
+
+
+def night_rows(games, rows, year) -> dict:
+    """One regular season's player-games and special-teams games, in the NHL export's shapes, so the site and the cards can use the
+    NHL code. 5v5: nobody serving a penalty and both goalies in. Who is on the ice comes from the shifts, which match about 89% of
+    the skaters officially listed at goals, so on-ice numbers are rougher than the NHL's."""
+    by_game = co.defaultdict(list)
+    for r in rows:
+        by_game[r["game"]].append(r)
+    out, special, work = [], [], []
+    for d in games:
+        g = d["game_info"][0]
+        if YEAR[g["game_season_id"]] != year or g["game_season_id"] not in REGULAR:
+            continue
+        gid, day, mine = g["game_id"], g["game_date_iso"][:10], by_game[g["game_id"]]
+        code = [g["away_team_abbr"], g["home_team_abbr"]]
+        side_of = {g["away_team_id"]: 0, g["home_team_id"]: 1}
+        roster = {int(r["player_id"]): r for r in d["game_rosters"]}
+        extra = [clock(e)[1] for e in d["pbp"] if e["event"] == "goal" and clock(e) and clock(e)[0] > 3]
+        past = any(int(x["period"]) > 3 for x in d["shifts"])
+        end = max(extra) if extra else 3900 if past else 3600
+        short = shorthanded(d)[:, :end]
+        on, net = {}, np.zeros((2, end), bool)
+        for x in d["shifts"]:
+            pid, period, side = int(x["player_id"]), int(x["period"]), int(x["home"])
+            if pid not in roster:
+                continue
+            length, base = 300 if period > 3 else 1200, (period - 1) * 1200
+            goalie = roster[pid]["position"] == "G"
+            stop = x["end_s"] or 0 if goalie else shift_end(x)   # an unclosed goalie shift runs to the end of the period
+            a, b = max(0, base + length - int(x["start_s"])), max(0, base + length - int(stop))
+            if goalie:
+                net[side, a:b] = True
+            else:
+                on.setdefault((side, pid), np.zeros(end, bool))[a:b] = True
+        even = (short[0] == 0) & (short[1] == 0) & net[0] & net[1]
+        even[3600:] = False
+        up = [short[1 - i] > short[i] for i in (0, 1)]   # up[i]: side i has more skaters
+        ice = co.defaultdict(lambda: [0.0, 0.0])
+        for r in mine:
+            t = max(0, r["t"] - 1)
+            if t < end and even[t]:
+                for (side, pid), v in on.items():
+                    if v[t]:
+                        ice[pid][0 if code[side] == code[side_of[r["team"]]] else 1] += r["xg"]
+        for r in d["skaters"]:
+            mins, pid = float(r["time_on_ice"] or 0), int(r["player_id"])
+            if mins <= 0:
+                continue
+            side = side_of[r["team_id"]]
+            v = on.get((side, pid), np.zeros(end, bool))
+            own = [q for q in mine if q["shooter"] == pid]
+            out.append([gid, day, pid, f'{r["first_name"]} {r["last_name"]}', spot(r["position"]), code[side], code[1 - side], round(mins, 1),
+                        round((v & even).sum() / 60, 2), round((v & up[side]).sum() / 60, 2), round((v & up[1 - side]).sum() / 60, 2),
+                        r["shots"] or 0, r["goals"] or 0, r["assists"] or 0, round(sum(q["xg"] for q in own), 3),
+                        round(ice[pid][0], 3), round(ice[pid][1], 3), None, None, None])
+        for r in d["goalies"]:
+            mins, pid = float(r["time_on_ice"] or 0), int(r["player_id"])
+            if mins <= 0:
+                continue
+            side, faced = side_of[r["team_id"]], [q for q in mine if q["goalie"] == pid]
+            out.append([gid, day, pid, f'{r["first_name"]} {r["last_name"]}', "G", code[side], code[1 - side], round(mins, 1), None, None, None, 0,
+                        r["goals"] or 0, r["assists"] or 0, 0, None, None, sum(q["goal"] for q in faced), round(sum(q["xg"] for q in faced), 3),
+                        goal_odds([q["xg"] for q in faced])])
+        for i in (0, 1):
+            def tally(side, sign):
+                got = [q for q in mine if side_of[q["team"]] == side and np.sign(q["man"]) == sign]
+                return round(sum(q["xg"] for q in got), 3), sum(q["goal"] for q in got)
+            (px, pg), (sx, sg), (kx, kg), (hx, hg) = tally(i, 1), tally(1 - i, -1), tally(1 - i, 1), tally(i, -1)
+            special.append({"game_id": gid, "date": day, "team": code[i], "pp_min": round(up[i].sum() / 60, 2), "pp_xg": px, "pp_g": pg,
+                            "pp_sh_xga": sx, "pp_sh_ga": sg, "pk_min": round(up[1 - i].sum() / 60, 2), "pk_xga": kx, "pk_ga": kg,
+                            "pk_sh_xg": hx, "pk_sh_g": hg})
+        who = co.defaultdict(lambda: [0, 0, 0, 0.0])   # power play: goals, assists, shots, ixG
+        for q in mine:
+            if q["man"] > 0:
+                w = who[q["team"], q["shooter"]]
+                w[2] += 1
+                w[3] += q["xg"]
+        for s in d["scoring_summary"]:
+            if s["is_power_play"]:
+                who[s["team_id"], int(s["scorer_id"])][0] += 1
+                for k in (1, 2):
+                    if s.get(f"assist_{k}_id"):
+                        who[s["team_id"], int(s[f"assist_{k}_id"])][1] += 1
+        work += [{"game_id": gid, "team": code[side_of[t]], "player_id": pid, "pp_g": w[0], "pp_a": w[1], "pp_sog": w[2], "pp_ixg": round(w[3], 3)}
+                 for (t, pid), w in who.items()]
+    return {"cols": ROW_COLS, "rows": out, "st": special, "stp": work}
 
 
 def game_detail(d, mine):
@@ -326,7 +463,8 @@ def game_detail(d, mine):
                    "tag": "PP" if s["is_power_play"] else "SH" if s["is_short_handed"] else "EN" if s["is_empty_net"] else None}
                   for s in d["scoring_summary"]],
         "shots": [{"team": codes[r["team"]], "t": r["t"], "xg": round(r["xg"], 3), "goal": r["goal"], "x": r["x"], "y": r["y"],
-                   "name": names.get(r["shooter"], ""), "id": r["shooter"], "goalie": r["goalie"]} for r in mine],
+                   "name": names.get(r["shooter"], ""), "id": r["shooter"], "goalie": r["goalie"],
+                   "st": "PP" if r["man"] > 0 else "SH" if r["man"] < 0 else "EV"} for r in mine],
         "skaters": [{"id": int(r["player_id"]), "name": names[int(r["player_id"])], "team": codes[r["team_id"]],
                      "min": r["time_on_ice"], "g": r["goals"] or 0, "a": r["assists"] or 0,
                      "shots": shots_by[int(r["player_id"])][0], "xg": round(shots_by[int(r["player_id"])][1], 2)}
@@ -525,6 +663,7 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
                for g in info if YEAR[g["game_season_id"]] == current and g["game_season_id"] in REGULAR]
     return {
         "details": details,
+        "nights": night_rows(games, rows, current),
         "schedule": coming,
         "odds": odds(coming, results, strength) if current == 2027 else None,
         "odds_history": read_odds(odds_record),
@@ -556,6 +695,7 @@ def main() -> None:
     data = build(args.raw, args.schedule, args.odds_record)
     out = Path(args.out)
     (out.parent / "games").mkdir(parents=True, exist_ok=True)
+    (out.parent / "nights.json").write_text(json.dumps(data.pop("nights"), ensure_ascii=False), encoding="utf-8")
     for gid, detail in data.pop("details").items():
         (out.parent / "games" / f"{gid}.json").write_text(json.dumps(detail, ensure_ascii=False), encoding="utf-8")
     out.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

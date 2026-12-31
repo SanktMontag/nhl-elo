@@ -1,4 +1,5 @@
 import { loadJson, useLoad } from "../data";
+import { unpack, type Nights, type PwhlNights } from "./pwhlNights";
 
 export interface PwhlSeason { gp: number; record: [number, number, number, number]; gf: number; ga: number; share: number; se: number | null; xgf: number; xga: number }
 export interface PwhlTeam {
@@ -30,7 +31,7 @@ export interface Pwhl {
   teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
   odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
   /** playoff odds as published each day (absent in files before Jan 2027) */
-  odds_history?: { date: string; odds: Record<string, number> }[];
+  odds_history?: { date: string; /** last night counted */ through: string; odds: Record<string, number> }[];
   prior: { skaters: Prior };
   xg_test: { shots: number; log_loss: number; base_log_loss: number; auc: number };
   elo_test: { games: number; elo: number; home_only: number; coin: number };
@@ -39,12 +40,14 @@ export interface Pwhl {
 export interface PwhlDetail {
   id: number; venue: string;
   goals: { period: string; time: string; team: string; scorer: number; name: string; assists: string[]; tag: string | null }[];
-  shots: { team: string; t: number; xg: number; goal: number; x: number; y: number; name: string; id: number; goalie: number }[];
+  shots: { team: string; t: number; xg: number; goal: number; x: number; y: number; name: string; id: number; goalie: number; /** the shooting side's strength */ st?: "EV" | "PP" | "SH" }[];
   skaters: { id: number; name: string; team: string; min: number; g: number; a: number; shots: number; xg: number }[];
   goalies: { id: number; name: string; team: string; faced: number; ga: number; xg: number }[];
 }
 export const usePwhlGame = (id: string | null) => useLoad<PwhlDetail | null>(`pwhl-game-${id}`, () => (id ? loadJson<PwhlDetail>(`pwhl_games/${id}.json`) : Promise.resolve(null)));
 
+/** Player-games and special teams, this season. Null before the first build that has them. */
+export const usePwhlNights = () => useLoad<Nights | null>("pwhl-nights", () => loadJson<PwhlNights>("pwhl_nights.json").then(unpack).catch(() => null));
 export const usePwhl = () => useLoad("pwhl", () => loadJson<Pwhl>("pwhl.json"));
 export const season = (end: number) => `${end - 1}-${String(end).slice(2)}`;
 export { call, rate, shareCall, teamMargin, type Verdict } from "./pwhlRate";

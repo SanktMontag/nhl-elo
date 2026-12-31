@@ -1,5 +1,8 @@
 // The day's PWHL cards. The recap and game spotlight are the NHL cards with PWHL colours and wording.
-import { getLevel } from "../confidence.ts";
+import { getLevel, zFor } from "../confidence.ts";
+import { hers, pwhlBreakdown, pwhlTeamGame, type Nights } from "../pwhlNights.ts";
+import { breakdownCard } from "./breakdown.ts";
+import { teamGameCard } from "./teamGame.ts";
 import { gameVerdict, movers as moversOf, type NightGame } from "../overview.ts";
 import type { Pwhl, PwhlDetail, PwhlGame } from "../pwhl.ts";
 import { rate } from "../pwhlRate.ts";
@@ -17,6 +20,9 @@ const night = (d: Pwhl, g: PwhlGame): NightGame => {
     winnerChance: homeWon ? g.home_chance : 1 - g.home_chance, verdict: homeWon ? gameVerdict(g.home_xg, g.away_xg) : gameVerdict(g.away_xg, g.home_xg),
   } as NightGame;
 };
+
+/** An NHL card's words, for women. */
+const women = (p: Post): Post => ({ ...p, svg: hers(p.svg), alt: hers(p.alt), parts: { ...p.parts, lines: p.parts.lines.map(hers) } });
 
 /** Marks a card as PWHL: its own file name and title, the PWHL pages and tags in the caption, and when it is due. */
 function dress(p: Post, due: boolean, why: string): Post {
@@ -36,7 +42,7 @@ function dress(p: Post, due: boolean, why: string): Post {
  * data never posts them; the shooter card is due on Tuesdays and the goalie card on Fridays,
  * once enough players have a real sample this season.
  */
-export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => PwhlDetail | null): Post[] {
+export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => PwhlDetail | null, nights: Nights | null = null): Post[] {
   const age = (Date.parse(postDay) - Date.parse(d.through)) / 86400e3;
   const fresh = age === 1, inSeason = age >= 0 && age <= 14;
   const weekday = new Date(`${postDay}T12:00:00Z`).getUTCDay();
@@ -58,13 +64,20 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
       const ready = ratingsReady(kind, rows);
       posts.push(dress(ratingsCard(d.through, kind, rows, getLevel()), inSeason && ready && weekday === weekdayDue, ready ? why : "Waits for enough shots this season"));
     }
-    // On trial since Dec 31, 2026: built every day for /posts, never due, so nothing posts them.
+    // On trial since Dec 31, 2026 (playoff movers were turned on the same day): built every day for /posts, never due, so nothing posts them.
     const trial = (p: Post) => posts.push(dress(p, false, "On trial. Not posted; look at it on /posts."));
     const next = d.schedule.find((g) => g.date >= postDay)?.date;
     for (const g of d.schedule.filter((x) => x.date === next)) trial(pwhlPreviewCard(d, g, getLevel()));
     const mv = moversOf((d.odds_history ?? []).flatMap((h) => Object.entries(h.odds).map(([c, p]) => ({
       Abbrev: c, Team: d.teams.find((t) => t.code === c)?.name ?? c, Conference: "", Division: "", ELO: 0, "Proj PTS": 0, Playoffs: p, Date: h.date }))), 7, 5);
-    if (mv.since && mv.asOf && d.odds) trial(movers(mv.since, mv.asOf, mv.up, mv.down, false, "portrait", d.odds.sims));
+    if (mv.since && mv.asOf && d.odds) posts.push(dress(movers(mv.since, mv.asOf, mv.up, mv.down, false, "portrait", d.odds.sims), inSeason && weekday === 1, "Mondays"));
+    // Post-game, the NHL's two cards: the winner's team game card and each side's player breakdown
+    if (nights) for (const g of d.games.filter((x) => x.date === d.through)) {
+      const x = detail(g.id), level = getLevel(), of = (c: string) => pwhlBreakdown(d, nights, g, c, zFor(level), level);
+      const winner = g.home_goals > g.away_goals ? g.home : g.away;
+      if (x) trial(women(teamGameCard(pwhlTeamGame(d, x, g, winner), level, of(winner), "portrait")));
+      for (const c of [g.away, g.home]) trial(women(breakdownCard(of(c))));
+    }
     const made = creationCard(d, getLevel());
     if (made) trial(made);
     return posts;

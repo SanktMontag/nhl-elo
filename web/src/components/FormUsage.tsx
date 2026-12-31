@@ -1,3 +1,4 @@
+import { useWomen } from "./League";
 import { useZoomPan } from "../lib/useZoomPan";
 import { ZoomBar } from "./ZoomControls";
 import { SegmentedControl, Table, Text } from "@mantine/core";
@@ -99,6 +100,7 @@ export function FormChart({ games }: { games: GameRow[] }) {
 /** Ice time per game by situation, with his rank among his team's skaters at his position on the power play. */
 export function UsagePanel({ games, teamRows, id, pos, compact = false }: { games: GameRow[]; teamRows: GameRow[]; id: number; pos: string;
   /** one line per team instead of the table (the player page) */ compact?: boolean }) {
+  const women = useWomen();
   const mine = games.filter((x) => x.toi > 0);
   if (!mine.length || !mine.some((x) => x.toi_pp != null)) return null;   // PP/PK minutes not published yet
   const teams = [...new Set(mine.map((x) => x.team))];
@@ -124,7 +126,7 @@ export function UsagePanel({ games, teamRows, id, pos, compact = false }: { game
     return { t, gp: g.length, all: per("toi"), ev: per("toi_5v5"), pp: per("toi_pp"), pk: per("toi_pk"), rpp: rank("pp"), rpk: rank("pk") };
   };
   const rows = teams.map(row);
-  const word = isD ? "defencemen" : "forwards";
+  const word = isD ? (women ? "defenders" : "defencemen") : "forwards";
   if (compact) return (
     <div>
       {rows.map((r) => (
