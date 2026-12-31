@@ -15,17 +15,18 @@ BUF,8476891,Matt Grzelcyk,D,injured,injured reserve; Buffalo placed Grzelcyk on 
 BUF,8480807,Mattias Samuelsson,D,injured,injured reserve; Samuelsson joined his teammates for Monday's morning skate for the first time since suffering a lower-b,2026-12-31
 BUF,8483500,Noah Ostlund,C,injured,injured reserve; Based on his timeline; Ostlund could be in contention to return following the Christmas break. The 22-y,2026-12-31
 CBJ,8481716,Dmitri Voronkov,LW,injured,out,2026-12-31
+CGY,8482445,Devin Cooley,G,injured,out; Cooley has a 7-10-0 record; 3.37 GAA and .894 save percentage in 17 appearances in 2026-27. Dustin Wolf is set to s,2026-12-31
 CGY,8480860,Kevin Bahl,D,injured,injured reserve; Bahl suffered the injury in pregame warmups before Friday's 5-3 loss to Anaheim. He will finish the 202,2026-12-31
 CGY,8485012,Kirill Zarubin,G,recalled,added to the roster,2026-12-31
 CHI,8474141,Patrick Kane,RW,day-to-day,day-to-day,2026-12-31
 CHI,8481524,Bowen Byram,D,injured,injured reserve; Byram accompanied his teammates to Germany for the 2026 NHL Global Series; but he will miss his 29th st,2026-12-31
 CHI,8484144,Connor Bedard,C,injured,injured reserve; Bedard and the Blackhawks elected to go the surgical route rather than rehabbing with respect to the 21,2026-12-31
 COL,8478406,Mackenzie Blackwood,G,injured,injured reserve; ir,2026-12-31
+DAL,8484938,Arttu Hyry,RW,day-to-day,day-to-day,2026-12-31
 DAL,8480027,Jason Robertson,LW,injured,injured reserve; Robertson is week-to-week after getting injured in Tuesday's 5-2 win over Calgary. He has generated 19 ,2026-12-31
 DAL,8475168,Matt Duchene,C,injured,injured reserve; Duchene has been sidelined since the start of the regular season due to a lower-body injury; and he und,2026-12-31
 DAL,8478420,Mikko Rantanen,RW,injured,injured reserve; Head coach Glen Gulutzan revealed that Rantanen's procedure was similar to the one Oskar Back underwent,2026-12-31
 DAL,8476889,Radek Faksa,C,injured,injured reserve; Faksa won't require surgery after suffering a lower-body injury in Tuesday's 4-2 win over Seattle; but ,2026-12-31
-DAL,8475794,Tyler Seguin,C,injured,injured reserve; Seguin has missed Dallas' past three games due to the injury. He has five goals and 13 points in 33 app,2026-12-31
 DAL,8477990,Brandon Halverson,G,recalled,added to the roster,2026-12-27
 DET,8478891,Mason Appleton,C,injured,injured reserve; Appleton's placement is retroactive to Nov. 28; so he'll be eligible to return whenever he's healthy. N,2026-12-31
 DET,8478042,Viktor Arvidsson,LW,injured,injured reserve; ir,2026-12-31
@@ -56,7 +57,6 @@ NJD,8477488,Brett Pesce,D,injured,injured reserve; Pesce had been attempting to 
 NJD,8484834,Ben Steeves,L,recalled,added to the roster,2026-12-26
 NJD,8482194,Ethan Edwards,D,recalled,added to the roster,2026-12-30
 NSH,8479525,Ross Colton,C,day-to-day,day-to-day,2026-12-31
-NSH,8482145,Mavrik Bourque,C,injured,injured reserve; ir,2026-12-31
 NSH,8483696,Cole O'Hara,R,recalled,added to the roster,2026-12-29
 NYI,8485388,Victor Eklund,RW,day-to-day,day-to-day; Eklund has nine goals and 18 points in 40 appearances this campaign; including Wednesday's action. He logged,2026-12-31
 NYI,8481014,Alexander Romanov,D,injured,injured reserve; ir,2026-12-31
@@ -86,9 +86,7 @@ SJS,8482137,Yaroslav Askarov,G,injured,injured reserve; Askarov will miss his se
 SJS,8482859,Zack Ostapchuk,C,injured,injured reserve; ir,2026-12-31
 SJS,8480825,Patrick Giles,R,recalled,added to the roster,2026-12-28
 STL,8479346,Dillon Dube,C,injured,injured reserve; Dube suffered a neck injury early in the regular season and was initially expected to miss approximatel,2026-12-31
-TBL,8479542,Brandon Hagel,LW,day-to-day,day-to-day,2026-12-31
-TBL,8480426,Charle-Edouard D'Astous,D,day-to-day,day-to-day,2026-12-31
-TBL,8477404,Jake Guentzel,C,day-to-day,day-to-day,2026-12-31
+TBL,8479542,Brandon Hagel,LW,injured,out,2026-12-31
 TBL,8483447,Conor Geekie,C,injured,injured reserve; Geekie is in line to miss the majority of the 2026-27 campaign following Tuesday's news. It's a tough b,2026-12-31
 TBL,8482929,Emil Lilleberg,D,injured,injured reserve; ir,2026-12-31
 TBL,8480995,Pontus Holmberg,RW,injured,injured reserve; ir,2026-12-31
@@ -115,6 +113,7 @@ VAN,8480441,Trey Fix-Wolansky,R,recalled,added to the roster,2026-12-27
 VGK,8478397,Rasmus Andersson,D,day-to-day,day-to-day,2026-12-31
 VGK,8478109,Victor Olofsson,LW,day-to-day,day-to-day,2026-12-31
 VGK,8479353,Brett Howden,C,injured,injured reserve; ir,2026-12-31
+VGK,8482125,Alexander Holtz,R,recalled,added to the roster,2026-12-31
 VGK,8485138,Viliam Kmec,D,recalled,added to the roster,2026-12-26
 WPG,8480014,Gabriel Vilardi,C,injured,injured reserve; ir,2026-12-31
 WPG,8479393,Noah Gregor,L,recalled,added to the roster,2026-12-25
