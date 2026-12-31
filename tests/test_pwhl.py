@@ -1,4 +1,4 @@
-from nhl_elo.pwhl import CONFERENCES, odds, read_ics, read_schedule, regular, shift_end, spot
+from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, shift_end, spot
 
 
 def test_calendar_dates_are_eastern():
@@ -39,3 +39,31 @@ def test_regular_season_lines_leave_out_playoffs_and_empty_net_goals():
     rows = [{"shooter": 7, "game": 1, "goal": 1, "xg": 0.25}, {"shooter": 7, "game": 1, "goal": 0, "xg": 0.1}]
     lines = regular([game(1, 8, 1), game(2, 8, 2), game(3, 9, 2)], rows)
     assert lines == {7: {2026: [2, 4, 2, 31.0, 8, 1, 0.35, "BOS/MIN"]}}
+
+
+def test_goalie_lines_are_scaled_so_the_average_goalie_is_zero():
+    def game(gid, sid):
+        return {"game_info": [{"game_id": gid, "game_season_id": sid, "home_team_id": 1, "away_team_id": 2,
+                               "home_team_abbr": "BOS", "away_team_abbr": "MIN"}],
+                "goalies": [{"player_id": "5", "team_id": 1, "time_on_ice": 60.0}, {"player_id": "6", "team_id": 2, "time_on_ice": 60.0},
+                            {"player_id": "8", "team_id": 2, "time_on_ice": 0}]}
+    shot = lambda gid, sid, goalie, goal, xg: {"game": gid, "sid": sid, "year": 2026, "goalie": goalie, "goal": goal, "xg": xg}
+    rows = [shot(1, 8, 5, 1, 0.2), shot(1, 8, 5, 0, 0.2), shot(1, 8, 6, 1, 0.4), shot(2, 9, 5, 1, 0.9)]   # the last is a playoff game
+    lines = regular_goalies([game(1, 8), game(2, 9)], rows)
+    assert set(lines) == {5, 6}
+    assert lines[5][2026] == [1, 60.0, 2, 1, 1.0, "BOS"]
+    assert abs(sum(t[2026][4] - t[2026][3] for t in lines.values())) < 0.01
+
+
+def test_odds_record_by_day(tmp_path):
+    f = tmp_path / "odds.csv"
+    f.write_text("made,through,team,playoffs,mean_points\n2026-12-08,2026-12-07,BOS,0.7,45\n2026-12-07,2026-12-06,BOS,0.6,44\n")
+    assert read_odds(f) == [{"date": "2026-12-07", "odds": {"BOS": 0.6}}, {"date": "2026-12-08", "odds": {"BOS": 0.7}}]
+    assert read_odds(tmp_path / "none.csv") == []
+
+
+def test_goalie_xg_is_scaled_to_each_seasons_goals():
+    game = {"game_info": [{"game_season_id": 8}], "skaters": [],
+            "game_rosters": [{"player_id": "5", "first_name": "A", "last_name": "B", "team_abbr": "BOS", "position": "G"}]}
+    rows = [{"goalie": 5, "year": 2026, "goal": g, "xg": 0.25} for g in (1, 0, 0, 1)]   # 2 goals on 1.0 xG
+    assert players([game], rows, "goalie", True)[0]["by"][2026][:3] == [4, 2, 2.0]

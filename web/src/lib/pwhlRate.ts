@@ -22,15 +22,27 @@ export function teamMargin(se: number, gp: number): number {
 /** Blue or red only when a team's xG share range excludes 50%. */
 export const shareCall = (share: number, se: number, gp: number): Verdict =>
   (Math.abs(share - 0.5) <= teamMargin(se, gp) ? "even" : share > 0.5 ? "good" : "bad");
-/** Ratings over one season, or all of them: goals above (goalies: saved above) expected per 100 shots, pulled toward average. */
+/** How hard goalie talent is pulled toward average, in expected goals: the NHL side's setting (src/nhl_elo/xg/goalies.py). PWHL
+ * results alone fit anything from about 60 to 1,000 nearly as well (Dec 31, 2026), so there is no case yet for a setting of our own. */
+const GOALIE_PULL = 500;
+/** One note, used wherever PWHL talent is explained. */
+export const MISSES_NOTE = "PWHL expected goals count shots on goal only, because the feed has no misses; the NHL's count misses too. So don't compare the two leagues' numbers.";
+/**
+ * Ratings over one season, or all of them, pulled toward average. Shooters: goals above expected per 100 shots on goal. Goalies: the
+ * NHL's talent, goals saved per 100 expected goals: 100 × (1 − q), q = (pull + goals allowed) ÷ (pull + xGA).
+ */
 export function rate(d: Pwhl, kind: "skaters" | "goalies", year: number | null): PwhlPlayer[] {
-  const { mean, spread } = d.prior[kind], sign = kind === "goalies" ? -1 : 1;
-  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, ...p }) => {
+  const { mean, spread } = d.prior.skaters;
+  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, net: _net, ...p }) => {
     const sums = year == null ? Object.values(by) : by[year] ? [by[year]] : [];
     const [shots, goals, xg, v] = sums.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]], [0, 0, 0, 0]);
     if (!shots) return [];
+    if (kind === "goalies") {
+      return [{ ...p, shots, goals, xg, own: xg / (GOALIE_PULL + xg), rating: 100 * (1 - (GOALIE_PULL + goals) / (GOALIE_PULL + xg)),
+        se: (100 * Math.sqrt(GOALIE_PULL + goals)) / (GOALIE_PULL + xg) }];
+    }
     const variance = v / shots ** 2, own = spread / (spread + variance);
-    return [{ ...p, shots, goals, xg, own, rating: 100 * own * ((sign * (goals - xg)) / shots - mean),
+    return [{ ...p, shots, goals, xg, own, rating: 100 * own * ((goals - xg) / shots - mean),
       se: 100 * Math.sqrt((spread * variance) / (spread + variance)) }];
   });
 }

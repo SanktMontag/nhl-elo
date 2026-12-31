@@ -1,13 +1,21 @@
 // PWHL team, player, game, compare and credits pages.
+import { MISSES_NOTE } from "../lib/pwhlRate";
+import { findUpcoming, matchup } from "../lib/pwhlTeams";
+import { PwhlUpcoming } from "./PwhlUpcoming";
 import { creation, type Creation } from "../lib/pwhlSkaters";
 import { PwhlPlayerBlock as PlayerBlock } from "./PwhlPlayer";
+import { IconArrowLeft } from "@tabler/icons-react";
+import { FoldSections, type Fold } from "../components/FoldSections";
+import { MiniBars, MiniLine, MiniRanges } from "../components/Minis";
+import { TeamOdds } from "../components/TeamOdds";
+import { PageTitle } from "../lib/usePageTitle";
 import { Anchor, Group, Select, SimpleGrid, Table, Text, Title } from "@mantine/core";
-import { Link, useParams, useSearchParams } from "react-router";
-import { Answer, OddsRows, ResultList } from "../components/Answer";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import { Answer, OddsRows, PartRows, ResultList } from "../components/Answer";
 import { isUpset } from "../lib/overview";
 import { Loading, LoadError } from "../components/States";
 import { GameShotMap } from "../components/GameShotMap";
-import { TeamChip } from "../components/TeamStripe";
+import { TeamBand, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
 import { call, rate, season, shareCall, teamMargin, usePwhlGame, type Pwhl } from "../lib/pwhl";
@@ -18,8 +26,8 @@ const PlayerLink = ({ id, name }: { id: number; name: string }) => <Anchor compo
 
 function Rating({ r }: { r: { rating: number; se: number } | undefined }) {
   if (!r) return <span className="num">–</span>;
-  return <VerdictBar v={r.rating} margin={z() * r.se} span={2.5} cls={call(r.rating, r.se)}
-    text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} />;
+  return <VerdictBar v={r.rating} margin={z() * r.se} span={10} cls={call(r.rating, r.se)}
+    text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`talent ${r.rating.toFixed(1)} against average`} />;
 }
 
 /** ixG/60 against the average for her position. */
@@ -71,34 +79,56 @@ export function PwhlTeamPage() {
         .map((p) => ({ p, r: rated.get(p.id), c: made.get(p.id) }))
         .sort((a, b) => kind === "skaters" ? (b.c ? b.c.v - b.c.avg : -99) - (a.c ? a.c.v - a.c.avg : -99) : (b.r?.rating ?? -99) - (a.r?.rating ?? -99));
     };
-    return (
-      <>
-        <Group gap="sm" wrap="nowrap"><TeamChip pwhl home code={t.code} /><Title order={1}>{t.name}</Title></Group>
-        <Note />
-        <Answer kicker={`Where they stand · ${season(d.current_season)}`} to={d.odds ? "/pwhl/outlook" : undefined} more="Outlook"
-          title={`#${1 + d.teams.filter((x) => x.elo > t.elo).length} of ${d.teams.length} at ELO ${t.elo}${d.odds ? `; playoffs ${Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}%` : ""}.`}
-          sub={`Record ${now ? now.record.join("-") : "0-0-0-0"} (regulation W, OT W, OT L, regulation L).${next ? ` Next: ${next.home === t.code ? `vs ${next.away}` : `at ${next.home}`}, ${niceDate(next.date, false)}, ${Math.round((next.home === t.code ? next.home_chance : 1 - next.home_chance) * 100)}% to win.` : ""}${d.odds ? " 67% playoffs = no information." : ""}`} />
-        <EloLine history={t.history} />
-        <Title order={2}>Season by season</Title>
-        <Table fz="sm" withTableBorder>
-          <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">xG share</Table.Th><Table.Th ta="right">Record</Table.Th><Table.Th ta="right">Goals</Table.Th></Table.Tr></Table.Thead>
-          <Table.Tbody>{years.map((y) => { const s = t.seasons[y]; return (
-            <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right"><ShareBar share={s.share} se={s.se} gp={s.gp} /></Table.Td>
-              <Table.Td ta="right" className="num">{s.record.join("-")}</Table.Td><Table.Td ta="right" className="num">{s.gf}–{s.ga}</Table.Td></Table.Tr>); })}</Table.Tbody>
-        </Table>
-        <Title order={2}>Who has played this season</Title>
-        <Text size="sm" c="dimmed" mt={-8}>ixG/60: the chances she creates this season, against an average forward or defender. Finishing and goalie ratings use all seasons, including games for other teams.</Text>
-        {(["skaters", "goalies"] as const).map((kind) => (
-          <Table key={kind} fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
+    const thisYear = `This season, ${season(d.current_season)}`, over = "Over the years";
+    const conference = d.odds?.rows.find((r) => r.code === t.code)?.conference;
+    const past = (d.odds_history ?? []).map((h) => h.odds[t.code]).filter((p) => p != null);
+    const table = (kind: "skaters" | "goalies") => (
+          <Table fz="sm" withTableBorder>
+            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Talent</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
             <Table.Tbody>{roster(kind).map(({ p, r, c }) => (
               <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
                 {kind === "skaters" ? <><Table.Td ta="right"><MadeBar c={c} /></Table.Td><Table.Td ta="right">{r ? <Signed v={r.rating} digits={1} margin={z() * r.se} /> : "–"}</Table.Td></>
                   : <><Table.Td ta="right"><Rating r={r} /></Table.Td><Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></>}</Table.Tr>))}</Table.Tbody>
           </Table>
-        ))}
-        {coming.length > 0 && <><Title order={2}>Coming up</Title><UpcomingRows games={coming.slice(0, 4)} /><SlateKey /></>}
-        {games.length > 0 && <><Title order={2}>Games</Title><ResultList pwhl games={games.map(pwhlNight)} /><GameKey /></>}
+    );
+    const skaters = roster("skaters").flatMap((x) => (x.c ? [x.c] : [])), nets = roster("goalies").flatMap((x) => (x.r ? [{ v: x.r.rating, m: z() * x.r.se }] : []));
+    const small = (x: string) => <Text size="xs" c="dimmed" className="prose">{x}</Text>;
+    const folds: Fold[] = [
+      ...(past.length > 1 ? [{ id: "odds", group: thisYear, title: "Playoff odds over time", hint: "The chance of finishing in the top four of six", aside: <MiniLine v={past} range={[0, 1]} at={2 / 3} />, body: <TeamOdds pwhl code={t.code} /> }] : []),
+      { id: "skaters", group: thisYear, title: "Skaters", hint: "Who creates the most, and who finishes", aside: <MiniBars v={skaters.map((c) => c.v - c.avg)} strong={skaters.map((c) => Math.abs(c.v - c.avg) > c.m)} />,
+        body: <>{table("skaters")}{small("ixG/60: the chances she creates this season, against an average forward or defender. Finishing uses all seasons, including games for other teams.")}</> },
+      { id: "goalies", group: thisYear, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", aside: <MiniRanges rows={nets} />,
+        body: <>{table("goalies")}{small(`Talent: goals saved per 100 expected, every season, including games for other teams. ${MISSES_NOTE}`)}</> },
+      ...(coming.length ? [{ id: "next", group: thisYear, title: "Coming up", hint: `${coming.length} games left`, body: <><UpcomingRows games={coming.slice(0, 6)} /><SlateKey /></> }] : []),
+      ...(games.length ? [{ id: "games", group: thisYear, title: "Games", hint: "Every result, and who had the better chances", body: <><ResultList pwhl games={games.map(pwhlNight)} /><GameKey /></> }] : []),
+      { id: "elo", group: over, title: "ELO", hint: "After every game since the league began", aside: <MiniLine v={t.history.map((h) => h[1])} at={1500} />, body: <EloLine history={t.history} /> },
+      { id: "seasons", group: over, title: "Season by season", hint: "xG share, record and goals", body: (
+        <Table fz="sm" withTableBorder>
+          <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">xG share</Table.Th><Table.Th ta="right">Record</Table.Th><Table.Th ta="right">Goals</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>{years.map((y) => { const s = t.seasons[y]; return (
+            <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right"><ShareBar share={s.share} se={s.se} gp={s.gp} /></Table.Td>
+              <Table.Td ta="right" className="num">{s.record.join("-")}</Table.Td><Table.Td ta="right" className="num">{s.gf}–{s.ga}</Table.Td></Table.Tr>); })}</Table.Tbody>
+        </Table> ) },
+    ];
+    return (
+      <>
+        <Anchor component={Link} to="/pwhl/teams" size="sm"><Group gap={4}><IconArrowLeft size={14} />Teams</Group></Anchor>
+        <TeamBand pwhl code={t.code} />
+        <div className="prose">
+          <PageTitle name={t.name} />
+          <Title order={1}>{t.name}</Title>
+          <Text c="dimmed" size="sm">{conference ? `${conference} Conference · ` : ""}{season(d.current_season)} regular season, through {niceDate(d.through)}</Text>
+        </div>
+        <Answer kicker={`Where they stand · ${season(d.current_season)}`} to={d.odds ? "/pwhl/outlook" : undefined} more="Outlook"
+          title={`#${1 + d.teams.filter((x) => x.elo > t.elo).length} of ${d.teams.length} at ELO ${t.elo}${d.odds ? `; playoffs ${Math.round((d.odds.rows.find((r) => r.code === t.code)?.playoffs ?? 0) * 100)}%` : ""}.`}
+          sub={`Record ${now ? now.record.join("-") : "0-0-0-0"} (regulation W, OT W, OT L, regulation L).${next ? ` Next: ${next.home === t.code ? `vs ${next.away}` : `at ${next.home}`}, ${niceDate(next.date, false)}, ${Math.round((next.home === t.code ? next.home_chance : 1 - next.home_chance) * 100)}% to win.` : ""}${d.odds ? " 67% playoffs = no information." : ""}`} />
+        {t.share != null && d.xg_season === d.current_season && (
+          <PartRows groups={[{ label: "This season", rows: [
+            { label: "Share of chances", v: t.share, m: teamMargin(t.se!, t.gp), avg: 0.5, ownScale: true, fmt: (x) => pct(x), note: `xG share, ${t.gp} GP` },
+            ...matchup(d, t.code).map((r) => ({ label: `${r.label} a game`, v: r.v, m: r.m, avg: r.league, better: r.better, ownScale: true, fmt: (x: number) => Math.max(0, x).toFixed(1), note: `league ${r.league.toFixed(1)}` }))] }]} />
+        )}
+        <Note />
+        <FoldSections key={t.code} items={folds} />
       </>
     );
   }}</Page>;
@@ -129,8 +159,11 @@ export function PwhlCompare() {
 
 export function PwhlGamePage() {
   const id = useParams().id ?? "";
-  const detail = usePwhlGame(id);
+  const detail = usePwhlGame(/^\d+$/.test(id) ? id : null);
   return <Page>{(d) => {
+    const { next, played } = findUpcoming(d, id);
+    if (played) return <Navigate replace to={`/pwhl/game/${played.id}`} />;   // an old preview link, now that the game is over
+    if (next) return <PwhlUpcoming d={d} g={next} />;
     const g = d.games.find((x) => String(x.id) === id);
     if (!g) return <Missing what="game this season" />;
     if (detail.error) return <LoadError message={detail.error} />;

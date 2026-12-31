@@ -1,10 +1,10 @@
 // The day's PWHL cards. The recap and game spotlight are the NHL cards with PWHL colours and wording.
 import { getLevel } from "../confidence.ts";
-import { gameVerdict, type NightGame } from "../overview.ts";
+import { gameVerdict, movers as moversOf, type NightGame } from "../overview.ts";
 import type { Pwhl, PwhlDetail, PwhlGame } from "../pwhl.ts";
 import { rate } from "../pwhlRate.ts";
-import { fullCaption, recap, type Post } from "./cards.ts";
-import { ratingsCard, ratingsReady } from "./pwhlCards.ts";
+import { fullCaption, movers, recap, type Post } from "./cards.ts";
+import { creationCard, pwhlPreviewCard, ratingsCard, ratingsReady } from "./pwhlCards.ts";
 import { spotlight } from "./spotlight.ts";
 import { setPwhlCards } from "./svg.ts";
 
@@ -58,6 +58,15 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
       const ready = ratingsReady(kind, rows);
       posts.push(dress(ratingsCard(d.through, kind, rows, getLevel()), inSeason && ready && weekday === weekdayDue, ready ? why : "Waits for enough shots this season"));
     }
+    // On trial since Dec 31, 2026: built every day for /posts, never due, so nothing posts them.
+    const trial = (p: Post) => posts.push(dress(p, false, "On trial. Not posted; look at it on /posts."));
+    const next = d.schedule.find((g) => g.date >= postDay)?.date;
+    for (const g of d.schedule.filter((x) => x.date === next)) trial(pwhlPreviewCard(d, g, getLevel()));
+    const mv = moversOf((d.odds_history ?? []).flatMap((h) => Object.entries(h.odds).map(([c, p]) => ({
+      Abbrev: c, Team: d.teams.find((t) => t.code === c)?.name ?? c, Conference: "", Division: "", ELO: 0, "Proj PTS": 0, Playoffs: p, Date: h.date }))), 7, 5);
+    if (mv.since && mv.asOf && d.odds) trial(movers(mv.since, mv.asOf, mv.up, mv.down, false, "portrait", d.odds.sims));
+    const made = creationCard(d, getLevel());
+    if (made) trial(made);
     return posts;
   } finally {
     setPwhlCards(false);

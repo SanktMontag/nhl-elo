@@ -76,17 +76,7 @@ export function SlateList({ games, bare = false, pwhl = false }: { games: { id: 
         const a = Math.round(g.awayChance * 100), h = 100 - a;
         const fav = (x: number) => (x >= CLEAR_FAVOURITE ? "var(--chart-more)" : "var(--chart-less)");   // ink only for a clear favourite
         return (
-          pwhl ? (
-            <div key={g.id} className="row-link slate-row static" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
-            <span className="sr-side"><TeamChip pwhl={pwhl} code={g.away} /> <b className="num">{a}%</b></span>
-            <span className="sr-bar" aria-hidden>
-              <span style={{ width: `${a}%`, background: fav(a) }} />
-              <span style={{ width: `${h}%`, background: fav(h) }} />
-            </span>
-            <span className="sr-side right"><b className="num">{h}%</b> <TeamChip pwhl={pwhl} code={g.home} home /></span>
-            </div>
-          ) : (
-          <Link key={g.id} to={`/game/${g.id}`} className="row-link slate-row" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
+          <Link key={g.id} to={`${pwhl ? "/pwhl" : ""}/game/${g.id}`} className="row-link slate-row" aria-label={`${g.away} at ${g.home}: ${g.away} ${a}%, ${g.home} ${h}%`}>
             <span className="sr-side"><TeamChip pwhl={pwhl} code={g.away} /> <b className="num">{a}%</b></span>
             <span className="sr-bar" aria-hidden>
               <span style={{ width: `${a}%`, background: fav(a) }} />
@@ -94,7 +84,6 @@ export function SlateList({ games, bare = false, pwhl = false }: { games: { id: 
             </span>
             <span className="sr-side right"><b className="num">{h}%</b> <TeamChip pwhl={pwhl} code={g.home} home /></span>
           </Link>
-          )
         );
       })}
     </div>

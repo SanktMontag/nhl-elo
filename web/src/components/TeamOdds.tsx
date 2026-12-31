@@ -2,7 +2,8 @@ import { SegmentedControl, Stack, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import { useState, type PointerEvent } from "react";
 import { Link } from "react-router";
-import { loadCsv, useLoad } from "../data";
+import { loadCsv, loadJson, useLoad } from "../data";
+import type { Pwhl } from "../lib/pwhl";
 import { niceDate } from "../format";
 import { LoadError, Loading } from "./States";
 import { Answer } from "./Answer";
@@ -17,8 +18,12 @@ type Row = { Abbrev: string; Date: string } & Record<Key, number>;
 const odds = (p: number) => (p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 
 /** One team's simulated chances after each day of this season. */
-export function TeamOdds({ code }: { code: string }) {
-  const data = useLoad("odds-history", () => loadCsv<Row>("elo_simulation_history.csv"));
+export function TeamOdds({ code, pwhl = false }: { code: string; pwhl?: boolean }) {
+  const data = useLoad(pwhl ? "pwhl-odds-history" : "odds-history", () => (pwhl
+    ? loadJson<Pwhl>("pwhl.json").then((d) => (d.odds_history ?? []).flatMap((h) => Object.entries(h.odds).map(([c, p]) => ({ Abbrev: c, Date: h.date, Playoffs: p }) as Row)))
+    : loadCsv<Row>("elo_simulation_history.csv")));
+  const even = pwhl ? 2 / 3 : 0.5;   // the dashed line: what a team with nothing known about it would get
+  const runs = pwhl ? "20,000" : "10,000";
   const [key, setKey] = useState<Key>("Playoffs");
   const [hover, setHover] = useState<number | null>(null);
   const { ref, width } = useElementSize();
@@ -47,8 +52,8 @@ export function TeamOdds({ code }: { code: string }) {
   return (
     <Stack gap={6}>
       <Answer small title={`${odds(now.Playoffs)} to make the playoffs${move === 0 ? ", the same as" : move > 0 ? `, up from` : `, down from`} ${move === 0 ? "" : odds(month.Playoffs)} on ${niceDate(month.Date, false)}.`}
-        sub={`High ${odds(hi.Playoffs)} on ${niceDate(hi.Date, false)}, low ${odds(lo.Playoffs)} on ${niceDate(lo.Date, false)}. From 10,000 simulated seasons, rerun every night.`} />
-      <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as Key)} data={[...METRICS]} />
+        sub={`High ${odds(hi.Playoffs)} on ${niceDate(hi.Date, false)}, low ${odds(lo.Playoffs)} on ${niceDate(lo.Date, false)}. From ${runs} simulated seasons, rerun every night.${pwhl ? " Two teams in three make it, so 67% is no information." : ""}`} />
+      {!pwhl && <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as Key)} data={[...METRICS]} />}
       {hover != null && <Text size="sm"><b className="num">{odds(rows[at][key])}</b> {key === "Playoffs" ? "playoff" : label.toLowerCase()} chance, {niceDate(rows[at].Date)}</Text>}
       <div ref={ref} className="panel" style={{ padding: 4 }}>
         <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" onPointerMove={pick} onPointerDown={pick}
@@ -63,7 +68,7 @@ export function TeamOdds({ code }: { code: string }) {
           ))}
           <path d={rows.map((r, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(r[key]).toFixed(1)}`).join("")} fill="none"
             stroke="var(--mantine-color-text)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-          {key === "Playoffs" && <line x1={padL} x2={W - padR} y1={Y(0.5)} y2={Y(0.5)} stroke="var(--mantine-color-dimmed)" strokeDasharray="4 3" />}
+          {key === "Playoffs" && <line x1={padL} x2={W - padR} y1={Y(even)} y2={Y(even)} stroke="var(--mantine-color-dimmed)" strokeDasharray="4 3" />}
           {(() => {
             const iHi = rows.reduce((b, r, i) => (r[key] > rows[b][key] ? i : b), 0);
             return iHi !== rows.length - 1 && (
@@ -81,7 +86,7 @@ export function TeamOdds({ code }: { code: string }) {
         </svg>
       </div>
       <Text size="xs" c="dimmed">
-        Each point: 10,000 seasons simulated from that day. Tap to read a day. Other teams: <Link to="/outlook">Season outlook</Link>.
+        Each point: {runs} seasons simulated from that day. Tap to read a day. Other teams: <Link to={pwhl ? "/pwhl/outlook" : "/outlook"}>Season outlook</Link>.
       </Text>
     </Stack>
   );

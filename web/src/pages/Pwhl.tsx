@@ -1,24 +1,25 @@
 import NotFound from "./NotFound";
 // PWHL preview pages. Same shell, tables, bars, colour key and wording as the NHL pages, with separate data.
-import { ActionIcon, Anchor, Button, Group, Select, Stack, Table, Text, TextInput, Title } from "@mantine/core";
-import { IconDownload, IconSearch, IconX } from "@tabler/icons-react";
+import { ActionIcon, Anchor, Button, Group, Select, Stack, Table, Text, Title } from "@mantine/core";
+import { IconX } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ColumnGuide, type Term } from "../components/Guide";
-import { Answer, EloRows, Glyph, KeyLine, ResultList, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
+import { Answer, EloRows, KeyLine, ResultList, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
 import { gameVerdict, type NightGame } from "../lib/overview";
-import { getLevel } from "../lib/confidence";
 import { withTips } from "../components/HeadTip";
 import { Loading } from "../components/States";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
-import { niceDate, pct, Signed, useConfidence, z } from "../format";
+import { niceDate, pct, useConfidence } from "../format";
 import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
+import { MISSES_NOTE } from "../lib/pwhlRate";
+import { upcomingId } from "../lib/pwhlTeams";
 import { MIN_CREATION_GAMES } from "../lib/pwhlSkaters";
-import { call, getPwhlTeam, rate, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlPlayer, type PwhlTeam } from "../lib/pwhl";
+import { getPwhlTeam, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlTeam } from "../lib/pwhl";
 
 /** "last season (2025-26)" while the share still comes from the previous season, else just the season. */
 export const xgWhen = (d: Pwhl) => d.xg_season < d.current_season ? `last season (${season(d.xg_season)})` : `${season(d.xg_season)}`;
@@ -90,7 +91,7 @@ export function Night({ date, games, more }: { date: string; games: PwhlGame[]; 
 }
 export function UpcomingRows({ games }: { games: Pwhl["schedule"] }) {
   if (!games.length) return null;
-  const rows = games.map((g) => ({ id: `${g.date}-${g.home}`, away: g.away, home: g.home, awayChance: 1 - g.home_chance, projected: false }));
+  const rows = games.map((g) => ({ id: upcomingId(g), away: g.away, home: g.home, awayChance: 1 - g.home_chance, projected: false }));
   const days = [...new Set(games.map((g) => g.date))];
   return (
     <Stack gap={6}>
@@ -108,7 +109,7 @@ function FullSchedule({ games }: { games: Pwhl["schedule"] }) {
   const first = games.slice(0, 6);
   return (
     <Stack gap={6}>
-      <Answer small kicker="Coming up" title={`${games.length} games left on the schedule.`} sub="Chances from ELO and home ice only: no lineups yet." />
+      <Answer small kicker="Coming up" title={`${games.length} games left on the schedule.`} sub="Tap a game for its preview. Chances from ELO and home ice only: no lineups." />
       <UpcomingRows games={all ? games : first} />
       {games.length > 6 && <Button variant="default" size="xs" onClick={() => setAll(!all)} w="fit-content">{all ? "Show fewer" : `Show all ${games.length} upcoming games`}</Button>}
       <SlateKey />
@@ -224,82 +225,6 @@ export function PwhlOverview() {
   }}</Page>;
 }
 
-const MINS = [0, 50, 100, 200, 400, 800];   // everyone listed by default for now
-
-export function PwhlGoalies() {
-  const [sort, setSort] = useState<DataTableSortStatus<PwhlPlayer>>({ columnAccessor: "rating", direction: "desc" });
-  const [params, setParams] = useSearchParams();
-  const set = (next: Record<string, string | null>) => setParams((p) => {
-    for (const [k, v] of Object.entries(next)) if (v) p.set(k, v); else p.delete(k);
-    return p;
-  }, { replace: true });
-  return <Page>{(d) => {
-    const years = [...new Set(d.goalies.flatMap((p) => Object.keys(p.by).map(Number)))].sort((a, b) => b - a);
-    // this season unless the reader picks another, or all of them
-    const asked = params.get("season");
-    const year = asked === "all" ? null : years.find((y) => String(y) === asked) ?? years.find((y) => y === d.current_season) ?? null;
-    const team = params.get("team"), q = params.get("q") ?? "", min = Number(params.get("min")) || 0;
-    const all = rate(d, "goalies", year);
-    const needle = q.trim().toLowerCase();
-    const k = sort.columnAccessor as keyof PwhlPlayer, dir = sort.direction === "asc" ? 1 : -1;
-    const rows = all.filter((r) => r.shots >= min && (!team || r.team === team) && (!needle || `${r.name} ${r.former ?? ""}`.toLowerCase().includes(needle)))
-      .sort((a, b) => (a[k]! < b[k]! ? -1 : a[k]! > b[k]! ? 1 : 0) * dir);
-    const clear = rows.filter((r) => call(r.rating, r.se) !== "even").length;
-    const guide: Term[] = [
-      { term: "Rating", def: "Goals saved above expected per 100 shots on goal, against the average rated goalie. Pulled toward average until there's enough evidence. Grey when its range at the chosen confidence level (90% by default) still includes average." },
-      { term: "Own record", def: "How much of the rating comes from the player's own shots; the rest is the average." },
-      { term: "GA, xGA", def: "Goals allowed, and the goals an average goalie would allow on the same shots on goal." },
-      { term: "Shots", def: "Shots on goal in the chosen seasons. Empty-net shots left out; the feed has no missed shots. The minimum decides who is listed, not how anyone is rated." },
-    ];
-    const csv = () => downloadCsv(`pwhl_goalies_${year ? season(year) : "all"}.csv`, [
-      "name,team,position,shots,goals,xg,rating,margin,own",
-      ...rows.map((r) => [`"${r.name}"`, r.team, r.pos, r.shots, r.goals, r.xg.toFixed(2), r.rating.toFixed(3), (z() * r.se).toFixed(3), r.own.toFixed(3)].join(",")),
-    ].join("\n"));
-    return (
-      <>
-        <Head title="Goalies">Few goalies qualify, and we can't yet say how well these hold up.</Head>
-        <Note />
-        <Group gap="sm" wrap="wrap">
-          <Select aria-label="Season" w={150} allowDeselect={false} value={year == null ? "all" : String(year)}
-            data={[{ value: "all", label: "All seasons" }, ...years.map((y) => ({ value: String(y), label: season(y) }))]}
-            onChange={(v) => set({ season: v === String(d.current_season) ? null : v, min: null })} />
-          <Select aria-label="Team" placeholder="All teams" w={130} clearable searchable value={team}
-            data={[...new Set(all.map((r) => r.team))].sort()} onChange={(v) => set({ team: v })} />
-          <Select aria-label="Minimum shots faced" w={190} allowDeselect={false} value={String(min)}
-            data={MINS.map((m) => ({ value: String(m), label: m === 0 ? "Any shots" : `${m}+ faced` }))}
-            onChange={(v) => set({ min: v === "0" ? null : v })} />
-          <TextInput placeholder="Player" aria-label="Search players" leftSection={<IconSearch size={16} />}
-            value={q} onChange={(e) => set({ q: e.currentTarget.value || null })} w={{ base: "100%", xs: 200 }} />
-        </Group>
-        <Group gap="md" wrap="wrap" justify="flex-end">
-          <Button size="xs" variant="default" leftSection={<IconDownload size={14} />} onClick={csv} disabled={!rows.length}>CSV</Button>
-        </Group>
-        <Answer small kicker={`${rows.length} goalies · ${min ? `${min}+ shots faced` : "any shots"} · ${year ? season(year) : "all seasons"}`}
-          title={clear === 0 ? "None clearly saves more or less than expected yet." : `${clear} clearly save more or less than expected; the rest are in the grey area.`}
-          sub="Rating: goals saved above expected per 100 shots on goal." />
-        <DataTable<PwhlPlayer>
-          withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
-          records={rows} sortStatus={sort} onSortStatusChange={setSort} noRecordsText="No one matches these filters" minHeight={rows.length ? undefined : 160}
-          columns={withTips([
-            { accessor: "name", title: "Goalie", sortable: true, width: 140,
-              render: (r: PwhlPlayer) => <Anchor component={Link} to={`/pwhl/player/${r.id}`} size="sm">{r.name}</Anchor> },
-            { accessor: "rating", title: "Rating", sortable: true, textAlign: "right" as const,
-              render: (r: PwhlPlayer) => <VerdictBar v={r.rating} margin={z() * r.se} span={2.5} cls={call(r.rating, r.se)}
-                text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} /> },
-            { accessor: "team", title: "Team", sortable: true, render: (r: PwhlPlayer) => <TeamChip pwhl home code={r.team} /> },
-            { accessor: "shots", title: "Shots", sortable: true, textAlign: "right" as const },
-            { accessor: "goals", title: "GA", sortable: true, textAlign: "right" as const },
-            { accessor: "xg", title: "xGA", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{r.xg.toFixed(1)}</span> },
-            { accessor: "own", title: "Own record", sortable: true, textAlign: "right" as const, render: (r: PwhlPlayer) => <span className="num">{Math.round(r.own * 100)}%</span> },
-          ], tipsFrom(guide))}
-        />
-        <KeyLine items={[[<Glyph kind="range" />, `rating, ${getLevel()}% range; centre line = average`]]} />
-        <ColumnGuide terms={guide} />
-      </>
-    );
-  }}</Page>;
-}
-
 export function PwhlTeams() {
   const [sort, setSort] = useState<DataTableSortStatus<PwhlTeam>>({ columnAccessor: "elo", direction: "desc" });
   return <Page>{(d) => {
@@ -383,11 +308,11 @@ export const PwhlAbout = () => <Page>{() => (
     <Title order={2}>Expected goals (xG)</Title>
     <Text className="prose">The chance that a shot on goal like this one scores, from where and how it was taken. Adding them up shows who had the better chances, which isn't always who won. Missed and blocked shots aren't counted, and neither are empty-net shots.</Text>
     <Title order={2}>Players</Title>
-    <Text className="prose">Skaters are judged first on the chances they create: expected goals from their own shots, per 60 minutes (ixG/60), against other forwards or defenders. It repeats from season to season far better than finishing, which is goals above what those shots were expected to produce. Goalies are rated on goals saved above expected per 100 shots on goal. None of this measures passing, defence or anything else away from the shot.</Text>
+    <Text className="prose">Skaters are judged first on the chances they create: expected goals from their own shots, per 60 minutes (ixG/60), against other forwards or defenders. It repeats from season to season far better than finishing, which is goals above what those shots were expected to produce. Goalies get save percentage, goals saved above expected (GSAx) and a talent estimate that uses every season (goals saved per 100 expected, as on the NHL side). {MISSES_NOTE} None of this measures passing, defence or anything else away from the shot.</Text>
     <Title order={2}>Teams and playoff odds</Title>
     <Text className="prose">ELO moves with results and starts each season partway back to average. It doesn't know who changed teams. Playoff odds play out the rest of the schedule many times; when we tested past seasons, they only became useful around halfway.</Text>
     <Title order={2}>What's missing</Title>
-    <Text className="prose">No on-ice impact, lineups, injuries, game previews or awards: the data we have can't support them. The league is young, seasons are short and rosters have changed a lot, so expect wide ranges and plenty of grey.</Text>
+    <Text className="prose">No on-ice impact, lineups, injuries or awards: the data we have can't support them. Game previews use ELO and home ice only. The league is young, seasons are short and rosters have changed a lot, so expect wide ranges and plenty of grey.</Text>
     <Text className="prose">More detail: <Anchor component={Link} to="/pwhl/model">how the model works</Anchor>.</Text>
   </>
 )}</Page>;
@@ -406,6 +331,6 @@ export const PwhlModel = () => <Page>{() => (
     <Title order={2}>Expected goals</Title>
     <Text className="prose">A logistic model of shots on goal using distance, angle, shot type, rebounds and skater advantage. No missed shots (the feed has none) and no empty-net shots.</Text>
     <Title order={2}>Skaters and goalies</Title>
-    <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing and goalie ratings are goals above or saved above expected, pulled toward the average rated player. Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
+    <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing is goals above expected per 100 shots, pulled toward the average rated shooter. Goalie talent uses the NHL method and the same pull toward average: goals saved per 100 expected goals. Two differences: each season's expected goals are scaled to its goals first, because the PWHL model has run up to 12% off in a season, and shooters' finishing isn't adjusted for. {MISSES_NOTE} Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
   </>
 )}</Page>;

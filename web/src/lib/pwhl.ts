@@ -14,10 +14,12 @@ export interface PwhlEntry { id: number; name: string; former: string | null; te
   spot?: string; born?: string | null;
   /** skaters, regular season only: games, goals, assists, minutes, shots on goal, goals on shots with an xG, xG, teams ("OTT/TOR") */
   reg?: Record<string, [number, number, number, number, number, number, number, string]>;
+  /** goalies, regular season only: games, minutes, shots faced, goals allowed, xGA (scaled so the average goalie saves 0), teams */
+  net?: Record<string, [number, number, number, number, number, string]>;
   /** this season: game id, goals, assists, minutes, shots (goalies: faced), xG */
   log: [number, number, number, number, number, number][];
 }
-export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
+export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg" | "net"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
 export interface PwhlGame {
   id: number; date: string; home: string; away: string; home_goals: number; away_goals: number; home_xg: number; away_xg: number;
   home_chance: number; extra: "OT" | "SO" | null; regular: boolean;
@@ -27,7 +29,9 @@ export interface Pwhl {
   through: string; current_season: number; xg_season: number; min_games: number;
   teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
   odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
-  prior: { skaters: Prior; goalies: Prior };
+  /** playoff odds as published each day (absent in files before Jan 2027) */
+  odds_history?: { date: string; odds: Record<string, number> }[];
+  prior: { skaters: Prior };
   xg_test: { shots: number; log_loss: number; base_log_loss: number; auc: number };
   elo_test: { games: number; elo: number; home_only: number; coin: number };
 }
@@ -39,7 +43,7 @@ export interface PwhlDetail {
   skaters: { id: number; name: string; team: string; min: number; g: number; a: number; shots: number; xg: number }[];
   goalies: { id: number; name: string; team: string; faced: number; ga: number; xg: number }[];
 }
-export const usePwhlGame = (id: string) => useLoad(`pwhl-game-${id}`, () => loadJson<PwhlDetail>(`pwhl_games/${id}.json`));
+export const usePwhlGame = (id: string | null) => useLoad<PwhlDetail | null>(`pwhl-game-${id}`, () => (id ? loadJson<PwhlDetail>(`pwhl_games/${id}.json`) : Promise.resolve(null)));
 
 export const usePwhl = () => useLoad("pwhl", () => loadJson<Pwhl>("pwhl.json"));
 export const season = (end: number) => `${end - 1}-${String(end).slice(2)}`;

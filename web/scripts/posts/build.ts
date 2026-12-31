@@ -6,7 +6,8 @@
 //   daily recap      every day after games
 //   game spotlight   when a winner was outchanced by DESERVED_GAP+ xG (the biggest such game)
 //   playoff movers   Mondays          real or grey?   Wednesdays
-//   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri
+//   PWHL (when its data file is there): recap and spotlight the morning after games, shooters Tue, goalies Fri; previews of the
+//     next games, playoff movers and chance creation are on trial (never due)
 //   team shape by role   a regular card: built for the day's featured game, posted by hand when wanted (never due)
 //   above their usual, games that matter, territory   built daily, never due (on trial; look at them on /posts)
 // Every card is built every day; `due` says whether it's scheduled for that day. Each is drawn portrait (X, Bluesky,

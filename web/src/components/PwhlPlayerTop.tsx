@@ -1,9 +1,12 @@
 // The top of a PWHL player's page: an answer, then her numbers as rows with ranges, like the NHL SkaterTop and GoalieTop.
+import { Text } from "@mantine/core";
 import { getLevel } from "../lib/confidence";
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { rate, season, type Pwhl, type PwhlEntry } from "../lib/pwhl";
 import { creation, MIN_CREATION_GAMES, PWHL_METRICS, minToiFor, skaterRows } from "../lib/pwhlSkaters";
 import { goalsOnExpected, metric, ordinal, percentiles, posGroup, qualifies } from "../lib/skaters";
-import { z } from "../format";
+import { pct as pctText, z } from "../format";
+import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
 import { Answer, Glyph, KeyLine, PartRows } from "./Answer";
 
 const sg = (v: number, d = 1) => { const s = Math.abs(v).toFixed(d); return Number(s) === 0 ? s : `${v > 0 ? "+" : "−"}${s}`; };
@@ -52,22 +55,23 @@ export function pwhlGoals(r: Parameters<typeof goalsOnExpected>[0]): string {
 }
 
 export function PwhlGoalieTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
-  const all = rate(d, "goalies", null).find((r) => r.id === p.id), now = rate(d, "goalies", d.current_season).find((r) => r.id === p.id);
+  const all = rate(d, "goalies", null).find((r) => r.id === p.id), now = goalieRows(d, d.current_season).find((r) => r.id === p.id);
   if (!all) return null;
   const m = z() * all.se, cls = all.rating - m > 0 ? "good" : all.rating + m < 0 ? "bad" : "even", level = getLevel();
   return (
     <div className="home-pair wide2">
       <div>
-        <Answer kicker="Saving · all seasons"
-          title={<>{cls === "even" ? "Can't tell from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{sg(all.rating)}</span> goals per 100 shots</>}
-          sub={`${all.shots} shots faced · ${Math.round(all.own * 100)}% her own record, the rest the average. ${level}% range ${sg(all.rating - m)} to ${sg(all.rating + m)}.`} />
-        <PartRows groups={[{ label: "Saving", unit: "goals saved above expected per 100 shots, all seasons", rows: [{ label: "Rating", v: all.rating, m, fmt: (x) => sg(x), note: `${all.shots} shots faced` }] }]} />
+        <Answer kicker="Talent · since 2023-24"
+          title={<>{cls === "even" ? "Can't tell from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{sg(all.rating)}</span> goals saved per 100 expected</>}
+          sub={`${level}% range ${sg(all.rating - m)} to ${sg(all.rating + m)}. Pools every season, playoffs included, and is pulled toward average until there's enough evidence.`} />
+        <PartRows groups={[{ label: "Talent", unit: "goals saved per 100 expected, vs average", rows: [{ label: "Since 2023-24", v: all.rating, m, fmt: (x) => sg(x), note: `${all.goals} goals on ${Math.round(all.xg)} xG` }] }]} />
         <KeyLine items={[[<Glyph kind="range" />, `her number, ${level}% range; centre line = average`]]} />
+        <Text size="xs" c="dimmed" className="prose">{MISSES_NOTE}</Text>
       </div>
       {now && (
         <div>
-          <Answer small kicker="This season · luck included" title={`${now.goals} goals allowed on ${now.xg.toFixed(1)} expected`} sub={`${now.shots} shots faced.`} />
-          <PartRows groups={[{ label: "Goals saved above expected", rows: [{ label: "GSAx", v: now.xg - now.goals, m: z() * Math.sqrt(now.xg), fmt: (x) => sg(x), note: "xGA minus goals allowed" }] }]} />
+          <Answer small kicker="This season · luck included" title={`${now.ga} goals allowed on ${now.xga.toFixed(1)} expected`} sub={`${pctText(now.sv_pct)} save percentage on ${now.faced} shots.`} />
+          <PartRows groups={[{ label: "Goals saved above expected", rows: [{ label: "GSAx", v: now.gsax, m: gsaxMargin(now), fmt: (x) => sg(x), note: "xGA minus goals allowed" }] }]} />
         </div>
       )}
     </div>
