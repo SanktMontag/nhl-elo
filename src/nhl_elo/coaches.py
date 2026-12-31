@@ -28,7 +28,7 @@ COACHES_CSV = DATA_DIR / "coaches.csv"
 FIRST_SEASON = 20092010
 LEVELS = (50, 68, 80, 90, 95)
 FILL_IN = 8          # a run this short between two runs of the same coach is a fill-in (illness, suspension): the coach's games
-RETRY_DAYS = 14      # a game without a name is asked for again for this long, then left blank for good
+RECHECK_DAYS = 14    # every game is asked for again for this long: right after a firing the page can still name the old coach
 COLUMNS = ["game_id", "away", "home"]
 
 
@@ -52,30 +52,45 @@ def load() -> pd.DataFrame:
 
 
 def update(client: Client | None = None, games: pd.DataFrame | None = None, limit: int | None = None) -> dict:
-    """Add the head coaches of played games that aren't in data/coaches.csv yet; the file is rewritten once, at the end."""
+    """Add the head coaches of played games that aren't in data/coaches.csv yet, and check the last two weeks' names again.
+
+    The page names the coach of that night, not today's, so a second look corrects a late edit (2026-12-29: Toronto's page
+    still said Hiller, fired two days before, and later Gallant). A blank never replaces a name. The file is rewritten once,
+    at the end."""
     client = client or Client()
     games = load_games() if games is None else games
     played = games[(games["season"] >= FIRST_SEASON) & games["home_score"].notna()]
     have = load()
-    blank = set(have.loc[(have["away"] == "") | (have["home"] == ""), "game_id"])
+    names = {int(g): (a, h) for g, a, h in have[COLUMNS].itertuples(index=False)}
     date = pd.to_datetime(played["date"])
-    recent = set(played.loc[date >= date.max() - pd.Timedelta(days=RETRY_DAYS), "game_id"])
-    known = set(have["game_id"]) - (blank & recent)
-    todo = [int(g) for g in sorted(played["game_id"], reverse=True) if g not in known][:limit]
-    rows, failed = [], 0
-    for g in todo:
+    recent = set(played.loc[date >= date.max() - pd.Timedelta(days=RECHECK_DAYS), "game_id"])
+    ids = sorted((int(g) for g in played["game_id"]), reverse=True)
+    todo = ([g for g in ids if g not in names] + [g for g in ids if g in names and g in recent])[:limit]   # missing ones first
+    rows, added, changed, failed = [], 0, 0, 0
+    for asked, g in enumerate(todo, 1):
         try:
-            rows.append((g, *parse(client._download(WEB + f"gamecenter/{g}/right-rail"))))
+            now = parse(client._download(WEB + f"gamecenter/{g}/right-rail"))
         except ApiError as e:
             failed += 1
             print(f"coaches: {e}")
-            if failed >= 5 and not rows:   # the endpoint is down: stop asking, tomorrow's run catches up
+            if failed >= 5 and failed == asked:   # the endpoint is down: stop asking, tomorrow's run catches up
                 break
+            continue
+        old = names.get(g)
+        if old is None:
+            added += 1
+        else:
+            now = tuple(n or o for n, o in zip(now, old))
+            if now == old:
+                continue
+            changed += 1
+            print(f"coaches: game {g} was {old}, now {now}")
+        rows.append((g, *now))
     if rows:
         new = pd.DataFrame(rows, columns=COLUMNS)
         out = pd.concat([have[~have["game_id"].isin(new["game_id"])], new]).sort_values("game_id")
         out.to_csv(COACHES_CSV, index=False, lineterminator="\n")
-    return {"asked": len(todo), "added": len(rows), "failed": failed}
+    return {"asked": len(todo), "added": added, "changed": changed, "failed": failed}
 
 
 def smooth(names: list[str]) -> list[str]:

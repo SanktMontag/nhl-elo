@@ -72,16 +72,23 @@ def _schedule():
                          "date": ["2025-11-01", "2026-12-01", "2026-12-02", "2026-12-20"], "home_score": [1, 2, 3, None]})
 
 
-def test_update_asks_only_for_what_is_missing(tmp_path, monkeypatch):
+def test_update_adds_missing_games_and_checks_recent_ones_again(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "COACHES_CSV", tmp_path / "coaches.csv")
     c = _Client({1: ("", ""), 2: ("A", ""), 3: None})
-    assert C.update(c, _schedule()) == {"asked": 3, "added": 2, "failed": 1}   # game 4 isn't played
+    assert C.update(c, _schedule()) == {"asked": 3, "added": 2, "changed": 0, "failed": 1}   # game 4 isn't played
     c = _Client({2: ("A", "B"), 3: ("C", "D")})
-    C.update(c, _schedule())
-    assert sorted(c.asked) == [2, 3]                                           # the failed one and the recent blank, not the old blank
+    assert C.update(c, _schedule()) == {"asked": 2, "added": 1, "changed": 1, "failed": 0}
+    assert c.asked == [3, 2]                                                   # the missing one first; not the old blank
     assert C.load().values.tolist() == [[1, "", ""], [2, "A", "B"], [3, "C", "D"]]
-    C.update(c, _schedule())
-    assert sorted(c.asked) == [2, 3]                                           # nothing left to ask
+
+
+def test_update_corrects_a_fired_coach_but_never_blanks_a_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "COACHES_CSV", tmp_path / "coaches.csv")
+    C.update(_Client({1: ("Old", "X"), 2: ("Old", "Y"), 3: ("Old", "Z")}), _schedule())
+    c = _Client({1: ("New", "X"), 2: ("", "Y"), 3: ("New", "")})
+    assert C.update(c, _schedule())["changed"] == 1
+    assert c.asked == [3, 2]                                                   # game 1 is over two weeks old: settled
+    assert C.load().values.tolist() == [[1, "Old", "X"], [2, "Old", "Y"], [3, "New", "Z"]]
 
 
 def test_committed_tables_are_consistent():
