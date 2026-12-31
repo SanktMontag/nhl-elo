@@ -87,4 +87,4 @@ period,t,team,shooter,goalie,result,shot_type,x,y,state,xg,xg_flurry
 3,3501,SEA,8477986,8478435,S,slap,50,31,PP,0.0292,0.0292
 3,3552,SEA,8481554,,G,wrist,16,17,EN,0.6114,0.6114
 3,3587,SEA,8482751,,M,wrist,-54,37,EN,0.3685,0.3685
-3,3599,PHI,8478047,8475831,M,backhand,85,-6,PP,0.0972,0.0972
+3,3599,PHI,8478047,8475831,M,backhand,85,-6,PP,0.0973,0.0973
