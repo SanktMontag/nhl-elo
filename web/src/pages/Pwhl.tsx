@@ -16,6 +16,7 @@ import { niceDate, pct, useConfidence } from "../format";
 import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { upcomingId } from "../lib/pwhlTeams";
 import { MIN_CREATION_GAMES } from "../lib/pwhlSkaters";
 import { getPwhlTeam, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlTeam } from "../lib/pwhl";
@@ -307,7 +308,7 @@ export const PwhlAbout = () => <Page>{() => (
     <Title order={2}>Expected goals (xG)</Title>
     <Text className="prose">The chance that a shot on goal like this one scores, from where and how it was taken. Adding them up shows who had the better chances, which isn't always who won. Missed and blocked shots aren't counted, and neither are empty-net shots.</Text>
     <Title order={2}>Players</Title>
-    <Text className="prose">Skaters are judged first on the chances they create: expected goals from their own shots, per 60 minutes (ixG/60), against other forwards or defenders. It repeats from season to season far better than finishing, which is goals above what those shots were expected to produce. Goalies get save percentage, goals saved above expected (GSAx) and a talent estimate that uses every season. None of this measures passing, defence or anything else away from the shot.</Text>
+    <Text className="prose">Skaters are judged first on the chances they create: expected goals from their own shots, per 60 minutes (ixG/60), against other forwards or defenders. It repeats from season to season far better than finishing, which is goals above what those shots were expected to produce. Goalies get save percentage, goals saved above expected (GSAx) and a talent estimate that uses every season (goals saved per 100 expected, as on the NHL side). {MISSES_NOTE} None of this measures passing, defence or anything else away from the shot.</Text>
     <Title order={2}>Teams and playoff odds</Title>
     <Text className="prose">ELO moves with results and starts each season partway back to average. It doesn't know who changed teams. Playoff odds play out the rest of the schedule many times; when we tested past seasons, they only became useful around halfway.</Text>
     <Title order={2}>What's missing</Title>
@@ -330,6 +331,6 @@ export const PwhlModel = () => <Page>{() => (
     <Title order={2}>Expected goals</Title>
     <Text className="prose">A logistic model of shots on goal using distance, angle, shot type, rebounds and skater advantage. No missed shots (the feed has none) and no empty-net shots.</Text>
     <Title order={2}>Skaters and goalies</Title>
-    <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing and goalie ratings are goals above or saved above expected, pulled toward the average rated player. Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
+    <Text className="prose">Chance creation (ixG/60) is this season's expected goals from her own shots per 60 minutes, regular season. Its range comes from her game-to-game swings (never smaller than an average player's) and needs {MIN_CREATION_GAMES} games; in past seasons the 90% range held the rest of the season 92 to 99% of the time. Finishing is goals above expected per 100 shots, pulled toward the average rated shooter. Goalie talent uses the NHL method and the same pull toward average: goals saved per 100 expected goals. Two differences: each season's expected goals are scaled to its goals first, because the PWHL model has run up to 12% off in a season, and shooters' finishing isn't adjusted for. {MISSES_NOTE} Ranges leave out error in the xG model, so treat them as a little narrow.</Text>
   </>
 )}</Page>;

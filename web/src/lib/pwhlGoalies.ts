@@ -7,7 +7,7 @@ import { rate } from "./pwhlRate.ts";
 export interface PwhlGoalie {
   id: number; name: string; former: string | null; first: number; team: string; teams: string; age: number | null;
   gp: number; ga: number; sv_pct: number | null; gsax: number; xga: number; xsv_pct: number | null; faced: number; gsax_per100: number | null;
-  /** every season, pulled toward average: goals saved above expected per 100 shots */
+  /** every season, pulled toward average: goals saved per 100 expected, the NHL side's talent */
   talent: number | null; talent_se: number | null;
 }
 export function goalieRows(d: Pwhl, year: number | null): PwhlGoalie[] {

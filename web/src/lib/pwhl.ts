@@ -31,7 +31,7 @@ export interface Pwhl {
   odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
   /** playoff odds as published each day (absent in files before Jan 2027) */
   odds_history?: { date: string; odds: Record<string, number> }[];
-  prior: { skaters: Prior; goalies: Prior };
+  prior: { skaters: Prior };
   xg_test: { shots: number; log_loss: number; base_log_loss: number; auc: number };
   elo_test: { games: number; elo: number; home_only: number; coin: number };
 }

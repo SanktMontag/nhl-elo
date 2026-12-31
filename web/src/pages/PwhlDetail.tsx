@@ -1,4 +1,5 @@
 // PWHL team, player, game, compare and credits pages.
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { findUpcoming, matchup } from "../lib/pwhlTeams";
 import { PwhlUpcoming } from "./PwhlUpcoming";
 import { creation, type Creation } from "../lib/pwhlSkaters";
@@ -25,8 +26,8 @@ const PlayerLink = ({ id, name }: { id: number; name: string }) => <Anchor compo
 
 function Rating({ r }: { r: { rating: number; se: number } | undefined }) {
   if (!r) return <span className="num">–</span>;
-  return <VerdictBar v={r.rating} margin={z() * r.se} span={2.5} cls={call(r.rating, r.se)}
-    text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`rating ${r.rating.toFixed(1)} against average`} />;
+  return <VerdictBar v={r.rating} margin={z() * r.se} span={10} cls={call(r.rating, r.se)}
+    text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`talent ${r.rating.toFixed(1)} against average`} />;
 }
 
 /** ixG/60 against the average for her position. */
@@ -83,7 +84,7 @@ export function PwhlTeamPage() {
     const past = (d.odds_history ?? []).map((h) => h.odds[t.code]).filter((p) => p != null);
     const table = (kind: "skaters" | "goalies") => (
           <Table fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Rating</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Talent</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
             <Table.Tbody>{roster(kind).map(({ p, r, c }) => (
               <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
                 {kind === "skaters" ? <><Table.Td ta="right"><MadeBar c={c} /></Table.Td><Table.Td ta="right">{r ? <Signed v={r.rating} digits={1} margin={z() * r.se} /> : "–"}</Table.Td></>
@@ -97,7 +98,7 @@ export function PwhlTeamPage() {
       { id: "skaters", group: thisYear, title: "Skaters", hint: "Who creates the most, and who finishes", aside: <MiniBars v={skaters.map((c) => c.v - c.avg)} strong={skaters.map((c) => Math.abs(c.v - c.avg) > c.m)} />,
         body: <>{table("skaters")}{small("ixG/60: the chances she creates this season, against an average forward or defender. Finishing uses all seasons, including games for other teams.")}</> },
       { id: "goalies", group: thisYear, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", aside: <MiniRanges rows={nets} />,
-        body: <>{table("goalies")}{small("Rating: goals saved above expected per 100 shots, all seasons, including games for other teams.")}</> },
+        body: <>{table("goalies")}{small(`Talent: goals saved per 100 expected, every season, including games for other teams. ${MISSES_NOTE}`)}</> },
       ...(coming.length ? [{ id: "next", group: thisYear, title: "Coming up", hint: `${coming.length} games left`, body: <><UpcomingRows games={coming.slice(0, 6)} /><SlateKey /></> }] : []),
       ...(games.length ? [{ id: "games", group: thisYear, title: "Games", hint: "Every result, and who had the better chances", body: <><ResultList pwhl games={games.map(pwhlNight)} /><GameKey /></> }] : []),
       { id: "elo", group: over, title: "ELO", hint: "After every game since the league began", aside: <MiniLine v={t.history.map((h) => h[1])} at={1500} />, body: <EloLine history={t.history} /> },

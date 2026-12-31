@@ -1,5 +1,7 @@
 // The top of a PWHL player's page: an answer, then her numbers as rows with ranges, like the NHL SkaterTop and GoalieTop.
+import { Text } from "@mantine/core";
 import { getLevel } from "../lib/confidence";
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { rate, season, type Pwhl, type PwhlEntry } from "../lib/pwhl";
 import { creation, MIN_CREATION_GAMES, PWHL_METRICS, minToiFor, skaterRows } from "../lib/pwhlSkaters";
 import { goalsOnExpected, metric, ordinal, percentiles, posGroup, qualifies } from "../lib/skaters";
@@ -59,11 +61,12 @@ export function PwhlGoalieTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   return (
     <div className="home-pair wide2">
       <div>
-        <Answer kicker="Talent · all seasons"
-          title={<>{cls === "even" ? "Can't tell from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{sg(all.rating)}</span> goals per 100 shots</>}
-          sub={`${all.shots} shots faced · ${Math.round(all.own * 100)}% her own record, the rest the average. ${level}% range ${sg(all.rating - m)} to ${sg(all.rating + m)}.`} />
-        <PartRows groups={[{ label: "Talent", unit: "goals saved above expected per 100 shots, all seasons", rows: [{ label: "Talent", v: all.rating, m, fmt: (x) => sg(x), note: `${all.shots} shots faced` }] }]} />
+        <Answer kicker="Talent · since 2023-24"
+          title={<>{cls === "even" ? "Can't tell from average yet" : cls === "good" ? "Clearly above average" : "Clearly below average"}: <span className={cls === "even" ? "" : cls}>{sg(all.rating)}</span> goals saved per 100 expected</>}
+          sub={`${level}% range ${sg(all.rating - m)} to ${sg(all.rating + m)}. Pools every season, playoffs included, and is pulled toward average until there's enough evidence.`} />
+        <PartRows groups={[{ label: "Talent", unit: "goals saved per 100 expected, vs average", rows: [{ label: "Since 2023-24", v: all.rating, m, fmt: (x) => sg(x), note: `${all.goals} goals on ${Math.round(all.xg)} xG` }] }]} />
         <KeyLine items={[[<Glyph kind="range" />, `her number, ${level}% range; centre line = average`]]} />
+        <Text size="xs" c="dimmed" className="prose">{MISSES_NOTE}</Text>
       </div>
       {now && (
         <div>

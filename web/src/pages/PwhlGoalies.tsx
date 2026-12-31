@@ -13,11 +13,12 @@ import { VerdictBar } from "../components/VerdictBar";
 import { fmt, niceDate, pct, Signed, z } from "../format";
 import { getLevel } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { call, season, type Pwhl } from "../lib/pwhl";
 import { goalieRows, gsaxMargin, type PwhlGoalie } from "../lib/pwhlGoalies";
 import { Note, Page } from "./Pwhl";
 
-const UNIT = "Talent: goals saved per 100 shots, against average";
+const UNIT = "Talent: goals saved per 100 expected, against average";
 
 function Body({ d }: { d: Pwhl }) {
   const [params, setParams] = useSearchParams();
@@ -45,7 +46,7 @@ function Body({ d }: { d: Pwhl }) {
     { term: "GSAx", def: "Goals saved above expected = xGA − GA. Each season is scaled so the average goalie is 0. Blue or red only when bigger than luck alone usually produces (at the chosen confidence level, 90% by default)." },
     { term: "GSAx/100 xGA", def: "GSAx per 100 expected goals faced, so goalies with different workloads compare fairly." },
     { term: "Sv%, xSv%", def: "Save percentage, and what it would be if she had allowed exactly her expected goals on those shots." },
-    ...(isCurrent ? [{ term: "Talent", def: "Our estimate of her true skill, in goals saved above expected per 100 shots on goal, using every season since 2023-24, playoffs included, and pulled toward average until there's enough evidence. Not the NHL side's unit (that is per 100 expected goals). Grey when its range still includes average." }] : []),
+    ...(isCurrent ? [{ term: "Talent", def: `Our estimate of her true skill, in goals saved per 100 expected goals, using every season since 2023-24, playoffs included, and pulled toward average until there's enough evidence. Same method as the NHL page. ${MISSES_NOTE} Grey when its range still includes average.` }] : []),
   ];
   return (
     <>
@@ -58,10 +59,11 @@ function Body({ d }: { d: Pwhl }) {
         <>
           <Stack gap={6}>
             <Answer kicker={`Talent · ${getLevel()}% ranges`}
-              title={`${up.length || "No"} ${up.length === 1 ? "goalie is" : "goalies are"} clearly above average; ${down.length || "none"} clearly below.`}
-              sub={`The other ${rated.length - up.length - down.length} can't be told from average yet. Talent uses every season since 2023-24, so a hot month counts for little.`} />
+              title={!up.length && !down.length ? "No goalie can be told from average yet." : `${up.length || "No"} ${up.length === 1 ? "goalie is" : "goalies are"} clearly above average; ${down.length || "none"} clearly below.`}
+              sub={`${up.length + down.length ? `The other ${rated.length - up.length - down.length} can't be told from average yet` : `All ${rated.length} ranges include average`}. Talent uses every season since 2023-24, so a hot month counts for little.`} />
             <PlayerRows pwhl digits={1} unit={UNIT} rows={up.length + down.length ? [...up, ...down] : rated.slice(0, 5)} />
             <KeyLine items={[[<Glyph kind="range" />, `talent, ${getLevel()}% range; centre line = average`]]} />
+            <Text size="xs" c="dimmed" className="prose">{MISSES_NOTE}</Text>
           </Stack>
           <BestByTeam pwhl digits={1} unit={UNIT} what="talent" hint="The top-rated goalie for every team, by talent" note={`Goalies with ${minGoalie}+ games. Top-rated on her team doesn't mean good.`} rows={rated.filter((r) => r.gp >= minGoalie)} />
         </>
@@ -83,7 +85,7 @@ function Body({ d }: { d: Pwhl }) {
           { accessor: "name", title: "Goalie", sortable: true, width: 140,
             render: (r) => <><Anchor component={Link} to={`/pwhl/player/${r.id}`} size="sm" fw={500}>{r.name}</Anchor>{canRookie && r.first === debut && <RookieTag title="First season in the PWHL" />}</> },
           ...(isCurrent ? [{ accessor: "talent" as const, title: "Talent", sortable: true, textAlign: "right" as const,
-            render: (r: PwhlGoalie) => <VerdictBar v={r.talent} margin={r.talent_se == null ? null : z() * r.talent_se} span={2.5} cls={r.talent == null ? "even" : call(r.talent, r.talent_se!)}
+            render: (r: PwhlGoalie) => <VerdictBar v={r.talent} margin={r.talent_se == null ? null : z() * r.talent_se} span={10} cls={r.talent == null ? "even" : call(r.talent, r.talent_se!)}
               text={r.talent == null ? "–" : <Signed v={r.talent} digits={1} margin={z() * r.talent_se!} />} label={`talent ${r.talent?.toFixed(1) ?? "not rated"} against an average goalie`} /> }] : []),
           { accessor: "age", title: "Age", sortable: true, textAlign: "right" },
           { accessor: "team", title: "Team", sortable: true, render: (r) => <Anchor component={Link} to={`/pwhl/teams/${r.team}`} size="sm" title={r.teams}>{r.team}</Anchor> },

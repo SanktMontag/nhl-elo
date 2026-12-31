@@ -27,7 +27,7 @@ REGULAR = {1, 5, 8, 11}
 SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
 MIN_TEAM_GAMES = 4  # fewest games for a team's xG share: in 2024-26 four games predicted the rest of a season about as well as six
 NO_END = 45  # seconds given to a shift the feed never closed (a typical shift is 44)
-MIN_SHOOTER, MIN_GOALIE = 100, 200  # who sets the average and the spread
+MIN_SHOOTER = 100  # who sets the average and the spread
 # earlier names, so a search still finds the player (player id -> former surname)
 FORMER = {21: "Heise"}
 # team names as the league's calendar writes them -> codes in the game data
@@ -195,8 +195,15 @@ def players(games, rows, key, goalie):
         t[1] += r["goal"]
         t[2] += r["xg"]
         t[3] += r["xg"] * (1 - r["xg"])
+    # goalies: each season's xG is scaled to its goals, so a season the model misjudged doesn't pass for good or bad goaltending
+    scale = co.defaultdict(lambda: 1.0)
+    if goalie:
+        for y in {r["year"] for r in rows}:
+            mine = [r for r in rows if r["year"] == y]
+            scale[y] = sum(r["goal"] for r in mine) / sum(r["xg"] for r in mine)
     out = {}
     for (pid, year), (n, goals, xg, var) in sums.items():
+        xg *= scale[year]
         p = info.get(pid)
         if p is None or (p["pos"] == "G") != goalie:
             continue
@@ -532,7 +539,7 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
                   for g in reversed(info) if YEAR[g["game_season_id"]] == current],
         "skaters": skaters,
         "goalies": goalies,
-        "prior": {"skaters": prior(rows, "shooter", 1, MIN_SHOOTER), "goalies": prior(rows, "goalie", -1, MIN_GOALIE)},
+        "prior": {"skaters": prior(rows, "shooter", 1, MIN_SHOOTER)},
         "xg_test": xg_test,
         "elo_test": {"games": len(model), "elo": float(np.mean(model)), "home_only": float(np.mean(home_only)),
                      "coin": math.log(2)},

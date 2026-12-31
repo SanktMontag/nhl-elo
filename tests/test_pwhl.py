@@ -1,4 +1,4 @@
-from nhl_elo.pwhl import CONFERENCES, odds, read_ics, read_odds, read_schedule, regular, regular_goalies, shift_end, spot
+from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, shift_end, spot
 
 
 def test_calendar_dates_are_eastern():
@@ -60,3 +60,10 @@ def test_odds_record_by_day(tmp_path):
     f.write_text("made,through,team,playoffs,mean_points\n2026-12-08,2026-12-07,BOS,0.7,45\n2026-12-07,2026-12-06,BOS,0.6,44\n")
     assert read_odds(f) == [{"date": "2026-12-07", "odds": {"BOS": 0.6}}, {"date": "2026-12-08", "odds": {"BOS": 0.7}}]
     assert read_odds(tmp_path / "none.csv") == []
+
+
+def test_goalie_xg_is_scaled_to_each_seasons_goals():
+    game = {"game_info": [{"game_season_id": 8}], "skaters": [],
+            "game_rosters": [{"player_id": "5", "first_name": "A", "last_name": "B", "team_abbr": "BOS", "position": "G"}]}
+    rows = [{"goalie": 5, "year": 2026, "goal": g, "xg": 0.25} for g in (1, 0, 0, 1)]   # 2 goals on 1.0 xG
+    assert players([game], rows, "goalie", True)[0]["by"][2026][:3] == [4, 2, 2.0]
