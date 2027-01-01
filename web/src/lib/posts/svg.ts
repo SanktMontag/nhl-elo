@@ -7,6 +7,7 @@ import { needsDarkText, TEAM_COLOURS } from "../teamColours.ts";
 // Which league the cards are drawn for: team colours, the header's label and the footer's disclaimer. NHL unless set.
 let pwhl = false;
 export const setPwhlCards = (on: boolean) => { pwhl = on; };
+export const pwhlCards = () => pwhl;
 const colours = () => (pwhl ? PWHL_COLOURS : TEAM_COLOURS);
 
 export const C = {

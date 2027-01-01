@@ -184,7 +184,7 @@ export const MOVER_TRACK = "#E7ECF0", MOVER_BASE = "#A3ACB5";   // portrait bars
 /** The change that re-running the simulations alone could give (90%), as a share. */
 const marginAt = (m: Mover, sims: number) => 1.645 * Math.sqrt((m.before * (1 - m.before) + m.after * (1 - m.after)) / sims);
 /** Is a change in playoff chance bigger than the simulations' own noise? */
-export const clearMove = (m: Mover) => Math.abs(m.change) > marginAt(m, SIMS);
+export const clearMove = (m: Mover, sims = SIMS) => Math.abs(m.change) > marginAt(m, sims);
 
 export function movers(since: string, asOf: string, up: Mover[], down: Mover[], due: boolean, format: Format = "landscape", sims = SIMS): Post {
   const runsText = sims.toLocaleString("en-US"), simMargin = (m: Mover) => marginAt(m, sims), clearMove = (m: Mover) => Math.abs(m.change) > simMargin(m);

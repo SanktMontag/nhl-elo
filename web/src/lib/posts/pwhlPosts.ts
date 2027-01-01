@@ -10,8 +10,11 @@ import { fullCaption, movers, recap, type Post } from "./cards.ts";
 import { creationCard, pwhlPreviewCard, ratingsCard, ratingsReady } from "./pwhlCards.ts";
 import { spotlight } from "./spotlight.ts";
 import { setPwhlCards } from "./svg.ts";
-import type { Upcoming } from "../pwhlTeams.ts";
-import type { Format } from "./platforms.ts";
+import { record, upcomingId, type Upcoming } from "../pwhlTeams.ts";
+import { gameReel, type Reel } from "./reel.ts";
+import { previewReel } from "./previewReel.ts";
+import { moversReel } from "./moversReel.ts";
+import type { CaptionParts, Format } from "./platforms.ts";
 
 const night = (d: Pwhl, g: PwhlGame): NightGame => {
   const name = (c: string) => d.teams.find((t) => t.code === c)?.name ?? c;
@@ -44,6 +47,39 @@ const gameCard = (d: Pwhl, n: Nights, x: PwhlDetail, g: PwhlGame, team: string, 
   women(teamGameCard(pwhlTeamGame(d, x, g, team), getLevel(), pwhlBreakdown(d, n, g, team, zFor(getLevel()), getLevel()), format));
 const nightCard = (d: Pwhl, n: Nights, g: PwhlGame, team: string) => women(breakdownCard(pwhlBreakdown(d, n, g, team, zFor(getLevel()), getLevel())));
 
+/** The winner was outchanced: how the chances added up. */
+const spotCard = (d: Pwhl, g: PwhlGame, x: PwhlDetail) => {
+  const shots = x.shots.map((s) => ({ team: s.team, t: s.t, goal: !!s.goal, xg: s.xg, name: s.name.split(" ").slice(1).join(" ") })).sort((a, b) => a.t - b.t);
+  return spotlight(g.date, night(d, g), null, shots, "portrait");
+};
+/** The week's playoff movers, from our own record of the simulations. */
+const oddsRows = (d: Pwhl) => (d.odds_history ?? []).flatMap((h) => Object.entries(h.odds).map(([c, p]) => ({
+  Abbrev: c, Team: d.teams.find((t) => t.code === c)?.name ?? c, Conference: "", Division: "", ELO: 0, "Proj PTS": 0, Playoffs: p, Date: h.date })));
+
+// The full-screen videos: the NHL films in PWHL colours and words. A frame is drawn on its own, so each one sets the league.
+const asPwhl = <T,>(f: () => T): T => { setPwhlCards(true); try { return f(); } finally { setPwhlCards(false); } };
+const film = (make: () => Reel | null): Reel | null => {
+  const r = asPwhl(make);
+  return r && { ...r, alt: hers(r.alt), frame: (t) => asPwhl(() => hers(r.frame(t))) };
+};
+export interface PwhlFilm { reel: Reel; title: string; file: string; parts: CaptionParts }
+/** One game's films: the picked team's side, and the neutral spotlight when the winner was outchanced. */
+export function pwhlGameFilms(d: Pwhl, n: Nights, x: PwhlDetail, g: PwhlGame, team: string, parts: CaptionParts): PwhlFilm[] {
+  const t = pwhlTeamGame(d, x, g, team), name = (c: string) => d.teams.find((q) => q.code === c)?.name ?? c, names = { team: name(team), opp: name(t.opp) };
+  const own = film(() => gameReel(t, "team", names, pwhlBreakdown(d, n, g, team, zFor(getLevel()), getLevel()))), spot = film(() => gameReel(t, "spotlight", names));
+  return [...(own ? [{ reel: own, title: `PWHL ${team} game`, file: `greyarea-pwhl-${team}-${g.id}`, parts }] : []),
+    ...(spot ? [{ reel: spot, title: "PWHL game spotlight", file: `greyarea-pwhl-spotlight-${g.id}`, parts: asPwhl(() => dress(spotCard(d, g, x), false, "").parts) }] : [])];
+}
+export function pwhlPreviewFilm(d: Pwhl, g: Upcoming, parts: CaptionParts): PwhlFilm | null {
+  const side = (c: string) => ({ code: c, name: d.teams.find((t) => t.code === c)!.name, elo: d.teams.find((t) => t.code === c)!.elo, record: record(d, c), total: null, absences: [], likely: [] });
+  const reel = film(() => previewReel({ date: g.date, start: null, adjHome: g.home_chance, away: side(g.away), home: side(g.home), plain: true }));
+  return reel && { reel, title: `PWHL ${g.away} at ${g.home} preview`, file: `greyarea-pwhl-preview-${upcomingId(g)}`, parts };
+}
+export function pwhlMoversFilm(d: Pwhl, parts: CaptionParts): PwhlFilm | null {
+  const rows = oddsRows(d), reel = d.odds && film(() => moversReel(rows, moversOf(rows, 7, 5), d.odds!.sims));
+  return reel && { reel, title: "PWHL weekly playoff movers", file: `greyarea-pwhl-movers-${d.through}`, parts };
+}
+
 /** One card made by hand on /posts: any team's side of any game this season, or a game to come. Never due. */
 export type PwhlPick = { kind: "game"; g: PwhlGame; team: string; x: PwhlDetail; n: Nights; format: Format } | { kind: "breakdown"; g: PwhlGame; team: string; n: Nights } | { kind: "preview"; g: Upcoming };
 export function pwhlCard(d: Pwhl, o: PwhlPick): Post {
@@ -73,8 +109,7 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
       .sort((a, b) => Math.abs((b.homeXg ?? 0) - (b.awayXg ?? 0)) - Math.abs((a.homeXg ?? 0) - (a.awayXg ?? 0)))[0];
     const x = stolen && detail(stolen.id);
     if (stolen && x) {
-      const shots = x.shots.map((s) => ({ team: s.team, t: s.t, goal: !!s.goal, xg: s.xg, name: s.name.split(" ").slice(1).join(" ") })).sort((a, b) => a.t - b.t);
-      posts.push(dress(spotlight(d.through, stolen, null, shots, "portrait"), fresh, "A PWHL winner was outchanced"));
+      posts.push(dress(spotCard(d, d.games.find((g) => g.id === stolen.id)!, x), fresh, "A PWHL winner was outchanced"));
     }
     for (const [kind, weekdayDue, why] of [["skaters", 2, "Tuesdays"], ["goalies", 5, "Fridays"]] as const) {
       const rows = rate(d, kind, d.current_season);
@@ -86,8 +121,7 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
     const trial = (p: Post) => posts.push(dress(p, false, "On trial. Not posted; look at it on /posts."));
     const next = d.schedule.find((g) => g.date >= postDay)?.date;
     for (const g of d.schedule.filter((x) => x.date === next)) trial(pwhlPreviewCard(d, g, getLevel()));
-    const mv = moversOf((d.odds_history ?? []).flatMap((h) => Object.entries(h.odds).map(([c, p]) => ({
-      Abbrev: c, Team: d.teams.find((t) => t.code === c)?.name ?? c, Conference: "", Division: "", ELO: 0, "Proj PTS": 0, Playoffs: p, Date: h.date }))), 7, 5);
+    const mv = moversOf(oddsRows(d), 7, 5);
     if (mv.since && mv.asOf && d.odds) posts.push(dress(movers(mv.since, mv.asOf, mv.up, mv.down, false, "portrait", d.odds.sims), inSeason && weekday === 1, "Mondays"));
     // Post-game, the NHL's two cards: the winner's team game card and each side's player breakdown
     // The team game card goes through the morning approval (user, Dec 31, 2026): one a night, for the game with the biggest gap in

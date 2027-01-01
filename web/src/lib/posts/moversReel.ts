@@ -3,7 +3,7 @@
 // Same teams, numbers and colour rule as the card (cards.ts, movers).
 
 import type { Mover, SimSnapshot } from "../overview.ts";
-import { clearMove, MOVER_TRACK } from "./cards.ts";
+import { clearMove as clears, MOVER_TRACK } from "./cards.ts";
 import { chance } from "./race.ts";
 import { callIt } from "./reel.ts";
 import { L, R, SAFE, during, ease, group, headline, mix, rect, shell, type Reel } from "./reelKit.ts";
@@ -11,7 +11,8 @@ import { C, HEAD, chipWidth, coded, day, text } from "./svg.ts";
 
 const COVER = 2.2, RUN = 5, TOP = 620, BOTTOM = 1500, HEADS = 56;
 
-export function moversReel(history: SimSnapshot[], mv: { since: string | null; asOf: string | null; up: Mover[]; down: Mover[] }): Reel | null {
+export function moversReel(history: SimSnapshot[], mv: { since: string | null; asOf: string | null; up: Mover[]; down: Mover[] }, sims = 10_000): Reel | null {
+  const clearMove = (m: Mover) => clears(m, sims), runs = `From ${sims.toLocaleString("en-US")} simulated seasons each day.`;
   const { since, asOf, up, down } = mv, all = [...up, ...down];
   if (!since || !asOf || !all.length) return null;
   const dates = [...new Set(history.map((h) => String(h.Date)))].filter((d) => d >= since && d <= asOf).sort(), n = dates.length - 1;
@@ -57,8 +58,8 @@ export function moversReel(history: SimSnapshot[], mv: { since: string | null; a
     + group(during(t, stop + 0.1, sort + 0.2), headline(all.some(clearMove) ? "Blue and red are real moves." : "All small enough to be chance.", all.some(clearMove) ? "Bigger than re-running the simulations could give." : "No bigger than re-running the simulations could give."))
     + group(during(t, sort + 0.2), headline(`${who} went from\n${chance(lead.before)} to ${chance(lead.after)}.`, "The biggest move of the week."))
     + (t > COVER ? rows(t) : "")
-    + group(ease(t, sort + 0.8, 0.4), text(L, 1544, "From 10,000 simulated seasons each day.", { size: 28, fill: C.text2 })));
+    + group(ease(t, sort + 0.8, 0.4), text(L, 1544, runs, { size: 28, fill: C.text2 })));
   const list = (x: Mover[]) => x.map((m) => `${m.code} ${chance(m.before)} to ${chance(m.after)}`).join(", ");
-  const alt = `Video, no sound: playoff chances moving day by day from ${short(since)} to ${short(asOf)}.${up.length ? ` Up: ${list(up)}.` : ""}${down.length ? ` Down: ${list(down)}.` : ""} From 10,000 simulated seasons each day.`;
+  const alt = `Video, no sound: playoff chances moving day by day from ${short(since)} to ${short(asOf)}.${up.length ? ` Up: ${list(up)}.` : ""}${down.length ? ` Down: ${list(down)}.` : ""} ${runs}`;
   return { seconds: end, frame, alt };
 }
