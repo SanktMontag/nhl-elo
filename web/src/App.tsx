@@ -31,7 +31,7 @@ const Accuracy = lazyPage(() => import("./pages/Accuracy"));
 const PwhlOverview = lazyPage(() => import("./pages/PwhlHome").then((m) => ({ default: m.PwhlOverview })));
 const PwhlSkaters = lazyPage(() => import("./pages/PwhlSkaters").then((m) => ({ default: m.PwhlSkaters })));
 const PwhlGoalies = lazyPage(() => import("./pages/PwhlGoalies").then((m) => ({ default: m.PwhlGoalies })));
-const PwhlTeams = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlTeams })));
+const PwhlTeams = lazyPage(() => import("./pages/PwhlTeams").then((m) => ({ default: m.PwhlTeams })));
 const PwhlGames = lazyPage(() => import("./pages/PwhlHome").then((m) => ({ default: m.PwhlGames })));
 const PwhlAccuracy = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAccuracy })));
 const PwhlAbout = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: m.PwhlAbout })));
@@ -39,8 +39,8 @@ const PwhlModel = lazyPage(() => import("./pages/Pwhl").then((m) => ({ default: 
 const PwhlTeamPage = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlTeamPage })));
 const PwhlPlayerPage = lazyPage(() => import("./pages/PwhlPlayer").then((m) => ({ default: m.PwhlPlayerPage })));
 const PwhlGamePage = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlGamePage })));
-const PwhlOutlook = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlOutlook })));
-const PwhlCompare = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCompare })));
+const PwhlOutlook = lazyPage(() => import("./pages/PwhlOutlook").then((m) => ({ default: m.PwhlOutlook })));
+const PwhlCompare = lazyPage(() => import("./pages/PwhlCompare").then((m) => ({ default: m.PwhlCompare })));
 const PwhlCredits = lazyPage(() => import("./pages/PwhlDetail").then((m) => ({ default: m.PwhlCredits })));
 const SOCIAL = [
   { href: "https://x.com/greyareahockey", label: "X", icon: IconBrandX },

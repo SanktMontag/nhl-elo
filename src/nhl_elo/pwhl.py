@@ -540,16 +540,19 @@ def odds(schedule, results, elo_by_code, home=30, sims=20000, spread=50, extra_r
         add(h, a, rng.random(sims) < p, rng.random(sims) < extra_rate)
     # points, then regulation wins, then a coin flip
     order = points * 1000 + reg_wins + rng.random(points.shape) / 2
-    rows = []
+    rows, cut = [], {}
     for conf, members in conferences.items():
         cols = [ix[c] for c in members]
+        ranked = -np.sort(-points[:, cols], axis=1)
+        cut[conf] = round(float((ranked[:, 3] + ranked[:, 4]).mean() / 2), 1)   # between the last team in and the first out
         rank = (-order[:, cols]).argsort(axis=1).argsort(axis=1)
         for j, c in enumerate(members):
             lo, hi = np.percentile(points[:, ix[c]], [10, 90])
             rows.append({"code": c, "conference": conf, "playoffs": round(float((rank[:, j] < 4).mean()), 3),
                          "gp": int(played[ix[c]]), "points": int(now[ix[c]]), "mean": round(float(points[:, ix[c]].mean()), 1),
-                         "low": int(lo), "high": int(hi)})
-    return {"sims": sims, "rows": rows}
+                         "low": int(lo), "high": int(hi),
+                         "dist": [[int(p), round(float(n) / sims, 4)] for p, n in zip(*np.unique(points[:, ix[c]], return_counts=True))]})
+    return {"sims": sims, "rows": rows, "cut": cut}
 
 
 def build(raw: str, schedule: str | None = None, odds_record: str | None = None) -> dict:
@@ -611,6 +614,9 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
                 "share": round(float(s), 4), "se": None if se is None else round(float(se), 4),
                 "xgf": round(float(f.mean()), 2), "xga": round(float(a.mean()), 2)}
 
+    # where each team began this season: last season's rating pulled a third of the way back
+    before, _ = elo([d for d in games if YEAR[d["game_info"][0]["game_season_id"]] < current])
+    opening = {t: 1500 + (r - 1500) * (1 - 0.33) for t, r in before.items()}
     teams = []
     for t, name in names_t.items():
         row = {"code": codes_t[t], "name": name, "elo": round(elo_now.get(t, 1500)), "gp": 0,
@@ -621,6 +627,7 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
             row.update(gp=len(f), share=round(float(s), 4), xgf=round(float(f.mean()), 2), xga=round(float(a.mean()), 2),
                        se=round(float((f - s * (f + a)).std(ddof=1) * len(f) ** 0.5 / (f + a).sum()), 4))
         row["history"] = history[t]
+        row["start"] = round(opening.get(t, 1500))
         row["seasons"] = {y: line(v) for y, v in by_season[t].items()}
         teams.append(row)
     # forecast test: after the first season, against the home-win rate known at the time

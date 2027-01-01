@@ -108,3 +108,10 @@ def test_two_men_down_and_the_third_penalty_waits():
 def test_goal_odds():
     assert goal_odds([]) == "1.0000"
     assert goal_odds([0.5, 0.5]) == "0.2500;0.5000;0.2500"
+
+
+def test_odds_carry_the_final_points_and_the_cut():
+    o = odds([{"home": "BOS", "away": "MIN"}], [], {}, sims=500)
+    bos = next(r for r in o["rows"] if r["code"] == "BOS")
+    assert abs(sum(share for _, share in bos["dist"]) - 1) < 0.01 and {p for p, _ in bos["dist"]} <= {0, 1, 2, 3}
+    assert set(o["cut"]) == set(CONFERENCES)

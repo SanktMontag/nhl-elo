@@ -4,7 +4,7 @@ import { unpack, type Nights, type PwhlNights } from "./pwhlNights";
 export interface PwhlSeason { gp: number; record: [number, number, number, number]; gf: number; ga: number; share: number; se: number | null; xgf: number; xga: number }
 export interface PwhlTeam {
   code: string; name: string; elo: number; gp: number; share: number | null; se: number | null; xgf: number | null; xga: number | null;
-  history: [string, number][]; seasons: Record<string, PwhlSeason>;
+  /** ELO at the start of this season */ start?: number; history: [string, number][]; seasons: Record<string, PwhlSeason>;
 }
 /** shots, goals, xG, variance of goals */
 type Sums = [number, number, number, number];
@@ -29,7 +29,7 @@ type Prior = { mean: number; spread: number };
 export interface Pwhl {
   through: string; current_season: number; xg_season: number; min_games: number;
   teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
-  odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number }[] } | null;
+  odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number; /** final points and the share of seasons ending on them */ dist?: [number, number][] }[]; /** usual last playoff spot, in points, by conference */ cut?: Record<string, number> } | null;
   /** playoff odds as published each day (absent in files before Jan 2027) */
   odds_history?: { date: string; /** last night counted */ through: string; odds: Record<string, number> }[];
   prior: { skaters: Prior };
