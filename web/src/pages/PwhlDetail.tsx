@@ -2,7 +2,7 @@
 import { MISSES_NOTE } from "../lib/pwhlRate";
 import { findUpcoming, matchup } from "../lib/pwhlTeams";
 import { PwhlUpcoming } from "./PwhlUpcoming";
-import { creation, type Creation } from "../lib/pwhlSkaters";
+import { PwhlTeamSkaters, teamCreation } from "../components/PwhlTeamSkaters";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { RatingRow } from "../data";
 import { getLevel } from "../lib/confidence";
@@ -32,13 +32,6 @@ function Rating({ r }: { r: { rating: number; se: number } | undefined }) {
   if (!r) return <span className="num">–</span>;
   return <VerdictBar v={r.rating} margin={z() * r.se} span={10} cls={call(r.rating, r.se)}
     text={<Signed v={r.rating} digits={1} margin={z() * r.se} />} label={`talent ${r.rating.toFixed(1)} against average`} />;
-}
-
-/** ixG/60 against the average for her position. */
-function MadeBar({ c }: { c: Creation | undefined }) {
-  if (!c) return <span className="num">–</span>;
-  const d = c.v - c.avg, cls = Math.abs(d) <= c.m ? "even" : d > 0 ? "good" : "bad";
-  return <VerdictBar v={d} margin={c.m} span={0.8} cls={cls} text={<span className={`num ${cls}`}>{c.v.toFixed(2)}</span>} label={`ixG per 60 ${c.v.toFixed(2)}, average ${c.avg.toFixed(2)}`} />;
 }
 
 function ShareBar({ share, se, gp }: { share: number; se: number | null; gp: number }) {
@@ -76,33 +69,24 @@ export function PwhlTeamPage() {
     const coming = d.schedule.filter((g) => g.home === t.code || g.away === t.code);
     const next = coming[0];
     const played = new Set(games.map((g) => g.id));
-    const made = creation(d);
-    const roster = (kind: "skaters" | "goalies") => {
-      const rated = new Map(rate(d, kind, null).map((r) => [r.id, r]));
-      return d[kind].filter((p) => p.team === t.code && p.log.some((l) => played.has(l[0])))
-        .map((p) => ({ p, r: rated.get(p.id), c: made.get(p.id) }))
-        .sort((a, b) => kind === "skaters" ? (b.c ? b.c.v - b.c.avg : -99) - (a.c ? a.c.v - a.c.avg : -99) : (b.r?.rating ?? -99) - (a.r?.rating ?? -99));
-    };
+    const rated = new Map(rate(d, "goalies", null).map((r) => [r.id, r]));
+    const goalies = d.goalies.filter((p) => p.team === t.code && p.log.some((l) => played.has(l[0])))
+      .map((p) => ({ p, r: rated.get(p.id) })).sort((a, b) => (b.r?.rating ?? -99) - (a.r?.rating ?? -99));
     const thisYear = `This season, ${season(d.current_season)}`, over = "Over the years";
     const conference = d.odds?.rows.find((r) => r.code === t.code)?.conference;
     const past = (d.odds_history ?? []).map((h) => h.odds[t.code]).filter((p) => p != null);
-    const table = (kind: "skaters" | "goalies") => (
-          <Table fz="sm" withTableBorder>
-            <Table.Thead><Table.Tr><Table.Th>{kind === "skaters" ? "Skater" : "Goalie"}</Table.Th>{kind === "skaters" ? <><Table.Th ta="right">ixG/60</Table.Th><Table.Th ta="right">Finishing</Table.Th></> : <><Table.Th ta="right">Talent</Table.Th><Table.Th ta="right">Faced</Table.Th></>}</Table.Tr></Table.Thead>
-            <Table.Tbody>{roster(kind).map(({ p, r, c }) => (
-              <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td>
-                {kind === "skaters" ? <><Table.Td ta="right"><MadeBar c={c} /></Table.Td><Table.Td ta="right">{r ? <Signed v={r.rating} digits={1} margin={z() * r.se} /> : "–"}</Table.Td></>
-                  : <><Table.Td ta="right"><Rating r={r} /></Table.Td><Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></>}</Table.Tr>))}</Table.Tbody>
-          </Table>
-    );
-    const skaters = roster("skaters").flatMap((x) => (x.c ? [x.c] : [])), nets = roster("goalies").flatMap((x) => (x.r ? [{ v: x.r.rating, m: z() * x.r.se }] : []));
+    const skaters = teamCreation(d, t.code), nets = goalies.flatMap((x) => (x.r ? [{ v: x.r.rating, m: z() * x.r.se }] : []));
     const small = (x: string) => <Text size="xs" c="dimmed" className="prose">{x}</Text>;
     const folds: Fold[] = [
       ...(past.length > 1 ? [{ id: "odds", group: thisYear, title: "Playoff odds over time", hint: "The chance of finishing in the top four of six", aside: <MiniLine v={past} range={[0, 1]} at={2 / 3} />, body: <TeamOdds pwhl code={t.code} /> }] : []),
-      { id: "skaters", group: thisYear, title: "Skaters", hint: "Who creates the most, and who finishes", aside: <MiniBars v={skaters.map((c) => c.v - c.avg)} strong={skaters.map((c) => Math.abs(c.v - c.avg) > c.m)} />,
-        body: <>{table("skaters")}{small("ixG/60: the chances she creates this season, against an average forward or defender. Finishing uses all seasons, including games for other teams.")}</> },
+      { id: "skaters", group: thisYear, title: "Skaters", hint: "Who clearly creates more, and the full roster table", aside: <MiniBars v={skaters.map((x) => x.v)} strong={skaters.map((x) => Math.abs(x.v) > x.m)} />,
+        body: <PwhlTeamSkaters d={d} code={t.code} /> },
       { id: "goalies", group: thisYear, title: "Goalies", hint: "Who's in net, and how much luck is in the numbers", aside: <MiniRanges rows={nets} />,
-        body: <>{table("goalies")}{small(`Talent: goals saved per 100 expected, every season, including games for other teams. ${MISSES_NOTE}`)}</> },
+        body: <><Table fz="sm" withTableBorder>
+          <Table.Thead><Table.Tr><Table.Th>Goalie</Table.Th><Table.Th ta="right">Talent</Table.Th><Table.Th ta="right">Faced</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>{goalies.map(({ p, r }) => (
+            <Table.Tr key={p.id}><Table.Td><PlayerLink id={p.id} name={p.name} /></Table.Td><Table.Td ta="right"><Rating r={r} /></Table.Td><Table.Td ta="right" className="num">{r?.shots ?? 0}</Table.Td></Table.Tr>))}</Table.Tbody>
+        </Table>{small(`Talent: goals saved per 100 expected, every season, including games for other teams. ${MISSES_NOTE}`)}</> },
       ...(coming.length ? [{ id: "next", group: thisYear, title: "Coming up", hint: `${coming.length} games left`, body: <><UpcomingRows games={coming.slice(0, 6)} /><SlateKey /></> }] : []),
       ...(games.length ? [{ id: "games", group: thisYear, title: "Games", hint: "Every result, and who had the better chances", body: <><ResultList pwhl games={games.map(pwhlNight)} /><GameKey /></> }] : []),
       { id: "elo", group: over, title: "ELO", hint: "After every game since the league began", aside: <MiniLine v={t.history.map((h) => h[1])} at={1500} />, body: <EloLine history={t.history} /> },
