@@ -10,6 +10,8 @@ import { fullCaption, movers, recap, type Post } from "./cards.ts";
 import { creationCard, pwhlPreviewCard, ratingsCard, ratingsReady } from "./pwhlCards.ts";
 import { spotlight } from "./spotlight.ts";
 import { setPwhlCards } from "./svg.ts";
+import type { Upcoming } from "../pwhlTeams.ts";
+import type { Format } from "./platforms.ts";
 
 const night = (d: Pwhl, g: PwhlGame): NightGame => {
   const name = (c: string) => d.teams.find((t) => t.code === c)?.name ?? c;
@@ -35,6 +37,22 @@ function dress(p: Post, due: boolean, why: string): Post {
   const kind = p.kind.startsWith("pwhl") ? p.kind : `pwhl-${p.kind}`;
   const title = p.title.startsWith("PWHL") ? p.title : `PWHL ${/^[A-Z]{2}/.test(p.title) ? p.title : p.title.toLowerCase()}`;   // a title that opens with a team code keeps it
   return { ...p, kind, title, due, why, parts, caption: fullCaption(parts) };
+}
+
+/** The winner's or loser's side of one game. */
+const gameCard = (d: Pwhl, n: Nights, x: PwhlDetail, g: PwhlGame, team: string, format: Format) =>
+  women(teamGameCard(pwhlTeamGame(d, x, g, team), getLevel(), pwhlBreakdown(d, n, g, team, zFor(getLevel()), getLevel()), format));
+const nightCard = (d: Pwhl, n: Nights, g: PwhlGame, team: string) => women(breakdownCard(pwhlBreakdown(d, n, g, team, zFor(getLevel()), getLevel())));
+
+/** One card made by hand on /posts: any team's side of any game this season, or a game to come. Never due. */
+export type PwhlPick = { kind: "game"; g: PwhlGame; team: string; x: PwhlDetail; n: Nights; format: Format } | { kind: "breakdown"; g: PwhlGame; team: string; n: Nights } | { kind: "preview"; g: Upcoming };
+export function pwhlCard(d: Pwhl, o: PwhlPick): Post {
+  setPwhlCards(true);
+  try {
+    return dress(o.kind === "game" ? gameCard(d, o.n, o.x, o.g, o.team, o.format) : o.kind === "breakdown" ? nightCard(d, o.n, o.g, o.team) : pwhlPreviewCard(d, o.g, getLevel()), false, "On demand");
+  } finally {
+    setPwhlCards(false);
+  }
 }
 
 /**
@@ -77,14 +95,14 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
     const gap = (g: PwhlGame) => Math.abs(g.home_xg - g.away_xg);
     const pick = d.games.filter((g) => g.date === d.through && !(x && g.id === stolen?.id)).sort((a, b) => gap(b) - gap(a))[0];
     if (nights) for (const g of d.games.filter((x) => x.date === d.through)) {
-      const x = detail(g.id), level = getLevel(), of = (c: string) => pwhlBreakdown(d, nights, g, c, zFor(level), level);
+      const x = detail(g.id);
       const winner = g.home_goals > g.away_goals ? g.home : g.away;
       if (x) {
-        const card = women(teamGameCard(pwhlTeamGame(d, x, g, winner), level, of(winner), "portrait"));
+        const card = gameCard(d, nights, x, g, winner, "portrait");
         if (g === pick) posts.push(dress(card, fresh, "The morning after PWHL games: the biggest gap in chances"));
         else posts.push(dress(card, false, g.id === stolen?.id ? "The spotlight card covers this game" : "Another game from the night. Post it by hand if you want it."));
       }
-      for (const c of [g.away, g.home]) trial(women(breakdownCard(of(c))));
+      for (const c of [g.away, g.home]) trial(nightCard(d, nights, g, c));
     }
     const made = creationCard(d, getLevel());
     if (made) trial(made);

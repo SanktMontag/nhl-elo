@@ -27,6 +27,10 @@ import { AGES, outlook } from "../lib/outlook";
 import { outlookCard } from "../lib/posts/outlookCard";
 import { loadNow } from "../components/CareerCompare";
 import type { RoleRow } from "../lib/roleMix";
+import { getPwhlTeam, subscribePwhlTeam, usePwhl, usePwhlGame } from "../lib/pwhl";
+import { unpack, type PwhlNights } from "../lib/pwhlNights";
+import { upcomingId } from "../lib/pwhlTeams";
+import { pwhlCard } from "../lib/posts/pwhlPosts";
 import { shapePost } from "../lib/posts/shapeFromPreview";
 import { deploymentFor, type ContextRow } from "../lib/context";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
@@ -243,8 +247,92 @@ function useShareFile(src: string | null, name: string, type = "image/png"): Fil
   return file;
 }
 
+/** A post's image, drawn here from its SVG. */
+function usePng(post: Post | null): { png: string | null; err: string | null } {
+  const [png, setPng] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!post) return;
+    let live = true, url: string | null = null;
+    setPng(null); setErr(null);
+    getRenderer().then((r) => {
+      if (!live) return;
+      url = URL.createObjectURL(new Blob([r.render(post.svg) as BlobPart], { type: "image/png" }));
+      setPng(url);
+    }).catch((e: Error) => live && setErr(`Couldn't draw the image: ${e.message}`));
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [post]);
+  return { png, err };
+}
+
+/** The maker for either league. */
+function Maker({ platform }: { platform: Platform }) {
+  const [league, setLeague] = useState<"NHL" | "PWHL">("NHL");
+  const pick = <SegmentedControl value={league} onChange={(v) => setLeague(v as typeof league)} data={["NHL", "PWHL"]} aria-label="League" style={{ alignSelf: "flex-start" }} />;
+  return league === "NHL" ? <PostMaker platform={platform} league={pick} /> : <PwhlMaker platform={platform} league={pick} />;
+}
+
+const PWHL_KINDS = [{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "preview", label: "Game preview" }] as const;
+/** PWHL cards on demand: one team's side of any game this season, or a game to come. */
+function PwhlMaker({ platform, league }: { platform: Platform; league: React.ReactNode }) {
+  const followed = useSyncExternalStore(subscribePwhlTeam, getPwhlTeam, () => null);
+  const data = usePwhl(), nights = useLoad("pwhl-maker-nights", () => loadJson<PwhlNights>("pwhl_nights.json").then(unpack)), d = data.data;
+  const [kind, setKind] = useState<(typeof PWHL_KINDS)[number]["value"]>("game");
+  const [team, setTeam] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const code = [team, followed, "SEA"].find((c) => d?.teams.some((t) => t.code === c)) ?? d?.teams[0]?.code ?? "";
+  // this season's finished games with player lines, latest first; then the games to come, soonest first
+  const has = useMemo(() => new Set(nights.data?.rows.map((r) => r.game_id)), [nights.data]);
+  const played = useMemo(() => (d?.games ?? []).filter((g) => has.has(g.id) && (g.home === code || g.away === code)).sort((a, b) => b.date.localeCompare(a.date)), [d, has, code]);
+  const next = useMemo(() => (d?.schedule ?? []).filter((g) => g.home === code || g.away === code).sort((a, b) => a.date.localeCompare(b.date)), [d, code]);
+  const g = played.find((x) => String(x.id) === picked) ?? played[0], up = next.find((x) => upcomingId(x) === picked) ?? next[0];
+  const detail = usePwhlGame(kind === "game" && g ? String(g.id) : null);
+  const format = platformInfo(platform).format;
+  const post = useMemo(() => atLevel(POST_LEVEL, () => {
+    if (!d) return null;
+    if (kind === "preview") return up ? pwhlCard(d, { kind, g: up }) : null;
+    if (!g || !nights.data) return null;
+    if (kind === "breakdown") return pwhlCard(d, { kind, g, team: code, n: nights.data });
+    return detail.data?.id === g.id ? pwhlCard(d, { kind, g, team: code, x: detail.data, n: nights.data, format }) : null;
+  }), [d, nights.data, detail.data, kind, g, up, code, format]);
+  const { png, err } = usePng(post);
+  const where = (x: { home: string; away: string }) => (x.home === code ? `vs ${x.away}` : `at ${x.home}`);
+  const none = kind === "preview" ? d && !up : nights.data && !g;
+  return (
+    <Stack gap="sm">
+      <div className="prose" id="make" style={{ scrollMarginTop: 64 }}>
+        <Title order={2}>Make a post</Title>
+        <Text size="sm" c="dimmed">Any PWHL team, any game this season. Unofficial data, so look the card over before you post it.</Text>
+      </div>
+      {league}
+      <SegmentedControl value={kind} onChange={(v) => { setKind(v as typeof kind); setPicked(null); }} data={[...PWHL_KINDS]} aria-label="Card" style={{ alignSelf: "flex-start" }} />
+      {data.error ? <LoadError message={data.error} /> : !d ? <Loading /> : (
+        <>
+          <Group gap="sm" wrap="wrap">
+            <Select label="Team" w={240} searchable allowDeselect={false} value={code} onChange={(v) => { setTeam(v); setPicked(null); }}
+              data={[...d.teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.code, label: t.name }))} />
+            {kind === "preview"
+              ? <Select label="Upcoming game" w={300} searchable allowDeselect={false} value={up ? upcomingId(up) : null} onChange={setPicked} nothingFoundMessage="No upcoming games"
+                  data={next.map((x) => ({ value: upcomingId(x), label: `${niceDate(x.date, false)} ${where(x)}` }))} />
+              : <Select label="Game" w={300} searchable allowDeselect={false} value={g ? String(g.id) : null} onChange={setPicked} nothingFoundMessage="No games yet"
+                  data={played.map((x) => { const [us, them] = x.home === code ? [x.home_goals, x.away_goals] : [x.away_goals, x.home_goals];
+                    return { value: String(x.id), label: `${niceDate(x.date, false)} ${where(x)} · ${us > them ? "W" : "L"} ${us}–${them}${x.extra ? ` (${x.extra})` : ""}` }; })} />}
+          </Group>
+          {err && <Text size="sm" c="red">{err}</Text>}
+          {kind !== "preview" && (nights.error || detail.error) ? <LoadError message={(nights.error ?? detail.error)!} /> : post ? (
+            <div style={{ maxWidth: 760 }}>
+              <PostCard key={post.kind} title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
+                alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform} download={`greyarea-${post.kind}-${post.format}.png`} />
+            </div>
+          ) : none ? <Text size="sm" c="dimmed">{kind === "preview" ? "No games left on the schedule for this team." : "No games with player data for this team yet."}</Text> : <Loading />}
+        </>
+      )}
+    </Stack>
+  );
+}
+
 /** Make a post on demand: one team's side of any game this season. */
-function PostMaker({ platform }: { platform: Platform }) {
+function PostMaker({ platform, league }: { platform: Platform; league: React.ReactNode }) {
   const followed = useSyncExternalStore(subscribeTeam, getTeam, () => null);
   const base = useLoad("postmaker", async () => {
     const meta = await loadJson<Meta>("meta.json");
@@ -408,19 +496,7 @@ function PostMaker({ platform }: { platform: Platform }) {
   }), [game, base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, roster.data, like.data]);
   const post = made.post;
 
-  const [png, setPng] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    if (!post) return;
-    let live = true, url: string | null = null;
-    setPng(null);
-    getRenderer().then((r) => {
-      if (!live) return;
-      url = URL.createObjectURL(new Blob([r.render(post.svg) as BlobPart], { type: "image/png" }));
-      setPng(url);
-    }, (e: Error) => live && setErr(`Couldn't draw the image: ${e.message}`));
-    return () => { live = false; if (url) URL.revokeObjectURL(url); };
-  }, [post]);
+  const { png, err } = usePng(post);
 
   if (base.error) return <LoadError message={base.error} />;
   if (!base.data) return <Loading />;
@@ -444,6 +520,7 @@ function PostMaker({ platform }: { platform: Platform }) {
           so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Team game, Game preview, Player card, Players like him and Playoff race also come as full-screen videos for Reels, and so do the daily Game spotlight, Game preview, Real or grey? and Weekly playoff movers cards above. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
+      {league}
       {/* wraps onto more lines on a phone (a segmented control this long made the whole page wider than the screen) */}
       <Group gap={6} role="radiogroup" aria-label="Card" onKeyDown={(e) => {
         // radio-group keys: arrows move the choice (and focus), one tab stop for the group
@@ -915,7 +992,7 @@ export default function Posts() {
         );
       })()}
       <ExplainerCards platform={platform} />
-      <PostMaker platform={platform} />
+      <Maker platform={platform} />
     </Stack>
   );
 }
