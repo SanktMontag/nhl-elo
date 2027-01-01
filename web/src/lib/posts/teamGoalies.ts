@@ -59,7 +59,12 @@ export function teamGoalies(o: {
     };
   }).sort((a, b) => b.gp - a.gp || b.xga - a.xga);
   if (!all.length) return null;
-  for (const g of all) if (all.some((h) => h !== g && h.last === g.last)) g.last = `${g.name[0]}. ${g.last}`;
+  // a shared last name gets an initial, or the full name where initials match too (decided from the original names)
+  const labels = all.map((g) => {
+    const same = all.filter((h) => h !== g && h.last === g.last);
+    return !same.length ? g.last : same.some((h) => h.name[0] === g.name[0]) ? g.name : `${g.name[0]}. ${g.last}`;
+  });
+  all.forEach((g, i) => { g.last = labels[i]; });
   return { code: o.code, team: o.team, season: o.label, through: o.through, level: o.level, goalies: all.slice(0, MAX), games, more: Math.max(0, all.length - MAX),
     waiting: (o.roster ?? []).filter((p) => p.team === o.code && p.pos === "G" && !by.has(p.player_id)).map((p) => p.name) };
 }
