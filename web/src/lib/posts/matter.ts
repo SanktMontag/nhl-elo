@@ -16,7 +16,7 @@ export interface LeverageRow {
 interface SideOdds { code: string; now: number; win: number; lose: number }
 interface BigGame { date: string; away: SideOdds; home: SideOdds; total: number }
 
-const LONG_NICKNAMES = ["Maple Leafs", "Red Wings", "Blue Jackets", "Golden Knights"];
+const LONG_NICKNAMES = ["Maple Leafs", "Red Wings", "Blue Jackets", "Golden Knights", "Sea Lions"];
 export const nickname = (full: string) => LONG_NICKNAMES.find((n) => full.endsWith(n)) ?? full.split(" ").pop()!;
 /** The swing as the card prints it: the difference of the two rounded figures, so the three numbers agree. */
 const swing = (t: SideOdds) => Math.round(t.win * 100) - Math.round(t.lose * 100);

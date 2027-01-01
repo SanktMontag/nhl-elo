@@ -1,10 +1,11 @@
 import { Anchor, Button, Group, Modal, Text } from "@mantine/core";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Goals, TeamChip } from "./TeamStripe";
 import { atLevel, POST_LEVEL } from "../lib/confidence";
 import { realOrGrey } from "../lib/overview";
 import { gamePreview, gamePreviewCard, type GamePreview } from "../lib/posts/preview";
+import type { Post } from "../lib/posts/cards";
 import { getRenderer } from "../lib/posts/render";
 import { loadPreviewInputs } from "../lib/previewData";
 import type { EloPrediction, EloTeam, TeamXgGame } from "../lib/teams";
@@ -42,25 +43,32 @@ export function useUpcomingPreviews({ upcoming, preds, teams, xgRows, season, c 
 
 /** The social game-preview card (same image as /posts), drawn in the browser. */
 export function PreviewModal({ game, onClose }: { game: GamePreview | null; onClose: () => void }) {
+  const draw = useCallback(() => atLevel(POST_LEVEL, () => gamePreviewCard(game!, POST_LEVEL)), [game]);   // post cards always at 90%
+  return <CardModal draw={game ? draw : null} onClose={onClose} title={game ? `${game.away.code} at ${game.home.code}` : ""} file={`greyarea-preview-${game?.id}`}
+    alt={`Game preview: ${game?.away.name} at ${game?.home.name}, with projected lineups and win chances`}
+    link={game && <Anchor component={Link} to={`/game/${game.id}`} size="sm" onClick={onClose}>Full preview page →</Anchor>} />;
+}
+
+/** Any post card as a picture to download, in a pop-up. `draw` must keep its identity while the card stays the same; null = closed. */
+export function CardModal({ draw, onClose, title, alt, file, link }: { draw: (() => Post | Promise<Post>) | null; onClose: () => void; title: string; alt: string; file: string; link?: ReactNode }) {
   const [png, setPng] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     setPng(null); setErr(null);
-    if (!game) return;
+    if (!draw) return;
     let live = true, url: string | null = null;
-    const post = atLevel(POST_LEVEL, () => gamePreviewCard(game, POST_LEVEL));   // post cards always at 90%
-    getRenderer().then((r) => {
+    Promise.all([getRenderer(), draw()]).then(([r, post]) => {
       if (!live) return;
       url = URL.createObjectURL(new Blob([r.render(post.svg) as BlobPart], { type: "image/png" }));
       setPng(url);
     }, (e: Error) => live && setErr(`Couldn't draw the card: ${e.message}`));
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
-  }, [game]);
+  }, [draw]);
   return (
-    <Modal opened={game != null} onClose={onClose} size="lg" title={game ? `${game.away.code} at ${game.home.code}` : ""} centered>
+    <Modal opened={draw != null} onClose={onClose} size="lg" title={title} centered>
       {err ? <Text size="sm" c="red">{err}</Text> : !png ? <Text size="sm" c="dimmed">Drawing the card…</Text>
-        : <img src={png} alt={`Game preview: ${game?.away.name} at ${game?.home.name}, with projected lineups and win chances`} style={{ width: "100%", height: "auto", display: "block" }} />}
-      {png && game && <Group mt="xs" justify="space-between"><Anchor component={Link} to={`/game/${game.id}`} size="sm" onClick={onClose}>Full preview page →</Anchor><Button component="a" href={png} download={`greyarea-preview-${game.id}.png`} size="xs" variant="default">Download image</Button></Group>}
+        : <img src={png} alt={alt} style={{ width: "100%", height: "auto", display: "block" }} />}
+      {png && draw && <Group mt="xs" justify="space-between">{link ?? <span />}<Button component="a" href={png} download={`${file}.png`} size="xs" variant="default">Download image</Button></Group>}
     </Modal>
   );
 }

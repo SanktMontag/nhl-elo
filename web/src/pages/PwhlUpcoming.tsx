@@ -1,14 +1,16 @@
 // A PWHL game that hasn't been played, built like the NHL preview page. There is no lineup news for the PWHL, so it shows who has
 // been in net lately instead of who is likely to be, and the win chance is ELO and home ice only.
-import { Anchor, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Button, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
+import { CardModal } from "../components/UpcomingGames";
 import { Glyph, KeyLine, PartRows, ResultList } from "../components/Answer";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { niceDate, pct } from "../format";
-import { getLevel } from "../lib/confidence";
+import { atLevel, getLevel, POST_LEVEL } from "../lib/confidence";
 import { teamCall, type Pwhl } from "../lib/pwhl";
-import { creators, inNet, matchup, record, type Upcoming } from "../lib/pwhlTeams";
+import { creators, inNet, matchup, record, upcomingId, type Upcoming } from "../lib/pwhlTeams";
 import { favouriteWord } from "../lib/posts/preview";
 import { PageTitle } from "../lib/usePageTitle";
 import { GameKey, Note, pwhlNight } from "./Pwhl";
@@ -39,6 +41,8 @@ function Side({ d, code, home }: { d: Pwhl; code: string; home?: boolean }) {
 }
 
 export function PwhlUpcoming({ d, g }: { d: Pwhl; g: Upcoming }) {
+  const [open, setOpen] = useState(false);
+  const draw = useCallback(() => import("../lib/posts/pwhlPosts").then((m) => atLevel(POST_LEVEL, () => m.pwhlCard(d, { kind: "preview", g }))), [d, g]);
   const ac = 1 - g.home_chance, hc = g.home_chance, fav = ac > hc ? g.away : g.home, favP = Math.max(ac, hc);
   const team = (c: string) => d.teams.find((t) => t.code === c)!, level = getLevel();
   const share = (c: string) => { const t = team(c), v = teamCall(t); return t.share == null || d.xg_season !== d.current_season ? "too few games" : `${pct(t.share)} (${v === "even" ? "grey area" : v === "good" ? "clearly above 50%" : "clearly below 50%"})`; };
@@ -88,6 +92,12 @@ export function PwhlUpcoming({ d, g }: { d: Pwhl; g: Upcoming }) {
         <Text size="xs" c="dimmed" mt={4}>In net lately is who played, not a guess at who starts. ixG/60 is blue only when clearly above average for her position.</Text>
       </div>
       {met.length > 0 && <div><Title order={2} mb={6}>Already met this season</Title><ResultList pwhl games={met.map(pwhlNight)} /><GameKey /></div>}
+      <Group>
+        <Button variant="default" size="xs" onClick={() => setOpen(true)}>Share image</Button>
+        <Text size="xs" c="dimmed">This preview as a picture.</Text>
+      </Group>
+      <CardModal draw={open ? draw : null} onClose={() => setOpen(false)} title={`${g.away} at ${g.home}`} file={`greyarea-pwhl-preview-${upcomingId(g)}`}
+        alt={`PWHL game preview: ${team(g.away).name} at ${team(g.home).name}, with win chances from ELO and home ice`} />
       <Note />
     </Stack>
   );

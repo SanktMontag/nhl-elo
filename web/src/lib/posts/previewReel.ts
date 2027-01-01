@@ -12,18 +12,21 @@ const COVER = 2.4, STEP = 3, END = 4.6;
 const toElo = (p: number) => (Math.log(p / (1 - p)) * 400) / Math.LN10;
 const toChance = (elo: number) => 1 / (1 + 10 ** (-elo / 400));
 
-export function previewReel(g: GamePreview): Reel {
+/** What the film reads of a game. `plain`: the chance is ELO and home ice only, with no lineups in it (the PWHL). */
+type Side = Pick<PreviewTeam, "code" | "name" | "elo" | "record" | "total" | "absences" | "likely">;
+export type ReelGame = Pick<GamePreview, "date" | "start" | "adjHome"> & { away: Side; home: Side; plain?: boolean };
+export function previewReel(g: ReelGame): Reel {
   const { away, home } = g, sides = [away, home];
   const known = away.total != null && home.total != null;
   const ratings = home.elo - away.elo, lineups = known ? home.total!.elo - away.total!.elo : 0, all = toElo(g.adjHome), ice = all - ratings - lineups;
   const say = { [away.code]: callIt(away.name), [home.code]: callIt(home.name) };
-  const names = (pick: (t: PreviewTeam) => string | null) => sides.map((t) => { const s = pick(t); return s ? `${t.code} ${s}` : ""; }).filter(Boolean).join("  ·  ");
+  const names = (pick: (t: Side) => string | null) => sides.map((t) => { const s = pick(t); return s ? `${t.code} ${s}` : ""; }).filter(Boolean).join("  ·  ");
   const out = names((t) => { const a = t.absences.filter((x) => x.pelo != null); return a.length ? a.slice(0, 2).map((x) => lastName(x.name)).join(", ") : null; });
   const net = names((t) => (t.likely.length ? `${lastName(t.likely[0].name)} ${Math.round(t.likely[0].p * 100)}%` : null));
 
   const steps = [
-    { title: "Team ELO", say: "Start with how good they are.", to: ratings, notes: [`${away.code} ${away.elo}  ·  ${home.code} ${home.elo}`, "League average is 1500."] },
-    ...(known ? [
+    { title: "Team ELO", say: "Start with how good they are.", to: ratings, notes: [`${away.code} ${away.elo}  ·  ${home.code} ${home.elo}`, g.plain ? "Every team started at 1500." : "League average is 1500."] },
+    ...(g.plain ? [{ title: "Home ice", say: "Add home ice.", to: all, notes: [`Worth about ${Math.round((all - ratings) / 5) * 5} ELO points to ${say[home.code].mid}.`, "The same for every home team."] }] : known ? [
       { title: "Home ice", say: "Add home ice.", to: ratings + ice, notes: [`Worth about ${Math.round(ice / 5) * 5} ELO points to ${say[home.code].mid}.`, "The same for every home team."] },
       { title: "Expected lineups", say: "Then who's expected to play.", to: all, notes: [`${away.code} ${signed(away.total!.elo, 0)}  ·  ${home.code} ${signed(home.total!.elo, 0)} ELO points${home.total!.vsUsual ? " against usual" : ""}`,
         out ? `Out: ${out}` : "", net ? `Likely in net: ${net}` : ""].filter(Boolean) },
@@ -33,7 +36,7 @@ export function previewReel(g: GamePreview): Reel {
   const finish = COVER + 0.2 + steps.length * STEP;
   const hc = g.adjHome, fav = hc >= 0.5 ? home : away, dog = fav === home ? away : home, even = Math.abs(Math.max(hc, 1 - hc) - 0.5) < 0.05;
   const verdict = even ? "It looks like a coin flip." : `${say[fav.code].start} ${say[fav.code].wins === "win" ? "are" : "is"} ${favouriteWord(Math.max(hc, 1 - hc))} over ${say[dog.code].mid}.`;
-  const start = when(g.start);
+  const start = when(g.start), basis = g.plain ? "ELO and home ice only" : "projected lineups";
 
   /** Home win chance at time t: each step glides from the last one. */
   const chanceAt = (t: number) => steps.reduce((c, s, i) => mix(c, chances[i + 1], ease(t, s.a + 0.9, 0.9)), 0.5);
@@ -69,8 +72,8 @@ export function previewReel(g: GamePreview): Reel {
     + steps.map((s, i) => group(during(t, s.a, i === steps.length - 1 ? finish : s.a + STEP), headline(s.say, i ? "" : "Every game starts at 50-50."))).join("")
     + group(during(t, finish), headline(verdict))
     + (t > COVER ? group(ease(t, COVER + 0.2, 0.3), board(t) + ledger(t)) : "")
-    + group(ease(t, finish + 0.4, 0.4), text(L, 1530, "A rough estimate, from projected lineups. Even big favourites lose often.", { size: 27, fill: C.text2, max: SAFE - L })));
+    + group(ease(t, finish + 0.4, 0.4), text(L, 1530, `A rough estimate, from ${basis}. Even big favourites lose often.`, { size: 27, fill: C.text2, max: SAFE - L })));
   const alt = `Video, no sound: ${away.code} at ${home.code}. The win chance starts at 50-50 and moves as each piece is added. `
-    + steps.map((s, i) => `${s.title}: ${away.code} ${100 - shown[i + 1]}%, ${home.code} ${shown[i + 1]}%.`).join(" ") + ` ${verdict} ${out ? `Out: ${out.replace(/ {2}· {2}/g, "; ")}. ` : ""}${net ? `Likely in net: ${net.replace(/ {2}· {2}/g, "; ")}. ` : ""}A rough estimate, from projected lineups.`;
+    + steps.map((s, i) => `${s.title}: ${away.code} ${100 - shown[i + 1]}%, ${home.code} ${shown[i + 1]}%.`).join(" ") + ` ${verdict} ${out ? `Out: ${out.replace(/ {2}· {2}/g, "; ")}. ` : ""}${net ? `Likely in net: ${net.replace(/ {2}· {2}/g, "; ")}. ` : ""}A rough estimate, from ${basis}.`;
   return { seconds: finish + END, frame, alt };
 }

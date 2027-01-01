@@ -30,7 +30,7 @@ import type { RoleRow } from "../lib/roleMix";
 import { getPwhlTeam, subscribePwhlTeam, usePwhl, usePwhlGame } from "../lib/pwhl";
 import { unpack, type PwhlNights } from "../lib/pwhlNights";
 import { upcomingId } from "../lib/pwhlTeams";
-import { pwhlCard } from "../lib/posts/pwhlPosts";
+import { pwhlCard, pwhlGameFilms, pwhlMoversFilm, pwhlPreviewFilm } from "../lib/posts/pwhlPosts";
 import { shapePost } from "../lib/posts/shapeFromPreview";
 import { deploymentFor, type ContextRow } from "../lib/context";
 import { defaultMinToi, mergeRatings } from "../lib/skaters";
@@ -295,6 +295,11 @@ function PwhlMaker({ platform, league }: { platform: Platform; league: React.Rea
     if (kind === "breakdown") return pwhlCard(d, { kind, g, team: code, n: nights.data });
     return detail.data?.id === g.id ? pwhlCard(d, { kind, g, team: code, x: detail.data, n: nights.data, format }) : null;
   }), [d, nights.data, detail.data, kind, g, up, code, format]);
+  const films = useMemo(() => atLevel(POST_LEVEL, () => {
+    if (!d || !post) return [];
+    if (kind === "preview") { const f = up && pwhlPreviewFilm(d, up, post.parts); return f ? [f] : []; }
+    return kind === "game" && g && nights.data && detail.data?.id === g.id ? pwhlGameFilms(d, nights.data, detail.data, g, code, post.parts) : [];
+  }), [d, nights.data, detail.data, kind, g, up, code, post]);
   const { png, err } = usePng(post);
   const where = (x: { home: string; away: string }) => (x.home === code ? `vs ${x.away}` : `at ${x.home}`);
   const none = kind === "preview" ? d && !up : nights.data && !g;
@@ -323,6 +328,10 @@ function PwhlMaker({ platform, league }: { platform: Platform; league: React.Rea
             <div style={{ maxWidth: 760 }}>
               <PostCard key={post.kind} title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
                 alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform} download={`greyarea-${post.kind}-${post.format}.png`} />
+              {films.length > 0 && <Stack gap="xs" mt="md">
+                <Title order={3}>{films.length > 1 ? "Videos" : "Video"} for Reels</Title>
+                {films.map((f) => <ReelMaker key={f.file} {...f} platform={platform} />)}
+              </Stack>}
             </div>
           ) : none ? <Text size="sm" c="dimmed">{kind === "preview" ? "No games left on the schedule for this team." : "No games with player data for this team yet."}</Text> : <Loading />}
         </>
@@ -712,6 +721,19 @@ function MoversReel({ through, parts, platform }: { through: string; parts: Capt
   return reel && <ReelMaker reel={reel} title="Weekly playoff movers" file={`greyarea-movers-${through}`} parts={parts} platform={platform} />;
 }
 
+/** The PWHL's scheduled spotlight and movers as videos. */
+function PwhlDailyReel({ gameId, parts, platform }: { /** null = the weekly movers */ gameId: number | null; parts: CaptionParts; platform: Platform }) {
+  const data = usePwhl(), detail = usePwhlGame(gameId ? String(gameId) : null), d = data.data;
+  const f = useMemo(() => atLevel(POST_LEVEL, () => {
+    if (!d) return null;
+    if (gameId == null) return pwhlMoversFilm(d, parts);
+    const g = d.games.find((x) => x.id === gameId);
+    return g && detail.data?.id === gameId ? pwhlGameFilms(d, { rows: [], st: [], stp: [] }, detail.data, g, g.home, parts).find((x) => x.file.includes("spotlight")) ?? null : null;
+  }), [d, detail.data, gameId, parts]);
+  if (data.error || detail.error) return <LoadError message={(data.error ?? detail.error)!} />;
+  return f ? <ReelMaker {...f} parts={parts} platform={platform} /> : !d || (gameId != null && !detail.data) ? <Loading /> : null;
+}
+
 /** The day's featured game as a video, found by its two teams and its day. */
 function PregameReel({ teams: [away, home], date, parts, platform }: { teams: string[]; date: string; parts: CaptionParts; platform: Platform }) {
   const data = useLoad(`pregame-reel-${date}-${away}-${home}`, async () => {
@@ -912,7 +934,9 @@ function Videos({ platform, manifest }: { platform: Platform; manifest: Manifest
 function dailyVideo(p: PostItem, m: Manifest, platform: Platform): React.ReactElement | null {
   if (!p.parts) return null;
   const spotId = p.kind === "spotlight" ? Number(/game\/(\d+)/.exec(p.parts.link ?? "")?.[1]) || null : null;
-  return spotId ? <SpotlightReel key={p.kind} gameId={spotId} parts={p.parts} platform={platform} />
+  const women = p.kind === "pwhl-spotlight" ? Number(/game\/(\d+)/.exec(p.parts.link ?? "")?.[1]) || null : null;
+  return women || p.kind === "pwhl-movers" ? <PwhlDailyReel key={p.kind} gameId={women} parts={p.parts} platform={platform} />
+    : spotId ? <SpotlightReel key={p.kind} gameId={spotId} parts={p.parts} platform={platform} />
     : p.kind === "real-or-grey" ? <RealOrGreyReel key={p.kind} through={m.through} parts={p.parts} platform={platform} />
     : p.kind === "movers" ? <MoversReel key={p.kind} through={m.through} parts={p.parts} platform={platform} />
     : p.kind === "pregame" && p.parts.teams?.length === 2 ? <PregameReel key={p.kind} teams={p.parts.teams} date={m.post_day} parts={p.parts} platform={platform} /> : null;

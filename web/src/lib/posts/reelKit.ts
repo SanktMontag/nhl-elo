@@ -3,7 +3,7 @@
 // The first frame is a readable title (apps show it as the preview). Nothing sits under Instagram's own buttons:
 // the top 230 px, the bottom 320 px and, in the lower half, the right 140 px stay clear.
 
-import { C, HEAD, mark, svg, text, wrap } from "./svg.ts";
+import { C, HEAD, mark, pwhlCards, svg, text, wrap } from "./svg.ts";
 
 export const REEL_W = 1080, REEL_H = 1920, REEL_FPS = 30;
 export interface Reel { seconds: number; frame: (t: number) => string; alt: string }
@@ -46,5 +46,5 @@ export function headline(s: string, sub = "", size = 66): string {
 /** The header and footer every video keeps on screen, around its content. */
 export const shell = (kicker: string, body: string) => svg(REEL_W, REEL_H, mark(L, 236, 60)
   + `<text x="${L + 74}" y="267" font-family="${HEAD}" font-weight="600" font-size="36" fill="${C.ink}">Grey <tspan fill="${C.greyMark}">Area</tspan></text>`
-  + text(R, 264, kicker, { size: 28, fill: C.grey, anchor: "end", max: 640 })
-  + body + text(L, 1590, "greyareahockey.com · Not affiliated with the NHL.", { size: 24, fill: C.grey }));
+  + text(R, 264, pwhlCards() ? `PWHL · ${kicker}` : kicker, { size: 28, fill: C.grey, anchor: "end", max: 640 })
+  + body + text(L, 1590, `greyareahockey.com · ${pwhlCards() ? "Unofficial, not affiliated with the PWHL" : "Not affiliated with the NHL"}.`, { size: 24, fill: C.grey }));
