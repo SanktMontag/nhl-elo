@@ -33,7 +33,7 @@ function dress(p: Post, due: boolean, why: string): Post {
     link: p.parts.link?.replace(/greyareahockey\.com(\/pwhl)?/, "greyareahockey.com/pwhl"),
   };
   const kind = p.kind.startsWith("pwhl") ? p.kind : `pwhl-${p.kind}`;
-  const title = p.title.startsWith("PWHL") ? p.title : `PWHL ${p.title.toLowerCase()}`;
+  const title = p.title.startsWith("PWHL") ? p.title : `PWHL ${/^[A-Z]{2}/.test(p.title) ? p.title : p.title.toLowerCase()}`;   // a title that opens with a team code keeps it
   return { ...p, kind, title, due, why, parts, caption: fullCaption(parts) };
 }
 
