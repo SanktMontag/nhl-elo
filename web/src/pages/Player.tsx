@@ -23,10 +23,12 @@ import { MiniAge, MiniBars, MiniBullet, MiniLine, MiniPair, MiniShots, MiniStack
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { verdictOf, goalsOnExpected, defaultMinToi, formatValue, mergeRatings, metric, percentiles, posGroup, qualifies, typicalEvPerGame } from "../lib/skaters";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { shapeKey } from "../components/LeagueShape";
+import { poolOf } from "../lib/leagueShape";
 import { Th } from "../components/HeadTip";
 import { PLAYER_TIPS } from "../lib/glossary";
 import { GoalieTop, SkaterTop } from "../components/PlayerTop";
-import { Answer, PartRows } from "../components/Answer";
+import { Answer, KeyLine, PartRows } from "../components/Answer";
 import { CareerCompare } from "../components/CareerCompare";
 import { PlayerOutlook } from "../components/PlayerOutlook";
 import { seasonAge as ageInSeason, type CareerFile, type Now } from "../lib/career";
@@ -133,8 +135,9 @@ export default function Player() {
   const onIce = (k: string) => formatValue(metric(k)!, metric(k)!.get(me!));
   const bars = (group: string) => (
     <>
-      <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} />
-      <Text size="xs" c="dimmed">Rank among {poolN} {groupWord} ({minToi}+ min). Middle line = 50th.{under && me ? ` He's under the minimum (${Math.round(me.toi)} minutes), so read with care.` : ""}</Text>
+      <PercentileBars r={me!} pct={ranks} groupWord={`${poolN} ${groupWord}`} isCurrent only={group} pool={poolOf(league, me!, minToi)} />
+      <KeyLine items={[...shapeKey(`all ${poolN} ${groupWord} (${minToi}+ min)`), ["Top right", "his percentile among them"]]} />
+      {under && me && <Text size="xs" c="dimmed">He's under the minimum ({Math.round(me.toi)} minutes), so read with care.</Text>}
       <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === group)!.keys.map((k) => {
         const m = metric(k)!;
         return { term: m.label, def: m.def };
@@ -281,7 +284,7 @@ export default function Player() {
         {!goalie && <PlayerRole id={id} current={meta.data.current_season} />}
         {!goalie && <Anchor component={Link} to={`/compare?a=${id}`} size="sm">Compare with another skater</Anchor>}
       </div>
-      {rating && !goalie && me && <SkaterTop me={me} rating={rating} pct={ranks.get(id)}
+      {rating && !goalie && me && <SkaterTop me={me} rating={rating} pct={ranks.get(id)} league={poolOf(league, me, minToi)}
         pool={`${poolN} ${groupWord} (${minToi}+ min)${under ? `; he has only ${Math.round(me.toi)} minutes, so read ranks with care` : ""}`} through={`${seasonLabel(rating.season)}, through ${niceDate(meta.data.last_game, false)}`} />}
       {goalie && (rating || gkNow) && <GoalieTop rating={rating} row={gkNow} through={`through ${niceDate(meta.data.last_game, false)}`} />}
 

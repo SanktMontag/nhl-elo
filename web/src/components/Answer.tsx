@@ -1,3 +1,4 @@
+import { bandwidth, kde } from "../lib/leagueShape";
 import { useBase } from "./League";
 import { Anchor, Group, Text } from "@mantine/core";
 import type { ReactNode } from "react";
@@ -216,19 +217,30 @@ export function PlayerRows({ rows = [], groups, digits = 0, better = "higher", u
  */
 export type Part = {
   label: string; v: number | null; m?: number | null; avg?: number; fmt: (x: number) => string; note?: string;
-  better?: "higher" | "lower"; /** scale this row on its own, not with the rest of its group (rows in different units) */ ownScale?: boolean; /** shown instead of a bar: "too few minutes" */ instead?: string;
+  better?: "higher" | "lower"; /** scale this row on its own, not with the rest of its group (rows in different units) */ ownScale?: boolean; /** shown instead of a bar: "too few minutes" */ instead?: string; /** everyone else's values, sorted: drawn as a shape over the row */ league?: number[];
 };
+/** How far from average the league reaches (all but the outer 2%). */
+const reach = (r: Part) => (r.league && r.league.length >= 30 ? Math.max(...[0.01, 0.99].map((q) => Math.abs(r.league![Math.round((r.league!.length - 1) * q)] - (r.avg ?? 0)))) : 0);
+const peak = (vals: number[]) => { const bw = bandwidth(vals); let t = 0; for (let i = 0; i <= 60; i++) t = Math.max(t, kde(vals, bw, vals[0] + ((vals[vals.length - 1] - vals[0]) * i) / 60)); return t; };
+function RowShape({ vals, lo, hi, top, flip }: { vals: number[]; lo: number; hi: number; top: number; flip: boolean }) {
+  const bw = bandwidth(vals);
+  const pts = Array.from({ length: 61 }, (_, i) => `L${((flip ? 60 - i : i) / 60) * 100},${(100 - Math.min(1, kde(vals, bw, lo + ((hi - lo) * i) / 60) / top) * 100).toFixed(1)}`);
+  return <svg className="row-shape" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={`M${flip ? 100 : 0},100 ${pts.join(" ")} L${flip ? 0 : 100},100Z`} /></svg>;
+}
 export function PartRows({ groups }: { groups: { label: string; unit?: string; rows: Part[] }[] }) {
   return (
     <div className="panel rows">
       {groups.map((g) => {
         const span = Math.max(1e-9, ...g.rows.filter((r) => r.v != null && !r.instead)
-          .map((r) => Math.abs(r.v! - (r.avg ?? 0)) + (r.m != null && Number.isFinite(r.m) ? r.m : 0)));
+          .map((r) => Math.max(Math.abs(r.v! - (r.avg ?? 0)) + (r.m != null && Number.isFinite(r.m) ? r.m : 0), reach(r))));
+        // shapes in one unit share one height scale, so a narrower spread looks taller and narrower
+        const shaped = g.rows.filter((r) => r.league && r.league.length >= 30), most = Math.max(0, ...shaped.filter((r) => !r.ownScale).map((r) => peak(r.league!)));
+        const tops = new Map(shaped.map((r) => [r.label, r.ownScale ? peak(r.league!) : most]));
         return [
           <div key={`g-${g.label}`} className="rows-group"><b>{g.label}</b>{g.unit && <span> · {g.unit}</span>}</div>,
           ...g.rows.map((r) => {
             const avg = r.avg ?? 0, has = r.v != null && !r.instead, ranged = has && r.m != null && Number.isFinite(r.m);
-            const rowSpan = r.ownScale && has ? Math.max(1e-9, Math.abs(r.v! - avg) + (ranged ? r.m! : 0)) : span;
+            const rowSpan = r.ownScale && has ? Math.max(1e-9, Math.abs(r.v! - avg) + (ranged ? r.m! : 0), reach(r)) : span;
             const at = (x: number) => `${50 + ((x - avg) / rowSpan) * 50}%`;
             const up = ranged && r.v! - r.m! > avg, down = ranged && r.v! + r.m! < avg;
             const cls = (r.better === "lower" ? down : up) ? "good" : (r.better === "lower" ? up : down) ? "bad" : "even";
@@ -238,6 +250,7 @@ export function PartRows({ groups }: { groups: { label: string; unit?: string; r
                 <span className="pr-name"><b>{r.label}</b>{r.note && <span className="pr-note">{r.note}</span>}</span>
                 {has ? (
                   <span className="race-bar" aria-hidden>
+                    {r.league && r.league.length >= 30 && <RowShape vals={r.league} lo={avg - rowSpan} hi={avg + rowSpan} top={tops.get(r.label)!} flip={r.better === "lower"} />}
                     <span className="rb-track" />
                     <span className="rb-cut" style={{ left: "50%", borderLeftStyle: "solid", opacity: 0.4 }} />
                     {ranged && <span className="rb-band" style={{ left: at(r.v! - r.m!), width: `calc(${at(r.v! + r.m!)} - ${at(r.v! - r.m!)})` }} />}
@@ -258,10 +271,11 @@ export function PartRows({ groups }: { groups: { label: string; unit?: string; r
  * Tiny pictures for key lines, drawn like the marks they explain, so a key can show instead of describe:
  * range (band, dot, centre line), tick (a typical player's mark), line, faint (a season-average hairline), band (luck band).
  */
-export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" | "cut" | "settled" }) {
+export function Glyph({ kind }: { kind: "range" | "tick" | "line" | "faint" | "band" | "cut" | "settled" | "shape" }) {
   const ink = "var(--mantine-color-text)";
   return (
     <svg className="glyph" width={kind === "range" ? 30 : 18} height={12} viewBox={`0 0 ${kind === "range" ? 30 : 18} 12`} aria-hidden>
+      {kind === "shape" && <path d="M0,12 C5,12 6,1 9,1 C12,1 13,12 18,12Z" fill="var(--zone)" />}
       {kind === "range" && <>
         <line x1={0} x2={30} y1={6} y2={6} stroke="var(--mantine-color-default-border)" strokeWidth={2} />
         <line x1={9} x2={9} y1={0} y2={12} stroke={ink} strokeWidth={1} opacity={0.4} />

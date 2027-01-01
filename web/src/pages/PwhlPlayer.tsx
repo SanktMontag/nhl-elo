@@ -5,9 +5,12 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { FoldSections, type Fold } from "../components/FoldSections";
 import { ColumnGuide } from "../components/Guide";
+import { KeyLine } from "../components/Answer";
 import { UsagePanel } from "../components/FormUsage";
 import { MiniBars, MiniBullet, MiniStack } from "../components/Minis";
 import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { shapeKey } from "../components/LeagueShape";
+import { poolOf } from "../lib/leagueShape";
 import { PwhlGoalieTop, pwhlGoals, PwhlSkaterTop } from "../components/PwhlPlayerTop";
 import { ShotHeat } from "../components/ShotHeat";
 import { StickyName } from "../components/StickyName";
@@ -17,7 +20,7 @@ import { ageOn } from "../lib/age";
 import { posLabel } from "../lib/position";
 import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
 import { season, usePwhlNights, type Pwhl, type PwhlEntry } from "../lib/pwhl";
-import { minToiFor, PWHL_METRICS, pwhlMetric, skaterRows } from "../lib/pwhlSkaters";
+import { minToiFor, PWHL_METRICS, pwhlMetric, pwhlMetricFor, skaterRows } from "../lib/pwhlSkaters";
 import { percentiles, posGroup, qualifies } from "../lib/skaters";
 import { PageTitle } from "../lib/usePageTitle";
 import { Note, Page } from "./Pwhl";
@@ -68,8 +71,9 @@ function ShootingBars({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const n = all.filter((r) => posGroup(r.pos) === group && qualifies(r, min)).length;
   return (
     <>
-      <PercentileBars r={me} pct={percentiles(all, min, PWHL_METRICS, new Set([p.id]))} groupWord={`${n} ${word}`} isCurrent only="Shooting" />
-      <Text size="xs" c="dimmed">Rank among {n} {word} ({min}+ min). Middle line = 50th.{qualifies(me, min) ? "" : ` She's under the minimum (${Math.round(me.toi)} minutes), so read with care.`}</Text>
+      <PercentileBars r={me} pct={percentiles(all, min, PWHL_METRICS, new Set([p.id]))} groupWord={`${n} ${word}`} isCurrent only="Shooting" pool={poolOf(all, me, min)} of={pwhlMetricFor(d)} />
+      <KeyLine items={[...shapeKey(`all ${n} ${word} (${min}+ min)`), ["Top right", "her percentile among them"]]} />
+      {!qualifies(me, min) && <Text size="xs" c="dimmed">She's under the minimum ({Math.round(me.toi)} minutes), so read with care.</Text>}
       <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === "Shooting")!.keys.map((k) => ({ term: pwhlMetric(k)!.label, def: pwhlMetric(k)!.def }))} />
     </>
   );

@@ -391,7 +391,7 @@ main a:not([data-variant], [class*="mantine-Button"], .game-card, .team-tile, .t
 .part-row { grid-template-columns: minmax(0, 1.25fr) 1fr 58px; padding-top: 5px; padding-bottom: 5px; }
 .part-row:hover { background: none; }
 .part-row .pr-name { flex-direction: column; align-items: flex-start; gap: 0; }
-.part-row .pr-name b { font-size: 15px; }
+.part-row .pr-name b { font-size: 15px; } .part-row .pr-note { white-space: normal; line-height: 1.25; }
 .player-head-line { font-size: 14px; }
 /* deployment on the player page: wider label column for notes, linemates as short rows */
 .ctx-compact .ctx-row { grid-template-columns: minmax(8.5rem, 11rem) 1fr 2.8rem; padding: 3px 0; }
@@ -568,3 +568,41 @@ button.rs-row { cursor: pointer; }
 .tp-table abbr { text-decoration: none; }
 .tp-cell { display: inline-block; padding: 1px 4px; border-radius: 3px; }
 .tp-cell.good, .tp-cell.bad { font-weight: 700; background: color-mix(in srgb, currentColor 14%, transparent); }
+
+/* The league's spread behind a number (LeagueShape, CompareShape): pale = everyone, darker = the middle half */
+.ls-plot, .cs-plot { position: relative; height: 34px; }
+.ls-area { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ls-all { fill: var(--zone); fill-opacity: 0.5; } .ls-mid { fill: var(--zone); fill-opacity: 0.75; }
+.ls-range { fill: #6f7880; fill-opacity: 0.35; } .ls-range.good { fill: var(--good); } .ls-range.bad { fill: var(--bad); }
+.ls-avg { position: absolute; top: -2px; bottom: -4px; width: 0; border-left: 1.5px dashed var(--mantine-color-dimmed); opacity: 0.8; }
+.ls-base { position: absolute; bottom: -3px; height: 3px; border-radius: 1.5px; background: #6f7880; } .ls-base.good { background: var(--good); } .ls-base.bad { background: var(--bad); }
+.ls-stem { position: absolute; bottom: -3px; width: 2px; margin-left: -1px; background: var(--mantine-color-text); } .ls-stem.good { background: var(--good); } .ls-stem.bad { background: var(--bad); }
+.ls-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--mantine-color-text); box-shadow: 0 0 0 1.5px var(--mantine-color-body); z-index: 2; }
+.ls-dot.good { background: var(--good); } .ls-dot.bad { background: var(--bad); }
+.pbar .ls-plot { margin: 5px 0 6px; }
+.ls-key i { display: inline-block; vertical-align: -1px; margin-right: 3px; width: 18px; height: 11px; }
+.ls-key i.all { background: var(--zone); clip-path: polygon(0 100%, 28% 70%, 44% 0, 56% 0, 72% 70%, 100% 100%); }
+.ls-key i.range { height: 9px; border-radius: 2px; background: color-mix(in srgb, #6f7880 55%, transparent); }
+.ls-key i.avg { width: 6px; background: none; border-left: 1.5px dashed var(--mantine-color-dimmed); }
+.row-shape { position: absolute; left: 0; right: 0; bottom: 9px; width: 100%; height: 22px; }
+.row-shape path { fill: var(--zone); fill-opacity: 0.6; }
+
+/* Compare: who is who. Ink and orange name the two players and nothing else; the orange is the league-shape card's (compareShape.ts). */
+:root { --cmp-b: #b4530a; } [data-mantine-color-scheme="dark"] { --cmp-b: #f0924a; }
+.cs-a { color: var(--mantine-color-text); } .cs-b { color: var(--cmp-b); }
+.cs { padding: 8px 10px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cs-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cs-call { font-family: var(--mantine-font-family-headings); font-weight: 700; font-size: 15px; line-height: 1.2; font-variant-numeric: tabular-nums; } .cs-call.open { color: var(--mantine-color-dimmed); font-weight: 600; }
+.cs-call i { font-style: normal; font-family: var(--mantine-font-family); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: var(--mantine-color-text); color: var(--mantine-color-body); border-radius: 3px; padding: 2px 5px; margin-right: 6px; vertical-align: 2px; white-space: nowrap; }
+.cs-who { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px; }
+.cs-grid { display: grid; grid-template-columns: 66px 1fr; column-gap: 8px; row-gap: 4px; margin-top: 8px; }
+.cs-plot { height: 46px; }
+.cs-plot .ls-dot, .cs-drop { background: currentColor; }
+.cs-drop { position: absolute; width: 0; background: none; border-left: 2px dotted currentColor; margin-left: -1px; z-index: 1; }
+.cs-name { position: absolute; margin-top: -14px; font-size: 12px; line-height: 1; white-space: nowrap; z-index: 2; text-shadow: 0 0 3px var(--mantine-color-body), 0 0 3px var(--mantine-color-body); }
+.cs-side { font-size: 11px; line-height: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-bar { position: relative; height: 12px; }
+.cs-range { position: absolute; top: 1px; height: 10px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 2px; background: color-mix(in srgb, currentColor 22%, transparent); }
+.cs-tick { position: absolute; top: -1px; height: 14px; width: 3px; margin-left: -1.5px; background: currentColor; }
+.cs-gapband { position: absolute; top: 0; height: 12px; border-radius: 3px; background: var(--zone); opacity: 0.55; }
+.cs-gap { position: absolute; top: 3px; height: 6px; background: var(--chart-less); } .cs-gap.clear { background: var(--mantine-color-text); }

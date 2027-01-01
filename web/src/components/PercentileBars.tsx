@@ -1,5 +1,7 @@
 import { SimpleGrid, Text } from "@mantine/core";
-import { formatValue, metric, ordinal, settledRank, verdictOf, type Percentiles, type Skater } from "../lib/skaters";
+import { metricsOf, shapes, type Shape } from "../lib/leagueShape";
+import { avgOf, formatValue, metric, ordinal, verdictOf, type Metric, type Percentiles, type Skater } from "../lib/skaters";
+import { StatShape } from "./LeagueShape";
 
 /** The groups of bars on a skater's card, in reading order. Keys are metrics in lib/skaters.ts. */
 export const BAR_GROUPS: { title: string; keys: string[]; currentOnly?: boolean }[] = [
@@ -9,13 +11,12 @@ export const BAR_GROUPS: { title: string; keys: string[]; currentOnly?: boolean 
 ];
 
 /**
- * One row of a meter list: the stat's name, a 0–100 bar of his percentile and the percentile itself, with the value
- * underneath. The bar's colour follows the site's rule (blue / red only when the value is clearly better / worse than
- * average, grey otherwise); a percentile alone never makes it blue or red.
+ * One stat: its name and percentile, his place on the league's spread of it, and the value underneath. Colour follows the
+ * site's rule (blue / red only when the value is clearly better / worse than average, grey otherwise); a percentile alone
+ * never makes it blue or red.
  */
-function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles; groupWord: string }) {
-  const m = metric(k)!;
-  const rec = pct.get(r.player_id), p = rec?.[k], lo = rec?.[`${k}_lo`], hi = rec?.[`${k}_hi`];
+function Bar({ m, r, pct, groupWord, shape }: { m: Metric; r: Skater; pct: Percentiles; groupWord: string; shape: Shape | undefined }) {
+  const k = m.key, rec = pct.get(r.player_id), p = rec?.[k], lo = rec?.[`${k}_lo`], hi = rec?.[`${k}_hi`];
   const tooFew = m.tooFew?.(r);
   const range = !tooFew && lo != null && hi != null ? `${ordinal(lo)}–${ordinal(hi)}` : null;
   const vd = verdictOf(m, r);
@@ -30,11 +31,12 @@ function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles;
         <Text fz={12} fw={500} lh={1.2} truncate>{m.label}</Text>
         <Text fz={12} fw={600} lh={1.2} className="num">{tooFew || p == null ? "–" : ordinal(p)}</Text>
       </div>
-      <div className="pbar-track" aria-hidden>
-        <div className="pbar-mid" />
-        {range && settledRank(lo, hi) && <div className="pbar-range" style={{ left: `${lo}%`, width: `${Math.max(hi! - lo!, 1)}%` }} />}
-        {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
-      </div>
+      {shape ? <StatShape s={shape} v={tooFew ? null : m.get(r) ?? null} margin={tooFew ? null : m.margin?.(r) ?? null} avg={m.margin ? avgOf(m, r) : null} cls={cls} /> : (
+        <div className="pbar-track" aria-hidden>
+          <div className="pbar-mid" />
+          {!tooFew && p != null && <div className={`pbar-fill ${cls}`} style={{ width: `${Math.max(p, 1.5)}%` }} />}
+        </div>
+      )}
       <Text fz={11} c="dimmed" lh={1.2} className="num">
         {tooFew ? "too few minutes to rate" : <><span className={vd === "none" ? "" : vd}>{value}</span>{range ? ` · range ${range}` : vd === "even" && " · within margin"}</>}
       </Text>
@@ -42,14 +44,20 @@ function Bar({ k, r, pct, groupWord }: { k: string; r: Skater; pct: Percentiles;
   );
 }
 
-export function PercentileBars({ r, pct, groupWord, isCurrent, only }: { r: Skater; pct: Percentiles; groupWord: string; isCurrent: boolean; only?: string }) {
+export function PercentileBars({ r, pct, groupWord, isCurrent, only, pool, of = metric }: {
+  r: Skater; pct: Percentiles; groupWord: string; isCurrent: boolean; only?: string;
+  /** everyone he's ranked among: draws the league's spread behind each number */ pool: Skater[];
+  /** the league's own stat definitions, if not the NHL's */ of?: (key: string) => Metric | undefined;
+}) {
+  const groups = BAR_GROUPS.filter((g) => (only ? g.title === only : isCurrent || !g.currentOnly));
+  const drawn = shapes(metricsOf(groups.flatMap((g) => g.keys), of), pool, [r]);
   return (
     <>
-      {BAR_GROUPS.filter((g) => only ? g.title === only : isCurrent || !g.currentOnly).map((g) => (
+      {groups.map((g) => (
         <div key={g.title}>
           {!only && <Text size="sm" fw={600} ff="heading" mb={4}>{g.title}</Text>}
-          <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="xs" verticalSpacing={8}>
-            {g.keys.map((k) => <Bar key={k} k={k} r={r} pct={pct} groupWord={groupWord} />)}
+          <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="md" verticalSpacing={12}>
+            {metricsOf(g.keys, of).map((m) => <Bar key={m.key} m={m} r={r} pct={pct} groupWord={groupWord} shape={drawn.get(m.key)} />)}
           </SimpleGrid>
         </div>
       ))}
