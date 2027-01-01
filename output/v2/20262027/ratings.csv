@@ -15,19 +15,19 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 14,18,St. Louis Blues,STL,Western,Central,1501,42,22,16,4,48,141,138,0,0,1495,1504,6
 15,32,Anaheim Ducks,ANA,Western,Pacific,1500,41,19,19,3,41,146,149,0,0,1508,1511,-7
 16,1,Montréal Canadiens,MTL,Eastern,Atlantic,1498,42,21,13,8,50,124,124,0,0,1509,1511,-11
-17,15,Dallas Stars,DAL,Western,Central,1497,38,22,13,3,47,117,105,0,0,1500,1504,-3
+17,15,Dallas Stars,DAL,Western,Central,1496,39,22,14,3,47,121,110,0,0,1500,1504,-3
 18,31,Tampa Bay Lightning,TBL,Eastern,Atlantic,1496,41,20,15,6,46,123,130,0,0,1511,1518,-15
 19,14,Los Angeles Kings,LAK,Western,Pacific,1494,38,18,17,3,39,120,121,0,0,1491,1494,3
 20,12,Detroit Red Wings,DET,Eastern,Atlantic,1493,41,15,21,5,35,115,130,0,0,1503,1502,-10
-21,35,Winnipeg Jets,WPG,Western,Central,1493,41,20,16,5,45,124,130,0,0,1482,1495,11
+21,35,Winnipeg Jets,WPG,Western,Central,1491,42,20,17,5,45,126,135,0,0,1482,1495,8
 22,17,Pittsburgh Penguins,PIT,Eastern,Metropolitan,1490,40,15,22,3,33,124,148,0,0,1511,1515,-21
 23,36,Columbus Blue Jackets,CBJ,Eastern,Metropolitan,1487,40,19,19,2,40,115,138,0,0,1504,1506,-17
 24,29,San Jose Sharks,SJS,Western,Pacific,1487,43,21,19,3,45,127,156,0,0,1497,1496,-10
 25,39,Seattle Kraken,SEA,Western,Pacific,1486,38,16,15,7,39,126,137,0,0,1489,1495,-3
 26,6,Boston Bruins,BOS,Eastern,Atlantic,1481,40,21,18,1,43,133,126,0,0,1496,1508,-15
-27,10,New York Rangers,NYR,Eastern,Metropolitan,1481,40,21,16,3,45,115,125,0,0,1477,1488,3
+27,10,New York Rangers,NYR,Eastern,Metropolitan,1481,41,22,16,3,47,120,129,0,0,1477,1488,4
 28,22,New York Islanders,NYI,Eastern,Metropolitan,1480,40,19,14,7,45,116,116,0,0,1490,1492,-11
-29,11,Chicago Blackhawks,CHI,Western,Central,1477,38,14,22,2,30,95,144,0,0,1485,1484,-9
-30,21,Calgary Flames,CGY,Western,Pacific,1476,40,16,20,4,36,101,140,0,0,1483,1483,-7
+29,21,Calgary Flames,CGY,Western,Pacific,1479,41,17,20,4,38,106,142,0,0,1483,1482,-4
+30,11,Chicago Blackhawks,CHI,Western,Central,1477,38,14,22,2,30,95,144,0,0,1485,1484,-9
 31,5,Toronto Maple Leafs,TOR,Eastern,Atlantic,1466,42,13,22,7,33,117,141,0,0,1473,1482,-8
 32,20,Vancouver Canucks,VAN,Western,Pacific,1446,42,9,31,2,20,108,171,0,0,1467,1470,-21

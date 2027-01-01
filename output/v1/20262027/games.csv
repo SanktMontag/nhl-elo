@@ -646,3 +646,5 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020645,2026-12-31,REG,Washington Capitals,Columbus Blue Jackets,8,3,REG,False,1534,1481,46.7826,-5.6,,,1539,1476,24,36
 2026020646,2026-12-31,REG,St. Louis Blues,Vegas Golden Knights,4,2,REG,False,1512,1537,57.8443,-4.3,,,1517,1533,18,38
 2026020647,2026-12-31,REG,Colorado Avalanche,Utah Mammoth,1,2,REG,False,1582,1499,42.4381,3.5,,,1579,1502,27,40
+2026020648,2026-12-31,REG,Winnipeg Jets,Calgary Flames,2,5,REG,False,1492,1448,47.9769,5.5,,,1486,1453,35,21
+2026020649,2026-12-31,REG,New York Rangers,Dallas Stars,5,4,REG,False,1489,1535,60.7659,-3.6,,,1493,1532,10,15
