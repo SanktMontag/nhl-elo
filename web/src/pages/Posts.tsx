@@ -21,6 +21,9 @@ import { compareShapeCard } from "../lib/posts/compareShape";
 import { useGames } from "../components/GameStats";
 import { playerCard, playerCardData, type FormMetric } from "../lib/posts/playerCard";
 import { goalieCard, goalieCardData } from "../lib/posts/goalieCard";
+import { compareGoalies, goalieCompareCard } from "../lib/posts/goalieCompare";
+import { teamGoalies, teamGoaliesCard } from "../lib/posts/teamGoalies";
+import { leaderMinimums } from "../lib/minimums";
 import { ageOn } from "../lib/age";
 import { seasonAge, type CareerFile } from "../lib/career";
 import { AGES, outlook } from "../lib/outlook";
@@ -356,7 +359,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
     return { season, teams, games, xg, history, ratings, preds, st, stp, play: realOrGrey(teams, xg).teams };
   });
   const [team, setTeam] = useState<string | null>(null);
-  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "shape" | "compare" | "player" | "outlook" | "race">("game");
+  const [kind, setKind] = useState<"game" | "breakdown" | "form" | "preview" | "shape" | "compare" | "player" | "goalies" | "outlook" | "race">("game");
   const code = team ?? followed ?? "SEA";
   const rows = useLoad(`postmaker-${code}-${base.data?.season}`, () =>
     base.data ? loadCsv<GameRow>(`games_${base.data.season}_${code}.csv`).catch(() => [] as GameRow[]) : Promise.resolve([] as GameRow[]));
@@ -378,6 +381,9 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
   // form card: who is on each team now, so a skater traded away is left out of his old team's card
   const roster = useLoad(`postmaker-roster-${base.data?.season}`, () =>
     base.data ? loadCsv<SkaterRow>(`skaters_${base.data.season}.csv`) : Promise.resolve([] as SkaterRow[]));
+
+  // team goalies: who else is on the roster (optional: without it the card just leaves that line out)
+  const onRoster = useLoad("postmaker-roster-snapshot", () => loadCsv<{ team: string; player_id: number; name: string; pos: string }>("roster_snapshot.csv").catch(() => []));
 
   // game preview: the team's next scheduled games (earliest first)
   const upcoming = useMemo(() => (base.data ? base.data.preds.filter((p) => p.Away === teamName || p.Home === teamName)
@@ -405,9 +411,11 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
   });
   const playerOptions = useMemo(() => [...(cmp.data?.league ?? [])].sort((x, y) => x.name.localeCompare(y.name))
     .map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.teams}, ${posLabel(r.pos)})` })), [cmp.data]);
-  // the player card also takes goalies
+  // the player card and the comparison also take goalies
   const cardOptions = useMemo(() => [...playerOptions, ...(cmp.data?.goalies ?? []).filter((r) => r.gp > 0).map((r) => ({ value: String(r.player_id), label: `${r.name} (${r.team}, Goalie)` }))]
     .sort((x, y) => x.label.localeCompare(y.label)), [cmp.data, playerOptions]);
+  // comparison: a goalie only with a goalie, a skater only with a skater
+  const isGoalie = (id: string | null) => !!id && !!cmp.data?.goalies.some((r) => String(r.player_id) === id) && !cmp.data.league.some((r) => String(r.player_id) === id);
 
   // players like him: skaters young enough for the Player page's section (same ages, same matches)
   const young = (id: number) => {
@@ -435,7 +443,10 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
   const picked = cmp.data?.league.find((r) => String(r.player_id) === pa);
   const pickedGoalie = picked ? undefined : cmp.data?.goalies.find((r) => String(r.player_id) === pa);
   const pickedRow = picked ?? pickedGoalie;
-  const pickedGames = useGames(String(base.data?.season ?? ""), pickedRow ? [{ id: pickedRow.player_id, name: pickedRow.name, teams: String(pickedRow.teams) }] : []);
+  const secondOptions = useMemo(() => (pa ? cardOptions.filter((o) => o.value !== pa && isGoalie(o.value) === isGoalie(pa)) : cardOptions), [cardOptions, pa, cmp.data]);
+  const pbOk = secondOptions.some((o) => o.value === pb) ? pb : null;
+  const secondGoalie = kind === "compare" && pickedGoalie ? cmp.data?.goalies.find((r) => String(r.player_id) === pbOk) : undefined;
+  const pickedGames = useGames(String(base.data?.season ?? ""), [pickedRow, secondGoalie].flatMap((r) => (r ? [{ id: r.player_id, name: r.name, teams: String(r.teams) }] : [])));
 
   // the picked game from the team's side, for its card and its video (at 90%, like every card)
   const game = useMemo(() => atLevel(POST_LEVEL, () => {
@@ -452,6 +463,20 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
   // cards always at 90%, whatever the colour key is set to on this device: a card travels without the key
   // (`reel` is the same card as a full-screen video, for the cards that have one here; games have their own below)
   const made = useMemo(() => atLevel(POST_LEVEL, (): { post: Post | null; reel?: Reel | null } => {
+    const ratingOf = (id: number) => base.data?.ratings.find((r) => r.player_id === id && r.season === base.data!.season);
+    const goalieData = (row: GoalieRow) => (!cmp.data || !base.data ? null : goalieCardData({ row, rating: ratingOf(row.player_id), info: cmp.data.info.get(row.player_id),
+      games: pickedGames.data?.get(row.player_id) ?? [], asOf: cmp.data.meta.as_of, season: seasonLabel(String(base.data.season)), through: niceDate(cmp.data.meta.last_game, false), level: getLevel() }));
+    // the league's goalies with enough games, for the shapes on the two goalie comparison cards
+    const goaliePool = () => {
+      const minGp = leaderMinimums(cmp.data?.meta.seasons[String(base.data?.season)]?.games ?? 0).goalieGp;
+      return { minGp, league: (cmp.data?.goalies ?? []).filter((r) => r.gp >= minGp && r.xga_faced > 0).map((r) => ({ talent: ratingOf(r.player_id)?.gk_saved_per100 ?? null, gsax: r.gsax, xga: r.xga_faced })) };
+    };
+    if (kind === "goalies") {
+      if (!cmp.data || !base.data || !rows.data || !onRoster.data) return { post: null };
+      const m = cmp.data.meta, d = teamGoalies({ code, team: teamName, rows: rows.data, goalies: cmp.data.goalies, ratings: base.data.ratings, season: base.data.season, info: cmp.data.info,
+        roster: onRoster.data, asOf: m.as_of, label: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
+      return { post: d ? teamGoaliesCard({ d, ...goaliePool() }) : null };
+    }
     if (kind === "outlook") {
       if (!cmp.data || !base.data || !like.data?.o || String(like.data.row.player_id) !== pa) return { post: null };
       const { row, birth, o } = like.data, m = cmp.data.meta;
@@ -463,9 +488,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
       if (!cmp.data || !pa || !base.data) return { post: null };
       if (pickedGoalie) {
         if (!pickedGames.data && !pickedGames.error) return { post: null };   // wait for his games
-        const m = cmp.data.meta, id = pickedGoalie.player_id;
-        const g = goalieCardData({ row: pickedGoalie, rating: base.data.ratings.find((r) => r.player_id === id && r.season === base.data!.season), info: cmp.data.info.get(id),
-          games: pickedGames.data?.get(id) ?? [], asOf: m.as_of, season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
+        const g = goalieData(pickedGoalie)!;
         return { post: goalieCard(g), reel: goalieReel(g) };
       }
       if (!withDeploy && !pickedGames.data && !pickedGames.error) return { post: null };   // wait for his games
@@ -479,9 +502,14 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
       return d ? { post: playerCard(d), reel: pickedGames.data || pickedGames.error ? skaterReel(d) : null } : { post: null };
     }
     if (kind === "compare") {
-      if (!cmp.data || !pa || !pb || !base.data) return { post: null };
+      if (!cmp.data || !pa || !pbOk || !base.data) return { post: null };
+      if (pickedGoalie) {
+        if (!secondGoalie || (!pickedGames.data && !pickedGames.error)) return { post: null };   // wait for their games
+        const c = compareGoalies(goalieData(pickedGoalie)!, goalieData(secondGoalie)!);
+        return { post: c ? goalieCompareCard({ c, ...goaliePool() }) : null };
+      }
       const m = cmp.data.meta, minToi = defaultMinToi(m.seasons[String(base.data.season)]?.games ?? 0);
-      const c = comparePlayers({ league: cmp.data.league, a: Number(pa), b: Number(pb), minToi, info: cmp.data.info, asOf: m.as_of,
+      const c = comparePlayers({ league: cmp.data.league, a: Number(pa), b: Number(pbOk), minToi, info: cmp.data.info, asOf: m.as_of,
         season: seasonLabel(String(base.data.season)), through: niceDate(m.last_game, false), level: getLevel() });
       if (c && withShape) return { post: compareShapeCard({ c, league: cmp.data.league, minToi }) };
       return { post: c ? compareCard(c) : null };
@@ -502,7 +530,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
     }
     if (!game) return { post: null };
     return { post: kind === "game" ? teamGameCard(game.d, getLevel(), game.b, platformInfo(platform).format) : breakdownCard(game.b) };
-  }), [game, base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pb, withForm, formMetric, withDeploy, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, roster.data, like.data]);
+  }), [game, base.data, rows.data, gid, code, kind, platform, pv.data, pid, cmp.data, pa, pbOk, secondGoalie, withForm, formMetric, withDeploy, withShape, ctx.data, pickedGoalie, pickedGames.data, pickedGames.error, roster.data, onRoster.data, teamName, like.data]);
   const post = made.post;
 
   const { png, err } = usePng(post);
@@ -526,7 +554,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
           <Text size="sm" c="dimmed" mt={6}><b>Game preview</b>: an upcoming game, with win chances, who's
           injured or scratched and who was called up (injuries come from ESPN's unofficial feed, scratches from the game sheet).{" "}<b>Team game</b>: the score, how often each side wins if the same shots are
           played again, how the chances added up, who was outside his usual range, the goalie and where the season stands. <b>Player breakdown</b>: every player's 5v5 night against his own usual range,
-          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Team game, Game preview, Player card, Players like him and Playoff race also come as full-screen videos for Reels, and so do the daily Game spotlight, Game preview, Real or grey? and Weekly playoff movers cards above. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
+          so you can see whose game was really unusual and whose was noise. <b>10-game form</b>: whose last ten games were really unlike his usual, and whose only looked it. <b>Player comparison</b>: two skaters' ratings side by side, or two goalies' talent and results this season, with who is clearly better and who is too close to call. <b>Team shape by role</b>: both expected lineups for an upcoming game, role by role, against an average NHL team. <b>Player card</b>: one player's season. A skater gets pELO, each rating against average and every game against his usual range; a goalie gets pELO, his talent beside this season's results, and every game against what luck alone gives. <b>Team goalies</b>: everyone who has played in net for a team this season, their talent and results side by side, and who got each game. <b>Players like him</b>: the 30 players most like a young skater at his age, and where their 5v5 offence and defence were two to five years later (a guide, not a forecast). <b>Playoff race</b>: a short video of the team's division, playoff chances day by day since opening night, made in this browser. Team game, Game preview, Player card, Players like him and Playoff race also come as full-screen videos for Reels, and so do the daily Game spotlight, Game preview, Real or grey? and Weekly playoff movers cards above. Drawn by the same renderer as the nightly cards, and always with 90% ranges, whatever the colour key is set to here.</Text>
         </details>
       </div>
       {league}
@@ -541,7 +569,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
         const next = radios[(at + step + radios.length) % radios.length];
         next.focus(); next.click();
       }}>
-        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Team shape by role" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "outlook", label: "Players like him" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
+        {[{ value: "game", label: "Team game" }, { value: "breakdown", label: "Player breakdown" }, { value: "form", label: "10-game form" }, { value: "preview", label: "Game preview" }, { value: "shape", label: "Team shape by role" }, { value: "compare", label: "Player comparison" }, { value: "player", label: "Player card" }, { value: "goalies", label: "Team goalies" }, { value: "outlook", label: "Players like him" }, { value: "race", label: "Playoff race (video)" }].map((o) => (
           <Button key={o.value} size="xs" radius="xl" variant={kind === o.value ? "filled" : "default"} role="radio" aria-checked={kind === o.value}
             tabIndex={kind === o.value ? 0 : -1} onClick={() => setKind(o.value as typeof kind)}>{o.label}</Button>
         ))}
@@ -560,15 +588,15 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
           value={youngOptions.some((p) => p.value === pa) ? pa : null} onChange={setPa} nothingFoundMessage="No skater that age by that name" />
       ) : kind === "compare" ? (
         <Group gap="sm" wrap="wrap">
-          <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pa} onChange={setPa} nothingFoundMessage="No skater by that name" />
-          <Select label="Second player" placeholder="Search a name" searchable clearable limit={40} w={260} data={playerOptions} value={pb} onChange={setPb} nothingFoundMessage="No skater by that name" />
-          <Switch label="League shape (offence, defence, net)" description="Same position group only" checked={withShape} onChange={(e) => setWithShape(e.currentTarget.checked)} mt={28} />
+          <Select label="First player" placeholder="Search a name" searchable clearable limit={40} w={260} data={cardOptions} value={pa} onChange={setPa} nothingFoundMessage="No player by that name" />
+          <Select label="Second player" placeholder="Search a name" searchable clearable limit={40} w={260} data={secondOptions} value={pbOk} onChange={setPb} nothingFoundMessage={pickedGoalie ? "No goalie by that name" : "No player by that name"} />
+          {!pickedGoalie && <Switch label="League shape (offence, defence, net)" description="Same position group only" checked={withShape} onChange={(e) => setWithShape(e.currentTarget.checked)} mt={28} />}
         </Group>
       ) : (
       <Group gap="sm" wrap="wrap">
         <Select label="Team" w={240} searchable allowDeselect={false} value={code} data={teamOptions}
           onChange={(v) => { setTeam(v); setGameId(null); }} />
-        {kind === "form" || kind === "race" ? null : kind === "preview" || kind === "shape"
+        {kind === "form" || kind === "race" || kind === "goalies" ? null : kind === "preview" || kind === "shape"
           ? <Select label="Upcoming game" w={300} searchable allowDeselect={false} value={pid != null ? String(pid) : null}
               data={upcoming.map((g) => ({ value: String(g.game_id), label: `${niceDate(g.Date, false)} ${g.Home === teamName ? "vs" : "at"} ${codeName.get(g.Home === teamName ? g.Away : g.Home) ?? ""}` }))}
               onChange={setPreviewId} nothingFoundMessage="No upcoming games" />
@@ -581,7 +609,7 @@ function PostMaker({ platform, league }: { platform: Platform; league: React.Rea
       {kind === "race" ? <RaceVideos history={base.data.history} code={code} platform={platform} /> : kind !== "compare" && kind !== "player" && kind !== "outlook" && rows.error ? <LoadError message={rows.error} /> : kind === "outlook" && !post ? (like.error ? <LoadError message={like.error} /> : <Text size="sm" c="dimmed">{!pa || !youngOptions.some((p) => p.value === pa) ? "Pick a young skater."
         : like.data ? "Not enough to match him on yet: he needs 200 5v5 minutes this season or last, and enough past players his age." : "Finding the players most like him…"}</Text>) : kind === "player" && !post ? <Text size="sm" c="dimmed">{pickedRow && (pickedGoalie || !withDeploy) ? "Loading his games…" : !pa || !withDeploy ? "Pick a skater or goalie who has played this season."
         : ctx.error ? "The deployment data couldn't be loaded. Reload the page, or turn Deployment off."
-        : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">{withShape && pa && pb ? "The league shape needs two forwards or two defensemen with ratings this season. Turn it off to compare any two skaters." : "Pick two skaters who have played this season."}</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : kind === "shape" && !post && (pid == null || pv.data) ? <Text size="sm" c="dimmed">{pid == null ? "This team has no upcoming games in the predictions." : "No rated lineup for this team yet."}</Text> : post ? (
+        : !ctx.data || !cmp.data ? "Loading the deployment data…" : "Deployment isn't available for this player. Turn it off to make his card."}</Text> : kind === "compare" && !post ? <Text size="sm" c="dimmed">{pickedGoalie ? (!secondGoalie ? "Pick a second goalie." : pickedGames.data || pickedGames.error ? "One of these goalies has no talent rating yet." : "Loading their games…") : withShape && pa && pbOk ? "The league shape needs two forwards or two defensemen with ratings this season. Turn it off to compare any two skaters." : "Pick two skaters or two goalies who have played this season."}</Text> : kind === "goalies" && !post && rows.data && cmp.data ? <Text size="sm" c="dimmed">No goalie has played for this team yet.</Text> : kind === "form" && !post && rows.data && roster.data ? <Text size="sm" c="dimmed">This team hasn't played ten games yet.</Text> : kind === "shape" && !post && (pid == null || pv.data) ? <Text size="sm" c="dimmed">{pid == null ? "This team has no upcoming games in the predictions." : "No rated lineup for this team yet."}</Text> : post ? (
         <div style={{ maxWidth: 760 }}>
           <PostCard title={post.title} badge={<Badge color="gray" variant="light">On demand</Badge>} src={png} width={post.size[0]} height={post.size[1]}
             alt={post.alt} caption={formatCaption(post.parts, platform)} parts={post.parts} platform={platform}
