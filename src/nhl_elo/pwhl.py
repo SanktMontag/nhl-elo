@@ -289,6 +289,23 @@ def regular(games, rows):
                   for y, t in by.items()} for pid, by in out.items()}
 
 
+def goalie_track(games, rows) -> dict:
+    """Each goalie's running totals after every game she faced a shot in, playoffs included: [date, season, goals allowed, xGA].
+    xGA is scaled to each season's goals, as in `players`, so the last line is what her talent is worked out from."""
+    day = {d["game_info"][0]["game_id"]: d["game_info"][0]["game_date_iso"][:10] for d in games}
+    scale, sums = co.defaultdict(lambda: [0, 0.0]), co.defaultdict(lambda: [0, 0.0])
+    for r in rows:
+        scale[r["year"]][0] += r["goal"]
+        scale[r["year"]][1] += r["xg"]
+        sums[r["goalie"], day[r["game"]], r["year"]][0] += r["goal"]
+        sums[r["goalie"], day[r["game"]], r["year"]][1] += r["xg"]
+    out = co.defaultdict(list)
+    for (pid, date, year), (ga, xg) in sorted(sums.items(), key=lambda x: x[0][1]):
+        last = out[pid][-1] if out[pid] else [None, None, 0, 0.0]
+        out[pid].append([date, year, last[2] + ga, last[3] + xg * scale[year][0] / scale[year][1]])
+    return {pid: [[d, y, g, round(x, 2)] for d, y, g, x in v] for pid, v in out.items()}
+
+
 def regular_goalies(games, rows):
     """Goalies' regular seasons: per player and season, games, minutes, shots faced, goals allowed, xGA, and teams. Empty nets are
     left out. As on the NHL side, each season's xGA is scaled so the average goalie's goals saved above expected is 0."""
@@ -712,8 +729,10 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
         p["reg"] = seasons.get(p["id"], {})
         p["ice"] = ice.get(p["id"], {})
     nets = regular_goalies(games, rows)
+    track = goalie_track(games, rows)
     for p in goalies:
         p["net"] = nets.get(p["id"], {})
+        p["track"] = track.get(p["id"], [])
     for p in skaters + goalies:
         p["box"] = {y: [t[0], t[1], t[2], round(t[3])] for y, t in totals[p["id"]].items()}
         p["log"] = [x + [shot_log[p["id"], x[0]][0], round(shot_log[p["id"], x[0]][1], 2)] for x in log[p["id"]]]

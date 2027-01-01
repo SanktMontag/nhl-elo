@@ -20,10 +20,11 @@ export interface PwhlEntry { id: number; name: string; former: string | null; te
   ice?: Record<string, [number, number, number | null, number | null, number, number, number | null, number | null, number | null, number | null, number | null, number | null]>;
   /** goalies, regular season only: games, minutes, shots faced, goals allowed, xGA (scaled so the average goalie saves 0), teams */
   net?: Record<string, [number, number, number, number, number, string]>;
+  /** goalies: after every game, playoffs included: date, season, goals allowed so far, xGA so far (scaled by season) */ track?: [string, number, number, number][];
   /** this season: game id, goals, assists, minutes, shots (goalies: faced), xG */
   log: [number, number, number, number, number, number][];
 }
-export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg" | "net" | "ice"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
+export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg" | "net" | "ice" | "track"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
 export interface PwhlGame {
   id: number; date: string; home: string; away: string; home_goals: number; away_goals: number; home_xg: number; away_xg: number;
   home_chance: number; extra: "OT" | "SO" | null; regular: boolean;

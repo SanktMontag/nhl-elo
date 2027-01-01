@@ -1,4 +1,4 @@
-from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, goal_odds, shift_end, shorthanded, spot, regular_onice
+from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, goal_odds, goalie_track, shift_end, shorthanded, spot, regular_onice
 
 
 def test_calendar_dates_are_eastern():
@@ -143,3 +143,9 @@ def test_on_ice_splits_with_and_without_her():
 def test_blocked_shots_count_as_attempts_from_2024_25():
     line = regular([_ice_game(1, blocked=2)], [])[11][2026]
     assert line[4] == 1 and line[8] == 2
+
+
+def test_goalie_track_runs_up_to_the_talent_totals():
+    games = [{"game_info": [{"game_id": i, "game_date_iso": f"2026-01-0{i}T19:00"}]} for i in (1, 2)]
+    rows = [{"goalie": 5, "game": g, "year": 2026, "goal": a, "xg": x} for g, a, x in ((2, 1, 0.5), (1, 0, 0.25), (1, 1, 0.25))]
+    assert goalie_track(games, rows) == {5: [["2026-01-01", 2026, 1, 1.0], ["2026-01-02", 2026, 2, 2.0]]}   # 2 goals on 1.0 xG: doubled

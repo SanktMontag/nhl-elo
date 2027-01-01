@@ -7,18 +7,20 @@ import { FoldSections, type Fold } from "../components/FoldSections";
 import { ColumnGuide } from "../components/Guide";
 import { KeyLine } from "../components/Answer";
 import { UsagePanel } from "../components/FormUsage";
-import { MiniBars, MiniBullet, MiniStack } from "../components/Minis";
+import { MiniBars, MiniBullet, MiniLine, MiniStack } from "../components/Minis";
 import { PercentileBars } from "../components/PercentileBars";
 import { shapeKey } from "../components/LeagueShape";
 import { poolOf } from "../lib/leagueShape";
 import { PwhlGoalieTop, pwhlGoals, PwhlSkaterTop } from "../components/PwhlPlayerTop";
+import { RatingHistory } from "../components/RatingHistory";
 import { ShotHeat } from "../components/ShotHeat";
 import { StickyName } from "../components/StickyName";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
-import { mmss, niceDate, pct, Signed } from "../format";
+import { mmss, niceDate, pct, Signed, z } from "../format";
 import { ageOn } from "../lib/age";
 import { posLabel } from "../lib/position";
-import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
+import { goalieRows, gsaxMargin, talentAt, talentHistory } from "../lib/pwhlGoalies";
+import { MISSES_NOTE } from "../lib/pwhlRate";
 import { season, usePwhlNights, type Pwhl, type PwhlEntry } from "../lib/pwhl";
 import { minToiFor, PWHL_BARS, PWHL_METRICS, pwhlMetric, pwhlMetricFor, skaterRows } from "../lib/pwhlSkaters";
 import { formatValue, percentiles, posGroup, qualifies, verdictOf } from "../lib/skaters";
@@ -32,7 +34,7 @@ const find = (d: Pwhl, id: number) => d.skaters.find((x) => x.id === id) ?? d.go
 function BySeason({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const goalie = p.pos === "G";
   const years = Object.keys((goalie ? p.net : p.reg) ?? {}).map(Number).sort((a, b) => b - a);
-  const heads = goalie ? ["GP", "GA", "Sv%", "GSAx", "xGA"] : ["GP", "G", "A", "PTS", "TOI/GP", "ixG", "ixG/60", "Finishing"];
+  const heads = goalie ? ["GP", "GA", "Sv%", "GSAx", "xGA", "Talent"] : ["GP", "G", "A", "PTS", "TOI/GP", "ixG", "ixG/60", "Finishing"];
   return (
     <>
       <Table.ScrollContainer minWidth={goalie ? 520 : 680}>
@@ -40,11 +42,12 @@ function BySeason({ d, p }: { d: Pwhl; p: PwhlEntry }) {
           <Table.Thead><Table.Tr><Table.Th>Season</Table.Th><Table.Th ta="right">Age</Table.Th><Table.Th>Team</Table.Th>{heads.map((h) => <Table.Th key={h} ta="right">{h}</Table.Th>)}</Table.Tr></Table.Thead>
           <Table.Tbody>{years.map((y) => {
             if (goalie) {
-              const r = goalieRows(d, y).find((x) => x.id === p.id)!;
+              const r = goalieRows(d, y).find((x) => x.id === p.id)!, t = talentAt(p, y);
               return (
                 <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right">{r.age ?? "–"}</Table.Td><Table.Td><TeamCodes pwhl teams={r.teams} /></Table.Td>
                   <Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.ga}</Table.Td><Table.Td ta="right" className="num">{pct(r.sv_pct)}</Table.Td>
-                  <Table.Td ta="right"><Signed v={r.gsax} digits={1} margin={gsaxMargin(r)} /></Table.Td><Table.Td ta="right" className="num">{r.xga.toFixed(1)}</Table.Td></Table.Tr>
+                  <Table.Td ta="right"><Signed v={r.gsax} digits={1} margin={gsaxMargin(r)} /></Table.Td><Table.Td ta="right" className="num">{r.xga.toFixed(1)}</Table.Td>
+                  <Table.Td ta="right">{t ? <Signed v={t.rating} digits={1} margin={z() * t.se} /> : "–"}</Table.Td></Table.Tr>
               );
             }
             const r = skaterRows(d, y).find((x) => x.player_id === p.id)!;
@@ -58,7 +61,7 @@ function BySeason({ d, p }: { d: Pwhl; p: PwhlEntry }) {
         </Table>
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" className="prose">{goalie
-        ? "Regular season, raw results, luck included. GSAx: goals saved above expected, scaled so the average goalie each season is 0."
+        ? "Regular season, raw results, luck included. GSAx: goals saved above expected, scaled so the average goalie each season is 0. Talent: goals saved per 100 expected over every season up to that one, playoffs included, pulled toward average."
         : "Regular season; Finishing also counts playoffs. Finishing: goals per expected goal over every season up to that one, pulled toward average (1.00×)."}</Text>
     </>
   );
@@ -103,7 +106,7 @@ function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const nights = usePwhlNights(), mine = goalie ? [] : (nights.data?.rows ?? []).filter((r) => r.player_id === p.id);
   const net = goalie ? goalieRows(d, cur).find((r) => r.id === p.id) : undefined;
   const map = <ShotHeat pwhl goalie={goalie} id={p.id} season={String(cur)} gameIds={p.log.map((l) => l[0])} />;
-  const group = `This season, ${season(cur)}`;
+  const group = `This season, ${season(cur)}`, talents = goalie ? talentHistory(p) : [];
   const folds: Fold[] = [
     ...(me ? [{ id: "shooting", group, title: "Shooting and scoring", aside: <MiniBullet v={me.g} tick={me.ixg} max={Math.max(me.g, me.ixg) * 1.1 || 1} />,
       hint: `${pwhlGoals(me)} · ${me.g + me.a!} points`,
@@ -117,6 +120,9 @@ function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
     ...(p.log.length ? [{ id: "games", group, title: "Game by game", hint: goalie ? "Shots faced and expected goals against" : "Goals, assists, shots and chances",
       aside: <MiniBars v={p.log.map((l) => l[5])} />, body: <GameLog d={d} p={p} /> }] : []),
     { id: "seasons", group: "Career", title: "By season", hint: "Season-by-season results", body: <BySeason d={d} p={p} /> },
+    ...(goalie && (p.track?.length ?? 0) > 1 ? [{ id: "history", group: "Career", title: "Rating over time", hint: "Her talent estimate after every game since 2023-24",
+      aside: <MiniLine v={talents.map((h) => 100 * (1 - h.gk_q!))} at={0} span={8} />,
+      body: <><RatingHistory playerId={p.id} goalie given={talents} /><Text size="xs" c="dimmed" className="prose">Each point pools her games up to that day, playoffs included; each season's expected goals are scaled once, for the whole season. {MISSES_NOTE}</Text></> }] : []),
   ];
   return (
     <Stack gap="lg">

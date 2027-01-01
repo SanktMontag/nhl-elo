@@ -30,19 +30,20 @@ export const MISSES_NOTE = "PWHL expected goals count shots on goal only, becaus
 /** Finishing on the NHL side's settings (src/nhl_elo/xg/finishing.py): 50 expected goals of average shooting, and each older season
  * counting 0.8 as much. On PWHL results that pull also fit the next season's goals best of 15 to 200 (235 player-seasons, Dec 31, 2026). */
 const FINISH_PULL = 50, DECAY = 0.8;
+/** Goalie talent and its standard error from goals allowed and expected: 100 × (1 − q), q = (pull + GA) ÷ (pull + xGA). */
+export const talentOf = (ga: number, xga: number) => ({ rating: 100 * (1 - (GOALIE_PULL + ga) / (GOALIE_PULL + xga)), se: (100 * Math.sqrt(GOALIE_PULL + ga)) / (GOALIE_PULL + xga) });
 /**
  * Ratings pulled toward average. Shooters: the NHL's finishing, goals per expected goal over every season up to `year` (null = now);
  * shots, goals and xg are `year`'s alone, or everything. Goalies, over one season or all of them: the
  * NHL's talent, goals saved per 100 expected goals: 100 × (1 − q), q = (pull + goals allowed) ÷ (pull + xGA).
  */
 export function rate(d: Pwhl, kind: "skaters" | "goalies", year: number | null): PwhlPlayer[] {
-  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, net: _net, ice: _ice, ...p }) => {
+  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, net: _net, ice: _ice, track: _track, ...p }) => {
     const sums = year == null ? Object.values(by) : by[year] ? [by[year]] : [];
     const [shots, goals, xg] = sums.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]);
     if (kind === "goalies" && !shots) return [];
     if (kind === "goalies") {
-      return [{ ...p, shots, goals, xg, own: xg / (GOALIE_PULL + xg), rating: 100 * (1 - (GOALIE_PULL + goals) / (GOALIE_PULL + xg)),
-        se: (100 * Math.sqrt(GOALIE_PULL + goals)) / (GOALIE_PULL + xg) }];
+      return [{ ...p, shots, goals, xg, own: xg / (GOALIE_PULL + xg), ...talentOf(goals, xg) }];
     }
     const now = year ?? d.current_season, past = Object.entries(by).filter(([y]) => Number(y) <= now).map(([y, s]) => [DECAY ** (now - Number(y)), s] as const);
     const G = past.reduce((t, [w, s]) => t + w * s[1], 0), X = past.reduce((t, [w, s]) => t + w * s[2], 0);
