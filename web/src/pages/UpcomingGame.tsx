@@ -188,7 +188,7 @@ export default function UpcomingGame({ pred }: { pred: EloPrediction }) {
             </Text>
           </div>
           {inputs && (
-            <FoldSections items={[{ id: "roster-shape", title: "Team shape and roles", hint: "Expected lineups against an average NHL team", aside: <MiniMatchup game={g} inputs={inputs} />,
+            <FoldSections initial={["roster-shape"]} items={[{ id: "roster-shape", title: "Team shape and roles", hint: "Expected lineups against an average NHL team", aside: <MiniMatchup game={g} inputs={inputs} />,
               body: <MatchupShape game={g} inputs={inputs} /> }]} />
           )}
           <Group>
