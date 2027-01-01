@@ -18,7 +18,7 @@ import { Block, shortNames } from "./Compare";
 import { Note, Page } from "./Pwhl";
 import { PwhlPlayerBlock } from "./PwhlPlayer";
 
-const GROUPS = [{ title: "Scoring", keys: ["g", "a", "pts"] }, { title: "Shooting", keys: ["ixg_per60", "ixg", "isog", "g_minus_ixg", "finish"] }];
+const GROUPS = [{ title: "Scoring", keys: ["g", "a", "pts"] }, { title: "Shooting", keys: ["ixg_per60", "ixg", "isog", "att60", "g_minus_ixg", "finish"] }, { title: "On-ice 5v5", keys: ["xgf60", "xga60", "xgf_pct", "rel_xgf", "gf_ga"] }];
 
 function Body({ d }: { d: Pwhl }) {
   const [params, setParams] = useSearchParams(), nights = usePwhlNights(), level = getLevel();
@@ -70,7 +70,7 @@ function Body({ d }: { d: Pwhl }) {
               <UsagePanel games={nights.data!.rows.filter((r) => r.player_id === p.player_id)} teamRows={nights.data!.rows} id={p.player_id} pos={p.pos} compact /></div>)}</SimpleGrid></div>
         )}
         <ColumnGuide title="What the numbers mean" terms={[...GROUPS.flatMap((g) => g.keys).map((k) => ({ term: m(k).label, def: m(k).def })),
-          { term: "Gap", def: "First player's value minus the second's. ixG/60, G − ixG and finishing come with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that is clear; a smaller one is too close to call. Counts have no margin, so their gaps aren't judged." },
+          { term: "Gap", def: "First player's value minus the second's. ixG/60, G − ixG, finishing and the on-ice numbers come with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that is clear; a smaller one is too close to call. Counts and attempts have no margin, so their gaps aren't judged." },
           { term: "Percentile", def: `Where she ranks among skaters of her position group with ${min}+ minutes this season, 0 to 100.` }]} />
       </>
     );

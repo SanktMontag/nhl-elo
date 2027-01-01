@@ -17,7 +17,7 @@ import { gamesWord, percentiles, posGroup, qualifies, sortSkaters, toCsv, TOI_ST
 import { downloadCsv, Note, Page } from "./Pwhl";
 
 const PAGE = 50;
-const first = (key: string) => (pwhlMetric(key) ? "desc" : natural(key));   // best first; A–Z for names
+const first = (key: string) => { const m = pwhlMetric(key); return m ? (m.better === "lower" ? "asc" : "desc") : natural(key); };   // best first; A–Z for names
 
 function Body({ d }: { d: Pwhl }) {
   const [params, setParams] = useSearchParams();
@@ -39,7 +39,7 @@ function Body({ d }: { d: Pwhl }) {
   const rookies = new Set(canRookie ? d.skaters.filter((p) => p.first === debut).map((p) => p.id) : []);
   const rookieOnly = params.get("rookie") === "1" && canRookie;
   const showPct = params.get("pctl") === "1";
-  const defaultSort = view.value === "overview" ? "pts" : "ixg";
+  const defaultSort = { overview: "pts", shooting: "ixg", onice: "xgf_pct" }[view.value];
   const sortKey = params.get("sort") && (metrics.some((m) => m.key === params.get("sort")) || ["name", "age", "team", "pos", "gp"].includes(params.get("sort")!)) ? params.get("sort")! : defaultSort;
   const dir = (params.get("dir") as "asc" | "desc" | null) ?? first(sortKey), page = Number(params.get("page") ?? 1);
 

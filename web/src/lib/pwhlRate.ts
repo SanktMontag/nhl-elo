@@ -27,23 +27,26 @@ export const shareCall = (share: number, se: number, gp: number): Verdict =>
 const GOALIE_PULL = 500;
 /** One note, used wherever PWHL talent is explained. */
 export const MISSES_NOTE = "PWHL expected goals count shots on goal only, because the feed has no misses; the NHL's count misses too. So don't compare the two leagues' numbers.";
+/** Finishing on the NHL side's settings (src/nhl_elo/xg/finishing.py): 50 expected goals of average shooting, and each older season
+ * counting 0.8 as much. On PWHL results that pull also fit the next season's goals best of 15 to 200 (235 player-seasons, Dec 31, 2026). */
+const FINISH_PULL = 50, DECAY = 0.8;
 /**
- * Ratings over one season, or all of them, pulled toward average. Shooters: goals above expected per 100 shots on goal. Goalies: the
+ * Ratings pulled toward average. Shooters: the NHL's finishing, goals per expected goal over every season up to `year` (null = now);
+ * shots, goals and xg are `year`'s alone, or everything. Goalies, over one season or all of them: the
  * NHL's talent, goals saved per 100 expected goals: 100 × (1 − q), q = (pull + goals allowed) ÷ (pull + xGA).
  */
 export function rate(d: Pwhl, kind: "skaters" | "goalies", year: number | null): PwhlPlayer[] {
-  const { mean, spread } = d.prior.skaters;
-  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, net: _net, ...p }) => {
+  return d[kind].flatMap(({ by, box: _box, log: _log, reg: _reg, net: _net, ice: _ice, ...p }) => {
     const sums = year == null ? Object.values(by) : by[year] ? [by[year]] : [];
-    const [shots, goals, xg, v] = sums.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]], [0, 0, 0, 0]);
-    if (!shots) return [];
+    const [shots, goals, xg] = sums.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]);
+    if (kind === "goalies" && !shots) return [];
     if (kind === "goalies") {
       return [{ ...p, shots, goals, xg, own: xg / (GOALIE_PULL + xg), rating: 100 * (1 - (GOALIE_PULL + goals) / (GOALIE_PULL + xg)),
         se: (100 * Math.sqrt(GOALIE_PULL + goals)) / (GOALIE_PULL + xg) }];
     }
-    const variance = v / shots ** 2, own = spread / (spread + variance);
-    return [{ ...p, shots, goals, xg, own, rating: 100 * own * ((goals - xg) / shots - mean),
-      se: 100 * Math.sqrt((spread * variance) / (spread + variance)) }];
+    const now = year ?? d.current_season, past = Object.entries(by).filter(([y]) => Number(y) <= now).map(([y, s]) => [DECAY ** (now - Number(y)), s] as const);
+    const G = past.reduce((t, [w, s]) => t + w * s[1], 0), X = past.reduce((t, [w, s]) => t + w * s[2], 0);
+    return [{ ...p, shots, goals, xg, own: X / (FINISH_PULL + X), rating: (FINISH_PULL + G) / (FINISH_PULL + X), se: Math.sqrt(FINISH_PULL + G) / (FINISH_PULL + X) }];
   });
 }
 

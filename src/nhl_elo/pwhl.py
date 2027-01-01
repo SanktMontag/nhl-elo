@@ -27,7 +27,7 @@ REGULAR = {1, 5, 8, 11}
 SHOT_TYPES = ["Backhand", "Slap", "Snap", "Tip", "Wrist"]
 MIN_TEAM_GAMES = 4  # fewest games for a team's xG share: in 2024-26 four games predicted the rest of a season about as well as six
 NO_END = 45  # seconds given to a shift the feed never closed (a typical shift is 44)
-MIN_SHOOTER = 100  # who sets the average and the spread
+BLOCKS_FROM = 2025  # first season with every blocked shot recorded (25 of the 72 games in 2023-24 have none)
 # earlier names, so a search still finds the player (player id -> former surname)
 FORMER = {21: "Heise"}
 # team names as the league's calendar writes them -> codes in the game data
@@ -189,19 +189,6 @@ def score(rows) -> dict:
     return {"shots": len(a), "log_loss": ll(p), "base_log_loss": ll(b), "auc": float(roc_auc_score(a, p))}
 
 
-def prior(rows, key, sign, minimum):
-    """Average and true spread of goals above (or saved above) expected per shot, from players with enough shots."""
-    by = co.defaultdict(list)
-    for r in rows:
-        by[r[key]].append(r)
-    q = [(sum(sign * (r["goal"] - r["xg"]) for r in v) / len(v), sum(r["xg"] * (1 - r["xg"]) for r in v) / len(v) ** 2)
-         for v in by.values() if len(v) >= minimum]
-    w, o = np.array([1 / v[1] for v in q]), np.array([v[0] for v in q])
-    mean = (w * o).sum() / w.sum()
-    spread = max(0, ((w * (o - mean) ** 2).sum() - (len(o) - 1)) / (w.sum() - (w ** 2).sum() / w.sum()))
-    return {"mean": float(mean), "spread": float(spread)}
-
-
 def spot(position: str) -> str:
     """The feed's position as the NHL side writes it: C, L, R or D ("F" when the feed only says forward)."""
     return "D" if position.endswith("D") else {"LW": "L", "RW": "R"}.get(position, position)
@@ -209,7 +196,7 @@ def spot(position: str) -> str:
 
 def players(games, rows, key, goalie):
     """Everyone with a shot, and every skater who has played, split by season; the site pools the chosen seasons and
-    rates them against `prior`."""
+    rates them, pulled toward average."""
     info = {}
     for d in games:  # date order: the latest name, team and position win
         g = d["game_info"][0]
@@ -231,12 +218,11 @@ def players(games, rows, key, goalie):
         t[1] += r["goal"]
         t[2] += r["xg"]
         t[3] += r["xg"] * (1 - r["xg"])
-    # goalies: each season's xG is scaled to its goals, so a season the model misjudged doesn't pass for good or bad goaltending
-    scale = co.defaultdict(lambda: 1.0)
-    if goalie:
-        for y in {r["year"] for r in rows}:
-            mine = [r for r in rows if r["year"] == y]
-            scale[y] = sum(r["goal"] for r in mine) / sum(r["xg"] for r in mine)
+    # each season's xG is scaled to its goals, so a season the model misjudged doesn't pass for good or bad shooting or goaltending
+    scale = {}
+    for y in {r["year"] for r in rows}:
+        mine = [r for r in rows if r["year"] == y]
+        scale[y] = sum(r["goal"] for r in mine) / sum(r["xg"] for r in mine)
     out = {}
     for (pid, year), (n, goals, xg, var) in sums.items():
         xg *= scale[year]
@@ -273,7 +259,8 @@ def box(games, current):
 
 def regular(games, rows):
     """Skaters' regular seasons, the way the NHL side counts them: per player and season, games, goals, assists, minutes,
-    shots on goal, goals on shots with an xG (so no empty nets or penalty shots), xG, and the teams she played for."""
+    shots on goal, goals on shots with an xG (so no empty nets or penalty shots), xG, the teams she played for, and shots of hers
+    that were blocked (None before BLOCKS_FROM)."""
     xg = co.defaultdict(lambda: [0, 0.0])
     for r in rows:
         xg[r["shooter"], r["game"]][0] += r["goal"]
@@ -284,19 +271,22 @@ def regular(games, rows):
         if g["game_season_id"] not in REGULAR:
             continue
         codes = {g["home_team_id"]: g["home_team_abbr"], g["away_team_id"]: g["away_team_abbr"]}
+        blocked = co.Counter(int(e["player_id"]) for e in d.get("pbp", ()) if e["event"] == "blocked_shot" and e.get("player_id"))
         for r in d["skaters"]:
             mins = float(r["time_on_ice"] or 0)
             if mins <= 0:
                 continue
             pid = int(r["player_id"])
-            t = out[pid].setdefault(YEAR[g["game_season_id"]], [0, 0, 0, 0.0, 0, 0, 0.0, []])
+            t = out[pid].setdefault(YEAR[g["game_season_id"]], [0, 0, 0, 0.0, 0, 0, 0.0, [], 0])
+            t[8] += blocked[pid]
             goals, x = xg[pid, g["game_id"]]
             for i, v in enumerate((1, r["goals"] or 0, r["assists"] or 0, mins, r["shots"] or 0, goals, x)):
                 t[i] += v
             code = codes[r["team_id"]]
             if code not in t[7]:
                 t[7].append(code)
-    return {pid: {y: [*t[:3], round(t[3], 1), *t[4:6], round(t[6], 3), "/".join(t[7])] for y, t in by.items()} for pid, by in out.items()}
+    return {pid: {y: [*t[:3], round(t[3], 1), *t[4:6], round(t[6], 3), "/".join(t[7]), t[8] if y >= BLOCKS_FROM else None]
+                  for y, t in by.items()} for pid, by in out.items()}
 
 
 def regular_goalies(games, rows):
@@ -355,6 +345,92 @@ ROW_COLS = ["game_id", "date", "player_id", "name", "pos", "team", "opp", "toi",
             "oi_xgf_5v5", "oi_xga_5v5", "ga", "xga_faced", "gk_dist"]
 
 
+def on_ice(d):
+    """Who is on the ice, second by second, from the shifts: (length in seconds, {(side, player): on}, 5v5, skaters each side is short).
+    Sides are 0 away, 1 home. 5v5: nobody serving a penalty and both goalies in, overtime left out."""
+    roster = {int(r["player_id"]): r for r in d["game_rosters"]}
+    extra = [clock(e)[1] for e in d["pbp"] if e["event"] == "goal" and clock(e) and clock(e)[0] > 3]
+    past = any(int(x["period"]) > 3 for x in d["shifts"])
+    end = max(extra) if extra else 3900 if past else 3600
+    short = shorthanded(d)[:, :end]
+    on, net = {}, np.zeros((2, end), bool)
+    for x in d["shifts"]:
+        pid, period, side = int(x["player_id"]), int(x["period"]), int(x["home"])
+        if pid not in roster:
+            continue
+        length, base = 300 if period > 3 else 1200, (period - 1) * 1200
+        goalie = roster[pid]["position"] == "G"
+        stop = x["end_s"] or 0 if goalie else shift_end(x)   # an unclosed goalie shift runs to the end of the period
+        a, b = max(0, base + length - int(x["start_s"])), max(0, base + length - int(stop))
+        if goalie:
+            net[side, a:b] = True
+        else:
+            on.setdefault((side, pid), np.zeros(end, bool))[a:b] = True
+    even = (short[0] == 0) & (short[1] == 0) & net[0] & net[1]
+    even[3600:] = False
+    return end, on, even, short
+
+
+def regular_onice(games, rows):
+    """Skaters' 5v5 on-ice results by regular season, with the NHL side's game-to-game errors: games with 5v5 time, 5v5 minutes, xG for,
+    xG against, goals for, goals against, share of the xG, that share minus the team's without her, then the standard errors of
+    xG for and against per 60 and of the two shares (None under 10 games). Goals use the official on-ice lists; xG uses the shifts,
+    which match about 9 in 10 of the skaters on those lists. Also each season's 5v5 xG per team per 60. The key "all" pools the seasons."""
+    import pandas as pd
+    from .xg.export import onice_se
+    by_game = co.defaultdict(list)
+    for r in rows:
+        by_game[r["game"]].append(r)
+    lines, league = co.defaultdict(list), co.defaultdict(lambda: [0.0, 0.0])
+    for d in games:
+        g = d["game_info"][0]
+        if g["game_season_id"] not in REGULAR:
+            continue
+        year, home = YEAR[g["game_season_id"]], g["home_team_id"]
+        end, on, even, _ = on_ice(d)
+        ice, team = co.defaultdict(lambda: [0.0, 0.0, 0, 0]), [0.0, 0.0]
+        for r in by_game[g["game_id"]]:
+            t, side = max(0, r["t"] - 1), int(r["team"] == home)
+            if t < end and even[t]:
+                team[side] += r["xg"]
+                for (s, pid), v in on.items():
+                    if v[t]:
+                        ice[s, pid][0 if s == side else 1] += r["xg"]
+        for e in d["pbp"]:
+            at = clock(e) if e["event"] == "goal" else None
+            if at is None or max(0, at[1] - 1) >= end or not even[max(0, at[1] - 1)]:
+                continue
+            side = int(int(e["player_team_id"] or e["team_id"]) == home)
+            for sign, s, i in (("plus", side, 2), ("minus", 1 - side, 3)):
+                for n in ("one", "two", "three", "four", "five", "six"):
+                    if e.get(f"{sign}_player_{n}_id"):
+                        ice[s, int(e[f"{sign}_player_{n}_id"])][i] += 1
+        league[year][0] += sum(team)
+        league[year][1] += 2 * even.sum() / 60
+        for (s, pid), v in on.items():
+            mins = (v & even).sum() / 60
+            if mins > 0:
+                xgf, xga, gf, ga = ice[s, pid]
+                lines[year].append((pid, "S", 1, mins, xgf, xga, team[s], team[1 - s], gf, ga))
+    out = co.defaultdict(dict)
+    cols = ["player_id", "pos", "has_shifts", "toi_5v5", "oi_xgf_5v5", "oi_xga_5v5", "team_xgf_5v5", "team_xga_5v5", "gf", "ga"]
+    num = lambda x, n: None if x is None or not np.isfinite(x) else round(float(x), n)
+    for v, x in ((lines, [r for y in lines.values() for r in y]), (league, [sum(t) for t in zip(*league.values())])):
+        v["all"] = x
+    for year, v in lines.items():
+        pg = pd.DataFrame(v, columns=cols)
+        se = onice_se(pg).set_index("player_id")
+        for pid, x in pg.groupby("player_id"):
+            t = x[cols[3:]].sum()
+            f, a = t["oi_xgf_5v5"], t["oi_xga_5v5"]
+            of, oa = t["team_xgf_5v5"] - f, t["team_xga_5v5"] - a
+            share = f / (f + a) if f + a > 0 else None
+            rel = share - of / (of + oa) if share is not None and of + oa > 0 else None
+            out[int(pid)][year] = [len(x), round(float(t["toi_5v5"]), 1), num(f, 2), num(a, 2), int(t["gf"]), int(t["ga"]), num(share, 4), num(rel, 4),
+                                   *(num(e, 4) for e in se.loc[pid])]
+    return dict(out), {y: round(60 * x / m, 3) for y, (x, m) in league.items() if m}
+
+
 def night_rows(games, rows, year) -> dict:
     """One regular season's player-games and special-teams games, in the NHL export's shapes, so the site and the cards can use the
     NHL code. 5v5: nobody serving a penalty and both goalies in. Who is on the ice comes from the shifts, which match about 89% of
@@ -371,25 +447,7 @@ def night_rows(games, rows, year) -> dict:
         code = [g["away_team_abbr"], g["home_team_abbr"]]
         side_of = {g["away_team_id"]: 0, g["home_team_id"]: 1}
         roster = {int(r["player_id"]): r for r in d["game_rosters"]}
-        extra = [clock(e)[1] for e in d["pbp"] if e["event"] == "goal" and clock(e) and clock(e)[0] > 3]
-        past = any(int(x["period"]) > 3 for x in d["shifts"])
-        end = max(extra) if extra else 3900 if past else 3600
-        short = shorthanded(d)[:, :end]
-        on, net = {}, np.zeros((2, end), bool)
-        for x in d["shifts"]:
-            pid, period, side = int(x["player_id"]), int(x["period"]), int(x["home"])
-            if pid not in roster:
-                continue
-            length, base = 300 if period > 3 else 1200, (period - 1) * 1200
-            goalie = roster[pid]["position"] == "G"
-            stop = x["end_s"] or 0 if goalie else shift_end(x)   # an unclosed goalie shift runs to the end of the period
-            a, b = max(0, base + length - int(x["start_s"])), max(0, base + length - int(stop))
-            if goalie:
-                net[side, a:b] = True
-            else:
-                on.setdefault((side, pid), np.zeros(end, bool))[a:b] = True
-        even = (short[0] == 0) & (short[1] == 0) & net[0] & net[1]
-        even[3600:] = False
+        end, on, even, short = on_ice(d)
         up = [short[1 - i] > short[i] for i in (0, 1)]   # up[i]: side i has more skaters
         ice = co.defaultdict(lambda: [0.0, 0.0])
         for r in mine:
@@ -649,8 +707,10 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
                 shot_log[pid, r["game"]][0] += 1
                 shot_log[pid, r["game"]][1] += r["xg"]
     seasons = regular(games, rows)
+    ice, league_5v5 = regular_onice(games, rows)
     for p in skaters:
         p["reg"] = seasons.get(p["id"], {})
+        p["ice"] = ice.get(p["id"], {})
     nets = regular_goalies(games, rows)
     for p in goalies:
         p["net"] = nets.get(p["id"], {})
@@ -685,7 +745,7 @@ def build(raw: str, schedule: str | None = None, odds_record: str | None = None)
                   for g in reversed(info) if YEAR[g["game_season_id"]] == current],
         "skaters": skaters,
         "goalies": goalies,
-        "prior": {"skaters": prior(rows, "shooter", 1, MIN_SHOOTER)},
+        "league_5v5": league_5v5,
         "xg_test": xg_test,
         "elo_test": {"games": len(model), "elo": float(np.mean(model)), "home_only": float(np.mean(home_only)),
                      "coin": math.log(2)},

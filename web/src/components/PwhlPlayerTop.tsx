@@ -11,7 +11,7 @@ import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
 import { Answer, Glyph, KeyLine, PartRows } from "./Answer";
 
 const sg = (v: number, d = 1) => { const s = Math.abs(v).toFixed(d); return Number(s) === 0 ? s : `${v > 0 ? "+" : "−"}${s}`; };
-const goalsWord = "goals above expected per 100 shots, all seasons";
+const goalsWord = "goals per expected goal, every season";
 
 export function PwhlSkaterTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const c = creation(d).get(p.id), fin = rate(d, "skaters", null).find((r) => r.id === p.id);
@@ -35,7 +35,7 @@ export function PwhlSkaterTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
           { label: "Chances", unit: `expected goals per 60 against an average ${group}`, rows: [
             { label: "ixG/60", league: others("ixg_per60"), v: c?.v ?? null, m: ranged ? c.m : null, avg: c?.avg, fmt: (x) => Math.max(0, x).toFixed(2), note: c ? `${pct}${c.gp} GP` : undefined }] },
           { label: "Finishing", unit: goalsWord, rows: [
-            { label: "Finishing", league: others("finish"), v: fin?.rating ?? null, m: fin ? z() * fin.se : null, fmt: (x) => sg(x), note: fin ? `${fin.shots} shots · ${Math.round(fin.own * 100)}% her own record` : undefined }] },
+            { label: "Finishing", league: others("finish"), v: fin?.rating ?? null, m: fin ? z() * fin.se : null, avg: 1, fmt: (x) => `${x.toFixed(2)}×`, note: fin ? `${fin.shots} shots · ${Math.round(fin.own * 100)}% her own record` : undefined }] },
         ]} />
         <KeyLine items={[[<Glyph kind="range" />, `her number, ${level}% range; centre line = average`], [<Glyph kind="shape" />, `where ${pool} ${group}s (${min}+ min) sit`], ["pct", "her percentile among them"]]} />
       </div>

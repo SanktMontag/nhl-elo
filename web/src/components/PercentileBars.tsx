@@ -38,18 +38,19 @@ function Bar({ m, r, pct, groupWord, shape }: { m: Metric; r: Skater; pct: Perce
         </div>
       )}
       <Text fz={11} c="dimmed" lh={1.2} className="num">
-        {tooFew ? "too few minutes to rate" : <><span className={vd === "none" ? "" : vd}>{value}</span>{range ? ` · range ${range}` : vd === "even" && " · within margin"}</>}
+        {tooFew ? "too few minutes to rate" : <><span className={vd === "none" ? "" : vd}>{value}</span>{range ? ` · range ${range}` : vd === "even" && (m.margin && !Number.isFinite(m.margin(r)) ? " · too few games for a range" : " · within margin")}</>}
       </Text>
     </div>
   );
 }
 
-export function PercentileBars({ r, pct, groupWord, isCurrent, only, pool, of = metric }: {
+export function PercentileBars({ r, pct, groupWord, isCurrent, only, pool, of = metric, bars = BAR_GROUPS }: {
   r: Skater; pct: Percentiles; groupWord: string; isCurrent: boolean; only?: string;
   /** everyone he's ranked among: draws the league's spread behind each number */ pool: Skater[];
+  /** the league's own groups of bars, if not the NHL's */ bars?: typeof BAR_GROUPS;
   /** the league's own stat definitions, if not the NHL's */ of?: (key: string) => Metric | undefined;
 }) {
-  const groups = BAR_GROUPS.filter((g) => (only ? g.title === only : isCurrent || !g.currentOnly));
+  const groups = bars.filter((g) => (only ? g.title === only : isCurrent || !g.currentOnly));
   const drawn = shapes(metricsOf(groups.flatMap((g) => g.keys), of), pool, [r]);
   return (
     <>

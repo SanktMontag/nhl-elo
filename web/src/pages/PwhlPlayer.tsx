@@ -8,20 +8,20 @@ import { ColumnGuide } from "../components/Guide";
 import { KeyLine } from "../components/Answer";
 import { UsagePanel } from "../components/FormUsage";
 import { MiniBars, MiniBullet, MiniStack } from "../components/Minis";
-import { BAR_GROUPS, PercentileBars } from "../components/PercentileBars";
+import { PercentileBars } from "../components/PercentileBars";
 import { shapeKey } from "../components/LeagueShape";
 import { poolOf } from "../lib/leagueShape";
 import { PwhlGoalieTop, pwhlGoals, PwhlSkaterTop } from "../components/PwhlPlayerTop";
 import { ShotHeat } from "../components/ShotHeat";
 import { StickyName } from "../components/StickyName";
 import { TeamBand, TeamChip, TeamCodes } from "../components/TeamStripe";
-import { mmss, niceDate, pct, Signed, z } from "../format";
+import { mmss, niceDate, pct, Signed } from "../format";
 import { ageOn } from "../lib/age";
 import { posLabel } from "../lib/position";
 import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
 import { season, usePwhlNights, type Pwhl, type PwhlEntry } from "../lib/pwhl";
-import { minToiFor, PWHL_METRICS, pwhlMetric, pwhlMetricFor, skaterRows } from "../lib/pwhlSkaters";
-import { percentiles, posGroup, qualifies } from "../lib/skaters";
+import { minToiFor, PWHL_BARS, PWHL_METRICS, pwhlMetric, pwhlMetricFor, skaterRows } from "../lib/pwhlSkaters";
+import { formatValue, percentiles, posGroup, qualifies, verdictOf } from "../lib/skaters";
 import { PageTitle } from "../lib/usePageTitle";
 import { Note, Page } from "./Pwhl";
 
@@ -52,29 +52,29 @@ function BySeason({ d, p }: { d: Pwhl; p: PwhlEntry }) {
               <Table.Tr key={y}><Table.Td>{season(y)}</Table.Td><Table.Td ta="right">{r.age ?? "–"}</Table.Td><Table.Td><TeamCodes pwhl teams={r.teams} /></Table.Td>
                 <Table.Td ta="right">{r.gp}</Table.Td><Table.Td ta="right">{r.g}</Table.Td><Table.Td ta="right">{r.a}</Table.Td><Table.Td ta="right">{r.g + r.a!}</Table.Td>
                 <Table.Td ta="right" className="num">{mmss(r.toi / r.gp)}</Table.Td><Table.Td ta="right" className="num">{r.ixg.toFixed(1)}</Table.Td><Table.Td ta="right" className="num">{r.ixg_per60?.toFixed(2) ?? "–"}</Table.Td>
-                <Table.Td ta="right">{r.finish == null ? "–" : <Signed v={r.finish} digits={1} margin={z() * r.finish_se!} />}</Table.Td></Table.Tr>
+                <Table.Td ta="right">{r.finish == null ? "–" : <span className={`num ${verdictOf(pwhlMetric("finish")!, r)}`}>{r.finish.toFixed(2)}×</span>}</Table.Td></Table.Tr>
             );
           })}</Table.Tbody>
         </Table>
       </Table.ScrollContainer>
       <Text size="xs" c="dimmed" className="prose">{goalie
         ? "Regular season, raw results, luck included. GSAx: goals saved above expected, scaled so the average goalie each season is 0."
-        : "Regular season; Finishing also counts playoffs. Finishing: goals above expected per 100 shots on goal, pulled toward average."}</Text>
+        : "Regular season; Finishing also counts playoffs. Finishing: goals per expected goal over every season up to that one, pulled toward average (1.00×)."}</Text>
     </>
   );
 }
 
-/** Where she ranks on shooting, as on the NHL page. */
-function ShootingBars({ d, p }: { d: Pwhl; p: PwhlEntry }) {
+/** Where she ranks on one group of stats, as on the NHL page. */
+function Bars({ d, p, group: title }: { d: Pwhl; p: PwhlEntry; group: string }) {
   const all = skaterRows(d, d.current_season), me = all.find((r) => r.player_id === p.id)!, min = minToiFor(d, d.current_season);
   const group = posGroup(me.pos), word = group === "D" ? "defenders" : "forwards";
   const n = all.filter((r) => posGroup(r.pos) === group && qualifies(r, min)).length;
   return (
     <>
-      <PercentileBars r={me} pct={percentiles(all, min, PWHL_METRICS, new Set([p.id]))} groupWord={`${n} ${word}`} isCurrent only="Shooting" pool={poolOf(all, me, min)} of={pwhlMetricFor(d)} />
+      <PercentileBars r={me} pct={percentiles(all, min, PWHL_METRICS, new Set([p.id]))} groupWord={`${n} ${word}`} isCurrent only={title} bars={PWHL_BARS} pool={poolOf(all, me, min)} of={pwhlMetricFor(d)} />
       <KeyLine items={[...shapeKey(`all ${n} ${word} (${min}+ min)`), ["Top right", "her percentile among them"]]} />
       {!qualifies(me, min) && <Text size="xs" c="dimmed">She's under the minimum ({Math.round(me.toi)} minutes), so read with care.</Text>}
-      <ColumnGuide title="What the bars measure" terms={BAR_GROUPS.find((g) => g.title === "Shooting")!.keys.map((k) => ({ term: pwhlMetric(k)!.label, def: pwhlMetric(k)!.def }))} />
+      <ColumnGuide title="What the bars measure" terms={PWHL_BARS.find((g) => g.title === title)!.keys.map((k) => ({ term: pwhlMetric(k)!.label, def: pwhlMetric(k)!.def }))} />
     </>
   );
 }
@@ -107,7 +107,9 @@ function Body({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const folds: Fold[] = [
     ...(me ? [{ id: "shooting", group, title: "Shooting and scoring", aside: <MiniBullet v={me.g} tick={me.ixg} max={Math.max(me.g, me.ixg) * 1.1 || 1} />,
       hint: `${pwhlGoals(me)} · ${me.g + me.a!} points`,
-      body: <><ShootingBars d={d} p={p} /><Title order={3}>Where her shots came from</Title>{map}</> }] : []),
+      body: <><Bars d={d} p={p} group="Shooting" /><Title order={3}>Where her shots came from</Title>{map}</> }] : []),
+    ...(me && me.oi_xgf_pct_5v5 != null ? [{ id: "on-ice", group, title: "On-ice results at 5v5", hint: `Her team had ${pct(me.oi_xgf_pct_5v5)} of the chances with her on the ice${me.rel_xgf_pct_5v5 == null ? "" : `, ${formatValue(pwhlMetric("rel_xgf")!, me.rel_xgf_pct_5v5)} points on her team without her`}`,
+      aside: null, body: <><Text size="sm" c="dimmed" className="prose">Linemates, usage and opponents are baked in, and PWHL shift records are rough. No colour until 10 games.</Text><Bars d={d} p={p} group="On-ice 5v5" /></> }] : []),
     ...(goalie && p.log.length ? [{ id: "shots", group, title: "Shot map", hint: "Where the shots she faced came from", body: map }] : []),
     ...(mine.length ? [{ id: "deployment", group, title: "Deployment", hint: "Ice time at 5v5, on the power play and on the kill",
       aside: <MiniStack v={(["toi_5v5", "toi_pp", "toi_pk"] as const).map((k) => mine.reduce((t, r) => t + (r[k] ?? 0), 0))} />,
