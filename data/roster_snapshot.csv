@@ -31,6 +31,7 @@ NYI,8477407,Anthony Duclair,L
 NYI,8485388,Victor Eklund,R
 NYI,8478115,Pierre Engvall,L
 NYI,8483441,Quinn Finley,L
+NYI,8480853,Liam Foudy,C
 NYI,8482476,Emil Heineman,L
 NYI,8481601,Simon Holmstrom,R
 NYI,8477500,Bo Horvat,C
@@ -41,6 +42,7 @@ NYI,8476292,Ondrej Palat,L
 NYI,8475151,Kyle Palmieri,C
 NYI,8475170,Brayden Schenn,C
 NYI,8477950,Tony DeAngelo,D
+NYI,8483448,Isaiah George,D
 NYI,8477018,Ben Hutton,D
 NYI,8482516,Matthew Kessel,D
 NYI,8476429,Scott Mayfield,D
@@ -314,7 +316,6 @@ TBL,8483752,Dominic James,C
 TBL,8482518,Lucas Mercuri,C
 TBL,8481624,Ilya Mikheyev,R
 TBL,8484770,Sam O'Reilly,R
-TBL,8481592,Jakob Pelletier,L
 TBL,8478010,Brayden Point,C
 TBL,8477149,Scott Sabourin,R
 TBL,8479705,Jeffrey Viel,L
@@ -399,7 +400,6 @@ DET,8481607,Albert Johansson,D
 DET,8483679,Anton Johansson,D
 DET,8481542,Moritz Seider,D
 DET,8482171,William Wallinder,D
-DET,8476434,John Gibson,G
 DET,8478470,Samuel Montembeault,G
 DET,8485545,Michal Postava,G
 DET,8480193,Daniil Tarasov,G
@@ -469,7 +469,6 @@ CGY,8477810,Joel Hanley,D
 CGY,8482165,Yan Kuznetsov,D
 CGY,8478136,Jake Middleton,D
 CGY,8483495,Simon Nemec,D
-CGY,8481167,Brayden Pachal,D
 CGY,8484768,Zayne Parekh,D
 CGY,8480727,Zach Whitecloud,D
 CGY,8482445,Devin Cooley,G
@@ -516,6 +515,7 @@ EDM,8476454,Ryan Nugent-Hopkins,C
 EDM,8481617,Vasily Podkolzin,R
 EDM,8483512,Matt Savoie,C
 EDM,8480803,Evan Bouchard,D
+EDM,8477384,Joshua Brown,D
 EDM,8475218,Mattias Ekholm,D
 EDM,8480834,Ty Emberson,D
 EDM,8482166,Shakir Mukhamadullin,D
