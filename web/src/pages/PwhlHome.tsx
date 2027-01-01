@@ -18,7 +18,7 @@ import { GameKey, nights, Note, Page, pwhlNight, shortSeason, SlateKey, TeamPick
 
 const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
 
-function Race({ d }: { d: Pwhl }) {
+export function Race({ d, more = true }: { d: Pwhl; more?: boolean }) {
   if (!d.odds) return null;
   const parts = [...new Set(d.odds.rows.map((r) => r.conference))].sort().map((c) => ({ c, ts: d.odds!.rows.filter((r) => r.conference === c).map((r): RaceTeam => {
     const t = d.teams.find((x) => x.code === r.code);
@@ -27,10 +27,10 @@ function Race({ d }: { d: Pwhl }) {
   const grey = (ts: RaceTeam[]) => ts.filter((t) => t.playoffs < RACE_CLEAR && t.playoffs > 1 - RACE_CLEAR).length;
   return (
     <Stack gap={6}>
-      <Answer kicker={`The playoff race · ${d.odds.sims.toLocaleString("en-US")} simulated seasons`} to="/pwhl/outlook" more="Outlook"
+      <Answer kicker={`The playoff race · ${d.odds.sims.toLocaleString("en-US")} simulated seasons`} to={more ? "/pwhl/outlook" : undefined} more="Outlook"
         title={`${parts.map((p) => `${grey(p.ts)} of ${p.ts.length} ${p.c}`).join(" and ")} teams are still in the grey area.`}
         sub={`Four of six in each conference make it, so 67% is no information. ${RACE_CLEAR * 100}% or more counts as in, ${Math.round((1 - RACE_CLEAR) * 100)}% or less as out.`} />
-      <div className="race-pair">{parts.map((p) => <div key={p.c}><Text className="kicker" mb={4}>{p.c}</Text><RaceRows teams={p.ts} spots={4} /></div>)}</div>
+      <div className="race-pair">{parts.map((p) => <div key={p.c}><Text className="kicker" mb={4}>{p.c}</Text><RaceRows teams={p.ts} spots={4} at={d.odds!.cut?.[p.c]} /></div>)}</div>
       <KeyLine items={[[<Glyph kind="band" />, "points in 8 of 10 seasons"], [<Glyph kind="cut" />, "last playoff spot"], [<Glyph kind="settled" />, "settled"], ["▲▼", "ELO change from results, past week"]]} />
     </Stack>
   );

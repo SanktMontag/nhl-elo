@@ -72,10 +72,18 @@ export function pwhlPosts(d: Pwhl, postDay: string, detail: (id: number) => Pwhl
       Abbrev: c, Team: d.teams.find((t) => t.code === c)?.name ?? c, Conference: "", Division: "", ELO: 0, "Proj PTS": 0, Playoffs: p, Date: h.date }))), 7, 5);
     if (mv.since && mv.asOf && d.odds) posts.push(dress(movers(mv.since, mv.asOf, mv.up, mv.down, false, "portrait", d.odds.sims), inSeason && weekday === 1, "Mondays"));
     // Post-game, the NHL's two cards: the winner's team game card and each side's player breakdown
+    // The team game card goes through the morning approval (user, Dec 31, 2026): one a night, for the game with the biggest gap in
+    // chances that the spotlight card hasn't already told. The rest, and every breakdown, stay on trial.
+    const gap = (g: PwhlGame) => Math.abs(g.home_xg - g.away_xg);
+    const pick = d.games.filter((g) => g.date === d.through && !(x && g.id === stolen?.id)).sort((a, b) => gap(b) - gap(a))[0];
     if (nights) for (const g of d.games.filter((x) => x.date === d.through)) {
       const x = detail(g.id), level = getLevel(), of = (c: string) => pwhlBreakdown(d, nights, g, c, zFor(level), level);
       const winner = g.home_goals > g.away_goals ? g.home : g.away;
-      if (x) trial(women(teamGameCard(pwhlTeamGame(d, x, g, winner), level, of(winner), "portrait")));
+      if (x) {
+        const card = women(teamGameCard(pwhlTeamGame(d, x, g, winner), level, of(winner), "portrait"));
+        if (g === pick) posts.push(dress(card, fresh, "The morning after PWHL games: the biggest gap in chances"));
+        else posts.push(dress(card, false, g.id === stolen?.id ? "The spotlight card covers this game" : "Another game from the night. Post it by hand if you want it."));
+      }
       for (const c of [g.away, g.home]) trial(women(breakdownCard(of(c))));
     }
     const made = creationCard(d, getLevel());

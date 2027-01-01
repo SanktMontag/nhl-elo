@@ -17,26 +17,26 @@ import { Race } from "../components/Race";
 import type { SimSnapshot } from "../lib/overview";
 import type { SimTeam } from "../lib/teams";
 
-type Sim = SimTeam & { Week?: number | null; franchise: number; Conference: string; Division: string; "Div 2nd"?: number; "Div 3rd"?: number; WC1?: number; WC2?: number };
-interface SimHist { Abbrev: string; Team: string; Date: string; Playoffs: number; "Div Title": number; "Conf Final": number; "Stanley Cup": number; "Proj PTS": number; ELO: number }
+export type Sim = SimTeam & { Week?: number | null; franchise: number; Conference: string; Division: string; "Div 2nd"?: number; "Div 3rd"?: number; WC1?: number; WC2?: number };
+export interface SimHist { Abbrev: string; Team: string; Date: string; Playoffs: number; "Div Title": number; "Conf Final": number; "Stanley Cup": number; "Proj PTS": number; ELO: number }
 interface SimPts { franchise: number; PTS: number; share: number }
 interface SimMeta { through: string; sims: number; remaining_games: number; playoff_cut?: Record<string, number> }
 
-const odds = (p: number | null | undefined) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
+export const odds = (p: number | null | undefined) => (p == null ? "–" : p >= 0.995 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 /** Categorical slots for team lines (validated for colour-blind separation on both surfaces; blue and red are left
  *  out because they mean better / worse elsewhere on the site). Six at most. */
 const SLOTS = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)"];
 const MAX_TEAMS = SLOTS.length;
 
 /** Shade a probability cell in ink, darker = more likely (chances aren't better or worse, so no blue or red). */
-const shade = (p: number | null | undefined) => (p == null ? {} : {
+export const shade = (p: number | null | undefined) => (p == null ? {} : {
   background: `color-mix(in srgb, var(--mantine-color-text) ${Math.round(p * 80)}%, transparent)`,
   color: p > 0.7 ? "var(--mantine-color-body)" : undefined,
 });
-const WEEK_BIG = 5;   // percentage points
+export const WEEK_BIG = 5;   // percentage points
 
 /** Change in playoff odds over the week; big moves are filled in. */
-function WeekMark({ v }: { v: number | null }) {
+export function WeekMark({ v }: { v: number | null }) {
   if (v == null) return null;
   if (v === 0) return <Text span size="sm" c="dimmed" aria-label="no change">–</Text>;
   const big = Math.abs(v) >= WEEK_BIG;
@@ -231,8 +231,8 @@ const METRICS = [
 ] as const;
 type HistKey = (typeof METRICS)[number]["value"];
 
-function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
-  const [key, setKey] = useState<HistKey>("Playoffs");
+export function OddsOverTime({ hist, sim, only }: { hist: SimHist[]; sim: Sim[]; /** the one figure the history holds (PWHL) */ only?: HistKey }) {
+  const [key, setKey] = useState<HistKey>(only ?? "Playoffs");
   // default: the four teams closest to a coin flip for the playoffs (the race worth watching)
   const defaults = useMemo(() => [...sim].sort((a, b) => Math.abs(a.Playoffs - 0.5) - Math.abs(b.Playoffs - 0.5)).slice(0, 4).map((r) => r.Abbrev), [sim]);
   const [picked, setPicked] = useState<string[] | null>(null);
@@ -282,7 +282,7 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
           sub="Pick up to six teams; the four closest to a coin flip are shown first." />;
       })()}
       <Group gap="sm" wrap="wrap" mb={6}>
-        <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as HistKey)} data={METRICS.map((m) => ({ value: m.value, label: m.label }))} />
+        {!only && <SegmentedControl size="xs" value={key} onChange={(v) => setKey(v as HistKey)} data={METRICS.map((m) => ({ value: m.value, label: m.label }))} />}
         <MultiSelect size="xs" w={{ base: "100%", xs: 360 }} data={allTeams} value={teams} onChange={onPick} searchable
           maxValues={MAX_TEAMS} placeholder="Pick up to 6 teams" aria-label="Teams on the chart" />
       </Group>
@@ -331,9 +331,9 @@ function OddsOverTime({ hist, sim }: { hist: SimHist[]; sim: Sim[] }) {
   );
 }
 
-function FinalPoints({ sim, pts, cut }: { sim: Sim[]; pts: SimPts[]; cut?: Record<string, number> }) {
+export function FinalPoints({ sim, pts, cut, best = "Stanley Cup" }: { sim: Sim[]; pts: SimPts[]; cut?: Record<string, number>; /** the chance that picks the first team shown */ best?: "Stanley Cup" | "Playoffs" }) {
   const sorted = [...sim].sort((a, b) => a.Team.localeCompare(b.Team));
-  const [code, setCode] = useState<string>(() => [...sim].sort((a, b) => b["Stanley Cup"] - a["Stanley Cup"])[0]?.Abbrev ?? "");
+  const [code, setCode] = useState<string>(() => [...sim].sort((a, b) => b[best] - a[best])[0]?.Abbrev ?? "");
   const t = sim.find((r) => r.Abbrev === code);
   const { ref, width } = useElementSize();
   const [hover, setHover] = useState<number | null>(null);

@@ -3,7 +3,6 @@ import { MISSES_NOTE } from "../lib/pwhlRate";
 import { findUpcoming, matchup } from "../lib/pwhlTeams";
 import { PwhlUpcoming } from "./PwhlUpcoming";
 import { creation, type Creation } from "../lib/pwhlSkaters";
-import { PwhlPlayerBlock as PlayerBlock } from "./PwhlPlayer";
 import { IconArrowLeft } from "@tabler/icons-react";
 import type { RatingRow } from "../data";
 import { getLevel } from "../lib/confidence";
@@ -14,16 +13,16 @@ import { FoldSections, type Fold } from "../components/FoldSections";
 import { MiniBars, MiniLine, MiniRanges } from "../components/Minis";
 import { TeamOdds } from "../components/TeamOdds";
 import { PageTitle } from "../lib/usePageTitle";
-import { Anchor, Group, Select, SimpleGrid, Table, Text, Title } from "@mantine/core";
-import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { Answer, OddsRows, PartRows, ResultList } from "../components/Answer";
+import { Anchor, Group, Table, Text, Title } from "@mantine/core";
+import { Link, Navigate, useParams } from "react-router";
+import { Answer, PartRows, ResultList } from "../components/Answer";
 import { isUpset } from "../lib/overview";
 import { Loading, LoadError } from "../components/States";
 import { GameShotMap } from "../components/GameShotMap";
 import { Goals, TeamBand, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
-import { call, rate, season, shareCall, teamMargin, usePwhlGame, usePwhlNights, type Pwhl } from "../lib/pwhl";
+import { call, rate, season, shareCall, teamMargin, usePwhlGame, usePwhlNights } from "../lib/pwhl";
 import { GameKey, Head, Note, Page, pwhlNight, SlateKey, UpcomingRows } from "./Pwhl";
 
 const Missing = ({ what }: { what: string }) => <Text>No {what} with that address. <Anchor component={Link} to="/pwhl">Back to PWHL</Anchor></Text>;
@@ -139,29 +138,6 @@ export function PwhlTeamPage() {
   }}</Page>;
 }
 
-/** Every player with a shot, skaters and goalies. */
-const everyone = (d: Pwhl) => [...d.skaters, ...d.goalies];
-
-export function PwhlCompare() {
-  const [params, setParams] = useSearchParams();
-  return <Page>{(d) => {
-    const data = everyone(d).map((p) => ({ value: String(p.id), label: `${p.name} (${p.team})` })).sort((a, b) => a.label.localeCompare(b.label));
-    const pick = (key: "a" | "b") => (
-      <Select aria-label={key === "a" ? "First player" : "Second player"} placeholder="Pick a player" searchable clearable data={data} value={params.get(key)}
-        onChange={(v) => setParams((p) => { if (v) p.set(key, v); else p.delete(key); return p; }, { replace: true })} />
-    );
-    return (
-      <>
-        <Head title="Compare">Two players side by side. If both are grey, we can't separate them from average, let alone from each other.</Head>
-        <Note />
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg">
-          {(["a", "b"] as const).map((k) => <div key={k} style={{ display: "grid", gap: 10, alignContent: "start" }}>{pick(k)}{params.get(k) && <PlayerBlock d={d} id={Number(params.get(k))} />}</div>)}
-        </SimpleGrid>
-      </>
-    );
-  }}</Page>;
-}
-
 export function PwhlGamePage() {
   const id = useParams().id ?? "";
   const nights = usePwhlNights();
@@ -251,32 +227,3 @@ export const PwhlCredits = () => <Page>{() => (
     <Note />
   </>
 )}</Page>;
-
-export const PwhlOutlook = () => <Page>{(d) => {
-  const odds = d.odds;
-  if (!odds) return <><Head title="Season outlook">Playoff chances need the schedule for the rest of the season.</Head><Note /></>;
-  return (
-    <>
-      <Head title="Season outlook">Top four of six in each conference make the playoffs, so with nothing to go on every team would be at 67%.</Head>
-      <Note />
-      {(() => {
-        const top = [...odds.rows].sort((a, b) => b.playoffs - a.playoffs);
-        const near = odds.rows.filter((r) => Math.abs(r.playoffs - 2 / 3) < 0.1).length;
-        return <Answer kicker="Playoff chances" title={`${near} of ${odds.rows.length} teams are within 10 points of 67%: too early to tell.`}
-          sub={`Highest: ${top[0].code} ${Math.round(top[0].playoffs * 100)}%; lowest: ${top[top.length - 1].code} ${Math.round(top[top.length - 1].playoffs * 100)}%. Ratings come mostly from past seasons and don't count who moved; on past seasons, odds only became useful around halfway.`} />;
-      })()}
-      <div className="race-pair">
-      {["East", "West"].map((conf) => (
-        <div key={conf}>
-          <Text className="kicker" mb={4}>{conf}</Text>
-          <OddsRows pwhl rows={odds.rows.filter((r) => r.conference === conf).sort((a, b) => b.playoffs - a.playoffs)
-            .map((r) => ({ code: r.code, p: r.playoffs, note: `${r.points} pts · likely ${r.low}–${r.high}` }))} />
-        </div>
-      ))}
-      </div>
-      <Text size="xs" c="dimmed" className="prose">
-        Bar: playoff chance. {odds.sims.toLocaleString("en-US")} simulated seasons from ELO and home ice. "Likely" points cover 8 runs in 10.
-      </Text>
-    </>
-  );
-}}</Page>;

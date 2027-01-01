@@ -16,7 +16,7 @@ import { GameByGame } from "../components/GameStrip";
 import { ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, typicalEvPerGame, typicalToiPerGame, verdictOf,
-  type Percentiles, type Skater,
+  type Metric, type Percentiles, type Skater,
 } from "../lib/skaters";
 
 function age(birth: string | null | undefined, on: string): number | null {
@@ -28,13 +28,12 @@ function age(birth: string | null | undefined, on: string): number | null {
 }
 
 /** Short names for the bar labels: last names, or full names when they share one (the Hughes brothers). */
-function shortNames(a: string, b: string): [string, string] {
+export function shortNames(a: string, b: string): [string, string] {
   const last = (n: string) => n.split(" ").slice(1).join(" ") || n;
   return last(a) === last(b) ? [a, b] : [last(a), last(b)];
 }
 
-function Row({ who, k, r, pct, wins, leans }: { who: string; k: string; r: Skater; pct: Percentiles; wins: boolean; leans: boolean }) {
-  const m = metric(k)!;
+function Row({ who, k, m, r, pct, wins, leans }: { who: string; k: string; m: Metric; r: Skater; pct: Percentiles; wins: boolean; leans: boolean }) {
   const p = pct.get(r.player_id)?.[k];
   const tooFew = m.tooFew?.(r);
   const vd = verdictOf(m, r);
@@ -55,15 +54,14 @@ function Row({ who, k, r, pct, wins, leans }: { who: string; k: string; r: Skate
   );
 }
 
-function Block({ k, a, b, names, pct }: { k: string; a: Skater; b: Skater; names: [string, string]; pct: Percentiles }) {
-  const m = metric(k)!;
+export function Block({ k, m = metric(k)!, a, b, names, pct }: { k: string; /** the stat, if not the NHL definition */ m?: Metric; a: Skater; b: Skater; names: [string, string]; pct: Percentiles }) {
   const g = gap(m, a, b);
   const winner = g?.better === "a" ? names[0] : g?.better === "b" ? names[1] : null;
   return (
     <div className="panel cmp-block">
       <Text fz={13} fw={600} ff="heading"><HeadTip label={m.label} tip={m.def} /></Text>
-      <Row who={names[0]} k={k} r={a} pct={pct} wins={g?.better === "a"} leans={g?.lean === "a"} />
-      <Row who={names[1]} k={k} r={b} pct={pct} wins={g?.better === "b"} leans={g?.lean === "b"} />
+      <Row who={names[0]} k={k} m={m} r={a} pct={pct} wins={g?.better === "a"} leans={g?.lean === "a"} />
+      <Row who={names[1]} k={k} m={m} r={b} pct={pct} wins={g?.better === "b"} leans={g?.lean === "b"} />
       <Text fz={11} c="dimmed" lh={1.3}>
         {!g ? "No gap to compare"
           : g.better === null ? <>Gap <span className="num">{g.text}</span> (a count, not judged)</>

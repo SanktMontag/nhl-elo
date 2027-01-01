@@ -127,11 +127,11 @@ export const RACE_CLEAR = 0.9;
  * holding 8 in 10 simulated seasons with a dot at the middle, against the line where the last playoff spot tends to
  * land; then the playoff chance. Model outputs, so never blue or red: ink for a race that's settled, grey otherwise.
  */
-export function RaceRows({ teams, only, bare = false, spots = 8 }: { teams: RaceTeam[]; only?: string; bare?: boolean; /** playoff spots in the conference */ spots?: number }) {
+export function RaceRows({ teams, only, bare = false, spots = 8, at: usual }: { teams: RaceTeam[]; only?: string; bare?: boolean; /** playoff spots in the conference */ spots?: number; /** where the last spot usually lands, when the simulations say */ at?: number }) {
   const base = useBase();
   const rows = [...teams].sort((a, b) => b.playoffs - a.playoffs || b.proj - a.proj);
   const byPts = [...teams].sort((a, b) => b.proj - a.proj);
-  const cut = byPts.length > spots ? (byPts[spots - 1].proj + byPts[spots].proj) / 2 : null;
+  const cut = usual ?? (byPts.length > spots ? (byPts[spots - 1].proj + byPts[spots].proj) / 2 : null);
   const lo = Math.floor(Math.min(...rows.map((r) => r.p10)) / 10) * 10, hi = Math.ceil(Math.max(...rows.map((r) => r.p90)) / 10) * 10;
   const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
   const pc = (p: number) => (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);

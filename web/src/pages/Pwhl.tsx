@@ -2,19 +2,15 @@ import NotFound from "./NotFound";
 // PWHL preview pages. Same shell, tables, bars, colour key and wording as the NHL pages, with separate data.
 import { ActionIcon, Anchor, Group, Select, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import { DataTable, type DataTableSortStatus } from "mantine-datatable";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
-import { ColumnGuide, type Term } from "../components/Guide";
-import { Answer, EloRows, KeyLine, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
+import { Answer, KeyLine, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
 import { gameVerdict, type NightGame } from "../lib/overview";
-import { withTips } from "../components/HeadTip";
 import { Loading } from "../components/States";
 import { Women } from "../components/League";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, useConfidence } from "../format";
-import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
 import { MISSES_NOTE } from "../lib/pwhlRate";
 import { upcomingId } from "../lib/pwhlTeams";
@@ -131,49 +127,6 @@ export function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
       ) : <Text size="xs" c="dimmed" mt={12}>{d.xg_season < d.current_season ? "New this season, so no expected-goal share from last season yet." : "Too few games this season for an expected-goal share yet."}</Text>}
     </div>
   );
-}
-
-export function PwhlTeams() {
-  const [sort, setSort] = useState<DataTableSortStatus<PwhlTeam>>({ columnAccessor: "elo", direction: "desc" });
-  return <Page>{(d) => {
-    const k = sort.columnAccessor as keyof PwhlTeam, dir = sort.direction === "asc" ? 1 : -1;
-    const rows = [...d.teams].sort((a, b) => { const x = a[k], y = b[k]; return x == null ? 1 : y == null ? -1 : (x < y ? -1 : x > y ? 1 : 0) * dir; });
-    const guide: Term[] = [
-      { term: "ELO", def: "A running strength rating; 1500 is the starting mark. It moves with results and margins. No range yet, so no colour. Roster moves aren't counted." },
-      { term: "xG%", def: `Share of expected goals, all situations, ${season(d.xg_season)} regular season${d.xg_season < d.current_season ? " (last season)" : ""}. Blue or red only when clear of 50% at the chosen confidence level. ${shortSeason(d)} A dash means ${d.xg_season < d.current_season ? "the team didn't play that season" : "too few games so far"}.` },
-      { term: "xGF, xGA", def: "Expected goals for and against per game." },
-    ];
-    return (
-      <>
-        <Head title="Teams">ELO is results over several seasons; xG share is {xgWhen(d)} only, so they can disagree.</Head>
-        <Note />
-        {(() => {
-          const byElo = [...d.teams].sort((a, b) => b.elo - a.elo);
-          return (
-            <Stack gap={6}>
-              <Answer kicker="ELO ranking" title={`${byElo[0].name} on top at ${byElo[0].elo}, ${byElo[0].elo - byElo[1].elo} ahead of ${byElo[1].code}.`}
-                sub="No range yet, so the ratings aren't coloured. Roster moves aren't counted." />
-              <EloRows pwhl teams={byElo.map((x, i) => ({ code: x.code, rank: i + 1, elo: x.elo, delta: null, record: x.share != null ? `xG share ${(x.share * 100).toFixed(1)}%` : d.xg_season < d.current_season ? "new: no xG share" : "too few games for xG share", pts: null }))} />
-              <KeyLine items={[["Bar", "ELO from 1500"], ["Small", `${xgWhen(d)} xG share`]]} />
-            </Stack>
-          );
-        })()}
-        <Title order={3}>xG share and the rest</Title>
-        <DataTable<PwhlTeam>
-          withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
-          idAccessor="code" records={rows} sortStatus={sort} onSortStatusChange={setSort}
-          columns={withTips([
-            { accessor: "name", title: "Team", sortable: true, render: (r: PwhlTeam) => <><Text span hiddenFrom="sm"><TeamChip pwhl to code={r.code} /></Text><Text span visibleFrom="sm" size="sm" fw={500}><TeamStripe pwhl code={r.code} /><Anchor component={Link} to={`/pwhl/teams/${r.code}`} size="sm">{r.name}</Anchor></Text></> },
-            { accessor: "share", title: "xG%", sortable: true, textAlign: "right" as const, render: (r: PwhlTeam) => <TeamBar t={r} /> },
-            { accessor: "elo", title: "ELO", sortable: true, textAlign: "right" as const },
-            { accessor: "xgf", title: "xGF", sortable: true, textAlign: "right" as const, render: (r: PwhlTeam) => <span className="num">{r.xgf?.toFixed(1) ?? "–"}</span> },
-            { accessor: "xga", title: "xGA", sortable: true, textAlign: "right" as const, render: (r: PwhlTeam) => <span className="num">{r.xga?.toFixed(1) ?? "–"}</span> },
-          ], tipsFrom(guide))}
-        />
-        <ColumnGuide terms={guide} />
-      </>
-    );
-  }}</Page>;
 }
 
 export const PwhlAccuracy = () => <Page>{(d) => (
