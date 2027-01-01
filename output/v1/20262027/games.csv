@@ -645,3 +645,4 @@ game_id,Date,Game Type,Away,Home,Away Score,Home Score,Outcome,Neutral,Away ELO 
 2026020644,2026-12-31,REG,Montréal Canadiens,Tampa Bay Lightning,4,1,REG,False,1521,1523,54.6236,-5.7,,,1526,1517,1,31
 2026020645,2026-12-31,REG,Washington Capitals,Columbus Blue Jackets,8,3,REG,False,1534,1481,46.7826,-5.6,,,1539,1476,24,36
 2026020646,2026-12-31,REG,St. Louis Blues,Vegas Golden Knights,4,2,REG,False,1512,1537,57.8443,-4.3,,,1517,1533,18,38
+2026020647,2026-12-31,REG,Colorado Avalanche,Utah Mammoth,1,2,REG,False,1582,1499,42.4381,3.5,,,1579,1502,27,40

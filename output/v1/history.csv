@@ -644,7 +644,7 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20252026,2025-26,11,Chicago Blackhawks,Chicago Blackhawks,31,1423,1402,1458,82,29,39,14,72,0,0
 20252026,2025-26,20,Vancouver Canucks,Vancouver Canucks,32,1498,1386,1504,82,25,49,8,58,0,0
 20262027,2026-27,26,Carolina Hurricanes,Carolina Hurricanes,1,1574,1631,1631,40,31,6,3,65,0,0
-20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,2,1567,1582,1595,38,23,10,5,51,0,0
+20262027,2026-27,27,Colorado Avalanche,Colorado Avalanche,2,1567,1579,1595,39,23,11,5,51,0,0
 20262027,2026-27,25,Edmonton Oilers,Edmonton Oilers,3,1509,1557,1557,42,29,9,4,62,0,0
 20262027,2026-27,37,Minnesota Wild,Minnesota Wild,4,1526,1550,1574,41,25,9,7,57,0,0
 20262027,2026-27,30,Ottawa Senators,Ottawa Senators,5,1525,1550,1553,41,25,11,5,55,0,0
@@ -658,8 +658,8 @@ season,Season,franchise,Franchise,Team,Rank,Start ELO,End ELO,Peak ELO,GP,W,L,OT
 20262027,2026-27,18,St. Louis Blues,St. Louis Blues,13,1505,1517,1519,42,22,16,4,48,0,0
 20262027,2026-27,31,Tampa Bay Lightning,Tampa Bay Lightning,14,1543,1517,1564,41,20,15,6,46,0,0
 20262027,2026-27,34,Nashville Predators,Nashville Predators,15,1479,1507,1507,40,21,10,9,51,0,0
-20262027,2026-27,6,Boston Bruins,Boston Bruins,16,1507,1500,1537,40,21,18,1,43,0,0
-20262027,2026-27,40,Utah Mammoth,Utah Mammoth,17,1505,1499,1522,41,21,15,5,47,0,0
+20262027,2026-27,40,Utah Mammoth,Utah Mammoth,16,1505,1502,1522,42,22,15,5,49,0,0
+20262027,2026-27,6,Boston Bruins,Boston Bruins,17,1507,1500,1537,40,21,18,1,43,0,0
 20262027,2026-27,35,Winnipeg Jets,Winnipeg Jets,18,1490,1492,1501,41,20,16,5,45,0,0
 20262027,2026-27,10,New York Rangers,New York Rangers,19,1485,1489,1505,40,21,16,3,45,0,0
 20262027,2026-27,14,Los Angeles Kings,Los Angeles Kings,20,1486,1483,1483,38,18,17,3,39,0,0

@@ -1,7 +1,7 @@
 Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO L,Start ELO,Peak ELO,Season +/-
 1,26,Carolina Hurricanes,CAR,Eastern,Metropolitan,1576,40,31,6,3,65,169,88,0,0,1541,1576,35
 2,37,Minnesota Wild,MIN,Western,Central,1535,41,25,9,7,57,141,113,0,0,1515,1540,20
-3,27,Colorado Avalanche,COL,Western,Central,1532,38,23,10,5,51,147,109,0,0,1517,1534,15
+3,27,Colorado Avalanche,COL,Western,Central,1530,39,23,11,5,51,148,111,0,0,1517,1534,13
 4,30,Ottawa Senators,OTT,Eastern,Atlantic,1524,41,25,11,5,55,134,111,0,0,1517,1531,7
 5,23,New Jersey Devils,NJD,Eastern,Metropolitan,1519,41,27,14,0,54,156,120,0,0,1499,1531,20
 6,38,Vegas Golden Knights,VGK,Western,Pacific,1517,42,21,10,11,53,142,128,0,0,1516,1525,1
@@ -11,7 +11,7 @@ Rank,franchise,Team,Abbrev,Conference,Division,ELO,GP,W,L,OTL,PTS,GF,GA,PO W,PO 
 10,24,Washington Capitals,WSH,Eastern,Metropolitan,1510,38,23,15,0,46,143,123,0,0,1501,1510,9
 11,16,Philadelphia Flyers,PHI,Eastern,Metropolitan,1509,41,15,19,7,37,110,129,0,0,1515,1516,-7
 12,34,Nashville Predators,NSH,Western,Central,1507,40,21,10,9,51,130,119,0,0,1493,1507,14
-13,40,Utah Mammoth,UTA,Western,Central,1504,41,21,15,5,47,129,136,0,0,1496,1510,7
+13,40,Utah Mammoth,UTA,Western,Central,1506,42,22,15,5,49,131,137,0,0,1496,1510,9
 14,18,St. Louis Blues,STL,Western,Central,1501,42,22,16,4,48,141,138,0,0,1495,1504,6
 15,32,Anaheim Ducks,ANA,Western,Pacific,1500,41,19,19,3,41,146,149,0,0,1508,1511,-7
 16,1,Montréal Canadiens,MTL,Eastern,Atlantic,1498,42,21,13,8,50,124,124,0,0,1509,1511,-11

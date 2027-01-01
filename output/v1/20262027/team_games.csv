@@ -1291,3 +1291,5 @@ Date,Game Type,Team,ELO,Opponent,Opp ELO,Side,Win %,GF,GA,Result,+/- ELO,ELO Pos
 2026-12-31,REG,Washington Capitals,1534,Columbus Blue Jackets,1481,Away,53.2174,8,3,W,5.6,1539,,,2026020645,24,36
 2026-12-31,REG,Vegas Golden Knights,1537,St. Louis Blues,1512,Home,57.8443,2,4,L,-4.3,1533,,,2026020646,38,18
 2026-12-31,REG,St. Louis Blues,1512,Vegas Golden Knights,1537,Away,42.1557,4,2,W,4.3,1517,,,2026020646,18,38
+2026-12-31,REG,Utah Mammoth,1499,Colorado Avalanche,1582,Home,42.4381,2,1,W,3.5,1502,,,2026020647,40,27
+2026-12-31,REG,Colorado Avalanche,1582,Utah Mammoth,1499,Away,57.5619,1,2,L,-3.5,1579,,,2026020647,27,40
