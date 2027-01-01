@@ -1,5 +1,5 @@
 import { posLabel } from "../lib/position";
-import { Accordion, Anchor, SegmentedControl, Stack, Table, Text } from "@mantine/core";
+import { Accordion, Anchor, SegmentedControl, SimpleGrid, Stack, Table, Text } from "@mantine/core";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { loadCsv, useLoad, type PlayerInfo } from "../data";
@@ -7,7 +7,9 @@ import { pct } from "../format";
 import { contextPool, medianOf, PARTS, POOL_MIN, partsFor, rankIn, signed, xgPct, type ContextRow, type LinemateRow } from "../lib/context";
 import { gamesWord, posGroup } from "../lib/skaters";
 import { ordinal } from "../lib/skaters";
+import { spreads } from "../lib/leagueShape";
 import { Answer, Glyph, KeyLine } from "./Answer";
+import { StatShape } from "./LeagueShape";
 
 /** Loads the season's context and linemate files once (small: one row per skater-team). */
 export function useContext(season: string) {
@@ -87,14 +89,17 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame,
       : big[0] === "sit" ? (sit >= 0 ? "Easy minutes do much of the lifting" : "Hard minutes hold it down")
       : "Mostly unexplained so far, likely luck";
     const note = (t: string) => <span className="pr-note" style={{ display: "block" }}>{t}</span>;
-    const matesNote = split && r.qot_f != null && r.qot_d != null
-      ? `quality F ${pr("qot_f") != null ? ordinal(pr("qot_f")!) : "–"} · D ${pr("qot_d") != null ? ordinal(pr("qot_d")!) : "–"} pct`
-      : pr("qot") != null ? `quality ${ordinal(pr("qot")!)} pct` : "";
-    const sitNote = `toughness ${pr("qoc") != null ? ordinal(pr("qoc")!) : "–"} pct · ${r.oz_pct == null ? "no" : pct(r.oz_pct, 0)} O-zone`;
+    // who he shares the ice with, each against his position group; the three Impact averages share one scale
+    type Around = "qot" | "qot_f" | "qot_d" | "qoc" | "oz_pct";
+    const quality: [Around, string][] = [...(split && r.qot_f != null && r.qot_d != null
+      ? [["qot_f", "Forwards"], ["qot_d", group === "D" ? "Partner" : "Defence"]] as [Around, string][] : [["qot", "Linemates"]] as [Around, string][]), ["qoc", "Opponents"]];
+    const spreadOf = (ks: Around[]) => spreads(ks.map((k) => ({ key: k, vals: pool.map((x) => x[k]), v: r[k] })));
+    const drawn = new Map([...spreadOf(quality.map(([k]) => k)), ...spreadOf(["oz_pct"])]);
+    const around = [...quality, ["oz_pct", "O-zone starts"] as [Around, string]].filter(([k]) => r[k] != null && drawn.has(k));
     const rowsC: [ReactNode, number, number | null, string][] = [
       [<>His own play{note("5v5 Impact")}</>, r.own, typAll.own, PARTS[0].def],
-      [<>Linemates{note(matesNote)}</>, r.teammates, typAll.teammates, "The ratings of the skaters on the ice with him."],
-      [<>Opponents and starts{note(sitNote)}</>, sit, typAll.sit, "Opponents faced, zone starts, score and home ice."],
+      [<>Linemates{note("skaters on the ice with him")}</>, r.teammates, typAll.teammates, "The ratings of the skaters on the ice with him."],
+      [<>Opponents and starts{note("zone, score and home ice too")}</>, sit, typAll.sit, "Opponents faced, zone starts, score and home ice."],
       [<>Not explained{note("mostly luck")}</>, r.luck, typAll.luck, PARTS[PARTS.length - 1].def],
     ];
     const maxC = Math.max(0.2, Math.abs(r.raw_net60), ...rowsC.flatMap(([, v, t]) => [Math.abs(v), Math.abs(t ?? 0)]), Math.abs(typAll.raw ?? 0));
@@ -108,6 +113,24 @@ export function ContextPanel({ id, name, teams, season, guide = true, evPerGame,
           {rowsC.map(([label, v, t, help], i) => <PartBar key={i} label={label} v={v} max={maxC} help={help} typ={t} />)}
           <div className="ctx-sum"><PartBar label="Net per 60" v={r.raw_net60} max={maxC} help="xGF/60 − xGA/60 with him on the ice: the sum of the parts above." typ={typAll.raw} /></div>
         </div>
+        {around.length > 0 && (
+          <div className="panel" style={{ padding: "8px 10px" }}>
+            <Text fz={13} fw={600} ff="heading" mb={6}>Who he plays with and against</Text>
+            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md" verticalSpacing={10}>
+              {around.map(([k, label]) => {
+                const p = pr(k), value = k === "oz_pct" ? pct(r.oz_pct, 0) : signed(r[k]);
+                return (
+                  <div key={k} className="pbar" role="img" aria-label={`${label}: ${value}${p != null ? `, ${ordinal(p)} percentile of ${groupWord}` : ""}`}>
+                    <div className="pbar-head"><Text fz={12} fw={500} lh={1.2} truncate>{label}</Text><Text fz={12} fw={600} lh={1.2} className="num">{p == null ? "–" : ordinal(p)}</Text></div>
+                    <StatShape s={drawn.get(k)!} v={r[k] as number} margin={null} avg={k === "oz_pct" ? 0.5 : 0} cls="even" />
+                    <Text fz={11} c="dimmed" lh={1.2} className="num">{value}{k === "oz_pct" ? " of starts" : " Impact"}</Text>
+                  </div>
+                );
+              })}
+            </SimpleGrid>
+            <KeyLine items={[[<span className="ls-key"><i className="all" /></span>, `${pool.length} ${groupWord} (${POOL_MIN}+ 5v5 min); darker = the middle half`], [<span className="ls-key"><i className="avg" /></span>, "an average skater, or half the starts"], ["Opponents", "barely differ between players, so that rank says little"]]} />
+          </div>
+        )}
         {mates.length > 0 && (
           <div className="panel rows">
             <div className="player-axis"><b>Most common linemates</b> · minutes together · team's xG share together</div>
