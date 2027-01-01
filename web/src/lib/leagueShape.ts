@@ -86,3 +86,22 @@ export function shapes(ms: Metric[], pool: Skater[], players: Skater[]): Map<str
 }
 export const shape = (m: Metric, pool: Skater[], players: Skater[]) => shapes([m], pool, players).get(m.key) ?? null;
 export const metricsOf = (keys: string[], get: (k: string) => Metric | undefined = metric) => keys.map(get).filter((m): m is Metric => !!m);
+
+/** Shapes for plain lists of numbers in one unit, on one shared scale, each with its own height. `v` is the player's own number. */
+export function spreads<K extends string>(rows: { key: K; vals: (number | null | undefined)[]; v: number | null | undefined }[]): Map<K, Shape> {
+  const parts = rows.flatMap((r) => {
+    const vals = r.vals.filter((x): x is number => x != null && Number.isFinite(x)).sort((a, b) => a - b);
+    return vals.length < MIN_POOL || vals[0] === vals[vals.length - 1] ? [] : [{ ...r, vals, bw: bandwidth(vals) }];
+  });
+  const lo = Math.min(...parts.map((p) => Math.min(quantile(p.vals, 0.005) - p.bw, p.v ?? Infinity))), hi = Math.max(...parts.map((p) => Math.max(quantile(p.vals, 0.995) + p.bw, p.v ?? -Infinity)));
+  const at = (v: number) => Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * 100;
+  return new Map(parts.map((p) => {
+    const q1 = quantile(p.vals, 0.25), q3 = quantile(p.vals, 0.75);
+    // a narrow spread on a wide scale needs its own points, or its peak falls between two of them
+    const own = Array.from({ length: 41 }, (_, i) => p.vals[0] + ((p.vals[p.vals.length - 1] - p.vals[0]) * i) / 40);
+    const xs = [...Array.from({ length: STEPS + 1 }, (_, i) => lo + ((hi - lo) * i) / STEPS), ...own].filter((x) => x >= lo && x <= hi).sort((a, b) => a - b);
+    const top = Math.max(...xs.map((x) => kde(p.vals, p.bw, x))), height = (v: number) => Math.min(1, kde(p.vals, p.bw, v) / top);
+    const line = (x: number[]) => x.map((v): [number, number] => [at(v), height(v)]);
+    return [p.key, { at, height, pts: line(xs), mid: line([q1, ...xs.filter((x) => x > q1 && x < q3), q3]), n: p.vals.length }];
+  }));
+}
