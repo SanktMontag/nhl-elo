@@ -20,7 +20,7 @@ import { Answer, OddsRows, PartRows, ResultList } from "../components/Answer";
 import { isUpset } from "../lib/overview";
 import { Loading, LoadError } from "../components/States";
 import { GameShotMap } from "../components/GameShotMap";
-import { TeamBand, TeamChip } from "../components/TeamStripe";
+import { Goals, TeamBand, TeamChip } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, Signed, z } from "../format";
 import { call, rate, season, shareCall, teamMargin, usePwhlGame, usePwhlNights, type Pwhl } from "../lib/pwhl";
@@ -177,18 +177,26 @@ export function PwhlGamePage() {
     if (!x || String(x.id) !== id) return <Loading />;
     // the NHL panels' shot shape; the feed has shots on goal only
     const flow: Shot[] = x.shots.map((q) => ({ period: Math.floor(q.t / 1200) + 1, t: q.t, team: q.team, shooter: q.id, goalie: q.goalie, result: q.goal ? "G" as const : "S" as const, shot_type: "shot", x: q.x, y: q.y, state: q.st ?? "EV", xg: q.xg, xg_flurry: q.xg })).sort((a, b) => a.t - b.t);
+    const name = (c: string) => d.teams.find((t) => t.code === c)?.name ?? c;
     const emptyNet = x.goals.filter((q) => q.tag === "EN").map((q) => ({ team: q.team, state: "EN", result: "G", xg_flurry: 0 }));
     return (
       <>
+        <Anchor component={Link} to={`/pwhl/games?day=${g.date}`} size="sm"><Group gap={4}><IconArrowLeft size={14} />Games</Group></Anchor>
         <div>
-          <Title order={1}>{g.away} at {g.home}</Title>
-          <Text size="sm" c="dimmed">{niceDate(g.date)} · {x.venue}</Text>
+          <PageTitle name={`${g.away} ${g.away_goals}–${g.home_goals} ${g.home}, ${niceDate(g.date)}`} />
+          <Title order={1}>
+            <TeamChip pwhl code={g.away} to />{" "}
+            <span className="num"><Goals n={g.away_goals} won={g.away_goals > g.home_goals} />–<Goals n={g.home_goals} won={g.home_goals > g.away_goals} /></span>{" "}
+            <TeamChip pwhl code={g.home} home to />
+            {g.extra && <Text span c="dimmed" fz="lg"> {g.extra}</Text>}
+          </Title>
+          <Text c="dimmed" size="sm">{name(g.away)} at {name(g.home)} · {niceDate(g.date)} · {x.venue}</Text>
         </div>
         {(() => {
           const n = pwhlNight(g), ax = g.away_xg, hx = g.home_xg, homeWon = g.home_goals > g.away_goals;
-          const title = n.verdict === "earned" ? `${n.winner} carried the play` : n.verdict === "stole" ? `${n.winner} won against the play` : "Close on the chances";
+          const title = n.verdict === "earned" ? `${name(n.winner)} carried the play` : n.verdict === "stole" ? `${name(n.winner)} won against the play` : "Close on the chances";
           return (
-            <Answer title={<>{n.away} {g.away_goals}–{g.home_goals} {n.home}{g.extra ? ` (${g.extra})` : ""}. {title}, {(homeWon ? hx : ax).toFixed(1)}–{(homeWon ? ax : hx).toFixed(1)} in xG.</>}
+            <Answer title={`${title}, ${(homeWon ? hx : ax).toFixed(1)}–${(homeWon ? ax : hx).toFixed(1)} in xG.`}
               sub={`${isUpset(n.winnerChance) ? "An upset: " : ""}${n.winner} had a ${Math.round(n.winnerChance * 100)}% chance going in.`}>
               <GameKey />
             </Answer>

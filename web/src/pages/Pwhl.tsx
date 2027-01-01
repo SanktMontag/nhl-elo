@@ -1,12 +1,12 @@
 import NotFound from "./NotFound";
 // PWHL preview pages. Same shell, tables, bars, colour key and wording as the NHL pages, with separate data.
-import { ActionIcon, Anchor, Button, Group, Select, Stack, Table, Text, Title } from "@mantine/core";
+import { ActionIcon, Anchor, Group, Select, Stack, Table, Text, Title } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 import { DataTable, type DataTableSortStatus } from "mantine-datatable";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ColumnGuide, type Term } from "../components/Guide";
-import { Answer, EloRows, KeyLine, ResultList, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
+import { Answer, EloRows, KeyLine, SlateList, CLEAR_FAVOURITE } from "../components/Answer";
 import { gameVerdict, type NightGame } from "../lib/overview";
 import { withTips } from "../components/HeadTip";
 import { Loading } from "../components/States";
@@ -14,13 +14,12 @@ import { Women } from "../components/League";
 import { TeamChip, TeamStripe } from "../components/TeamStripe";
 import { VerdictBar } from "../components/VerdictBar";
 import { niceDate, pct, useConfidence } from "../format";
-import { strength } from "../lib/confidence";
 import { tipsFrom } from "../lib/glossary";
 import { CLEAR_WORDS } from "../lib/overview";
 import { MISSES_NOTE } from "../lib/pwhlRate";
 import { upcomingId } from "../lib/pwhlTeams";
 import { MIN_CREATION_GAMES } from "../lib/pwhlSkaters";
-import { getPwhlTeam, season, setPwhlTeam, subscribePwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlTeam } from "../lib/pwhl";
+import { season, setPwhlTeam, teamCall, teamMargin, usePwhl, type Pwhl, type PwhlGame, type PwhlTeam } from "../lib/pwhl";
 
 /** "last season (2025-26)" while the share still comes from the previous season, else just the season. */
 export const xgWhen = (d: Pwhl) => d.xg_season < d.current_season ? `last season (${season(d.xg_season)})` : `${season(d.xg_season)}`;
@@ -59,37 +58,6 @@ export function TeamBar({ t }: { t: PwhlTeam }) {
     label={`xG share ${pct(t.share)} against 50%`} />;
 }
 
-function Counts({ teams }: { teams: PwhlTeam[] }) {
-  const level = useConfidence();
-  const s = strength(level).toLowerCase();
-  const rated = teams.filter((t) => t.share != null);
-  const groups = [["bad", `${s} worse`], ["even", "can't tell yet"], ["good", `${s} better`]] as const;
-  return (
-    <div className="panel play-counts">
-      <Text fw={600} ff="heading">xG share, {rated.length} teams</Text>
-      <div className="play-bar" aria-hidden="true">
-        {groups.map(([v]) => { const n = rated.filter((t) => teamCall(t) === v).length;
-          return n ? <span key={v} className={`play-part ${v}`} style={{ flexGrow: n }}><span /></span> : null; })}
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 4 }}>
-        {groups.map(([v, label]) => <span key={v} className={`play-label ${v}`}><b>{rated.filter((t) => teamCall(t) === v).length}</b> {label}</span>)}
-      </div>
-    </div>
-  );
-}
-
-/** One night of results as rows, with the night's answer. */
-export function Night({ date, games, more }: { date: string; games: PwhlGame[]; more?: boolean }) {
-  const rows = games.map(pwhlNight);
-  const carried = rows.filter((g) => g.verdict === "earned").length, against = rows.filter((g) => g.verdict === "stole").length;
-  return (
-    <Stack gap={6}>
-      <Answer small kicker={`${more ? "Latest games · " : ""}${niceDate(date, false)}`} to={more ? "/pwhl/games" : undefined} more="All games"
-        title={carried + against === 0 ? `${rows.length === 1 ? "Close" : `All ${rows.length} close`} on the chances.` : `${carried} ${carried === 1 ? "winner" : "winners"} carried the play; ${against} won against it.`} />
-      <ResultList games={rows} pwhl />
-    </Stack>
-  );
-}
 export function UpcomingRows({ games }: { games: Pwhl["schedule"] }) {
   if (!games.length) return null;
   const rows = games.map((g) => ({ id: upcomingId(g), away: g.away, home: g.home, awayChance: 1 - g.home_chance, projected: false }));
@@ -105,18 +73,6 @@ export function UpcomingRows({ games }: { games: Pwhl["schedule"] }) {
     </Stack>
   );
 }
-function FullSchedule({ games }: { games: Pwhl["schedule"] }) {
-  const [all, setAll] = useState(false);
-  const first = games.slice(0, 6);
-  return (
-    <Stack gap={6}>
-      <Answer small kicker="Coming up" title={`${games.length} games left on the schedule.`} sub="Tap a game for its preview. Chances from ELO and home ice only: no lineups." />
-      <UpcomingRows games={all ? games : first} />
-      {games.length > 6 && <Button variant="default" size="xs" onClick={() => setAll(!all)} w="fit-content">{all ? "Show fewer" : `Show all ${games.length} upcoming games`}</Button>}
-      <SlateKey />
-    </Stack>
-  );
-}
 export const CardKey = () => null;
 /** A PWHL game as the NHL pages' game row. */
 export function pwhlNight(g: PwhlGame): NightGame {
@@ -129,7 +85,7 @@ export const GameKey = () => <KeyLine items={[["xG", "expected goals: the chance
 export const SlateKey = () => <KeyLine items={[["Bar", "win chance from ELO and home ice only"], ["Ink", `clear favourite, ${CLEAR_FAVOURITE}%+`]]} />;
 export const nights = (games: PwhlGame[]) => [...new Set(games.map((g) => g.date))].map((date) => ({ date, games: games.filter((g) => g.date === date) }));
 
-function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: string | null; size?: "xs" | "sm" }) {
+export function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: string | null; size?: "xs" | "sm" }) {
   return (
     <Select aria-label="Your team" placeholder="Pick your team" size={size} w={220} searchable value={value}
       data={[...teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.code, label: t.name }))}
@@ -137,7 +93,7 @@ function TeamPicker({ teams, value, size = "sm" }: { teams: PwhlTeam[]; value: s
   );
 }
 
-function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
+export function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
   const mine = d.games.filter((g) => g.home === t.code || g.away === t.code);   // newest first
   const result = (g: PwhlGame) => {
     const home = g.home === t.code;
@@ -175,55 +131,6 @@ function YourTeam({ d, t }: { d: Pwhl; t: PwhlTeam }) {
       ) : <Text size="xs" c="dimmed" mt={12}>{d.xg_season < d.current_season ? "New this season, so no expected-goal share from last season yet." : "Too few games this season for an expected-goal share yet."}</Text>}
     </div>
   );
-}
-
-export function PwhlOverview() {
-  const mine = useSyncExternalStore(subscribePwhlTeam, getPwhlTeam, () => null);
-  return <Page>{(d) => {
-    const t = d.teams.find((x) => x.code === mine);
-    const night = nights(d.games)[0];
-    return (
-      <>
-        <div className="hero">
-          <Title order={1} className="hero-title">PWHL: early days</Title>
-          <Text size="sm" mt={6} className="prose">A short history and big roster changes: treat these as first looks. {UNSTABLE}</Text>
-        </div>
-        {(() => {
-          const rated = d.teams.filter((x) => x.share != null);
-          const n = (v: string) => rated.filter((x) => teamCall(x) === v).length;
-          return (
-            <Stack gap={6}>
-              <Answer kicker={`Real or grey? · ${xgWhen(d)} chances`}
-                title={`${n("good")} ${n("good") === 1 ? "team clearly wins" : "teams clearly win"} the chances; ${n("bad")} clearly ${n("bad") === 1 ? "loses" : "lose"} them.`}
-                sub={`The other ${n("even")} are still in the grey area. ${d.xg_season < d.current_season ? `Last season's chances; this season is too young to rate. Games through ${niceDate(d.through, false)}.` : `Through ${niceDate(d.through, false)}.`}`} />
-              <Counts teams={d.teams} />
-              <Text size="xs" c="dimmed">{shortSeason(d)}</Text>
-            </Stack>
-          );
-        })()}
-        {t ? <YourTeam d={d} t={t} /> : (
-          <Group gap="sm" wrap="wrap">
-            <Text size="sm" fw={500}>Follow your team:</Text>
-            <TeamPicker teams={d.teams} value={null} />
-          </Group>
-        )}
-        <div className="home-pair">
-          {night && <Stack gap={6}><Night {...night} more /><GameKey /></Stack>}
-          {d.schedule.length > 0 && (
-            <Stack gap={6}>
-              <Answer small kicker={`Next up · ${niceDate(d.schedule[0].date, false)}`} title={(() => {
-                const next = d.schedule.filter((g) => g.date === d.schedule[0].date);
-                const clear = next.filter((g) => Math.abs(g.home_chance - 0.5) * 100 >= CLEAR_FAVOURITE - 50).length;
-                return clear === 0 ? "No clear favourite." : `${clear} of ${next.length} ${next.length === 1 ? "game has" : "games have"} a clear favourite.`;
-              })()} />
-              <UpcomingRows games={d.schedule.filter((g) => g.date === d.schedule[0].date)} />
-              <SlateKey />
-            </Stack>
-          )}
-        </div>
-      </>
-    );
-  }}</Page>;
 }
 
 export function PwhlTeams() {
@@ -268,17 +175,6 @@ export function PwhlTeams() {
     );
   }}</Page>;
 }
-
-export const PwhlGames = () => <Page>{(d) => (
-  <>
-    <Head title="Games">{season(d.current_season)}, through {niceDate(d.through, false)}.</Head>
-    <Note />
-    {d.schedule.length ? <FullSchedule games={d.schedule} /> : <Text size="sm" c="dimmed">No upcoming schedule: our data source only has played games.</Text>}
-    <Title order={2}>Results</Title>
-    {nights(d.games).map((n) => <Night key={n.date} {...n} />)}
-    <GameKey />
-  </>
-)}</Page>;
 
 export const PwhlAccuracy = () => <Page>{(d) => (
   <>
