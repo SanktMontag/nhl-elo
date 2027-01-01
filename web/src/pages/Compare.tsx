@@ -13,6 +13,8 @@ import { BAR_GROUPS } from "../components/PercentileBars";
 import { LoadError, Loading } from "../components/States";
 import { TeamSplits } from "../components/GameStats";
 import { GameByGame } from "../components/GameStrip";
+import { CompareShape, compareKey } from "../components/CompareShape";
+import { metricsOf, poolOf, shapes, type Shape } from "../lib/leagueShape";
 import { ContextPanel } from "../components/ContextPanel";
 import {
   defaultMinToi, formatValue, gamesWord, gap, mergeRatings, metric, ordinal, percentiles, posGroup, qualifies, typicalEvPerGame, typicalToiPerGame, verdictOf,
@@ -54,7 +56,8 @@ function Row({ who, k, m, r, pct, wins, leans }: { who: string; k: string; m: Me
   );
 }
 
-export function Block({ k, m = metric(k)!, a, b, names, pct }: { k: string; /** the stat, if not the NHL definition */ m?: Metric; a: Skater; b: Skater; names: [string, string]; pct: Percentiles }) {
+export function Block({ k, m = metric(k)!, a, b, names, pct, s }: { /** the league's spread; none for a forward and a defenceman, who share no group */ s?: Shape; k: string; /** the stat, if not the NHL definition */ m?: Metric; a: Skater; b: Skater; names: [string, string]; pct: Percentiles }) {
+  if (s) return <CompareShape m={m} a={a} b={b} names={names} pct={pct} s={s} />;
   const g = gap(m, a, b);
   const winner = g?.better === "a" ? names[0] : g?.better === "b" ? names[1] : null;
   return (
@@ -151,6 +154,8 @@ export default function Compare() {
         <Text size="sm" c="dimmed">Pick two skaters to compare.</Text>
       ) : (() => {
         const names = shortNames(A.name, B.name);
+        const same = posGroup(A.pos) === posGroup(B.pos);
+        const drawn = same ? shapes(metricsOf(BAR_GROUPS.flatMap((g) => g.keys)), poolOf(league, A, minToi), [A, B]) : new Map<string, Shape>();
         const gaps = BAR_GROUPS.flatMap((g) => g.keys).map((k) => gap(metric(k)!, A, B)).filter((g) => g && g.better);
         const tally = { a: 0, b: 0, even: 0, la: 0, lb: 0 };
         for (const g of gaps) {
@@ -169,7 +174,7 @@ export default function Compare() {
               return (
                 <Answer kicker={`${pool(A) === pool(B) ? `Ranked among ${pool(A)}` : "Each ranked in his own position group"} · ${level}% margins`}
                   title={nLead === 0 ? `Too close to call: neither is clearly better at anything (${gaps.length} stats).` : `${names[lead]} clearly better in ${nLead} of ${gaps.length}; ${names[1 - lead]} in ${nOther}.`}
-                  sub={`pELO ${names[0]} ${sg(metric("pelo")!.get(A))}, ${names[1]} ${sg(metric("pelo")!.get(B))}: ${!pg || !pg.better ? "no gap to judge" : pg.better === "even" ? (pg.lean ? `${pg.lean === "a" ? names[0] : names[1]} probably ahead, inside the margin` : "can't tell them apart") : `${pg.better === "a" ? names[0] : names[1]} clearly ahead`}. ${close} of ${gaps.length} too close to call${level > 68 && tally.la + tally.lb ? `; ${tally.la + tally.lb} lean one way` : ""}.`} />
+                  sub={`pELO ${names[0]} ${sg(metric("pelo")!.get(A))}, ${names[1]} ${sg(metric("pelo")!.get(B))}: ${!pg || !pg.better ? "no gap to judge" : pg.better === "even" ? (pg.lean ? `${pg.lean === "a" ? names[0] : names[1]} probably ahead, inside the margin` : "can't tell them apart") : `${pg.better === "a" ? names[0] : names[1]} clearly ahead`}. ${close} of ${gaps.length} too close to call${level > 68 && tally.la + tally.lb ? `; ${tally.la + tally.lb} ${tally.la + tally.lb === 1 ? "leans" : "lean"} one way` : ""}.`} />
               );
             })()}
             {posGroup(A.pos) !== posGroup(B.pos) && (
@@ -179,13 +184,13 @@ export default function Compare() {
               <div key={g.title}>
                 <Title order={3} mb={6}>{g.title}</Title>
                 <SimpleGrid cols={{ base: 1, xs: 2, lg: 3 }} spacing="xs">
-                  {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} />)}
+                  {g.keys.map((k) => <Block key={k} k={k} a={A} b={B} names={names} pct={pct} s={drawn.get(k)} />)}
                 </SimpleGrid>
               </div>
             ))}
-            <KeyLine items={[["Bar", "percentile in his position group; middle tick = 50th, further right is better"],
+            {same ? <KeyLine items={compareKey(names, `all ${pool(A)} (${minToi}+ min)`, level)} /> : <KeyLine items={[["Bar", "percentile in his position group; middle tick = 50th, further right is better"],
               [<span className="cmp-key cmp-win">Dark</span>, `clearly better of the two (${sure}%+ sure)`],
-              ...(level > 68 ? [[<span className="cmp-key cmp-lean">Light</span>, "probably better"] as [ReactNode, string]] : [])]} />
+              ...(level > 68 ? [[<span className="cmp-key cmp-lean">Light</span>, "probably better"] as [ReactNode, string]] : [])]} />}
             <div>
               <Title order={2} mb={6}>What's behind their on-ice numbers</Title>
               <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
@@ -209,8 +214,8 @@ export default function Compare() {
             )}
             <ColumnGuide title="What the numbers mean" terms={[
               ...BAR_GROUPS.flatMap((g) => g.keys).map((k) => ({ term: metric(k)!.label, def: metric(k)!.def })),
-              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that gets dark shading; above 68%, a gap of at least one standard error but inside the margin says probably better (light shading); anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },
-              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season (${gamesWord(minToi, perGame("F"))} for a regular forward, ${gamesWord(minToi, perGame("D"))} for a defenceman), 0 to 100. The bar's middle tick is the 50th: past it is better than the typical player, short of it worse. Higher is always better (for xGA/60, fewer chances against ranks higher).` },
+              { term: "Gap", def: "First player's value minus the second's. For ratings and for G − ixG and GF − GA it comes with a margin at the chosen confidence level (90% by default), √(margin₁² + margin₂²). A gap bigger than that is clear; above 68%, a gap of at least one standard error but inside the margin says probably better; anything smaller is too close to call. On-ice rates (xGF/60, xGA/60, xGF%, Rel xGF%) use each player's game-to-game swings. That margin treats the two players' numbers as independent, which understates it for linemates. Shot counts have no margin, so their gaps aren't judged." },
+              { term: "Percentile", def: `Where he ranks among skaters of his position group with ${minToi}+ minutes this season (${gamesWord(minToi, perGame("F"))} for a regular forward, ${gamesWord(minToi, perGame("D"))} for a defenceman), 0 to 100. Higher is always better (for xGA/60, fewer chances against ranks higher).` },
             ]} />
           </>
         );

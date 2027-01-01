@@ -92,3 +92,9 @@ export function creation(d: Pwhl): Map<number, Creation> {
     return [id, { v: 60 * r, avg: avg[group], m: se ? teamMargin(se, n) : Infinity, gp: n, group }];
   }));
 }
+
+/** The PWHL's stat definitions with ixG/60's range for this season, which the NHL's doesn't have. */
+export function pwhlMetricFor(d: Pwhl): (key: string) => Metric | undefined {
+  const made = creation(d);
+  return (k) => (k === "ixg_per60" ? { ...pwhlMetric(k)!, avg: (r) => made.get(r.player_id)?.avg, margin: (r) => made.get(r.player_id)?.m ?? Infinity } : pwhlMetric(k));
+}

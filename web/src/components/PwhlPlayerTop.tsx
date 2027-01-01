@@ -3,9 +3,10 @@ import { Text } from "@mantine/core";
 import { getLevel } from "../lib/confidence";
 import { MISSES_NOTE } from "../lib/pwhlRate";
 import { rate, season, type Pwhl, type PwhlEntry } from "../lib/pwhl";
-import { creation, MIN_CREATION_GAMES, PWHL_METRICS, minToiFor, skaterRows } from "../lib/pwhlSkaters";
+import { creation, MIN_CREATION_GAMES, PWHL_METRICS, pwhlMetric, minToiFor, skaterRows } from "../lib/pwhlSkaters";
 import { goalsOnExpected, metric, ordinal, percentiles, posGroup, qualifies } from "../lib/skaters";
 import { pct as pctText, z } from "../format";
+import { valuesOf } from "../lib/leagueShape";
 import { goalieRows, gsaxMargin } from "../lib/pwhlGoalies";
 import { Answer, Glyph, KeyLine, PartRows } from "./Answer";
 
@@ -20,6 +21,7 @@ export function PwhlSkaterTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
   const pool = all.filter((r) => posGroup(r.pos) === (p.pos === "D" ? "D" : "F") && qualifies(r, min)).length;
   const cls = !c || Math.abs(c.v - c.avg) <= c.m ? "even" : c.v > c.avg ? "good" : "bad";
   const pct = rank == null ? "" : `${ordinal(Math.min(Math.max(rank, 1), 99))} pct · `;
+  const others = (k: string) => valuesOf(pwhlMetric(k)!, all.filter((r) => posGroup(r.pos) === (p.pos === "D" ? "D" : "F") && qualifies(r, min)));
   const gm = metric("g_minus_ixg")!, level = getLevel(), ranged = c && Number.isFinite(c.m);
   return (
     <div className="home-pair wide2">
@@ -31,11 +33,11 @@ export function PwhlSkaterTop({ d, p }: { d: Pwhl; p: PwhlEntry }) {
         ) : <Answer kicker={`Chance creation · ${season(d.current_season)}`} title="No games yet this season." />}
         <PartRows groups={[
           { label: "Chances", unit: `expected goals per 60 against an average ${group}`, rows: [
-            { label: "ixG/60", v: c?.v ?? null, m: ranged ? c.m : null, avg: c?.avg, fmt: (x) => Math.max(0, x).toFixed(2), note: c ? `${pct}${c.gp} GP` : undefined }] },
+            { label: "ixG/60", league: others("ixg_per60"), v: c?.v ?? null, m: ranged ? c.m : null, avg: c?.avg, fmt: (x) => Math.max(0, x).toFixed(2), note: c ? `${pct}${c.gp} GP` : undefined }] },
           { label: "Finishing", unit: goalsWord, rows: [
-            { label: "Finishing", v: fin?.rating ?? null, m: fin ? z() * fin.se : null, fmt: (x) => sg(x), note: fin ? `${fin.shots} shots · ${Math.round(fin.own * 100)}% her own record` : undefined }] },
+            { label: "Finishing", league: others("finish"), v: fin?.rating ?? null, m: fin ? z() * fin.se : null, fmt: (x) => sg(x), note: fin ? `${fin.shots} shots · ${Math.round(fin.own * 100)}% her own record` : undefined }] },
         ]} />
-        <KeyLine items={[[<Glyph kind="range" />, `her number, ${level}% range; centre line = average`], ["pct", `percentile rank among ${pool} ${group}s (${min}+ min)`]]} />
+        <KeyLine items={[[<Glyph kind="range" />, `her number, ${level}% range; centre line = average`], [<Glyph kind="shape" />, `where ${pool} ${group}s (${min}+ min) sit`], ["pct", "her percentile among them"]]} />
       </div>
       {me && (
         <div>
