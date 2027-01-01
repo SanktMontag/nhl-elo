@@ -32,7 +32,7 @@ export function PwhlTeamSkaters({ d, code }: { d: Pwhl; code: string }) {
   const info = PWHL_VIEWS.find((v) => v.value === view)!, ranged = pwhlMetricFor(d);
   const metrics = info.keys.map((k) => ranged(k)!);
   const key = String(sort.columnAccessor);
-  const sortKey = ["name", "age", "pos", "gp"].includes(key) || metrics.some((m) => m.key === key) ? key : view === "overview" ? "toi_gp" : "ixg";
+  const sortKey = ["name", "age", "pos", "gp"].includes(key) || metrics.some((m) => m.key === key) ? key : { overview: "toi_gp", shooting: "ixg", onice: "xgf_pct" }[view];
   const all = skaterRows(d, d.current_season);
   const rows = sortSkaters(all.filter((r) => r.team === code && (pos === "all" || posGroup(r.pos) === pos)), sortKey, sort.direction);
   const pct = percentiles(all, min, PWHL_METRICS);
@@ -66,7 +66,7 @@ export function PwhlTeamSkaters({ d, code }: { d: Pwhl; code: string }) {
         <DataTable<Skater>
           withTableBorder borderRadius="sm" striped highlightOnHover pinFirstColumn verticalSpacing={6} fz="sm"
           idAccessor="player_id" records={rows} sortStatus={{ columnAccessor: sortKey, direction: sort.direction }}
-          onSortStatusChange={(x) => { const k = String(x.columnAccessor); setSort(k === sortKey ? x : { ...x, direction: pwhlMetric(k) ? "desc" : natural(k) }); }}
+          onSortStatusChange={(x) => { const k = String(x.columnAccessor); setSort(k === sortKey ? x : { ...x, direction: pwhlMetric(k) ? (pwhlMetric(k)!.better === "lower" ? "asc" : "desc") : natural(k) }); }}
           noRecordsText="No skaters match these filters"
           columns={withTips(skaterColumns({ metrics, pct, showPct, withTeam: false, pwhl: true }), tipsFrom(guide))} />
         <ColourKey picker={false} />

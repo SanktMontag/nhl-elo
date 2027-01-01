@@ -1,4 +1,4 @@
-from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, goal_odds, shift_end, shorthanded, spot
+from nhl_elo.pwhl import CONFERENCES, odds, players, read_ics, read_odds, read_schedule, regular, regular_goalies, goal_odds, goalie_track, shift_end, shorthanded, spot, regular_onice
 
 
 def test_calendar_dates_are_eastern():
@@ -38,7 +38,7 @@ def test_regular_season_lines_leave_out_playoffs_and_empty_net_goals():
                 "skaters": [{"player_id": "7", "team_id": team, "time_on_ice": 15.5, "goals": 2, "assists": 1, "shots": 4}]}
     rows = [{"shooter": 7, "game": 1, "goal": 1, "xg": 0.25}, {"shooter": 7, "game": 1, "goal": 0, "xg": 0.1}]
     lines = regular([game(1, 8, 1), game(2, 8, 2), game(3, 9, 2)], rows)
-    assert lines == {7: {2026: [2, 4, 2, 31.0, 8, 1, 0.35, "BOS/MIN"]}}
+    assert lines == {7: {2026: [2, 4, 2, 31.0, 8, 1, 0.35, "BOS/MIN", 0]}}
 
 
 def test_goalie_lines_are_scaled_so_the_average_goalie_is_zero():
@@ -115,3 +115,37 @@ def test_odds_carry_the_final_points_and_the_cut():
     bos = next(r for r in o["rows"] if r["code"] == "BOS")
     assert abs(sum(share for _, share in bos["dist"]) - 1) < 0.01 and {p for p, _ in bos["dist"]} <= {0, 1, 2, 3}
     assert set(o["cut"]) == set(CONFERENCES)
+
+
+def _ice_game(gid, blocked=1):
+    """Two a side for 20 minutes; home player 11 is on for the first half only. One shot each way, one official goal."""
+    who = [(11, 1, "LW"), (12, 1, "RD"), (21, 0, "LW"), (22, 0, "RD"), (19, 1, "G"), (29, 0, "G")]
+    return {"game_info": [{"game_id": gid, "game_season_id": 8, "home_team_id": 1, "away_team_id": 2, "home_team_abbr": "BOS", "away_team_abbr": "MIN"}],
+            "game_rosters": [{"player_id": p, "position": pos} for p, _, pos in who],
+            "shifts": [{"player_id": p, "period": 1, "home": h, "start_s": 1200, "end_s": 600 if p == 11 else 0} for p, h, _ in who],
+            "pbp": [{"event": "goal", "period_of_game": "1", "time_of_period": "5:00", "team_id": 1, "player_team_id": 1, "player_id": 11,
+                     "plus_player_one_id": 11, "minus_player_one_id": 21}] + [{"event": "blocked_shot", "player_id": 11}] * blocked,
+            "skaters": [{"player_id": 11, "team_id": 1, "time_on_ice": 10, "goals": 1, "assists": 0, "shots": 1}]}
+
+
+def test_on_ice_splits_with_and_without_her():
+    games = [_ice_game(i) for i in range(10)]
+    rows = [r for i in range(10) for r in ({"game": i, "team": 1, "t": 300, "xg": 0.3}, {"game": i, "team": 2, "t": 400, "xg": 0.1}, {"game": i, "team": 2, "t": 900, "xg": 0.2})]
+    ice, league = regular_onice(games, rows)
+    gp, mins, xgf, xga, gf, ga, share, rel = ice[11][2026][:8]
+    assert (gp, mins, gf, ga) == (10, 100.0, 10, 0) and abs(xgf - 3) < 1e-6 and abs(xga - 1) < 1e-6
+    assert share == 0.75 and rel == 0.75          # off the ice her team had none of the chances
+    assert ice[12][2026][7] is None               # never off the ice: nothing to compare with
+    assert ice[21][2026][5] == 10 and ice[11]["all"][:2] == [10, 100.0]
+    assert league[2026] == 0.9 and regular_onice(games[:9], rows)[0][11][2026][11] is None   # under 10 games: no range
+
+
+def test_blocked_shots_count_as_attempts_from_2024_25():
+    line = regular([_ice_game(1, blocked=2)], [])[11][2026]
+    assert line[4] == 1 and line[8] == 2
+
+
+def test_goalie_track_runs_up_to_the_talent_totals():
+    games = [{"game_info": [{"game_id": i, "game_date_iso": f"2026-01-0{i}T19:00"}]} for i in (1, 2)]
+    rows = [{"goalie": 5, "game": g, "year": 2026, "goal": a, "xg": x} for g, a, x in ((2, 1, 0.5), (1, 0, 0.25), (1, 1, 0.25))]
+    assert goalie_track(games, rows) == {5: [["2026-01-01", 2026, 1, 1.0], ["2026-01-02", 2026, 2, 2.0]]}   # 2 goals on 1.0 xG: doubled

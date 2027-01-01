@@ -14,25 +14,28 @@ export interface PwhlEntry { id: number; name: string; former: string | null; te
   /** exact position (C, L, R, D, or F if the feed only says forward) and birth date */
   spot?: string; born?: string | null;
   /** skaters, regular season only: games, goals, assists, minutes, shots on goal, goals on shots with an xG, xG, teams ("OTT/TOR") */
-  reg?: Record<string, [number, number, number, number, number, number, number, string]>;
+  reg?: Record<string, [number, number, number, number, number, number, number, string, (number | null)?]>;   // last: her shots that were blocked (null for 2023-24)
+  /** skaters, regular season 5v5 on the ice, by season and "all": games, minutes, xGF, xGA, GF, GA, xG share, share minus the team's without her,
+   * then standard errors of xGF/60, xGA/60, share and relative share (null under 10 games) */
+  ice?: Record<string, [number, number, number | null, number | null, number, number, number | null, number | null, number | null, number | null, number | null, number | null]>;
   /** goalies, regular season only: games, minutes, shots faced, goals allowed, xGA (scaled so the average goalie saves 0), teams */
   net?: Record<string, [number, number, number, number, number, string]>;
+  /** goalies: after every game, playoffs included: date, season, goals allowed so far, xGA so far (scaled by season) */ track?: [string, number, number, number][];
   /** this season: game id, goals, assists, minutes, shots (goalies: faced), xG */
   log: [number, number, number, number, number, number][];
 }
-export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg" | "net"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
+export interface PwhlPlayer extends Omit<PwhlEntry, "by" | "box" | "log" | "reg" | "net" | "ice" | "track"> { shots: number; goals: number; xg: number; own: number; rating: number; se: number }
 export interface PwhlGame {
   id: number; date: string; home: string; away: string; home_goals: number; away_goals: number; home_xg: number; away_xg: number;
   home_chance: number; extra: "OT" | "SO" | null; regular: boolean;
 }
-type Prior = { mean: number; spread: number };
 export interface Pwhl {
   through: string; current_season: number; xg_season: number; min_games: number;
   teams: PwhlTeam[]; games: PwhlGame[]; schedule: { date: string; home: string; away: string; home_chance: number }[]; skaters: PwhlEntry[]; goalies: PwhlEntry[];
   odds: { sims: number; rows: { code: string; conference: string; playoffs: number; gp: number; points: number; mean: number; low: number; high: number; /** final points and the share of seasons ending on them */ dist?: [number, number][] }[]; /** usual last playoff spot, in points, by conference */ cut?: Record<string, number> } | null;
   /** playoff odds as published each day (absent in files before Jan 2027) */
   odds_history?: { date: string; /** last night counted */ through: string; odds: Record<string, number> }[];
-  prior: { skaters: Prior };
+  /** a team's 5v5 xG per 60 by season and "all": the average on-ice rates are compared with */ league_5v5?: Record<string, number>;
   xg_test: { shots: number; log_loss: number; base_log_loss: number; auc: number };
   elo_test: { games: number; elo: number; home_only: number; coin: number };
 }

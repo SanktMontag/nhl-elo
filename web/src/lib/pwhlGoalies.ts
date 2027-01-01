@@ -1,8 +1,9 @@
 // PWHL goalies with the NHL goalie table's columns. xGA is scaled by season so the average goalie's GSAx is 0, as on the NHL side.
 import { ageOn } from "./age.ts";
 import { z } from "./confidence.ts";
-import type { Pwhl } from "./pwhl.ts";
-import { rate } from "./pwhlRate.ts";
+import type { HistoryRow } from "../data";
+import type { Pwhl, PwhlEntry } from "./pwhl.ts";
+import { rate, talentOf } from "./pwhlRate.ts";
 
 export interface PwhlGoalie {
   id: number; name: string; former: string | null; first: number; team: string; teams: string; age: number | null;
@@ -23,3 +24,14 @@ export function goalieRows(d: Pwhl, year: number | null): PwhlGoalie[] {
   });
 }
 export const gsaxMargin = (r: { xga: number }) => z() * Math.sqrt(r.xga);
+
+/** Her talent after every game, in the NHL history file's shape. */
+export const talentHistory = (p: PwhlEntry) => (p.track ?? []).map(([date, year, ga, xga]) => {
+  const t = talentOf(ga, xga);
+  return { player_id: p.id, date, season: (year - 1) * 10000 + year, gk_q: 1 - t.rating / 100, gk_q_sd: t.se / 100 } as HistoryRow;
+});
+/** Her talent at the end of a season, every season up to then pooled. */
+export function talentAt(p: PwhlEntry, year: number) {
+  const last = (p.track ?? []).filter((t) => t[1] <= year).pop();
+  return last ? talentOf(last[2], last[3]) : null;
+}

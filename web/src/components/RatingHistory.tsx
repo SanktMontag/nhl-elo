@@ -37,8 +37,10 @@ const when = (p: Pt) => (p.past ? `${seasonLabel(p.season)} season` : niceDate(p
 
 /** Rating over time: one line per snapshot date with its range as a band. Loads the 3.4 MB history file lazily.
  *  Skaters' 5v5 ratings also get one point for each earlier season, from the rebuilt ratings in `past`. */
-export function RatingHistory({ playerId, goalie, past }: { playerId: number; goalie: boolean; past?: "career.json" | "career_d.json" }) {
-  const hist = useLoad("ratings_history", () => loadCsv<HistoryRow>("ratings_history.csv"));
+export function RatingHistory({ playerId, goalie, past, given }: { playerId: number; goalie: boolean; past?: "career.json" | "career_d.json";
+  /** a PWHL player's own ratings by date; nothing is loaded */ given?: HistoryRow[] }) {
+  const file = useLoad(given ? "no-history" : "ratings_history", () => (given ? Promise.resolve([] as HistoryRow[]) : loadCsv<HistoryRow>("ratings_history.csv")));
+  const hist = given ? { data: given, error: null } : file, [his, him] = given ? ["her", "her"] : ["his", "him"];
   const series = goalie ? GOALIE : SKATER;
   const [key, setKey] = useState(series[0].key);
   const s = series.find((x) => x.key === key) ?? series[0];
@@ -46,7 +48,7 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
   const [hover, setHover] = useState<number | null>(null);
   const level = getLevel();
   const earlier = useLoad(`rating-past-${past}`, () => (past ? loadJson<CareerFile>(past) : Promise.resolve(null)));
-  const goalieYears = useLoad(`rating-past-goalie-${goalie}`, () => (goalie ? loadCsv<GoalieSeasonRow>("goalie_history.csv") : Promise.resolve([] as GoalieSeasonRow[])));
+  const goalieYears = useLoad(`rating-past-goalie-${goalie && !given}`, () => (goalie && !given ? loadCsv<GoalieSeasonRow>("goalie_history.csv") : Promise.resolve([] as GoalieSeasonRow[])));
 
   const pts: Pt[] = useMemo(() => {
     if (!hist.data) return [];
@@ -141,11 +143,11 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
         aria-label="Which rating" style={{ alignSelf: "flex-start", maxWidth: "100%", overflowX: "auto" }} />
       {lastPt && (
         <Answer small title={<>{s.label} {s.fmt(lastPt.v)}{PER60.has(s.key) ? " xG/60" : ""} now: <span className={nowSide > 0 ? "good" : nowSide < 0 ? "bad" : ""}>{nowWords}</span></>}
-          sub={`${run.length > 1 ? (run[0].past ? `${s.fmt(run[0].v)} in ${seasonLabel(run[0].season)}.` : `${s.fmt(run[0].v)} at his first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).`) : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
+          sub={`${run.length > 1 ? (run[0].past ? `${s.fmt(run[0].v)} in ${seasonLabel(run[0].season)}.` : `${s.fmt(run[0].v)} at ${his} first ${seasonLabel(run[0].season)} rating (${niceDate(run[0].date, false)}).`) : ""}${since && since !== run[0] ? ` Clear of average since ${niceDate(since.date, false)}.` : since ? " Clear of average all season." : ""}${better ? ` Positive = ${better}.` : ""}`} />
       )}
       <div ref={ref} className="panel" style={{ padding: 8, position: "relative" }}>
         {!hist.data ? <Loading /> : !pts.length ? (
-          <Text size="sm" c="dimmed" p="sm">No {s.label} history for him yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
+          <Text size="sm" c="dimmed" p="sm">No {s.label} history for {him} yet{["ev_net", "ev_off", "ev_def", "pp", "pk"].includes(s.key) ? " (5v5, PP and PK snapshots start in 2025-26)" : ""}.</Text>
         ) : (
           <>
             <svg ref={zp.svgRef} width="100%" viewBox={`0 0 ${W} ${H}`} role="img" {...zp.bind} onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(null); }}
@@ -189,7 +191,7 @@ export function RatingHistory({ playerId, goalie, past }: { playerId: number; go
         )}
       </div>
       {hist.data && pts.length > 0 && <ZoomBar zp={zp} />}
-      <KeyLine items={[[<Glyph kind="line" />, "his number by date"], [<Glyph kind="band" />, `${level}% range`],
+      <KeyLine items={[[<Glyph kind="line" />, `${his} number by date`], [<Glyph kind="band" />, `${level}% range`],
         ...(pts.some((p) => p.past) ? [["Open dots", goalie ? "talent at the end of each season, from the last five seasons" : "one rating per season, rebuilt for the years before 2025-26"] as [string, string]] : []),
         ...(s.key === "fin" ? [["Finishing", "pools every season since 2021-22, so it moves slowly"] as [string, string]] : [])]} />
     </Stack>
